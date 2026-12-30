@@ -143,8 +143,10 @@ const EMPTY: Record<DateFilter, string> = {
  * What an empty filter says, and what the person can do: never a control that is greyed.
  * Coming names why Add is off (as the event page does); Breaks says why this kind has none.
  */
-export function emptyDatesCopy(ws: EventWorkspace, today: IsoDate, filter: DateFilter): string {
+export function emptyDatesCopy(ws: EventWorkspace, today: IsoDate, filter: DateFilter, again = false): string {
   const s = seriesFactsOf(ws, today);
+  // A course has no Add a date: its one button is "Teach this course again" (`again`: it is on screen and can be tapped).
+  if (filter === 'coming' && s.kind === 'course') return again ? 'No dates coming up. Tap "Teach this course again" to add new ones.' : 'No dates coming up.';
   if (filter === 'coming') {
     const why = addDateWhy(s);
     return why ? `No dates coming up. ${why}` : EMPTY.coming;

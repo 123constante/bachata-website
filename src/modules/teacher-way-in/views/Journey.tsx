@@ -123,7 +123,7 @@ export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, on
  * the options as pills that wrap, so a long list stays short on a phone. also = the other name of an option,
  * shown in brackets on its pill and never sent to onToggle.
  */
-export const TeachList = ({ n, title, line, options, groups, also, picked, busy, extra, onToggle, onNext, onSkip, onBack }: { n?: number | string; title: string; line: string; options: readonly string[]; groups?: readonly { name: string; options: readonly string[] }[]; also?: Readonly<Record<string, string>>; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
+export const TeachList = ({ n, title, line, options, groups, also, picked, busy, extra, onToggle, onNext, onSkip, onSkipRest, onBack }: { n?: number | string; title: string; line: string; options: readonly string[]; onSkipRest?: () => void; groups?: readonly { name: string; options: readonly string[] }[]; also?: Readonly<Record<string, string>>; picked: readonly string[]; busy?: boolean; extra?: ReactNode; onToggle: (v: string) => void; onNext: () => void; onSkip?: () => void; onBack: () => void }) => (
   <Shell n={n} onBack={onBack} title={title} line={line}>
     {groups ? (
       <div role="group" aria-label={title}>
@@ -151,6 +151,7 @@ export const TeachList = ({ n, title, line, options, groups, also, picked, busy,
     <Go onClick={onNext} disabled={busy || (!onSkip && picked.length === 0)}>Continue</Go>
     {!onSkip && picked.length === 0 ? <p className="poster-signup-why">Pick at least one to continue.</p> : null}
     {onSkip ? <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet> : null}
+    {onSkipRest ? <Quiet onClick={onSkipRest} disabled={busy}>Skip the rest</Quiet> : null}
   </Shell>
 );
 

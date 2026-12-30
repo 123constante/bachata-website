@@ -63,13 +63,13 @@ import {
 import { useTodayKey } from "@/hooks/useTodayKey";
 
 import {
-  asWallClock,
+  asWallClockOrNull,
+  festivalWholeDayRange,
   formatWallClockLocalIntl,
   instantToDate,
   wallClockDateKey,
   wallClockHour,
   wallClockTimeKey,
-  wallClockToInstant,
   type WallClock,
 } from "@/lib/time/wallClock";
 
@@ -97,7 +97,6 @@ import { festivalInSiteTicketing, festivalJsonLdOffers, festivalNightId, festiva
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { FestivalPhoto } from '@/components/festival/FestivalPhoto';
 import { serialiseJsonLd } from "@/lib/serialiseJsonLd";
-import { formatPassAmount } from "@/modules/event-page/formatPassAmount";
 import { NationalityFlag, TILE_FLAG_SIZE } from "@/components/people/NationalityFlag";
 import { FestivalHeadliners, showHeadlinersBlock } from "@/components/festival/FestivalHeadliners";
 
@@ -117,8 +116,8 @@ type FestivalEvent = {
   // check: 'London Latin Fest' stores 11:00Z where the tz-corrected _v2 RPC
   // reports 10:00Z) -- the very unbrandable mix that forced the move off _v1.
   // Branding it either way is a lie that reads 1h late through BST, so no
-  // surface may consume it. The real-instant nucleus below comes from _v2's
-  // dates.startsAt, with events.date as the date-only fallback. Do not re-add.
+  // surface may consume it. The real instants below come from _v2's
+  // dates.startsAt; events.date only ever supplies a day. Do not re-add.
   date: WallClock | null;
 
   poster_url: string | null;
@@ -654,23 +653,6 @@ const CINEMATIC_CSS = `
 
 .cinematic-festival .tickets h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,4.8vw,56px);letter-spacing:-0.01em;line-height:1;margin-bottom:24px;font-weight:400}
 
-.cinematic-festival .ticket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;max-width:1100px;margin:0 auto;background:rgba(251,146,60,0.3)}
-
-.cinematic-festival .tix{background:#0a0a0a;padding:24px 14px;text-align:center;transition:all .2s;cursor:pointer}
-
-.cinematic-festival button.tix{display:block;width:100%;border:0;color:inherit;font:inherit}
-.cinematic-festival .tix:hover{background:#000;transform:translateY(-2px)}
-
-.cinematic-festival .tix .n{font-family:'Bebas Neue',sans-serif;letter-spacing:4px;color:rgba(255,255,255,0.6);font-size:12px;text-transform:uppercase}
-
-.cinematic-festival .tix .p{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;color:#fff;letter-spacing:-0.02em;margin:10px 0 4px}
-
-.cinematic-festival .tix .p .cur{color:#fb923c;font-size:0.6em;margin-right:2px}
-
-.cinematic-festival .tix .was{font-size:12px;color:rgba(255,255,255,0.4);text-decoration:line-through;margin-bottom:4px}
-
-.cinematic-festival .tix .d{font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:0.05em}
-
 .cinematic-festival .end-cta{margin-top:32px}
 
 .cinematic-festival .end-cta .btn{font-size:14px;padding:16px 48px}
@@ -799,18 +781,6 @@ const CINEMATIC_CSS = `
   .cinematic-festival .o-stat::after{display:none}
 
   .cinematic-festival .tickets{padding:36px 16px}
-
-  .cinematic-festival .ticket-grid{grid-template-columns:1fr 1fr;gap:1px}
-
-  .cinematic-festival .ticket-grid > .tix:last-child:nth-child(odd){grid-column:1 / -1}
-
-  .cinematic-festival .tix{padding:16px 10px}
-
-  .cinematic-festival .tix .p{font-size:36px;margin:6px 0 2px}
-
-  .cinematic-festival .tix .n{font-size:11px;letter-spacing:3px}
-
-  .cinematic-festival .tix .d{font-size:10px}
 
 }
 
@@ -1188,9 +1158,7 @@ const downloadIcsFile = (params: {
 
   location: string;
 
-  startIso: string;
-
-  endIso: string;
+  range: { start: string; end: string };
 
   url: string;
 
@@ -1244,9 +1212,9 @@ const downloadIcsFile = (params: {
 
     `DTSTAMP:${fmtUtc(new Date().toISOString())}`,
 
-    `DTSTART:${fmtUtc(params.startIso)}`,
+    `DTSTART;VALUE=DATE:${params.range.start}`,
 
-    `DTEND:${fmtUtc(params.endIso)}`,
+    `DTEND;VALUE=DATE:${params.range.end}`,
 
     `SUMMARY:${escape(params.title)}`,
 
@@ -1283,26 +1251,6 @@ const downloadIcsFile = (params: {
   document.body.removeChild(a);
 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-};
-
-const formatGCalDate = (iso: string | null): string | null => {
-
-  if (!iso) return null;
-
-  const d = new Date(iso);
-
-  if (isNaN(d.getTime())) return null;
-
-  const pad = (n: number) => String(n).padStart(2, "0");
-
-  return (
-
-    `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
-
-    `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`
-
-  );
 
 };
 
@@ -1833,6 +1781,7 @@ type FestivalSnapshotPayload = {
   occurrence_effective?: {
     is_cancelled?: boolean | null;
     cancellation_reason_label?: string | null;
+    local_date?: string | null;
   } | null;
   // Series-termination arc W14. The snake_case half of the ended facts, for the
   // standalone /festival/:id mount that reads the raw event_view_p5 payload
@@ -2129,27 +2078,18 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   const eventTz = festivalDetail?.dates.timezone ?? "Europe/London";
 
-  // A date-only wall clock (legacy events.date) -> the event-tz midnight
-  // instant. Last-resort start when no real instant is available.
-  const dateOnlyStartInstant = (wc: WallClock | null | undefined): Date | null => {
-    const key = wallClockDateKey(wc);
-    return key ? wallClockToInstant(asWallClock(`${key}T00:00:00`), eventTz) : null;
-  };
-
   // Real-instant nucleus: dates.startsAt/endsAt are TRUE UTC instants (_v2).
   // events.start_time is NOT in this chain -- see the FestivalEvent type: that
-  // column mixes true instants with naive local-as-UTC stamps per row, so using
-  // it read 1h late through BST on exactly the path nobody watches. When _v2 has
-  // no instant, fall back to the event-tz midnight of events.date (a genuine
-  // date-only wall clock) so the days-away line / JSON-LD / calendar links
-  // still carry a defensible value instead of a silently wrong one.
-  const startInstant =
-    instantToDate(festivalDetail?.dates.startsAt ?? null) ??
-    dateOnlyStartInstant(festival?.date ?? null);
+
+  // column mixes true instants with naive local-as-UTC stamps per row. With no
+
+  // instant they stay null: a date is never turned into a midnight clock time.
+
+  const startInstant = instantToDate(festivalDetail?.dates.startsAt ?? null);
 
   const endInstant = instantToDate(festivalDetail?.dates.endsAt ?? null);
 
-  // Stable scalars for links/JSON-LD/memo deps. startInstant is a fresh Date on
+  // Stable scalars for the tickets page's chips. startInstant is a fresh Date on
   // every render, so NOTHING may depend on its object identity.
   const startIso = startInstant ? startInstant.toISOString() : null;
 
@@ -2161,11 +2101,21 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
   const startKey =
     wallClockDateKey(festivalDetail?.dates.localStart ?? null) ??
     wallClockDateKey(festival?.date ?? null) ??
-    (startInstant ? dateKeyInTz(startInstant, eventTz) : null);
+    (startInstant ? dateKeyInTz(startInstant, eventTz) : null) ??
+
+    // No start time and no programme yet: the night's own date.
+
+    wallClockDateKey(propSnapshot?.occurrenceEffective?.localDate ?? null) ??
+
+    wallClockDateKey(asWallClockOrNull(snapshotPayload?.occurrence_effective?.local_date));
 
   const endKey =
     wallClockDateKey(festivalDetail?.dates.localEnd ?? null) ??
     (endInstant ? dateKeyInTz(endInstant, eventTz) : null);
+
+  // Whole days, first to last, for the calendar links, the .ics and the JSON-LD.
+
+  const wholeDays = useMemo(() => festivalWholeDayRange(startKey, endKey), [startKey, endKey]);
 
   // The hero's single date line, complete in one read: weekday + day + month +
   // year, with no day cap and both months/years spelled out across a boundary.
@@ -2176,7 +2126,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   const calUrls = useMemo(() => {
 
-    if (!startIso) return null;
+    if (!wholeDays) return null;
 
     const name = festivalDetail?.identity.name ?? festival?.name ?? "Event";
 
@@ -2186,27 +2136,17 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
     const location = venue ? `${venue.name}${venue.address ? `, ${venue.address}` : ""}` : "";
 
-    // startIso/endIso are REAL UTC instants, so the compact-UTC GCal form and
-    // the Outlook startdt/enddt now land at the true moment (pre-brand these
-    // carried the naive local-as-UTC stamp: 1h late all BST season).
-
-    const gStart = formatGCalDate(startIso);
-
-    const gEnd = formatGCalDate(endIso ?? startIso);
-
-    if (!gStart || !gEnd) return null;
-
     const enc = encodeURIComponent;
 
     return {
 
-      google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(name)}&dates=${gStart}/${gEnd}&details=${enc(description.slice(0, 500))}&location=${enc(location)}`,
+      google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(name)}&dates=${wholeDays.start}/${wholeDays.end}&details=${enc(description.slice(0, 500))}&location=${enc(location)}`,
 
-      outlook: `https://outlook.live.com/calendar/0/deeplink/compose?subject=${enc(name)}&startdt=${enc(startIso)}&enddt=${enc(endIso ?? startIso)}&location=${enc(location)}&body=${enc(description.slice(0, 500))}`,
+      outlook: `https://outlook.live.com/calendar/0/deeplink/compose?subject=${enc(name)}&allday=true&startdt=${wholeDays.firstDay}&enddt=${wholeDays.endKey}&location=${enc(location)}&body=${enc(description.slice(0, 500))}`,
 
     };
 
-  }, [startIso, endIso, festival, festivalDetail]);
+  }, [wholeDays, festival, festivalDetail]);
 
   // Schedule grid -- group by day, then by hour
 
@@ -2611,18 +2551,6 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   const shareSubtitle = useMemo(() => formatKeyRange(startKey, endKey, "short"), [startKey, endKey]);
 
-  // Paid passes, ordered by the day they cover then by price. Free (£0) passes
-  // are excluded from the "Reserve Your Pass" grid — there's nothing to book.
-  const passes = (festivalDetail?.passes ?? [])
-    .map((p) => ({ pass: p, amount: p.earlyBirdPrice ?? p.price }))
-    .filter(({ amount }) => amount > 0)
-    .sort(
-      (a, b) =>
-        (a.pass.coversDays[0] ?? "").localeCompare(b.pass.coversDays[0] ?? "") ||
-        a.amount - b.amount,
-    )
-    .map(({ pass }) => pass);
-
   const musicStyles = festivalDetail?.identity.musicStyles ?? [];
 
   const posterUrl = festivalDetail?.identity.posterUrl ?? festival?.poster_url ?? null;
@@ -2866,9 +2794,10 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
         // slug stays resolved -- reading the whole pathname emitted the
         // uuid path on the server and the slug path on the client (#418).
         url: eventPageUrl({ origin: SITE_ORIGIN, subdomainLabel, prefix: pathname.startsWith("/event/") ? "event" : "festival", slug: resolvedSlug, id: festival.id }),
-        // Real UTC instants (pre-brand this shipped the naive local-as-UTC
-        // stamp: Google read startDate 1h late all BST season).
-        startDate: startIso ?? "",
+        // Whole days, both inclusive (schema.org Date).
+
+        startDate: wholeDays?.firstDay ?? null,
+
         isCancelled,
         // Series-termination arc W14. buildEventJsonLd returns BEFORE the
         // offers block for an ended series (and emits no node for a paused
@@ -2880,7 +2809,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
         // rows on file would otherwise still advertise them from the same
         // document whose record card says the run has ended.
         lifecycleStatus: festivalLifecycleStatus,
-        endDate: endIso,
+        endDate: wholeDays?.lastDay ?? null,
         // W14: the rich result must not keep the sales pitch on a page
         // whose record card says the run has finished -- BentoPage makes
         // exactly this swap, and its comment is the reasoning. Same
@@ -2924,9 +2853,9 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
             type: "Person" as const,
           })),
         ],
-        // Live: our page's live ticket types at their own prices (what our checkout sells),
-        // also when the festival has no passes. Not live: her passes with her link.
-        offers: festivalJsonLdOffers(ticketingLive, festivalPageUrl, ticketUrl, passes, ticketingLiveFor.offers),
+        // Live: our page's live ticket types at their own prices (what our checkout sells).
+        // Not live: no priced offers, only the link-only offer from ticketLink.
+        offers: festivalJsonLdOffers(ticketingLive, festivalPageUrl, ticketingLiveFor.offers),
         ticketLink: ticketingLive ? null : ticketUrl,
       });
 
@@ -3830,64 +3759,13 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
       {!isEnded && <FestivalRaffleSection eventId={festivalId} />}
 
       {/* TICKETS — the section W14 exists for. Promising "this festival has
-          finished" in the record card above and then rendering a priced pass
-          grid with a Get Tickets button below is worse than a stale invitation,
+          finished" in the record card above and then rendering a
+          Get Tickets button below is worse than a stale invitation,
           which is why the ended share copy was gated shut until this landed. */}
-      {!isEnded && (ticketUrl || passes.length > 0 || ticketCta === "ours") && (
+      {!isEnded && (ticketUrl || ticketCta === "ours") && (
         <section className="tickets">
           <div className="lab">Now Booking</div>
-          <h2>Reserve Your Pass.</h2>
-          {passes.length > 0 && (
-            <div className="ticket-grid">
-              {passes.map((pass) => {
-                const amount = pass.earlyBirdPrice ?? pass.price;
-                const shown = formatPassAmount(amount, pass.currency);
-                const was =
-                  pass.earlyBirdPrice != null && pass.price != null && pass.price > pass.earlyBirdPrice
-                    ? formatPassAmount(pass.price, pass.currency)
-                    : null;
-                const sub = pass.description ?? pass.tier;
-                const body = (
-                  <>
-                    <div className="n">{pass.name}</div>
-                    <div className="p">
-                      {shown.symbol && <span className="cur">{shown.symbol}</span>}
-                      {shown.value}
-                    </div>
-                    {was && <div className="was">{was.symbol}{was.value}</div>}
-                    {sub && <div className="d">{sub}</div>}
-                  </>
-                );
-                // Live: a pass card opens our tickets page, never her link.
-                if (ticketCta === "ours") {
-                  return (
-                    <button key={pass.id} type="button" onClick={openTickets} className="tix" data-testid="festival-pass-ours">
-                      {body}
-                    </button>
-                  );
-                }
-                // Probe in flight: the card shows its price but links nowhere yet.
-                if (ticketCta === "pending") {
-                  return (
-                    <div key={pass.id} className="tix" data-testid="festival-pass-pending">
-                      {body}
-                    </div>
-                  );
-                }
-                return (
-                  <a
-                    key={pass.id}
-                    href={ticketUrl ?? undefined}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tix"
-                  >
-                    {body}
-                  </a>
-                );
-              })}
-            </div>
-          )}
+          <h2>Tickets.</h2>
           {ticketCta === "ours" ? (
             <div className="end-cta">
               <button type="button" onClick={openTickets} className="btn btn-primary" data-testid="festival-buy-end">
@@ -4035,10 +3913,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                 onClick={() => {
 
-                  // startIso/endIso are real UTC instants, so fmtUtc's Z-form
-                  // DTSTART/DTEND now land at the true moment (pre-brand the
-                  // naive stamp made .ics entries 1h late all BST season).
-                  if (!startIso) return;
+                  if (!wholeDays) return;
 
                   downloadIcsFile({
 
@@ -4050,9 +3925,7 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
                     location: venue ? `${venue.name}${venue.address ? ", " + venue.address : ""}` : "",
 
-                    startIso: startIso,
-
-                    endIso: endIso ?? startIso,
+                    range: wholeDays,
 
                     url: window.location.href,
 

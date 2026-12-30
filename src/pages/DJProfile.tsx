@@ -251,15 +251,16 @@ const DJProfile = () => {
   const { upcoming, past, isLive } = useMemo(() => {
     const today = londonTodayKey();
     const items = (appearances ?? []).filter((a) => a.event_id);
-    const up: DjGig[] = [];
+    const up: (DjGig & { course?: unknown })[] = [];
     const pastGigs: DjGig[] = [];
     let live = false;
     for (const a of items) {
-      const gig: DjGig = {
+      const gig: DjGig & { course?: unknown } = {
         eventId: a.event_id,
         name: a.event_name,
         startTime: a.event_start_time,
         location: a.event_location,
+        course: a.course,
       };
       const k = dateKey(a.event_start_time);
       if (k && k >= today) {

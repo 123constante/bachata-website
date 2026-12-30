@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { BrowserRouter, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -519,6 +520,34 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     await phoneBack(); // the guard is on again: a second Back asks too
     expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
     expect(where()).toContain('step=2');
+  }, 12000);
+
+  it('a Switch row or Add with typing unsaved asks first; only Leave goes on', async () => {
+    await fromKinds();
+    fireEvent.click(screen.getByTestId('p3-new-row-sessions'));
+    fireEvent.change((await screen.findAllByTestId('p3-new-sess-title'))[0], { target: { value: 'Typed class' } });
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    expect(go).not.toHaveBeenCalled();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).toHaveBeenCalledTimes(1);
+  }, 12000);
+
+  it('a saved draft with nothing unsent: a Switch row or Add goes at once', async () => {
+    vi.stubEnv('VITE_ENABLE_ORGANISER_CREATE_LOOK', 'true');
+    window.history.replaceState(null, '', P3_PATHS.createStep('form', 'one_date', null));
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...blankCreate('one_date'), name: 'Salsa Saturday', sessions: [] }));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <BrowserRouter><Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes><Where /></BrowserRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(where()).toContain('sid='), SLOW);
+    const go = vi.fn();
+    await waitFor(() => { act(() => requestSwitch(go)); expect(go).toHaveBeenCalled(); }, SLOW);
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
   }, 12000);
 
   it('parts left unsent: Back, however often, asks and forgets nothing', async () => {

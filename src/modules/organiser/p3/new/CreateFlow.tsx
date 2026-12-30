@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
@@ -19,6 +19,7 @@ import {
   leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, parseAt, parseStoredDraft, priceLine, removeChosenDate, repeatLine, rowProblems, sessionsLine, whenLine, withFirstDate,
   DRAFT_STORE_KEY, NAME_MAX, type CreateDraft, type CreateKind, type KindInfo,
 } from './model';
+import { useOwnLeaveSheet } from '@/modules/areas/shared/leaveGuard';
 import { LANDED_PARAM, changeSeriesOrganiser, claimDraftFor, claimStoredDraft, forgetStoredDraft, moveDraftTo, readEarlyResume, settleLeftCreate, useCreateSave, type EarlyResume } from './useCreateSave';
 import { SessionsSheetLook } from './SessionsSheetLook';
 import { latestTeachers } from './lastTeachers';
@@ -30,18 +31,24 @@ import { OnBody } from '../screens/OnBody';
 import { flags } from '@/lib/featureFlags';
 import { fullDate } from '../../shared/dateWords';
 import { useKeptFlyer } from './flyerStore';
+import { useTakePasted } from '../v2/pastedFlyer';
+import { PastedForCreate } from '../v2/PastedFlyerSheet';
 import { ForContext, useSaySending } from './forStore';
 import { ForLine, WhoIsItFor, type WhoState } from './WhoIsItFor';
 import { adminPickerKey, fetchPickerRows, pickedOrganiser, stillForLine, whoPages } from './adminPicker';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from './flyerToDraft';
-import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
+import { fieldSig, flyerCourse, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
 import { CreateStepsV2, HowOftenStep } from './CreateStepsV2';
-import { keepForKind, pushLeaveGuard, storedDraft } from './CreateStepsV2.parts';
+import { keepForKind, pushLeaveGuard, useSpentGuard, storedDraft } from './CreateStepsV2.parts';
 import { NewNightPage } from './NewNightPage';
 import { KitLoading, KitScreen, NoSignalBanner, StateBlock } from '../../ui/StateKit';
 import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
 import { StartScreen, startGate } from './StartGate';
+import { CAN_CREATE_ROLES } from './serverDraft';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import './create.css';
+
+const CourseNew = lazyWithRetry(() => import('./course/CourseJourney').then((m) => ({ default: m.CourseNew })));
 
 const TITLE = 'New event';
 const EVENTS = { to: P3_PATHS.events, label: 'Events' };
@@ -135,6 +142,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   // the flyer is the cover, uploaded only by the normal save
   const [cover, setCover] = useState<File | null>(() => flyer?.file ?? null);
   useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
+  useTakePasted(setCover, !!boot.open);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   // The leave question opens OVER an open sheet, so what is typed in that sheet is still there after Keep editing.
@@ -211,6 +219,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   };
   // Option C leave guard: Back, Cancel and the phone back open the sheet; a tab close or reload asks the browser.
   const guardNow = CREATE_LOOK && (!!sheet || leaveSheetNeeded(d, hasCover)) && (stateNow === 'idle' || stateNow === 'busy' || stateNow === 'failed');
+  const leave = useOwnLeaveSheet(guardNow, leaving, () => setLeaving(true));
   useEffect(() => {
     if (!guardNow) return;
     const onClick = (e: MouseEvent) => {
@@ -238,8 +247,9 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, back.to]);
+  useSpentGuard(guardNow || save.state.s === 'discarding' || save.state.s === 'partial', guardOn); // a discard or a half save keeps its screen
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
-  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); navigate(leaveTo); };
+  const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const end = (
     <button type="button" className="p3-link p3-new-top-end" onClick={cancel} disabled={busy} data-testid="p3-new-cancel">Cancel</button>
   );
@@ -335,7 +345,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 
       {flyer && flyer.notes.length > 0 && (
         <div className="p3-card p3-stack-s p3-new-flyer-notes" data-testid="p3-new-flyer-notes">
-          <strong>From your flyer</strong>
+          <strong>{flyer.notes.some((n) => n.code === 'from_link') ? 'Read from your link' : 'From your flyer'}</strong>
           <ul className="p3-new-flyer-found">
             {flyer.notes.map((n) => <li key={n.code} data-testid={`p3-new-flyer-note-${n.code}`}>{n.text}</li>)}
           </ul>
@@ -551,7 +561,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
             <button type="button" className="p3-btn p3-btn-line" disabled={!!draftWhy} aria-describedby={draftWhy ? 'p3-new-leave-why' : undefined}
               onClick={() => { setLeaving(false); void save.run(false); }} data-testid="p3-new-leave-save">Save as a draft and leave</button>
             {draftWhy && <p className="p3-note" id="p3-new-leave-why">{draftWhy}</p>}
-            <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); navigate(P3_PATHS.events); }} data-testid="p3-new-leave-discard">Leave without saving</button>
+            <button type="button" className="p3-btn p3-btn-line p3-danger-t" onClick={() => { forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(P3_PATHS.events)); }} data-testid="p3-new-leave-discard">Leave without saving</button>
           </Sheet>
         </OnBody>
       )}
@@ -636,21 +646,30 @@ function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading
   const organiser = pickedOrganiser(rows.data!.find((r) => r.id === page.id)!, mine);
   const at = parseAt(params.get('at'));
   const kind = at === 'kind' ? null : buildableKind(params.get('kind'));
+  // The course screens say "For X" themselves. Each course is kept under its organiser, so Change would only leave it behind.
+  if (params.get('at') === 'course' || (params.get('kind') === 'course' && flyerCourse())) {
+    return <Suspense fallback={<KitLoading layout="form" onRetry={() => window.location.reload()} testId="p3-new-loading" />}><CourseNew key={page.id} organiser={organiser} many /></Suspense>;
+  }
+  const lineError = error ?? (claimed && !kind ? NO_PAGE_DRAFT : null);
   const line = (
     <ForLine forPage={{
-      name: page.name, changeOff: sending, error: error ?? (claimed && !kind ? NO_PAGE_DRAFT : null),
+      name: page.name, changeOff: sending, error: lineError,
       onChange: () => navigate(P3_PATHS.create, { state: { from: location.search } }),
     }} />
   );
   return (
     <ForContext.Provider value={{ name: page.name, line, from: location.search, own: page.mine, nameOf: (id) => pages.find((p) => p.id === id)?.name ?? null, setSending }}>
-      {kind ? formFor(kind, organiser, 1) : <HowOftenStep key={page.id} organiserId={page.id} pageCount={1} />}
+      {kind ? formFor(kind, organiser, 1) : <HowOftenStep key={page.id} organiserId={page.id} pageCount={1} picked={organiser} lineError={lineError} />}
     </ForContext.Provider>
   );
 }
 
 /** New event in P3 (route `create`): `?at=` names the step, `kind` the kind, `o` the page. */
 export default function CreateFlow() {
+  return <><CreateSteps /><PastedForCreate /></>;
+}
+
+function CreateSteps() {
   const [params] = useSearchParams();
   const userId = useAuth().user?.id ?? null;
   // in render, before any step below reads the stored draft
@@ -710,6 +729,14 @@ export default function CreateFlow() {
   }
   const pageCount = organisers.length;
   const organiserId = o && organisers.some((x) => x.id === o) ? o : null;
+  // A course has its own screens, behind the same gates as every event (`at=form&kind=course` is a flyer read as one).
+  if (params.get('at') === 'course' || (kindParam === 'course' && flyerCourse())) {
+    const page = organisers.find((x) => x.id === organiserId) ?? selected;
+    if ((organiserId || pageCount < 2) && !createBlock(page) && CAN_CREATE_ROLES.includes(page.role)) {
+      return <Suspense fallback={<KitLoading layout="form" back={kitBack} onRetry={kitRetry} testId="p3-new-loading" />}><CourseNew key={page.id} organiser={page} many={pageCount > 1} /></Suspense>;
+    }
+    return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;
+  }
   if (at === 'kind') return <HowOftenStep key={organiserId ?? ''} organiserId={organiserId} pageCount={pageCount} />;
   const kind = buildableKind(kindParam);
   if (!kind) return <Navigate to={P3_PATHS.createFor(organiserId)} replace />;

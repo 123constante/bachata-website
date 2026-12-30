@@ -7,10 +7,8 @@ const h = vi.hoisted(() => ({ rpcLoose: vi.fn() }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(async () => 'skipped'),
-  pollWaVerifyStatus: vi.fn(async () => 'timeout'),
   sendPoolWaConfirm: vi.fn(async () => 'skipped'),
   pollPoolWaStatus: vi.fn(async () => 'timeout'),
 }));

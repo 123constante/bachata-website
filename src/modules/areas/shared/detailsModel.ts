@@ -53,10 +53,14 @@ const withUkCode = (typed: string): string => {
 
 /** The number to send. The stored number typed the home way is that same number, not a change. */
 function numberToSend(typed: string, stored: string | null): string {
-  // The server refuses dots, so they go as spaces.
-  const undotted = typed.replace(/\./g, ' ');
-  const n = withUkCode(undotted);
-  return n !== undotted && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
+  // The server takes only digits, plain spaces, brackets and hyphens after a leading +: dots and
+  // no-break spaces go as spaces, long dashes as hyphens, and "(+44)" as "+44".
+  const plain = typed
+    .replace(/[.\s]/g, ' ')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/^ *\( *\+(\d+) *\)/, '+$1');
+  const n = withUkCode(plain);
+  return n !== plain && stored && stripPhonePunct(withUkCode(stored)) === n ? stored : n;
 }
 
 function aboutForm(d: Draft, stored: string | null): AboutForm {

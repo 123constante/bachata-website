@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { isListedSeries, type HomeSeriesFull } from '../../shared/homeModel';
 import type { HomeOrganiser, OrganiserHome } from '../../shared/selfServeApi';
 import { fetchCourseDates, fetchManagedTypes, fetchOrders, fetchSalesSummary, fetchSeriesTypes, fetchStripeAccount, startOnboarding, ticketKeys, withReserved } from '../../tickets/ticketsApi';
-import { reasonMessage, stripeStateOf, type StripeState } from '../../tickets/ticketModel';
+import { NOT_OWNER_PAYOUT, reasonMessage, stripeStateOf, type StripeState } from '../../tickets/ticketModel';
 import { useP3Home } from '../data/useP3Data';
 import { useEventWorkspace } from '../../shared/runCommands';
 import { useMyEventGoing } from '../../../going/useMyEventGoing';
@@ -160,7 +160,7 @@ export function useStartOnboarding(organiserId: string, from?: 'start', returnTo
     }
     setBusy(false);
     if (out.kind === 'not_configured') setSwitchedOff(true);
-    else setNote(reasonMessage(out.reason));
+    else setNote(out.reason === 'not_authorised' ? NOT_OWNER_PAYOUT : reasonMessage(out.reason));
   };
   return { go, busy, note, switchedOff };
 }

@@ -34,7 +34,6 @@ vi.mock('@/modules/event-page/bento/modals/AddToCalendarChooser', () => ({ AddTo
 vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventShareButton: h.Null, EventTopBoxes: h.Null }));
 vi.mock('@/modules/event-page/bento/EventStickyActionBar', () => ({ EventStickyActionBar: h.Null }));
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: null }) }));
 vi.mock('@/hooks/useRaffleEventBox', async (real) => ({ ...(await real<object>()), useRaffleEventBox: () => null }));
 vi.mock('@/modules/event-page/sections/EventScheduleGrid', () => ({
   useOccurrenceProgram: () => ({ data: [] }), useProgramItems: () => ({ data: [] }),

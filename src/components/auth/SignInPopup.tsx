@@ -25,6 +25,8 @@ const DOORS = {
   going: { surface: 'popup_going', title: 'Say you\u2019re going', reason: NAME_SHOWS },
   fest: { surface: 'popup_fest', title: 'Say you\u2019re going', reason: NAME_SHOWS },
   level: { surface: 'popup_level', title: 'Save your answer', reason: 'Your answer is kept for you.' },
+  meet: { surface: 'popup_meet', title: 'Sign in to join', reason: 'Enter your email. We send you a code.' },
+  partner: { surface: 'popup_partner', title: 'Sign in to see who', reason: 'Enter your email. We send you a code.' },
   who: { surface: 'popup_who', title: 'See who\u2019s coming', reason: NAME_SHOWS },
 } as const;
 

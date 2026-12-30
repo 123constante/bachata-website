@@ -78,6 +78,7 @@ import { optimizedImageUrl } from '@/lib/imageCdn';
 import { cancelledLabel } from '@/lib/cancelLabel';
 import { MapDisposer } from '@/lib/leaflet-safety';
 import { recordHomeTap } from '@/lib/homeTaps';
+import { courseRowLabel } from '@/lib/courseRowLabel';
 import type { MapEvent } from './mapTypes';
 import { fitBox, padBox } from './nearFit';
 import {
@@ -88,6 +89,7 @@ import {
   CATEGORY_COLORS,
   CATEGORY_LABEL,
   formatTimeRange,
+  todayStr,
 } from './mapTypes';
 import { groupPinsByLocation, type LocationGroup } from './mapListDerivations';
 import { TILE_URL, TILE_REF_URL, TILE_MAX_NATIVE_ZOOM, ATTR } from './basemapTiles';
@@ -178,6 +180,8 @@ interface EventMapProps {
    *  gesture survives that the design says is gone. The full list lives in the
    *  constructor below, spelled out by name for exactly that reason. */
   teaser?: boolean;
+  /** Teaser only: the picked day. Frames every pin clear of the chip and foot strip, and reframes when it changes. */
+  fitDay?: string | null;
   /** Teaser mode only: any tap on the map. Leaflet suppresses `click` after a
    *  drag, so this is genuinely tap-not-drag with no threshold of our own. */
   onTeaserTap?: () => void;
@@ -321,7 +325,9 @@ function teaserDotIcon(count: number, color: string): L.DivIcon {
   });
 }
 
-function popupHtml(e: MapEvent): string {
+export function popupHtml(e: MapEvent): string {
+  const label = courseRowLabel(e.course, todayStr());
+  const course = label ? `<div style="font-size:12px;font-weight:700;color:#FFA600;margin-bottom:3px">${esc(label.one)}</div>` : '';
   const cat = deriveCategory(e);
   const color = CATEGORY_COLORS[cat];
   const scene = eventScene(e);
@@ -345,7 +351,7 @@ function popupHtml(e: MapEvent): string {
   return (
     `<div class="rpop"><div class="rpop-cv cv ${sceneClass}">${cover}<span class="grain"></span></div>` +
     `<div class="rpop-body">${cancelled}<div class="rpop-t">${esc(e.name)}</div>` +
-    `<div class="rpop-lines">${line}</div>${venue}` +
+    `${course}<div class="rpop-lines">${line}</div>${venue}` +
     `<a class="rpop-cta" href="${href}">View event ${ARROW_SVG}</a></div></div>`
   );
 }
@@ -418,6 +424,7 @@ export default function EventMap({
   userCoords,
   nearFit = null,
   teaser = false,
+  fitDay = null,
   onTeaserTap,
   onVenueSelect,
 }: EventMapProps) {
@@ -434,6 +441,11 @@ export default function EventMap({
   // The markers currently added to the cluster group (drives fit-to-pins).
   const shownRef = useRef<L.Marker[]>([]);
   const didInitialFit = useRef(false);
+  const fitDayRef = useRef(fitDay);
+  // Declared above the effects that call the fit, so they read the current day.
+  useEffect(() => {
+    fitDayRef.current = fitDay;
+  }, [fitDay]);
   // VENUE MODE: the repOccId whose panel is currently open, so a close event
   // can tell "the user dismissed this" from "a newer panel replaced it".
   const openRepRef = useRef<string | null>(null);
@@ -503,7 +515,11 @@ export default function EventMap({
       // caller can set that turns the credit off, and no way to render this
       // map in teaser mode without the control being in the tree.
       attributionControl: !teaser,
-      minZoom,
+      // The teaser's real floor is lower than `minZoom` and never changes: the cluster layer
+      // builds its levels from it, and pins below the built levels collapse into one bubble.
+      // Whole number only: with 8.5 the cluster layer draws no pins at all.
+      // The fit below holds the unpicked view at `minZoom`.
+      minZoom: teaser ? Math.min(minZoom, 8) : minZoom,
       maxZoom: 18,
       zoomSnap: 0.5,
       fadeAnimation: false,
@@ -863,6 +879,12 @@ export default function EventMap({
       );
       const b = L.latLngBounds(core.length ? core : pts);
       if (teaser) {
+        // A picked day is a few venues and each must be seen: fit BOTH axes, clear of
+        // the top chip and the foot strip, and allow one step further out to do it.
+        if (fitDayRef.current) {
+          m.fitBounds(b, { paddingTopLeft: [26, 36], paddingBottomRight: [26, 56], maxZoom: 12, animate });
+          return;
+        }
         // Fit the LONGITUDE span and let latitude CROP. A plain fitBounds fits
         // BOTH axes, so on a wide short card the LIMITING axis is height:
         // measured at 824x105 (~8:1) against London bounds of ~1.9:1 it zoomed
@@ -882,6 +904,7 @@ export default function EventMap({
           // own labels blow up and the card reads as broken.
           { padding: [26, 0], maxZoom: 12, animate },
         );
+        if (m.getZoom() < minZoom) m.setZoom(minZoom, { animate });
         return;
       }
       m.fitBounds(b, { padding: [24, 24], maxZoom: 13, animate });
@@ -1310,6 +1333,17 @@ export default function EventMap({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visKey, eventsKey]);
+
+  // A picked day reframes when the day or its pins change, and once more when it is cleared.
+  // Runs after the visibility effect so shownRef is current. Near me keeps its own frame.
+  const dayKey = fitDay ? `${fitDay}|${visKey}|${eventsKey}` : '';
+  const hadDay = useRef(false);
+  useEffect(() => {
+    if (!teaser || (!dayKey && !hadDay.current)) return;
+    hadDay.current = Boolean(dayKey);
+    if (!nearFit) fitRef.current?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayKey]);
 
   // ---- glow (re-applied after visibility rebuilds the icon DOM) ------------
   useEffect(() => {

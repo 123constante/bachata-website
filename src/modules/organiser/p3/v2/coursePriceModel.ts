@@ -98,16 +98,20 @@ export function coursePriceSave(ws: EventWorkspace, view: CoursePriceView, v: Co
   const s = ws.series;
   const stored = ownerPassesFromStored(s.passes);
   const storedLate = lateJoinOf(s.late_join);
-  const sameLate = v.late === view.saved.late && (v.late !== 'upto' || v.upTo === view.saved.upTo);
+  // The booking question on the same page saves on its own (saveSignupRule); here it only says whether late joining was asked.
+  const dropIn = v.dropIn ?? view.dropIn;
+  // Changed to book first: the question was not on screen before, so what is chosen now is what is saved.
+  const sameLate = view.dropIn === dropIn && v.late === view.saved.late && (v.late !== 'upto' || v.upTo === view.saved.upTo);
   const typedLate: LateJoin = v.late === 'upto' ? { rule: 'upto', up_to: v.upTo } : v.late === 'unset' ? null : { rule: v.late };
   // An untouched choice goes back exactly as stored ("up to class 12" on an 8-class course shows as "any class").
-  const late = view.dropIn ? null : sameLate ? storedLate : typedLate;
+  const late = sameLate ? storedLate : typedLate;
   const passes = stored && passesOf(stored, v, ids);
   const samePasses = !stored || JSON.stringify(passes) === JSON.stringify(passesOf(stored, view.saved, ids));
-  if (samePasses && (view.dropIn || sameLate)) return null;
+  if (samePasses && (dropIn || sameLate)) return null;
   const name = s.name ?? '';
   return {
-    command: upsertCommand({ name, ...(passes ? { default_passes: passes } : {}), late_join: late }),
+    // A drop-in course has no late question, so its save never sends the key: a stored rule stays (P789).
+    command: upsertCommand({ name, ...(passes ? { default_passes: passes } : {}), ...(dropIn ? {} : { late_join: late }) }),
     before: { name, default_passes: s.passes ?? [], late_join: s.late_join ?? null },
   };
 }
@@ -116,7 +120,10 @@ export function coursePriceSave(ws: EventWorkspace, view: CoursePriceView, v: Co
 
 export const coursePriceDraftKey = (seriesId: string) => `coursepricedraft:${seriesId}`;
 /** Storage can be blocked or full: the draft then lives as long as the tab does. */
-const inTab = new Map<string, CoursePriceValues>();
+type Draft = CoursePriceValues & { base?: CoursePriceValues };
+const inTab = new Map<string, Draft>();
+const same = (a: CoursePriceValues | undefined, b: CoursePriceValues) =>
+  !!a && a.course === b.course && a.oneClass === b.oneClass && a.late === b.late && a.upTo === b.upTo && !!a.dropIn === !!b.dropIn;
 
 const isDraft = (d: unknown): d is CoursePriceValues => {
   const v = d as Partial<CoursePriceValues> | null;
@@ -124,27 +131,30 @@ const isDraft = (d: unknown): d is CoursePriceValues => {
     && ['unset', 'no', 'upto', 'any'].includes(v.late as string) && Number.isInteger(v.upTo);
 };
 
-export function writeCoursePriceDraft(seriesId: string, v: CoursePriceValues | null): void {
+/** `base`: what was saved when this was typed. A draft over values that changed since is dropped (P789). */
+export function writeCoursePriceDraft(seriesId: string, v: CoursePriceValues | null, base?: CoursePriceValues): void {
   const key = coursePriceDraftKey(seriesId);
-  if (v) inTab.set(key, v); else inTab.delete(key);
-  try { if (v) window.localStorage.setItem(key, JSON.stringify(v)); else window.localStorage.removeItem(key); } catch { /* storage blocked or full */ }
+  const d: Draft | null = v && { ...v, base };
+  if (d) inTab.set(key, d); else inTab.delete(key);
+  try { if (d) window.localStorage.setItem(key, JSON.stringify(d)); else window.localStorage.removeItem(key); } catch { /* storage blocked or full */ }
 }
 
 /** After a save: forget what was sent, but not something typed since (the page was closed and opened again meanwhile). */
 export function clearSentDraft(seriesId: string, sent: CoursePriceValues): void {
   const now = inTab.get(coursePriceDraftKey(seriesId));
-  if (!now || JSON.stringify(now) === JSON.stringify(sent)) writeCoursePriceDraft(seriesId, null);
+  if (!now || same(now, sent)) writeCoursePriceDraft(seriesId, null);
 }
 
 /** What the page starts from: the draft when there is one, else what is saved. Team-set prices and a hidden question are never drafted. */
 export function coursePriceStart(seriesId: string, view: CoursePriceView): CoursePriceValues {
   const key = coursePriceDraftKey(seriesId);
-  let d: unknown = inTab.get(key);
+  let d: Draft | null | undefined = inTab.get(key);
   if (!d) { try { d = JSON.parse(window.localStorage.getItem(key) ?? 'null'); } catch { d = null; } }
-  if (!isDraft(d)) return view.saved;
+  if (!isDraft(d) || !same((d as Draft).base, { ...view.saved, dropIn: view.dropIn })) return view.saved;
+  const { base: _base, ...typed } = d as Draft;
   return {
-    ...fitLate(d, view.classDates.length),
+    ...fitLate(typed, view.classDates.length),
     ...(view.locked ? { course: view.saved.course, oneClass: view.saved.oneClass } : {}),
-    ...(view.dropIn ? { late: 'unset' as const, upTo: 2 } : {}),
+    ...((typed.dropIn ?? view.dropIn) ? { late: 'unset' as const, upTo: 2 } : {}),
   };
 }

@@ -138,7 +138,8 @@ describe('organiserLookCreate', () => {
     flags.organiserLookCreate = true;
     at(P3_PATHS.create);
     await screen.findByTestId('p3-ask-next');
-    expect(document.body.textContent).toContain('step 1 of 4');
+    expect(document.body.textContent).toContain('Step 1'); // how many steps there are depends on the answer (a course has 6)
+    expect(screen.getByRole('button', { name: /A course/ })).toBeTruthy();
     expect(picked()).toEqual([]);
     expect(nextButton().disabled).toBe(true);
     await howOften('weekly');
@@ -457,6 +458,16 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
       await waitFor(() => expect(getGate()).not.toBeNull());
       expect(screen.queryByTestId('p3-new-failed-error')).toBeNull();
     } finally { closeGate(); off(); }
+  });
+
+  it.each([[true, 'found', 'From your flyer'], [true, 'from_link', 'Read from your link'], [false, 'found', 'From your flyer'], [false, 'from_link', 'Read from your link']])('notes heading, new look %s, note %s: %s', async (look, code, heading) => {
+    flags.organiserLookCreate = look;
+    const d = { ...blankCreate('one_date'), name: 'Friday' };
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    keepFlyerHandoff({ seriesId: d.seriesId, file: new File(['x'], 'f.png', { type: 'image/png' }), doubtful: [], venueSaid: null, sessionChoices: [], notes: [{ code, text: 'Note' }], baseSessions: [], initial: d, filled: ['name'] } as never);
+    at(step('one_date', 2));
+    expect((await screen.findByTestId('p3-new-flyer-notes')).querySelector('strong')?.textContent).toBe(heading);
+    forgetFlyerHandoff();
   });
 
   it('flyer hand-off still fills the notes and cover, and LANDED_PARAM still opens the saved event', async () => {

@@ -44,6 +44,7 @@ const VendorDetail = lazyWithRetry(() => import("../pages/VendorDetail"));
 const Raffles = lazyWithRetry(() => import("../pages/Raffles"));
 const Auth = lazyWithRetry(() => import("../pages/Auth"));
 const RaffleWin = lazyWithRetry(() => import("../pages/RaffleWin"));
+const RaffleGift = lazyWithRetry(() => import("../pages/RaffleGift"));
 // "I can't come" (raffle after a win): its own lazy chunk.
 const RaffleCantCome = lazyWithRetry(() => import("@/modules/dancer-app/screens/home/RaffleCantCome"));
 const ClassJoinPage = lazyWithRetry(() => import("@/modules/class-join/ClassJoinPage"));
@@ -192,6 +193,7 @@ export const AnimatedRoutes = () => {
                 : <Navigate to="/" replace />
             } />
             <Route path="/raffle/win/:token" element={<PageTransition><RaffleWin /></PageTransition>} />
+            <Route path="/raffle/gift/:token" element={<PageTransition><RaffleGift /></PageTransition>} />
             {/* Raffle email links. /app/home asks a signed-out visitor to sign in itself. */}
             <Route path="/dashboard" element={<Navigate to="/app/home" replace />} />
             <Route path="/dashboard/cant-come" element={<PageTransition><RaffleCantCome /></PageTransition>} />

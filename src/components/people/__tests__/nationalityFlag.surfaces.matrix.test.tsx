@@ -62,7 +62,6 @@ import { NationalityFlag, TILE_FLAG_SIZE, stickerSize } from '../NationalityFlag
 import { flagArtMarkup } from '../flagArt';
 import { MIN_FLAG_PHOTO_PX, pickNationalityCode, smallPhotoNationalityProps } from '../nationality';
 import DJs from '@/pages/DJs';
-import Dancers from '@/pages/Dancers';
 import Videographers from '@/pages/Videographers';
 import VendorDetail from '@/pages/VendorDetail';
 import { DancerProfileGrid } from '@/components/profile/DancerProfileGrid';
@@ -152,17 +151,6 @@ const SURFACES: Surface[] = [
     mount: async (s) => {
       fixtures.rpc.list_public_djs_v1 = [{ id: ID, display_name: s.name, dj_name: null, ...split(s), photo_url: s.photo, bio: null, genres: [], nationality: 'ES', nationality_code: s.code, city_id: null, city_name: null, city_slug: null, person_entity_id: null }];
       withProviders(<DJs />);
-      await waitName(s.name.split(' ')[0]);
-    },
-  },
-  {
-    name: '/dancers list (Dancers.tsx, dancer_profiles.nationality)',
-    read: 'dancer_profiles (stored alpha-2)',
-    flagWithoutPhoto: true,
-    mount: async (s) => {
-      fixtures.table.dancer_profiles = [{ id: ID, display_name: s.name, ...split(s), avatar_url: s.photo, nationality: s.code, dance_role: null, cities: null, dancing_role_details: null }];
-      fixtures.rpc.get_public_people_badges_v1 = [{ id: ID, roles: ['dancer'], dj_name: null, next_gig_date: null, dj_has_upcoming: false }];
-      withProviders(<Dancers />);
       await waitName(s.name.split(' ')[0]);
     },
   },
@@ -328,7 +316,7 @@ describe('placement (Sticker spec)', () => {
   it.each([
     // [photo px, sticker w, sticker h, where it is used]
     [28, 14, 9.33, 'PersonChip sm'],
-    [32, 14, 9.33, '/dancers list'],
+    [32, 14, 9.33, 'a 32px row'],
     [36, 14, 9.33, 'header search, Cmd+K overlay'],
     [40, 16, 10.67, 'PersonChip md (event programme)'],
     [44, 18, 12, '-'],

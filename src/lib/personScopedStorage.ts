@@ -38,6 +38,7 @@ export const PERSON_SCOPED_LOCAL_KEYS: readonly string[] = [
   'bcal_raffle_pool_entry', // hooks/useRaffleEventBox RAFFLE_POOL_ENTRY_KEY: this phone's last raffle entry
   'dancer_app_held_ratings', // dancer-app/screens/nights/heldRatings: ratings held until the profile is finished
   'bc_home_shape', // lib/profileHomeShape: which grey loading shape to draw for this account
+  'tonight_tap_v1', // components/tonight/tonightTap: a Join or See who tap waiting for sign-in
 ];
 
 export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
@@ -46,6 +47,7 @@ export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
   'vendor_dashboard_draft_', // pages/VendorDashboardPage, per user id
   'dancer_app_linked_notice_dismissed:', // dancer app Home, per user id
   'teach.kept:', // teacher-way-in/phoneMemory: ticked styles and skipped extras, per user id
+  'org-course:', // organiser/p3/new/course: course drafts and their photos, per user id
 ];
 
 /** Whole-key patterns: the Supabase session, whatever the project ref (a regex, since the ref is in the middle). */
@@ -147,7 +149,7 @@ const SIGN_IN_FLOW_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Unsaved typing. An expired session must not lose it (the same person usually signs straight back in). */
-const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft', 'teach.'];
+const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft', 'teach.', 'org-course:'];
 
 /**
  * The previous person's leftovers (e-mail, name, city, "skip finish profile") once the auth listener

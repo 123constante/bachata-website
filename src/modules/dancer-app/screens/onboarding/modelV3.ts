@@ -107,8 +107,7 @@ export const resumeStep = (p: ResumeProfile): StepV3 | 'done' => {
   return 'done';
 };
 
-/** Sign-up poster flow (flags.dancerSignupPoster): the nine questions, in order. `lead` = how you dance (Leader/Follower). */
-/** Step 1 rows: one copy for the card and the poster step. */
+/** Role rows of the older cards. */
 export const ROLE_ROW_TEXT = {
   dancer: { title: 'Dancer', sub: 'Find nights and partners' },
   organiser: { title: 'Organiser', sub: 'Run events and classes' },
@@ -116,22 +115,22 @@ export const ROLE_ROW_TEXT = {
   dj: { title: 'DJ', sub: 'Play at nights' },
 } as const;
 
-export const POSTER_STEPS = ['roles', 'name', 'city', 'lead', 'styles', 'years', 'partner', 'photo', 'bio'] as const;
+/**
+ * The short join (flags.dancerSignupPoster): these four, in order, then the server's own missing list
+ * (setup-profile/questionOrder MUSTS and EXTRAS). `lead` = how you dance (Leader/Follower).
+ */
+export const POSTER_STEPS = ['name', 'city', 'lead', 'photo'] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
 
-type PosterProfile = ResumeProfile & Pick<MyDancerEdit, 'strength'>;
+type PosterProfile = Pick<MyDancerEdit, 'strength' | 'avatar_url'>;
 
-/** Every poster step still missing from SERVER data, in order. `bio` never counts as missing. */
+/** Every poster step still missing from SERVER data, in order. */
 const posterLeft = (p: PosterProfile): PosterStep[] => {
   const missing = p.strength.missing;
-  const unanswered: Partial<Record<PosterStep, boolean>> = {
-    roles: p.buyer_roles.length === 0,
+  const unanswered: Record<PosterStep, boolean> = {
     name: missing.includes('first_name'),
     city: missing.includes('city'),
     lead: missing.includes('role'),
-    styles: p.favorite_styles.length === 0,
-    years: p.dance_started_year === null,
-    partner: p.buyer_roles.includes('dancer') && (p.looking_for_partner === null || p.looking_for_partner === undefined),
     photo: p.avatar_url === null,
   };
   return POSTER_STEPS.filter((s) => unanswered[s]);
@@ -140,21 +139,19 @@ const posterLeft = (p: PosterProfile): PosterStep[] => {
 /** First poster step still missing; all done -> 'done'. */
 export const posterResume = (p: PosterProfile): PosterStep | 'done' => posterLeft(p)[0] ?? 'done';
 
-const LEFT_WORDS: Record<PosterStep, string> = {
-  roles: 'what you do', name: 'your name', city: 'your city', lead: 'lead or follow', styles: 'your styles',
-  years: 'your years dancing', partner: 'a dance partner', photo: 'your photo', bio: 'your bio',
-};
+const LEFT_WORDS: Record<PosterStep, string> = { name: 'your name', city: 'your city', lead: 'lead or follow', photo: 'your photo' };
 
-/** "Welcome back": what is left, in the words the screen lists. */
-export const posterLeftWords = (p: PosterProfile): string[] => posterLeft(p).map((s) => LEFT_WORDS[s]);
+/** "Welcome back": what is left, in the words the screen lists. musts = the server's missing keys after the four. */
+export const posterLeftWords = (p: PosterProfile, musts: readonly string[] = []): string[] => [...posterLeft(p).map((s) => LEFT_WORDS[s]), ...musts.flatMap((k) => KEY_LEFT[k] ?? [])];
 
-/** The same words for the teacher journey, from the server's missing list. Nothing known: the teacher questions themselves. */
-const TEACHER_LEFT: Readonly<Record<string, string>> = {
+/** The same words by the server's own keys. */
+const KEY_LEFT: Readonly<Record<string, string>> = {
   first_name: LEFT_WORDS.name, city: LEFT_WORDS.city, teaching_styles: 'what you teach', dance_role: LEFT_WORDS.lead, photo: LEFT_WORDS.photo,
-  nationality: 'your nationality', start_year: LEFT_WORDS.years, partner: LEFT_WORDS.partner, whatsapp: 'your WhatsApp',
+  nationality: 'your nationality', start_year: 'your years dancing', partner: 'a dance partner', whatsapp: 'your WhatsApp',
 };
+/** For the teacher journey. Nothing known: the teacher questions themselves. */
 export const teacherLeftWords = (missing: readonly string[]): string[] => {
-  const words = missing.flatMap((k) => TEACHER_LEFT[k] ?? []);
+  const words = missing.flatMap((k) => KEY_LEFT[k] ?? []);
   return words.length ? words : ['what you teach'];
 };
 

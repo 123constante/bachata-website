@@ -8,12 +8,15 @@ import { flags } from '@/lib/featureFlags';
 import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 
-import { doorUrl } from '../../../raffle-win/model';
+import { NO_BOOKING, classOf, doorUrl, prizeWord, type CourseFact } from '../../../raffle-win/model';
 import { parseCurrentWins, parseMyWins, parsePickAgain, takeFreshFlag, type PickAgain, type RaffleWinCard } from './raffleWinModel';
 import { PickAgainCard } from './raffleNightCards';
 import RaffleDoorView from './RaffleDoorView';
 import { useMyRaffleWins } from './useMyRaffleWins';
 import { WinCard, type WinTicketData } from './WinTicket';
+import { goneSeen, markGoneSeen, readGives, takeCopiedNote } from '../../../raffle-win/give/giveApi';
+import { GiveWaitingBox } from '../../../raffle-win/give/GiveFlow';
+import { GiveGone } from '../../../raffle-win/screens/GiveStates';
 
 const svgP = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
 const BigIcon = () => <svg {...svgP} width={16} height={16}><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" /></svg>;
@@ -71,10 +74,13 @@ const whenOf = (dateKey: string): string => {
   return days === null ? '' : days <= 0 ? 'tonight' : days === 1 ? 'tomorrow' : `in ${days} days`;
 };
 
-const shareWin = async (title: string, onCopied: () => void) => {
+/** "Class 1 of 8 \u00b7 Tuesday 19 Jan" on a course; the plain date everywhere else. */
+const dateOf = (n: CourseFact & { dateLine: string }): string => [classOf(n), n.dateLine].filter(Boolean).join(' \u00b7 ');
+
+const shareWin = async (title: string, prize: string, onCopied: () => void) => {
   const url = window.location.origin;
   try {
-    if (typeof navigator.share === 'function') { await navigator.share({ title, text: `I won a free night at ${title}!`, url }); return; }
+    if (typeof navigator.share === 'function') { await navigator.share({ title, text: `I won a ${prize} at ${title}!`, url }); return; }
     await navigator.clipboard.writeText(url);
     onCopied();
   } catch { /* cancelled or blocked: nothing to say */ }
@@ -108,11 +114,14 @@ const CurrentWins = ({ cards, fresh, onRetry, onShare }: { cards: RaffleWinCard[
   const known = cards.filter(isKnown);
   const soonest = known[0].night;
   const won = fresh && cards.length === 1;
+  const courses = cards.filter((c) => c.night?.isCourse).length;
   const wins = known.map((c): WinTicketData => ({
     id: c.giveBack?.winId ?? c.qrToken, occurrenceId: c.giveBack?.occurrenceId ?? null, title: c.night.title, seriesName: c.night.seriesName,
-    dateLine: c.night.dateLine, timeLine: null, posterUrl: c.night.posterUrl, facts: c.night.facts, qrToken: c.qrToken, canGiveBack: !!c.giveBack,
+    // One win: the booking line sits with its date. With more, "I can't come on <date>" reuses the date, so the line goes below.
+    dateLine: c.night.isCourse && cards.length === 1 ? `${dateOf(c.night)}. ${NO_BOOKING}` : dateOf(c.night), timeLine: null, posterUrl: c.night.posterUrl, facts: c.night.facts, qrToken: c.qrToken, canGiveBack: !!c.giveBack,
   }));
-  const heading = won ? `You won, ${first}!` : cards.length > 1 ? `You have ${cards.length} free nights` : `Your free night is ${whenOf(soonest.dateKey)}`;
+  const many = courses === 0 ? 'free nights' : courses === cards.length ? 'free classes' : 'free places';
+  const heading = won ? `You won, ${first}!` : cards.length > 1 ? `You have ${cards.length} ${many}` : `Your ${prizeWord(soonest)} is ${whenOf(soonest.dateKey)}`;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, position: 'relative' }}>
       <style>{GT_CSS}</style>
@@ -120,7 +129,8 @@ const CurrentWins = ({ cards, fresh, onRetry, onShare }: { cards: RaffleWinCard[
       <WinCard hi={`${greeting()}, ${first}`} heading={heading} wins={wins} showSeries onDoor={setDoor}
         whenLines={known.map((c) => whenOf(c.night.dateKey).replace(/^./, (x) => x.toUpperCase()))}
         wonLine={won ? `Free entry to ${soonest.title}. This is your ticket.` : undefined}
-        onShare={() => { onShare?.(); void shareWin(soonest.title, () => setToast(COPIED)); }} />
+        onShare={() => { onShare?.(); void shareWin(soonest.title, prizeWord(soonest), () => setToast(COPIED)); }} />
+      {courses > 0 && cards.length > 1 && <p data-testid="gt-no-booking" style={{ margin: 0, fontSize: 14 }}>Free class: {NO_BOOKING}</p>}
       {toast && <div role="status" data-testid="gt-toast" style={{ fontSize: 14, fontWeight: 600 }}>{toast}</div>}
       {cards.filter((c) => c.night === null).map((c) => <GoldenWin key={c.qrToken} card={c} fresh={false} onRetry={onRetry} onReload={onRetry} />)}
     </div>
@@ -138,10 +148,10 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   const first = profile?.first_name?.trim() || 'there';
   const title = n?.title ?? 'your night';
   if (door) return <RaffleDoorView token={card.qrToken} onBack={() => { setDoor(false); onReload?.(); }} who={{ name: first, photoUrl: profile?.avatar_url ?? null, event: title }} />;
-  const share = () => { onShare?.(); return shareWin(title, () => setToast(COPIED)); };
+  const share = () => { onShare?.(); return shareWin(title, prizeWord(n ?? {}), () => setToast(COPIED)); };
   const hi = greeting();
   const won = fresh && !card.attended && !!n;
-  const heading = won ? `You won, ${first}!` : card.attended ? 'You\u2019re in. Enjoy the night!' : n ? `Your free night is ${whenOf(n.dateKey)}` : 'Your free night';
+  const heading = won ? `You won, ${first}!` : card.attended ? `You\u2019re in. Enjoy the ${n?.isCourse ? 'class' : 'night'}!` : n ? `Your ${prizeWord(n)} is ${whenOf(n.dateKey)}` : 'Your free night';
   const inkC = 'var(--b-ink, var(--da-text))';
   const wholeFlyer = look && !!n?.posterUrl && badPoster !== n.posterUrl;
   const meta = look ? { margin: '4px 0 0', fontSize: 14, display: 'flex', gap: 8, alignItems: 'center', color: 'var(--muted)' } : { margin: '2px 0 0', fontSize: 14, display: 'flex', gap: 6, alignItems: 'center' };
@@ -168,7 +178,8 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
             </div>
             <div style={{ padding: '14px 16px 12px' }}>
               <b data-testid="raffle-win-title" style={look ? { display: 'block', fontFamily: FRAUNCES, fontWeight: 800, fontSize: 21, lineHeight: 1.15, color: 'var(--ink)' } : { fontSize: 18 }}>{n.title}</b>
-              <p data-testid="raffle-win-date" style={meta}><Calendar size={16} aria-hidden="true" /> <span>{n.dateLine}{n.timeLine ? `, ${n.timeLine}` : ''}</span></p>
+              <p data-testid="raffle-win-date" style={meta}><Calendar size={16} aria-hidden="true" /> <span>{dateOf(n)}{n.timeLine ? `, ${n.timeLine}` : ''}</span></p>
+              {n.isCourse && !card.attended && <p data-testid="gt-no-booking" style={{ margin: '4px 0 0', fontSize: 14 }}>{NO_BOOKING}</p>}
               {n.venue && <p data-testid="raffle-win-venue" style={meta}><MapPin size={16} aria-hidden="true" /> <span>{n.venue}</span></p>}
             </div>
           </>
@@ -209,6 +220,29 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   );
 };
 
+/** 'gone' sits above the ticket: a friend has the free night (until tapped away or the night is over). 'waiting' sits under it: their link is still out. */
+const GiveNews = ({ part, data, onChanged }: { part: 'gone' | 'waiting'; data: unknown; onChanged: () => void }) => {
+  const [note, setNote] = useState(() => (part === 'waiting' && takeCopiedNote() ? 'Link copied' : ''));
+  const [away, setAway] = useState<string[]>([]);
+  const gives = readGives(data);
+  const today = londonTodayKey();
+  const gone = gives.filter((g) => part === 'gone' && g.givenTo && !away.includes(g.winId) && !goneSeen(g.winId) && !(g.nightKey && g.nightKey < today));
+  const waiting = gives.filter((g) => part === 'waiting' && g.waiting && !away.includes(g.winId));
+  if (gone.length === 0 && waiting.length === 0 && !note) return null;
+  return (
+    <div data-testid="give-news" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, marginBottom: 12, ...(part === 'waiting' ? { marginTop: 12 } : {}) }}>
+      {gone.map((g) => <GiveGone key={g.winId} card friend={g.givenTo ?? ''} night={g.night} onHome={() => { markGoneSeen(g.winId); setAway((a) => [...a, g.winId]); }} />)}
+      {waiting.map((g) => (
+        <GiveWaitingBox key={g.winId} give={g} onChanged={(how) => {
+          if (how === 'cancelled') { setAway((a) => [...a, g.winId]); setNote('Cancelled. Your night is still yours.'); }
+          onChanged();
+        }} />
+      ))}
+      {note && <div role="status" data-testid="give-note" style={{ fontSize: 14, fontWeight: 600, color: 'var(--b-ink, var(--da-text))' }}>{note}</div>}
+    </div>
+  );
+};
+
 /**
  * Dashboard ticket card for a raffle winner (lazy: mounted by HomeScreen, so it rides outside the
  * first load). Renders NOTHING when the signed-in user has no locked win and none waiting for another night. `onShare` is supplied by W6.
@@ -240,10 +274,12 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
     );
   }
   if (wins.kind !== 'ready') return null;
-  if (!card) return pick ? <PickWin pick={pick} /> : null;
+  const gone = <GiveNews part="gone" data={wins.data} onChanged={wins.retry} />;
+  const waiting = <GiveNews part="waiting" data={wins.data} onChanged={wins.retry} />;
+  if (!card) return <>{gone}{pick ? <PickWin pick={pick} /> : null}{waiting}</>;
   const current = flags.homeGoldenLook ? parseCurrentWins(wins.data) : [];
-  if (current.some(isKnown)) return <CurrentWins cards={current} fresh={fresh} onRetry={wins.retry} onShare={onShare} />;
-  return <GoldenWin card={card} fresh={fresh} onRetry={wins.retry} onShare={onShare} onReload={wins.retry} />;
+  if (current.some(isKnown)) return <>{gone}<CurrentWins cards={current} fresh={fresh} onRetry={wins.retry} onShare={onShare} />{waiting}</>;
+  return <>{gone}<GoldenWin card={card} fresh={fresh} onRetry={wins.retry} onShare={onShare} onReload={wins.retry} />{waiting}</>;
 };
 
 export default HomeRaffleWin;

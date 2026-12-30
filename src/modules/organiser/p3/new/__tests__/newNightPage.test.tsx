@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { requestSwitch } from '@/modules/areas/shared/leaveGuard';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -19,6 +20,7 @@ vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
 
 import CreateFlow from '../CreateFlow';
+import { heldCover, setHeldCover } from '../sheetsD';
 import { blankCreate, DRAFT_STORE_KEY } from '../model';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
@@ -159,6 +161,77 @@ describe('New night page (organiserMatchCreate)', () => {
   });
 
   const back = async () => { act(() => { window.dispatchEvent(new PopStateEvent('popstate')); }); await act(async () => undefined); };
+  it('a Switch row or Add asks first; a later Back does not remember where it was heading', async () => {
+    at(FORM);
+    fireEvent.click(await screen.findByTestId('nn-name'));
+    fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Half typed' } });
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    await back();
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('a saved draft with something typed in an open sheet still asks', async () => {
+    store({ name: 'Winter Social', sessions: [] });
+    at(FORM);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    fireEvent.click(screen.getByTestId('nn-name'));
+    fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Winter Ball' } });
+    const stay = vi.fn();
+    act(() => requestSwitch(stay)); // typed in an open sheet
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    expect(stay).not.toHaveBeenCalled();
+  });
+
+  it('?pasted=1: the flyer from the admin app becomes the flyer of the form, as if chosen there', async () => {
+    const opener = { postMessage: vi.fn() };
+    Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
+    const sid = store({ name: 'Winter Social', sessions: [] }) as string;
+    at(`${FORM}&pasted=1`);
+    await screen.findByTestId('p3-new-night');
+    const e = new MessageEvent('message', { data: { type: 'bc-flyer', file: new Blob(['x'], { type: 'image/png' }) }, origin: 'http://localhost:5173' });
+    Object.defineProperty(e, 'source', { value: opener });
+    act(() => { window.dispatchEvent(e); });
+    expect(heldCover(sid)?.type).toBe('image/png');
+    setHeldCover(null, sid);
+    Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+  });
+
+  it('a saved draft with nothing unsent: a Switch row or Add goes at once', async () => {
+    store({ name: 'Winter Social', sessions: [] });
+    at(FORM);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+  });
+
+  it('a saved draft with a class not sent yet still asks', async () => {
+    store({ name: 'Winter Social', firstDate: '2026-12-05', sessions: blankCreate('one_date').sessions.length ? blankCreate('one_date').sessions : [{ type: 'party', title: 'Party', start: '20:00', end: '23:00', levels: [], people: [] }] });
+    at(FORM);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('Leave from a Switch row goes where the row was heading', async () => {
+    at(FORM);
+    fireEvent.click(await screen.findByTestId('nn-name'));
+    fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Half typed' } });
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+
   it('phone Back with a sheet open asks first and keeps what is typed in it', async () => {
     at(FORM);
     fireEvent.click(await screen.findByTestId('nn-name'));

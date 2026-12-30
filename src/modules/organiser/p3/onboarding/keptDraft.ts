@@ -6,7 +6,8 @@ import type { RepeatDraft } from '../model/repeat';
 import type { DetailsDraft } from '../data/details';
 import type { PricesDraft } from '../data/prices';
 import { PAYMENT_METHODS, type PaymentMethod } from '../../events/paymentModel';
-import { CURRENCIES, type Currency, type PriceRow } from '../../events/seriesExtras';
+import { isCurrency } from '../../shared/currencies';
+import type { PriceRow } from '../../events/seriesExtras';
 import { P3_BASE } from '../shell/paths';
 import { gateGoFrom } from './returnTo';
 
@@ -57,6 +58,7 @@ function repeatDraftFrom(raw: unknown): RepeatDraft | null {
   if (!nths.every((x) => x === -1 || (x >= 1 && x <= 4))) return null;
   if (!Number.isNaN(count) && (count < 1 || count > 500)) return null;
   const draft: RepeatDraft = { freq: r.freq, weekdays, interval: r.interval, monthBy: r.monthBy, day: r.day, nths, weekday: r.weekday, end: r.end, count, until: r.until };
+  if (typeof r.anchor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.anchor)) draft.anchor = r.anchor;
   return draft;
 }
 
@@ -87,9 +89,9 @@ function pricesDraftFrom(raw: unknown): PricesDraft | null {
   const rows: PriceRow[] = [];
   for (const x of r.rows as unknown[]) {
     const e = (x ?? {}) as Record<string, unknown>;
-    if (!isStr(e.id) || !isStr(e.name) || !isStr(e.price) || !CURRENCIES.includes(e.currency as Currency)) return null;
+    if (!isStr(e.id) || !isStr(e.name) || !isStr(e.price) || !isCurrency(e.currency)) return null;
     if (e.description !== undefined && !isStr(e.description)) return null;
-    rows.push({ id: e.id, name: e.name, price: e.price, currency: e.currency as Currency, ...(isStr(e.description) ? { description: e.description } : {}) });
+    rows.push({ id: e.id, name: e.name, price: e.price, currency: e.currency, ...(isStr(e.description) ? { description: e.description } : {}) });
   }
   return { methods: methods as PaymentMethod[], rows };
 }

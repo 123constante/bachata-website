@@ -143,6 +143,19 @@ describe('pinned date strip', () => {
     expect(document.querySelector<HTMLElement>('body > .vl-pinned')?.style.top).toBe(top);
     nav.remove();
   });
+
+  it('follows the header up when the phone nav row 2 hides, and down when it returns', async () => {
+    const realMatch = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ ...realMatch(q), matches: q === '(max-width: 767.98px)' })) as typeof window.matchMedia;
+    mount();
+    await screen.findByText('Coming up');
+    const top = () => document.querySelector<HTMLElement>('body > .vl-pinned')?.style.top;
+    act(() => { document.documentElement.classList.add('nv3-hidden'); });
+    await waitFor(() => expect(top()).toBe('48px'));
+    act(() => { document.documentElement.classList.remove('nv3-hidden'); });
+    await waitFor(() => expect(top()).toBe('60px'));
+    window.matchMedia = realMatch;
+  });
 });
 
 describe('other states', () => {

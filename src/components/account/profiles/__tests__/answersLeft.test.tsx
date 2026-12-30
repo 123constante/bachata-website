@@ -69,23 +69,23 @@ const show = (area: 'organiser' | 'teacher' | 'dj' = 'organiser') => render(
 );
 
 describe('pill and sheet', () => {
-  it('dancer answers left: dot on the pill; sheet says "2 answers left" with a link to the card target', async () => {
+  it('dancer answers left: dot on the pill; sheet says "2 things left" on the Dancer row', async () => {
     world.body = raw([step('dancer'), step('dancer')]);
     show();
     await waitFor(() => expect(screen.getByTestId('switch-pill-dot')).toBeTruthy());
     fireEvent.click(screen.getByTestId('profile-switcher-button'));
     const line = await screen.findByTestId('switch-sheet-v2-left-dancer');
-    expect(line.textContent).toContain('2 answers left');
+    expect(line.textContent).toContain('2 things left');
     expect(line.textContent).toContain('Finish your profile');
-    expect(line.closest('a')?.getAttribute('href')).toBeTruthy();
+    expect(line.closest('[data-testid="switch-sheet-v2-card-dancer"]')).not.toBeNull();
   });
   it('1 left reads singular; two roles unfinished show a line per card', async () => {
-    world.rows = [{ role: 'teacher', active: true, complete: true }];
+    world.rows = [{ role: 'teacher', active: true, complete: false }];
     world.body = raw([step('dancer'), step('teacher'), step('teacher')]);
     show();
     fireEvent.click(screen.getByTestId('profile-switcher-button'));
-    expect((await screen.findByTestId('switch-sheet-v2-left-dancer')).textContent).toContain('1 answer left');
-    expect((await screen.findByTestId('switch-sheet-v2-left-teacher')).textContent).toContain('2 answers left');
+    expect((await screen.findByTestId('switch-sheet-v2-left-dancer')).textContent).toContain('1 thing left');
+    expect((await screen.findByTestId('switch-sheet-v2-left-teacher')).textContent).toContain('2 things left');
   });
   it('finished, declined, or failed read: no dot and no line', async () => {
     for (const mode of ['done', 'declined', 'failed'] as const) {

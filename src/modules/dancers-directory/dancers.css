@@ -1,0 +1,30 @@
+/* What the Dancers list adds to the teachers look. */
+.dnd .dn-emoji{font-size:44px;line-height:1}
+.dnd .dn-city{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin:4px 0 2px;padding:0 16px;border-radius:999px;border:1.5px solid rgba(255,166,0,.6);background:rgba(255,166,0,.08);color:#fff;font-family:inherit;font-size:20px;font-weight:800}
+.dnd .dn-city em{font-style:normal;font-size:13px;color:#FFA600;border-left:1px solid rgba(255,166,0,.45);padding-left:10px}
+.dnd .dn-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px;border:1px solid var(--ring);border-radius:12px;overflow:hidden}
+.dnd .dn-tabs button{min-height:44px;padding:0 2px;border:0;background:var(--ink-2);color:var(--muted);font-family:inherit;font-size:13px;font-weight:700}
+.dnd .dn-tabs button+button{border-left:1px solid var(--ring)}
+.dnd .dn-tabs button.on{background:#FFA600;color:#150B00}
+.dnd .dn-shelf{margin-top:8px}
+.dnd .dn-all{background:none;border:0;font-family:inherit;color:#FFA600}
+.dnd .dn-all .cm-ph{font-size:28px;border:2px dashed #FFA600;background:rgba(255,166,0,.1)}
+.dnd .dn-new{margin-top:2px;padding:0 6px;border-radius:999px;background:#FFA600;color:#150B00;font-size:10px;font-weight:800;line-height:16px}
+.dnd .dn-lock{position:relative;min-height:96px;display:grid;place-items:center}
+.dnd .dn-blank{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:center;filter:blur(3px)}
+.dnd .dn-blank span{width:68px;height:68px;border-radius:50%;background:rgba(255,255,255,.1)}
+.dnd .dn-lock .cm-btn{position:relative}
+.dnd .dn-partner{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;margin:12px 0 4px;padding:10px 16px;border-radius:16px;border:1.5px solid #FFA600;background:rgba(255,166,0,.1);color:#FFA600;font-family:inherit;text-align:left;text-decoration:none}
+.dnd .dn-partner b{display:block;font-size:16px;font-weight:800}
+.dnd .dn-partner small{display:block;font-size:13px;color:var(--muted)}
+.dnd .dn-partner em{font-style:normal;font-size:22px}
+.tcd .dn-row{display:flex;justify-content:space-between;gap:10px}
+.dnd .dn-dirs{margin-top:18px}
+.tcd .dn-wide{display:flex;justify-content:center;width:100%;margin:6px 0}
+.dnd .dn-invite{margin-top:18px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--ink-2);text-align:center}
+.dnd .dn-invite h2{margin:0;font-size:16px;font-weight:800;color:#fff}
+.dnd .dn-invite p{margin:4px 0 10px;font-size:13px;color:var(--muted)}
+.dnd .dn-invite div{display:flex;justify-content:center;gap:8px}
+/* No spinning rings on faces, and a shorter header so faces start higher. */
+.dnd.tcd .cm-ph::after{display:none}
+.dnd.tcd .cm-ballwrap{height:54px;animation:none}

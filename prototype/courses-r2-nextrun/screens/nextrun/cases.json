@@ -1,0 +1,267 @@
+[
+ {
+  "id": "all",
+  "shows": [
+   "Teach this course again"
+  ]
+ },
+ {
+  "id": "all-cancelled",
+  "shows": [
+   "Teach this course again"
+  ]
+ },
+ {
+  "id": "all-cap",
+  "shows": [
+   "30 dates coming"
+  ]
+ },
+ {
+  "id": "all-paused",
+  "shows": [
+   "Restart the course first"
+  ]
+ },
+ {
+  "id": "all-draft",
+  "shows": [
+   "Put the course live first"
+  ]
+ },
+ {
+  "id": "all-helper",
+  "shows": [
+   "All dates"
+  ],
+  "gone": [
+   "Teach this course again"
+  ]
+ },
+ {
+  "id": "all-ended",
+  "shows": [
+   "Teach this course again"
+  ]
+ },
+ {
+  "id": "block",
+  "shows": [
+   "Teach this course again",
+   "has finished"
+  ]
+ },
+ {
+  "id": "dates-empty",
+  "shows": [
+   "Pick how often"
+  ]
+ },
+ {
+  "id": "dates",
+  "shows": [
+   "8 classes"
+  ],
+  "pages": 3
+ },
+ {
+  "id": "dates-two",
+  "shows": [
+   "2 classes"
+  ]
+ },
+ {
+  "id": "dates-16",
+  "shows": [
+   "16 classes"
+  ],
+  "pages": 3
+ },
+ {
+  "id": "dates-fortnight",
+  "shows": [
+   "Every 2 weeks"
+  ]
+ },
+ {
+  "id": "dates-month",
+  "shows": [
+   "of the month"
+  ]
+ },
+ {
+  "id": "dates-picked",
+  "shows": [
+   "Add another class"
+  ]
+ },
+ {
+  "id": "dates-early",
+  "shows": [
+   "Pick a later date"
+  ]
+ },
+ {
+  "id": "dates-error",
+  "shows": [
+   "Your dates are still here"
+  ]
+ },
+ {
+  "id": "dates-offline",
+  "shows": [
+   "Not saved yet"
+  ]
+ },
+ {
+  "id": "dates-signedout",
+  "shows": [
+   "Your sign-in ended"
+  ]
+ },
+ {
+  "id": "price-empty",
+  "shows": [
+   "keeps showing"
+  ],
+  "pages": 2
+ },
+ {
+  "id": "price",
+  "shows": [
+   "joining late and the link stay"
+  ],
+  "gone": [
+   "keeps showing"
+  ],
+  "pages": 2
+ },
+ {
+  "id": "price-raffle",
+  "shows": [
+   "their own free class"
+  ],
+  "pages": 2
+ },
+ {
+  "id": "price-error",
+  "shows": [
+   "What you typed is still here"
+  ],
+  "pages": 2
+ },
+ {
+  "id": "look",
+  "shows": [
+   "Next course starts",
+   "Save new dates"
+  ]
+ },
+ {
+  "id": "look-16",
+  "shows": [
+   "Save new dates"
+  ]
+ },
+ {
+  "id": "look-busy",
+  "shows": [
+   "Saving"
+  ]
+ },
+ {
+  "id": "look-refused",
+  "shows": [
+   "Nothing changed"
+  ]
+ },
+ {
+  "id": "done",
+  "shows": [
+   "New dates saved"
+  ]
+ },
+ {
+  "id": "done-again",
+  "shows": [
+   "once, not twice"
+  ]
+ },
+ {
+  "id": "all-saved",
+  "shows": [
+   "They are set up"
+  ]
+ },
+ {
+  "id": "public",
+  "shows": [
+   "Next course starts",
+   "Joining closed after class 2"
+  ],
+  "pages": 3
+ },
+ {
+  "id": "public-ended",
+  "shows": [
+   "Class 1 of 8"
+  ],
+  "pages": 3
+ },
+ {
+  "id": "all",
+  "shows": [
+   "New dates saved"
+  ],
+  "taps": [
+   "[data-testid=\"next-entry\"]",
+   "role=button[name=\"Every week\"]",
+   {
+    "type": [
+     "#cm-first",
+     "@FIRSTNEXT"
+    ]
+   },
+   "button.p3-btn >> text=Next",
+   {
+    "type": [
+     "#cm-price",
+     "85"
+    ]
+   },
+   "button.p3-btn >> text=Next",
+   "button >> text=Save new dates"
+  ],
+  "as": "journey-live"
+ },
+ {
+  "id": "block",
+  "shows": [
+   "New dates saved"
+  ],
+  "taps": [
+   "[data-testid=\"next-entry\"]",
+   "role=button[name=\"Every week\"]",
+   {
+    "type": [
+     "#cm-first",
+     "@FIRSTNEXT"
+    ]
+   },
+   "button.p3-btn >> text=Next",
+   "button.p3-btn >> text=Next",
+   "button >> text=Save new dates"
+  ],
+  "as": "journey-ended"
+ },
+ {
+  "id": "price",
+  "shows": [
+   "8 classes"
+  ],
+  "taps": [
+   "[data-testid=\"p3-edit-back\"]"
+  ],
+  "as": "back-keeps"
+ }
+]

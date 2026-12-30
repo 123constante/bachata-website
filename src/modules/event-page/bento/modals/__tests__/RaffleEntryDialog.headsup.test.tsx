@@ -12,10 +12,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(async () => 'skipped'),
-  pollWaVerifyStatus: vi.fn(async () => 'timeout'),
   sendPoolWaConfirm: vi.fn(async () => h.sent.v),
   pollPoolWaStatus: vi.fn(async () => h.verdict.v),
 }));
@@ -38,7 +36,7 @@ const TEXT = 'Winners get a WhatsApp from Ricky at Bachata Calendar. Keep an eye
 const ID = 'raffle-winner-headsup';
 
 function open(props: Record<string, unknown> = {}) {
-  return render(<RaffleEntryDialog open onOpenChange={() => {}} eventId="evt-1" consentVersion="v2" onSubmitted={() => {}} {...props} />);
+  return render(<RaffleEntryDialog open onOpenChange={() => {}} consentVersion="v2" onSubmitted={() => {}} {...props} />);
 }
 async function enter(name: RegExp) {
   fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
@@ -62,7 +60,6 @@ describe('raffle winner heads-up (always shown)', () => {
 
   it('redesign form', async () => { open({ redesign: true }); await screen.findByTestId('phone'); check(); });
   it('v2 non-redesign form', async () => { open(); await screen.findByTestId('phone'); check(); });
-  it('legacy form', async () => { h.flag.raffleV2 = false; open(); await screen.findByTestId('phone'); check(); });
 
   it('redesign done', async () => {
     open({ redesign: true });

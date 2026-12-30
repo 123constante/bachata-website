@@ -1,0 +1,12 @@
+[
+ {"id":"link-start","shows":["Start from a flyer","Paste a link"]},
+ {"id":"link-empty","shows":["Fill the form","Type it in instead"]},
+ {"id":"link-typed","shows":["Prices are not read from links."]},
+ {"id":"link-reading","shows":["Reading the page."]},
+ {"id":"link-bad","shows":["We could not read that link."]},
+ {"id":"link-notweb","shows":["That is not a web link."]},
+ {"id":"link-cap","shows":["used up for this month","Type it in instead"],"gone":["Fill the form"]},
+ {"id":"link-offline","shows":["Paste a link"]},
+ {"id":"link-signedout","shows":["Paste a link"]},
+ {"id":"link-filled","shows":["Read from your link.","Bachata Friday Social","The link says"],"gone":["your flyer"]}
+]

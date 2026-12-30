@@ -113,7 +113,7 @@ const SPECS: Record<string, Spec> = {
   },
   dancers: {
     title: (c) => `Bachata Dancers in ${city(c)}`,
-    description: (c) => `Bachata dancers in ${city(c)} - profiles, social presence, who's on the floor.`,
+    description: (c) => `Meet the people who dance bachata in ${city(c)}. See who leads and who follows, their styles and languages, and find a dance partner.`,
     path: () => '/dancers',
   },
   discounts: {

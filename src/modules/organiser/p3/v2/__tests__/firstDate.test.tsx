@@ -10,6 +10,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => vi.fn(), useRunCommands: () => vi.fn() }));
 vi.mock('../../../shared/seriesCommands', async (orig) => orig());
 import { WhenSheet } from '../WhenSheet';
+vi.mock('../../data/repeat', () => ({ previewRepeat: async () => ({}) }));
 import { RepeatSheetV2 } from '../RepeatSheetV2';
 import { restartRefusal } from '../GoLiveBar';
 import { FirstDateSheet } from '../FirstDateSheet';
@@ -59,18 +60,25 @@ describe('repeats sheet (frame ev-d-repeats)', () => {
   it('shows seven day buttons, and an untouched Done sends nothing', () => {
     const { onSave, onClose } = rep();
     expect(screen.getAllByRole('button', { pressed: undefined }).filter((b) => b.className === 'fd-day')).toHaveLength(7);
-    expect(screen.getByText('Leave empty for no end date.')).toBeTruthy();
+    expect(screen.getByText('Leave empty to keep repeating.')).toBeTruthy();
     fireEvent.click(screen.getByTestId('repeat-done'));
     expect(onSave).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
-  it('Done sends the new day once, with no second step', () => {
+  it('Save sends the new day once, with no second step, after a pattern is picked and the dates are checked', async () => {
     const { onSave } = rep();
     fireEvent.click(screen.getByText('Fri'));
+    // nothing is stored yet, so a day alone does not say how often
+    expect(screen.getByTestId('repeat-error').textContent).toBe('Pick how often it repeats.');
+    fireEvent.click(screen.getByTestId('repeat-done'));
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Every week'));
+    expect((screen.getByTestId('repeat-done') as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect((screen.getByTestId('repeat-done') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByTestId('repeat-done'));
     expect(screen.queryByText('Change repeat?')).toBeNull();
     expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave).toHaveBeenCalledWith(5, null);
+    expect(onSave).toHaveBeenCalledWith(5, null, { often: 'weekly' });
   });
 });
 

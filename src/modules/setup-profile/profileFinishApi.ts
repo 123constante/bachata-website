@@ -56,7 +56,13 @@ async function call(fn: string, args?: Record<string, unknown>): Promise<FinishA
 }
 
 export const readProfileFinish = (): Promise<FinishAnswer> => call('my_profile_missing_v2');
-export const saveProfileFinish = async (payload: Record<string, unknown>): Promise<FinishAnswer> => {
+export const saveProfileFinish = async ({ partner_details, ...payload }: Record<string, unknown>): Promise<FinishAnswer> => {
+  // my_profile_finish_save_v2 refuses the partner line (unknown_key), so it goes through the profile save. First: a failure
+  // leaves the question unanswered, so it is asked again with the line still typed. Safe to send twice.
+  if (partner_details !== undefined) {
+    const { error } = await rpcLoose('save_my_dancer_profile_v2', { p_payload: { partner_details } });
+    if (error) throw new Error(error.message);
+  }
   const save = () => call('my_profile_finish_save_v2', { p_payload: payload });
   try {
     return await save();
@@ -77,6 +83,7 @@ const REFUSED: ReadonlyArray<[string, string]> = [
   ['invalid_handle', 'That name or link does not look right. Check it and try again.'],
   ['invalid_url', 'That link does not look right. Check it and try again.'],
   ['invalid_display_name', 'Use up to 40 letters, with no links and no @.'],
+  ['partner_details_too_long', 'That is too long. Please shorten it.'],
   ['invalid_text', 'That is too long. Please shorten it.'],
   ['invalid_list', 'Keep each one under 80 letters, and no more than 20.'],
   ['bio_has_link', 'Please take the link or web address out of your bio.'],

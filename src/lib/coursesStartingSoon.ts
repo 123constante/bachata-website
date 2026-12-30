@@ -1,6 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 
-export type SoonCourse = { id: string; name: string; start: string; classes: number; where: string | null };
+export type SoonCourse = { id: string; name: string; start: string; classes: number; where: string | null; course?: unknown };
 
 /** `public_courses_starting_soon_v1`, at most 3. Any failure (the function may not exist yet) is `undefined`, so a server miss is asked for again; the block hides. */
 export async function fetchCoursesStartingSoon(citySlug: string): Promise<SoonCourse[] | undefined> {

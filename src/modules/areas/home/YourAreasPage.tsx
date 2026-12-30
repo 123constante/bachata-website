@@ -1,104 +1,70 @@
-// /account/areas -- "Your areas": one row per role (my_roles_v1), each with its
-// status words (areaStatus, the one mapping) and ONE action. A teacher or DJ
-// role the person does not hold is added through the wizard's own "Do you
-// teach? / Do you DJ?" step, answered here and stored by the B-DB1 writers.
-import { useState } from 'react';
+// /account/areas -- "Your areas": one row per area (areaRows, the one mapping) with its status words and ONE
+// action. The screen is shared/screens/YourAreas; this file holds the reads and where each tap goes. The page draws
+// its own area bar (no site header): the dancer's cream bar, or the pale bar of the area the person came from.
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, GraduationCap, Headphones, User, type LucideIcon } from 'lucide-react';
+import { useProfileSides } from '@/components/account/profiles/useProfileSides';
+import { APP_ME_PATH, ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
 import { AREA_PATHS } from '@/lib/areaPaths';
-import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
-import { Card, ErrorState, SkeletonRows, StatusTag } from '@/modules/organiser/ui';
-import { AreaFrame } from '../shared/AreaFrame';
-import { BlockedState, blockedCode } from '../shared/BlockedState';
+import { blockedCode } from '../shared/BlockedState';
+import { RoleAreaFrame } from '../shared/RoleAreaFrame';
+import { AREAS, type Area } from '../shared/look/areas';
+import { YourAreas } from '../shared/screens/YourAreas';
 import { DANCER_PROFILE_PATH, SIGN_IN_PATH } from '../shared/paths';
+import { pageRows } from './areaRows';
+import { useAddArea } from './useAddArea';
 import { useDancerForAreas } from './useDancerForAreas';
-import { DoYouSheet } from './DoYouSheet';
-import { AREA_NAME, AREA_TONE, YOUR_AREAS_LABEL, areaAction, areaStatus, type AreaAction } from './areaStatus';
-import { AREA_ROLES, REAL_ROLE_WRITERS, type AreaRole, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, type RoleWriters } from './rolesApi';
+import { useDjName } from './useDjName';
+import { REAL_ROLE_WRITERS, fetchMyRoles, myRolesQueryKey, type RoleWriters } from './rolesApi';
 
-const ACCOUNT_PATH = '/account';
+const BACK_TO: Record<Area, string> = { dancer: APP_ME_PATH, organiser: ORGANISER_AREA_HOME_PATH, teacher: AREA_PATHS.teacher, dj: AREA_PATHS.dj };
 
-const ROLE_ICON: Record<AreaRole, LucideIcon> = { dancer: User, organiser: CalendarDays, teacher: GraduationCap, dj: Headphones };
-
-const ACTION = 'inline-flex h-[44px] min-w-[64px] shrink-0 items-center justify-center rounded-[12px] px-[12px] text-[15px] font-semibold';
-
-function ActionControl({ action, onAsk }: { action: AreaAction; onAsk: (role: 'teacher' | 'dj') => void }) {
-  const testId = `area-action-${action.kind}`;
-  if (action.kind === 'ask') {
-    return <button type="button" className={`${ACTION} bg-[var(--card2)] text-[var(--fg)]`} data-testid={testId} onClick={() => onAsk(action.role)}>{action.label}</button>;
-  }
-  const tone = action.kind === 'open' ? 'text-[var(--gold-fg)]' : 'bg-[var(--card2)] text-[var(--fg)]';
-  return <Link to={action.to} className={`${ACTION} ${tone}`} data-testid={testId}>{action.label}</Link>;
-}
+/** The area the person came from: the Switch sheet's "See all your areas" hands it over. */
+const fromState = (state: unknown): Area | null => {
+  const from = (state as { from?: unknown } | null)?.from;
+  return from === 'dancer' || from === 'organiser' || from === 'teacher' || from === 'dj' ? from : null;
+};
 
 export interface YourAreasPageProps { writers?: RoleWriters }
 
 export default function YourAreasPage({ writers = REAL_ROLE_WRITERS }: YourAreasPageProps) {
-  const uid = useAuth().user?.id;
+  const { user, signOut } = useAuth();
+  const uid = user?.id;
   const navigate = useNavigate();
-  const qc = useQueryClient();
+  const from = fromState(useLocation().state);
   const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
   // The same progress query the wizard and Home read: the step counts and the No answers.
   const progress = useProfileProgress(null);
   // Switch on: the dancer row states the same "things left" as Me (the server strength), from Me's own cache entry.
   const dancer = useDancerForAreas();
-  const [asking, setAsking] = useState<'teacher' | 'dj' | null>(null);
+  const { state: sides } = useProfileSides();
+  const { ask, sheet } = useAddArea(writers);
+  const djName = useDjName(roles.data);
   const blocked = blockedCode(roles.error);
 
-  const done = async (role: 'teacher' | 'dj', yes: boolean) => {
-    setAsking(null);
-    void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid) });
-    void qc.invalidateQueries({ queryKey: myRoleIntentQueryKey(uid) });
-    void qc.invalidateQueries({ queryKey: ['my-profile-progress'] });
-    if (!yes) return;
-    const from = window.location.pathname;
-    const href = role === 'teacher' ? await openJourney({ uid, way: 'add', back: AREA_PATHS.areas }) : null;
-    // Went elsewhere while it was read: not pulled back.
-    if (window.location.pathname === from) navigate(href ?? AREA_PATHS[role]);
-  };
-
-  let body;
-  if (blocked) {
-    body = <BlockedState code={blocked} paths={{ dancerProfile: DANCER_PROFILE_PATH, signIn: SIGN_IN_PATH }} />;
-  } else if (roles.status === 'pending') {
-    body = <Card variant="padded"><SkeletonRows count={4} label="Loading your areas" /></Card>;
-  } else if (roles.status === 'error') {
-    body = <ErrorState title="Your areas did not load" onRetry={() => void roles.refetch()} retrying={roles.isFetching} testId="areas-error" />;
-  } else {
-    const rows = roles.data;
-    body = (
-      <>
-        <Card testId="areas-list">
-          {AREA_ROLES.map((role) => {
-            const status = areaStatus(role, rows.find((r) => r.role === role), progress.data, dancer.data);
-            return (
-              <div key={role} className="flex min-h-[56px] items-center gap-[12px] px-[16px] py-[8px]" data-testid={`area-row-${role}`} data-status={status.kind}>
-                <span aria-hidden="true" className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[var(--card2)] text-[var(--mut)]">
-                  {(() => { const Icon = ROLE_ICON[role]; return <Icon className="h-[20px] w-[20px]" />; })()}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold text-[var(--fg)]">{AREA_NAME[role]}</span>
-                  {/* Switch on: no words for the dancer row until Me's profile answers (no "Not finished" that flips). */}
-                  {!(role === 'dancer' && dancer.isPending) && (
-                    <StatusTag tone={AREA_TONE[status.kind]} testId={`area-status-${role}`} className="mt-[2px]">{status.words}</StatusTag>
-                  )}
-                </span>
-                <ActionControl action={areaAction(role, status)} onAsk={setAsking} />
-              </div>
-            );
-          })}
-        </Card>
-        {asking && <DoYouSheet key={asking} role={asking} writers={writers} onDone={(yes) => done(asking, yes)} onClose={() => setAsking(null)} />}
-      </>
-    );
-  }
+  const state = blocked === 'no_profile' ? 'noProfile' : blocked ? 'signedOut' : roles.data !== undefined ? 'ready' : roles.status === 'error' || roles.fetchStatus === 'paused' ? 'error' : 'loading';
+  const rows = state === 'ready'
+    ? pageRows({ sides: sides.status === 'ready' ? sides.sides : [], roles: roles.data, progress: progress.data, dancer: dancer.data, dancerPending: dancer.isPending, djName })
+    : [];
 
   return (
-    <AreaFrame title={YOUR_AREAS_LABEL} back={{ to: ACCOUNT_PATH, label: 'Account' }} testId="your-areas">
-      {body}
-    </AreaFrame>
+    <RoleAreaFrame role={from ?? 'dancer'} testId="your-areas">
+      <YourAreas
+        state={state}
+        from={from}
+        rows={rows}
+        back={from && from !== 'dancer' ? AREAS[from].word : 'Back to Me'}
+        onBack={() => navigate(BACK_TO[from ?? 'dancer'])}
+        onOpen={(r) => r.to && navigate(r.to)}
+        onAdd={(r) => (r.to ? navigate(r.to) : ask(r.role as 'teacher' | 'dj'))}
+        onRetry={() => void roles.refetch()}
+        // The session ended under us: signed out first (AuthGuard then asks to sign in and brings them back here).
+        onSignIn={() => void signOut().then((o) => { if (o === 'failed') navigate(SIGN_IN_PATH); })}
+        onFinishDancer={() => navigate(DANCER_PROFILE_PATH)}
+      />
+      {sheet}
+    </RoleAreaFrame>
   );
 }

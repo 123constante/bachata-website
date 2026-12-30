@@ -12,7 +12,7 @@ export type DjWorldInput = {
   cityName: string | null;
   nationalityCode: string | null;
   links: { soundcloud: string | null; mixcloud: string | null; instagram: string | null; website: string | null; facebook: string | null };
-  upcoming: readonly DjGig[];
+  upcoming: readonly (DjGig & { course?: unknown })[];
   past: readonly DjGig[];
   /** This page's path, where sign-up returns to. */
   pathname: string;
@@ -20,7 +20,7 @@ export type DjWorldInput = {
   viewer: { is_anonymous?: boolean | null } | null | undefined;
 };
 
-export type DjGigRow = { eventId: string; day: string | null; when: string | null; name: string; venue: string | null; next: boolean };
+export type DjGigRow = { eventId: string; day: string | null; when: string | null; name: string; venue: string | null; next: boolean; course?: unknown };
 export type DjRecord = { eventId: string; month: string | null; name: string };
 
 export type DjWorldView = {
@@ -61,6 +61,7 @@ export function djWorldView(p: DjWorldInput): DjWorldView {
     name: text(g.name) ?? 'Event',
     venue: text(g.location),
     next: i === 0,
+    course: g.course,
   }));
   const played = p.past.map((g) => ({ eventId: g.eventId, month: monthLabel(g.startTime), name: text(g.name) ?? 'Event' }));
   const first = listenLinks(p.links)[0];

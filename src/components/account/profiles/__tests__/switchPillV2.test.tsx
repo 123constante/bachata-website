@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Flag switchPillV2: organiser top bar with the Switch pill. Table: flag x shapes. */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -157,8 +157,8 @@ describe('pill exact look', () => {
     expect(word.className).toBe('r4hb-role');
     fireEvent.click(pill);
     fireEvent.click(await screen.findByTestId('switch-sheet-v2-close'));
+    await waitFor(() => expect(document.activeElement).toBe(pill));
     expect(screen.queryByTestId('switch-sheet-v2')).toBeNull();
-    expect(document.activeElement).toBe(pill);
     fireEvent.error(screen.getByTestId('switch-pill-avatar-img'));
     expect(screen.queryByTestId('switch-pill-avatar-img')).toBeNull();
     const ph = screen.getByTestId('switch-pill-avatar');

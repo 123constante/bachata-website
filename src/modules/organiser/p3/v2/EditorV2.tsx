@@ -29,6 +29,7 @@ import { DatesSheet } from '@/modules/organiser/p3/v2/DatesSheet';
 import { WhenIsItSheet, wantsWhenReopen } from '@/modules/organiser/p3/v2/WhenIsItSheet';
 import { dateWords } from '@/modules/organiser/p3/v2/whenModel';
 import { DatesPanel } from './DatesPanel';
+import { AddClasses, bookedOn, saveSignupRule, useWhichDates } from './DateAsks';
 import { hasKeptDates, useCancelDates, type CancelDates } from './useCancelDates';
 import { useAllComing } from './useWhenDates';
 import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
@@ -44,6 +45,7 @@ import { addDateButton } from '@/modules/organiser/shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from '@/modules/organiser/p3/v2/RemoveExtra';
 import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
 import { AdminBar } from './AdminBar';
+import { PastedFlyer } from './PastedFlyerSheet';
 import { AdminOnly } from './AdminOnly';
 import { RaffleBox } from '@/modules/organiser/p3/events/raffle/RaffleBox';
 import { StripeStrip } from '@/modules/organiser/p3/v2/StripeStrip';
@@ -110,6 +112,8 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
   const { isAdmin } = useIsAdmin();
   const contributor = !isAdmin && myRoles.length > 0 && !myRoles.some((r) => r === 'owner' || r === 'manager');
   const team = whenOn && contributor;
+  // The new buttons are only for who is known to be allowed.
+  const mayEdit = isAdmin || myRoles.some((r) => r === 'owner' || r === 'manager');
   // Only the sign-in trip reopens the form by itself, and only while the add button is shown and not greyed.
   useEffect(() => { clearAddDateReopen(ws.series.id); }, [ws.series.id]);
   const { saveNow: saveOnly, fail, clearFail, toast, onToastDone, busy } = useSaveNow(ws.series.id, ws.series.version);
@@ -145,6 +149,18 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
     else navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true });
   };
+  // "Add more classes" has its own history entry on top of the dates list, so Back and saving both land on the list.
+  const addingClasses = mayEdit && !!course && (location.state as { addClasses?: boolean } | null)?.addClasses === true;
+  const addClassesNow = useRef(false);
+  useEffect(() => { addClassesNow.current = addingClasses; });
+  const openAddClasses = () => { if (priceNav.current) return; priceNav.current = true; navigate({ pathname: location.pathname, search: location.search }, { state: { addClasses: true }, preventScrollReset: true }); };
+  const closeAddClasses = () => {
+    if (priceNav.current || !addClassesNow.current) return;
+    priceNav.current = true;
+    if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: { datesPage: true }, preventScrollReset: true });
+  };
+  const priceSent = useRef<string | null>(null);
   const [newPassIds] = useState<NewPassIds>(() => ({ course: newIdempotencyKey(), one_class: newIdempotencyKey() }));
   // Team-set prices without a course price keep today's words: "Add the price" would be wrong there.
   const courseWords = courseWait ? { m: '\u2026', s: '' }
@@ -308,6 +324,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
     if (!r.ok && !r.busy && picked) lateFail(picked, r.error || NOT_SAVED_TEXT);
     return r;
   };
+  const which = useWhichDates({ ws, date: picked, coming, enabled: weekly && mayEdit, save: nightSave, parts: { price: V2.price, venue: V2.venue } });
   const ref = publicEventRefOf(ws.series);
   const shareLink = picked && ref && typeof window !== 'undefined'
     ? `${window.location.origin}/event/${encodeURIComponent(ref)}${weekly ? `?occurrenceId=${picked.id}` : ''}` : null;
@@ -373,7 +390,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       <RemoveExtraProvider value={every ? null : removeCtx}>
       <div data-ev2-slot={every ? 'every' : 'night'}>
         {!every && picked && (
-          <NightBody key={picked.id} ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={nightSave} onLateFail={lateFail} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
+          <NightBody key={picked.id} ws={ws} date={picked} busy={busy} soldCount={ticketsSold} onOpenTickets={goTickets} onChangeLink={() => { setLinkError(null); setLinkOpen(true); }} onSave={which.onSave} onLateFail={lateFail} onCancelNight={cancelNight} onBringBack={bringBack} onBack={backToUsual}
             undoneId={note?.kind === 'undone' ? note.id : null} onUndone={(id) => setNote({ kind: 'undone', id })} savedId={note?.kind === 'saved' ? note.id : null}
             after={!weekly && !isDraftEvent(ws) && ws.series.lifecycle_status === 'live' ? <EventStatus ws={ws} weekly={false} saveNow={saveNow} busy={busy} onOpenTickets={openTickets} /> : undefined}>
             {hubEl}{!weekly && <OneOffRows ws={ws} date={picked} saveNow={saveNow} onDateSaved={(id) => setNote({ kind: 'saved', id })} />}{festival && flags.festivalHeadliners && <div className="nb-facts"><FactRow id="headliners" label="Headliners" value="Up to 6 names dancers see first" onOpen={() => navigate(`${P3_PATHS.event(ws.series.id)}/headliners`)} /></div>}
@@ -393,20 +410,36 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       {paying && <HowToPaySheet ws={ws} send={async ([command]) => (await sendDraft(command)).ok} onClose={() => setPaying(false)} />}
       {pricePageOpen && coursePricing && (
         <CoursePricePage
-          value={coursePriceStart(ws.series.id, coursePricing)} saved={coursePricing.saved} classDates={coursePricing.classDates} nextClass={coursePricing.nextClass}
+          value={{ dropIn: coursePricing.dropIn, ...coursePriceStart(ws.series.id, coursePricing) }} saved={{ ...coursePricing.saved, dropIn: coursePricing.dropIn }} bookedCount={bookedOn(coming)} canSetBooking={mayEdit} classDates={coursePricing.classDates} nextClass={coursePricing.nextClass}
           link={coursePricing.link} dropIn={coursePricing.dropIn} locked={coursePricing.locked}
-          onDraft={(v) => writeCoursePriceDraft(ws.series.id, v)}
+          onDraft={(v) => writeCoursePriceDraft(ws.series.id, v, { ...coursePricing.saved, dropIn: coursePricing.dropIn })}
           onSave={async (v) => {
+            const ruleChanged = mayEdit && (v.dropIn ?? coursePricing.dropIn) !== coursePricing.dropIn;
             const save = coursePriceSave(ws, coursePricing, v, newPassIds);
-            if (save) {
+            const saved = ws.series.lifecycle_status === 'live' ? 'Saved. Your page shows it now.' : 'Saved';
+            const sig = save && JSON.stringify(save.command);
+            // Two saves. After "the price is saved, the booking choice is not", a second try sends only the choice.
+            if (save && !(ruleChanged && priceSent.current === sig)) {
               const step: WriteStep = { part: V2.price, target: 'series', id: ws.series.id, version: ws.series.version, command: save.command, order: 1 };
-              const r = await saveNow([step], [save.before], ws.series.lifecycle_status === 'live' ? 'Saved. Your page shows it now.' : 'Saved', { ranNothing: (raw) => !raw.network });
+              const r = await saveNow([step], [save.before], saved, { ranNothing: (raw) => !raw.network, ...(ruleChanged ? { quiet: true, noUndo: true } : {}) });
               // No answer from the server: the page's own "try again" words (a retry replays the same command, so it can never double).
               if (!r.ok) {
                 if (!priceOpenNow.current && !r.busy) say('The price was not saved. Open Price to try again.', true);
                 return r.raw?.network ? { ok: false, error: null } : r;
               }
+              priceSent.current = sig;
             }
+            if (ruleChanged) {
+              const rule = await saveSignupRule(qc, uid, ws.series.id, !!v.dropIn);
+              if (!rule.ok) {
+                const why = rule.error ?? 'Check your connection and try again.';
+                const text = save ? `The price is saved. The booking choice is not. ${why}` : rule.error;
+                if (!priceOpenNow.current) say(text ?? 'The booking choice was not saved. Open Price to try again.', true);
+                return { ok: false, error: text && `${text} What you typed is still here.` };
+              }
+              say(saved);
+            }
+            priceSent.current = null;
             clearSentDraft(ws.series.id, v);
             return { ok: true, error: null };
           }}
@@ -415,7 +448,11 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         />
       )}
       {linkOpen && <LinkSheet link={ws.series.default_ticket_url ?? ''} busy={busy} error={linkError} onDone={(u) => { void saveLink(u); }} onClose={() => setLinkOpen(false)} />}
-      <DatesSheet open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly && !contributor ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={contributor ? undefined : addDate} minDate={today} ws={ws} onAddDate={extraOn && !every && !contributor ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
+      {which.node}
+      {addingClasses && !datesWait && (
+        <AddClasses ws={ws} dates={[...ws.dates, ...coming.filter((d) => !ws.dates.some((x) => x.id === d.id))]} today={today} saveNow={saveNow} onSaved={closeAddClasses} onClose={closeAddClasses} />
+      )}
+      <DatesSheet onAddClasses={course && mayEdit ? openAddClasses : undefined} classesBlocked={['draft', 'live', 'paused'].includes(ws.series.lifecycle_status) ? null : 'This event has finished, so its dates can\u2019t change here. Ask the Bachata Calendar team.'} open={datesOpen && !(whenOn && whenOpen)} loading={datesWait} onRetry={all.failed ? all.retry : undefined} onCancel={weekly && !contributor ? cancelSeveral : undefined} dates={coming} seriesStatus={ws.series.lifecycle_status} onPick={pickFromSheet} onClose={() => setDatesOpen(false)} onAdd={contributor ? undefined : addDate} minDate={today} ws={ws} onAddDate={extraOn && !every && !contributor ? () => { clearStoredAddDate(ws.series.id); addAfterList.current = true; navigate({ pathname: location.pathname, search: location.search }, { replace: true, preventScrollReset: true }); } : undefined} />
       {whenOn && whenOpen && (
         <WhenIsItSheet ws={ws} today={today} viewer={team ? 'team' : isAdmin ? 'admin' : 'organiser'} pastLink={pastLink} onClose={() => setWhenOpen(false)}
           buyers={flags.organiserMatchSelling ? (date, close) => (
@@ -425,6 +462,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
       {extraOn && addFormOpen && !every && (
         <AddDateForm ws={ws} onSaleTypes={(typesQ.data ?? []).filter((t) => t.status === 'on_sale')} onClose={() => setAddFormOpen(false)} onAdded={afterAdded} onOpenNight={openAddedNight} onBringBack={bringBackDate} />
       )}
+      {mayEdit && <PastedFlyer ws={ws} saveNow={saveNow} />}
       {fail && createPortal(<p className="nb-fail" style={{ top: FAIL_TOP }} role="alert" data-testid="save-fail" onClick={clearFail}>{fail}</p>, document.body)}
       <V2Toasts message={plain} onMessageDone={() => setPlain(null)} toast={toast} onToastDone={onToastDone} />
     </div>

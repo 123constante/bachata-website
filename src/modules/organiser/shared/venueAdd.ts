@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { VENUE_ADD_ENABLED, formatVenueAddress } from '@/lib/formatVenueAddress';
+import type { Town } from './towns';
 
 export const venueAddEnabled = VENUE_ADD_ENABLED;
 
@@ -24,7 +25,7 @@ export const WATER_NONE = 'No free water';
 export interface Facts { floor?: Floor; cloakroom?: boolean; bar?: boolean; water?: typeof WATER_FREE | typeof WATER_NONE }
 /** Typed facts (website, phone, wheelchair tick). `touched` = the organiser edited it, so a map prefill must not overwrite it. */
 export interface Extras { website?: string; phone?: string; step?: boolean; touched?: ('website' | 'phone' | 'step')[] }
-export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[]; /** Address boxes the organiser typed in or cleared: a lookup never fills these. */ edited?: AddressKey[]; /** Which place this was before the pin moved (see placeKey). */ start?: string }
+export interface Place { name: string; street: string; city: string; postcode: string; lat: number | null; lng: number | null; facts?: Facts; osm?: string; extras?: Extras; osmFilled?: AddressKey[]; /** Address boxes the organiser typed in or cleared: a lookup never fills these. */ edited?: AddressKey[]; /** Which place this was before the pin moved (see placeKey). */ start?: string; /** ISO country code, when the lookup named it (`countryPicked`: a picked town did, so another town replaces it). */ country?: string; countryPicked?: boolean; /** The listed town picked for `city`: sent in its place. */ cityKey?: string }
 /** Address fields OpenStreetMap may fill when the link gave nothing. A typed or linked value is never overwritten. */
 export type AddressKey = 'street' | 'postcode' | 'city';
 const ADDRESS_KEYS: readonly AddressKey[] = ['street', 'postcode', 'city'];
@@ -38,8 +39,12 @@ export function fillFromDetails(p: Place, d: Details | null): Place {
 /** The organiser typed in (or cleared) an address box. */
 export const editAddress = (p: Place, patch: Partial<Pick<Place, AddressKey>>): Place => {
   const keys = ADDRESS_KEYS.filter((k) => k in patch);
-  return { ...p, ...patch, osmFilled: p.osmFilled?.filter((k) => !keys.includes(k)), edited: [...new Set([...(p.edited ?? []), ...keys])] };
+  const next: Place = { ...p, ...patch, osmFilled: p.osmFilled?.filter((k) => !keys.includes(k)), edited: [...new Set([...(p.edited ?? []), ...keys])] };
+  if (keys.includes('city')) { delete next.cityKey; if (next.countryPicked) { delete next.country; delete next.countryPicked; } }
+  return next;
 };
+/** A listed town picked for the City box. */
+export const pickTown = (p: Place, t: Town): Place => { const next = editAddress(p, { city: t.name }); return { ...next, cityKey: t.id, ...(next.country || !t.code ? {} : { country: t.code, countryPicked: true }) }; };
 /** Which place the organiser picked: its OpenStreetMap id, else its pin. Stays the same after a pin drag, so the draft is found again. */
 export const placeKey = (p: Place): string => p.start ?? p.osm ?? `${p.lat},${p.lng}`;
 /** Values the lookup filled belong to the old pin or name. Typed, linked and picked values stay. */
@@ -81,9 +86,9 @@ export function factsPayload(f: Facts | undefined): Record<string, unknown> {
   if (c.water !== undefined) o.water_situation = c.water;
   return o;
 }
-export interface MapResult { name: string; street: string; postcode: string; city: string; lat: number; lng: number; osm?: string }
-export interface NearbyVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; distance_m: number }
-export interface PickedVenue { id: string; name: string; city_name: string | null }
+export interface MapResult { name: string; street: string; postcode: string; city: string; lat: number; lng: number; osm?: string; country?: string }
+export interface NearbyVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; country?: string; distance_m: number }
+export interface PickedVenue { id: string; name: string; city_name: string | null; /** Saved, but no listed town is near its pin: not public until it has one. */ town_needed?: boolean }
 
 // Not a discriminated union: this project's tsconfig is not strict, so `ok` would not narrow.
 export interface LookupResult<T> { ok: boolean; value: T; reason: string }
@@ -110,13 +115,21 @@ const osmRef = (type: unknown, id: unknown): string | undefined => {
   return OSM_REF_RE.test(ref) ? ref : undefined;
 };
 
+/** The country code a map answer carries, whatever it is called there. */
+const countryOf = (r: Record<string, unknown>): { country?: string } => {
+  const c = [r.country_code, r.countrycode, r.country].map((v) => str(v).toUpperCase()).find((v) => /^[A-Z]{2}$/.test(v));
+  return c ? { country: c } : {};
+};
+/** A search outside the UK: the town is added to the words, and its country's places come first. */
+export interface SearchAbroad { city: string; code?: string }
+
 /** Name search straight from the phone: Photon blocks Supabase edge IPs but allows browsers (CORS *). */
-async function lookupSearchBrowser(q: string): Promise<LookupResult<MapResult[]>> {
+async function lookupSearchBrowser(q: string, abroad?: SearchAbroad): Promise<LookupResult<MapResult[]>> {
   const unavailable: LookupResult<MapResult[]> = { ok: false, value: [], reason: 'lookup_unavailable' };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), PHOTON_TIMEOUT_MS);
   try {
-    const res = await fetch(PHOTON_URL + new URLSearchParams({ q, limit: '5', lang: 'en', lat: '51.5074', lon: '-0.1278' }), { signal: ctl.signal });
+    const res = await fetch(PHOTON_URL + new URLSearchParams({ q, limit: '5', lang: 'en', ...(abroad ? {} : { lat: '51.5074', lon: '-0.1278' }) }), { signal: ctl.signal });
     if (res.status !== 200) return unavailable;
     const json = (await res.json()) as unknown;
     const feats = isObj(json) && Array.isArray(json.features) ? (json.features as unknown[]) : [];
@@ -127,24 +140,25 @@ async function lookupSearchBrowser(q: string): Promise<LookupResult<MapResult[]>
       const lat = num(co[1]); const lng = num(co[0]);
       if (lat === null || lng === null) return [];
       const osm = osmRef(pr.osm_type, pr.osm_id);
-      const r: MapResult = { name: str(pr.name), street: [str(pr.housenumber), str(pr.street)].filter(Boolean).join(' '), postcode: str(pr.postcode), city: str(pr.city), lat, lng, ...(osm ? { osm } : {}) };
-      return [{ r, uk: pr.countrycode === 'GB' }];
+      const r: MapResult = { name: str(pr.name), street: [str(pr.housenumber), str(pr.street)].filter(Boolean).join(' '), postcode: str(pr.postcode), city: str(pr.city), lat, lng, ...(osm ? { osm } : {}), ...countryOf(pr) };
+      return [{ r, first: pr.countrycode === (abroad ? abroad.code : 'GB') }];
     });
-    // Stable: UK first, Photon order kept otherwise.
-    const value = [...rows.filter((x) => x.uk), ...rows.filter((x) => !x.uk)].map((x) => x.r);
+    // Stable: the UK (or the country searched in) first, Photon order kept otherwise.
+    const value = [...rows.filter((x) => x.first), ...rows.filter((x) => !x.first)].map((x) => x.r);
     return { ok: true, value, reason: '' };
   } catch { return unavailable; } finally { clearTimeout(timer); }
 }
 
-export async function lookupSearch(q: string): Promise<LookupResult<MapResult[]>> {
-  if (venueSearchBrowserEnabled()) return lookupSearchBrowser(q);
+export async function lookupSearch(words: string, abroad?: SearchAbroad): Promise<LookupResult<MapResult[]>> {
+  const q = abroad?.city && !words.toLowerCase().includes(abroad.city.toLowerCase()) ? `${words}, ${abroad.city}` : words;
+  if (venueSearchBrowserEnabled()) return lookupSearchBrowser(q, abroad);
   const d = await invokeLookup({ mode: 'search', q });
   if (!d) return { ok: false, value: [], reason: 'lookup_unavailable' };
   if (d.ok !== true) return { ok: false, value: [], reason: str(d.reason) || 'lookup_unavailable' };
   const rows = Array.isArray(d.results) ? (d.results as Record<string, unknown>[]) : [];
   const value = rows.flatMap((r) => {
     const lat = num(r.lat); const lng = num(r.lng);
-    return lat === null || lng === null ? [] : [{ name: str(r.name), street: [str(r.housenumber), str(r.street)].filter(Boolean).join(' '), postcode: str(r.postcode), city: str(r.city), lat, lng, ...(str(r.osm) ? { osm: str(r.osm) } : {}) }];
+    return lat === null || lng === null ? [] : [{ name: str(r.name), street: [str(r.housenumber), str(r.street)].filter(Boolean).join(' '), postcode: str(r.postcode), city: str(r.city), lat, lng, ...(str(r.osm) ? { osm: str(r.osm) } : {}), ...countryOf(r) }];
   });
   return { ok: true, value, reason: '' };
 }
@@ -156,7 +170,7 @@ async function lookupPlace(body: Record<string, unknown>): Promise<LookupResult<
   if (d.ok !== true || !p) return { ok: false, value: EMPTY_PLACE, reason: str(d.reason) || 'lookup_unavailable' };
   const lat = num(p.lat); const lng = num(p.lng);
   if (lat === null || lng === null) return { ok: false, value: EMPTY_PLACE, reason: 'no_pin_in_link' };
-  return { ok: true, value: { name: str(p.name), street: str(p.street), city: str(p.city), postcode: str(p.postcode), lat, lng }, reason: '' };
+  return { ok: true, value: { name: str(p.name), street: str(p.street), city: str(p.city), postcode: str(p.postcode), lat, lng, ...countryOf(p) }, reason: '' };
 }
 export const lookupLink = (url: string) => lookupPlace({ mode: 'link', url });
 export const lookupPostcode = (postcode: string) => lookupPlace({ mode: 'postcode', postcode });
@@ -237,7 +251,7 @@ export function withTimeout<T>(p: PromiseLike<T>, ms: number): Promise<T> {
 
 export async function createVenue(p: Place, confirmNew = false, det: Details | null = null): Promise<CreateResult> {
   const args: Record<string, unknown> = {
-    name: p.name.trim(), lat: p.lat, lng: p.lng, address: p.street.trim(), postcode: p.postcode.trim(), city_name: p.city.trim(),
+    name: p.name.trim(), lat: p.lat, lng: p.lng, address: p.street.trim(), postcode: p.postcode.trim(), city_name: p.cityKey || p.city.trim(),
     ...factsPayload(p.facts), ...detailsPayload(p, det),
   };
   if (confirmNew) args.confirm_new = true;
@@ -250,7 +264,7 @@ export async function createVenue(p: Place, confirmNew = false, det: Details | n
     return uncertain ? { kind: 'error', message: saveErrorCopy(''), uncertain: true } : { kind: 'error', message: saveErrorCopy(res.error.message) };
   }
   const d = res.data as Record<string, unknown> | null;
-  if (d?.ok === true) return { kind: 'ok', venue: { id: str(d.id), name: str(d.name), city_name: str(d.city_name) || null } };
+  if (d?.ok === true) return { kind: 'ok', venue: { id: str(d.id), name: str(d.name), city_name: str(d.city_name) || null, ...(d.town_needed === true ? { town_needed: true } : {}) } };
   if (d?.ok === false && d.reason === 'nearby' && Array.isArray(d.venues)) {
     return { kind: 'nearby', venues: (d.venues as Record<string, unknown>[]).map((v) => ({ id: str(v.id), name: str(v.name), address: str(v.address) || null, postcode: str(v.postcode) || null, city_name: str(v.city_name) || null, distance_m: num(v.distance_m) ?? 0 })) };
   }
@@ -297,7 +311,7 @@ export function loadDraft(): AddDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<AddDraft>;
     const pl = d.place;
-    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...(str(pl.start) ? { start: str(pl.start) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanKeys('osmFilled', (pl as Partial<Place>).osmFilled), ...cleanKeys('edited', (pl as Partial<Place>).edited) } : null };
+    return { q: str(d.q), place: pl ? { name: str(pl.name), street: str(pl.street), city: str(pl.city), postcode: str(pl.postcode), lat: num(pl.lat), lng: num(pl.lng), facts: cleanFacts((pl as Partial<Place>).facts), ...(str(pl.osm) ? { osm: str(pl.osm) } : {}), ...(str(pl.start) ? { start: str(pl.start) } : {}), ...(str(pl.country) ? { country: str(pl.country), ...((pl as Partial<Place>).countryPicked === true ? { countryPicked: true } : {}) } : {}), ...(str(pl.cityKey) ? { cityKey: str(pl.cityKey) } : {}), ...cleanExtras((pl as Partial<Place>).extras), ...cleanKeys('osmFilled', (pl as Partial<Place>).osmFilled), ...cleanKeys('edited', (pl as Partial<Place>).edited) } : null };
   } catch { return null; }
 }
 

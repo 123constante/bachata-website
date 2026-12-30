@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { commandErrorMessage } from '@/modules/organiser/shared/selfServeErrors';
 import { r4StripeCardOf } from '../../r4/r4StripeCardModel';
@@ -22,9 +23,14 @@ vi.mock('../PeopleGroup', () => ({
     <div>{people.map((p) => <span key={p.id}>{p.onTap ? <button data-testid="org-own-tile" onClick={p.onTap}>{p.name}{p.caption}</button> : p.name}{p.canRemove && <button aria-label={`rm-${p.id}`} onClick={() => onRemove(p.id)} />}</span>)}</div>
   ),
 }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchDeactivatedPageIds: async () => [] }));
 import { OrgSheet } from '../OrgSheet';
+const renderQ = (ui: React.ReactElement) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(ui, { wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> });
+};
 
-const mount = () => render(<OrgSheet stored={['p1', 'p2']} names={{}} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
+const mount = () => renderQ(<OrgSheet stored={['p1', 'p2']} names={{}} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
 
 describe('organiserGuardsB: own organiser page (P383)', () => {
   beforeEach(() => { mut.organiserGuardsB = true; role.myPages = [OWN_P1]; });
@@ -76,7 +82,7 @@ describe('organiserGuardsB: own organiser page (P383)', () => {
 
 describe('organiserMatchEventPage: organisers box and ask the team (ev-b3 O1)', () => {
   const OTHER = { id: 'p3', name: 'Sunday Social Crew', avatar_url: null, lifecycle_status: 'live', role: 'owner', series: [] };
-  const mountOne = (onSave = vi.fn(), stored = ['p1']) => render(<OrgSheet stored={stored} names={{}} seriesId="s1" lifecycle="live" onSave={onSave} onClose={vi.fn()} />);
+  const mountOne = (onSave = vi.fn(), stored = ['p1']) => renderQ(<OrgSheet stored={stored} names={{}} seriesId="s1" lifecycle="live" onSave={onSave} onClose={vi.fn()} />);
   beforeEach(() => { mut.organiserGuardsB = true; mut.organiserMatchEventPage = true; role.myPages = [OWN_P1, OTHER]; });
   afterEach(() => { mut.organiserGuardsB = flagWas; mut.organiserMatchEventPage = matchWas; cleanup(); vi.restoreAllMocks(); });
   it('own page tile is locked with its caption; tap opens the box; Ask the team opens the WhatsApp sub-sheet and Back returns', () => {

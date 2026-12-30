@@ -34,7 +34,7 @@ const NO_SHEET = [
   /^\/claim\//,
   /^\/join\//,
   /^\/invite(\/|$)/,
-  /^\/raffle\/(win|door)\//,
+  /^\/raffle\/(win|door|gift)\//,
   /^\/start-organiser\/?$/,
   /^\/add-events\/?$/,
   /^\/teach(\/|$)/,

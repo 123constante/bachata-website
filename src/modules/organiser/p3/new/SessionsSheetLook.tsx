@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '../../shared/programmeModel';
+import { LEVEL_KEYS, LEVEL_LABEL, LIMITS, SESSION_TYPES, TYPE_LABEL, levelsApplyTo, sessionMinutes } from '../../shared/programmeModel';
 import { addRoleFor, typeLabel } from '../../dates/dateModel';
 import { emptyForm, useVenueRooms, type SessForm } from '../data/sessions';
 import { PeopleGroup } from '../v2/PeopleGroup';
@@ -37,7 +37,7 @@ export function SessionsSheetLook({ forms, venueId, teachers, prefill, hidden = 
       {rows.map((s, i) => {
         const people = s.people ?? [];
         const full = people.length >= PEOPLE_PER_SESSION_MAX;
-        const bad = !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && s.end >= '06:00'));
+        const bad = !!s.start && !!s.end && (s.start === s.end || (s.end < s.start && sessionMinutes(s.start, s.end) > LIMITS.sessionMaxMinutes));
         return (
           <div key={i} className="p3-stack-s" style={{ display: 'flex', flexDirection: 'column', gap: 14, ...(i ? { borderTop: '1px solid #E9E9E9', paddingTop: 14 } : {}) }} data-testid="p3-new-sess">
             <label className="flab" htmlFor={`p3-new-st-${i}`}>{V2.session.titleLabel}</label>

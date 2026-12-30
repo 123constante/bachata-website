@@ -1,13 +1,15 @@
-import { Fragment, useId, useState } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { wallClockDateKey } from '@/lib/time/wallClock';
+import { useNoPage } from '@/modules/event-page/personHasPage';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { courseLadderModel, type CourseLadderRow } from '@/modules/event-page/bento/blocks/courseLadderModel';
 import type { CourseBookingView } from './courseBooking';
 import { CourseBookingFacts } from './CourseBookingFacts';
+import { NextCourseBox } from '@/modules/organiser/p3/new/course/nextrun/NextCourseBox';
 import {
   formatDateLabel,
   formatTime,
@@ -36,7 +38,7 @@ import {
 // (k)" button that opens dimmed rows. A course with one block (every blockNo
 // missing/null/1) renders exactly as before: "Week n", no fold.
 
-export type CourseTeacher = {
+type CourseTeacher = {
   id: string;
   name: string;
   avatarUrl: string | null;
@@ -51,6 +53,12 @@ export type CourseSessionRow = {
   title: string | null;
   teachers: CourseTeacher[];
 };
+
+/** A link to the teacher's page, or `plain` for someone without one. */
+function TeacherPage({ t, eventId, className, label, plain, children }: { t: CourseTeacher; eventId: string | null; className: string; label?: string; plain: ReactNode; children: ReactNode }) {
+  const noPage = useNoPage(t);
+  return t.href && !noPage ? <Link to={t.href} onClick={() => openProfile(t, eventId)} aria-label={label} className={className}>{children}</Link> : <>{plain}</>;
+}
 
 const openProfile = (t: CourseTeacher, eventId: string | null) => {
   if (t.profileType === 'teacher' || t.profileType === 'dj' || t.profileType === 'dancer') {
@@ -70,7 +78,7 @@ type WeeksLadderBlockProps = {
   /** The server says the course is over. */
   courseFinished?: boolean;
   /** Prices and the joining line (courseBooking.ts decides them); absent = nothing typed. */
-  booking?: Pick<CourseBookingView, 'prices' | 'join'>;
+  booking?: Pick<CourseBookingView, 'prices' | 'join' | 'pay' | 'nextCourse'>;
   /** For profile-view tracking. */
   eventId?: string | null;
   /** Local dates (YYYY-MM-DD) of classes added to replace a cancelled one. */
@@ -111,7 +119,7 @@ export const WeeksLadderBlock = ({
   };
   const dayLine = going[0] ? `${weekdayOf(going[0])}s ${hoursOf(going[0])}`.trim() : '';
   const sameEveryClass = !!going[0] && going.every((r) => weekdayOf(r) === weekdayOf(going[0]) && hoursOf(r) === hoursOf(going[0]));
-  const headline = finished || !next
+  const headline = rows.length > 0 && !going.length ? 'This course is cancelled' : finished || !next
     ? 'This course has finished'
     : started
       ? `Class ${next.weekNumber} of ${next.blockSize} is ${shortDate(next)}`
@@ -206,7 +214,7 @@ export const WeeksLadderBlock = ({
                 className="rounded-[3px] px-[4px] py-px text-[6.5px] font-extrabold uppercase tracking-[0.06em]"
                 style={{ background: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-surface))' }}
               >
-                {today ? 'Today' : 'Next session'}
+                {today ? 'Today' : 'Next class'}
               </span>
             </span>
           )}
@@ -244,6 +252,8 @@ export const WeeksLadderBlock = ({
           <p className="text-[18px] font-extrabold" style={{ color: 'hsl(var(--bento-fg))' }}>{headline}</p>
           {sameEveryClass && <p className="text-[14px] font-extrabold" style={{ color: 'hsl(var(--bento-accent))' }}>{dayLine}</p>}
           {!finished && booking && <CourseBookingFacts booking={booking} />}
+          {!finished && booking?.pay && <p className="text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>{booking.pay === 'Free' ? 'Free' : `How to pay: ${booking.pay}`}</p>}
+          {!finished && booking?.nextCourse && <NextCourseBox {...booking.nextCourse} />}
         <p className="text-[12px] font-semibold" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
           {[level && (level.charAt(0).toUpperCase() + level.slice(1)).replace('_', ' ')].filter(Boolean).join(' \u00b7 ')}
         </p>
@@ -257,12 +267,11 @@ export const WeeksLadderBlock = ({
                 );
                 const ring = 'flex h-[34px] w-[34px] flex-none items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-black';
                 const style = { borderColor: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-fg))' };
-                return t.href ? (
-                  <Link key={t.id} to={t.href} onClick={() => openProfile(t, eventId)} aria-label={t.name} className="-m-[5px] flex-none p-[5px]">
+                return (
+                  <TeacherPage key={t.id} t={t} eventId={eventId} label={t.name} className="-m-[5px] flex-none p-[5px]"
+                    plain={<span aria-hidden="true" className={ring} style={style}>{face}</span>}>
                     <span className={ring} style={style}>{face}</span>
-                  </Link>
-                ) : (
-                  <span key={t.id} aria-hidden="true" className={ring} style={style}>{face}</span>
+                  </TeacherPage>
                 );
               })}
               <div className="min-w-0">
@@ -273,7 +282,7 @@ export const WeeksLadderBlock = ({
                     {s.teachers.map((t, i) => (
                       <Fragment key={t.id}>
                         {joinWord(i, s.teachers.length)}
-                        {t.href ? <Link to={t.href} onClick={() => openProfile(t, eventId)} className="underline">{t.name}</Link> : t.name}
+                        <TeacherPage t={t} eventId={eventId} className="underline" plain={t.name}>{t.name}</TeacherPage>
                       </Fragment>
                     ))}
                   </p>
@@ -319,13 +328,6 @@ export const WeeksLadderBlock = ({
               {pastOpen && pastRows.map(renderRow)}
             </div>
           </div>
-        )}
-        {!finished && (
-          <ul className="mt-3 flex text-center flex-col gap-1 text-[12px]" style={{ color: 'hsl(var(--bento-fg))' }}>
-            <li>No partner needed, you&rsquo;ll swap partners</li>
-            <li>Most people come alone</li>
-            <li>First class: come 10 minutes early</li>
-          </ul>
         )}
       </div>
     </BentoTile>

@@ -5,6 +5,8 @@ import { pricesProblem, type PriceRow, type Currency } from '../../events/series
 import { timesProblem, titleProblem } from '../../shared/programmeModel';
 import { emptyForm, type SessForm } from '../data/sessions';
 import { DATES_MAX, NAME_MAX, blankCreate, firstDateFits, kindInfo, venueMatches, venueOf, withFirstDate, type CreateDraft, type CreateKind } from './model';
+import { fullDate } from '../../shared/dateWords';
+import { COUNT_MAX, blankCourse, classesWord, isPrice, type CourseMake, type Step } from './course/courseMake';
 import type { FlyerRead, FlyerSession } from './flyerReadShape';
 
 /**
@@ -20,6 +22,8 @@ const FIELD_KEYS: readonly DraftFieldKey[] = ['name', 'venue', 'firstDate', 'ext
 export interface SessionChoice { id: string; label: string; type: string | null; start: string; end: string; ticked: boolean }
 export interface NoteLine { code: string; text: string }
 export interface FlyerDraftResult {
+  /** Only for a flyer read as a course. */
+  course?: FlyerCourse;
   draft: CreateDraft;
   doubtful: DraftFieldKey[];
   venueSaid: string | null;
@@ -131,6 +135,39 @@ function nextNthWeekday(today: string, weekday: number, nth: number): string {
 const CURRENCY_WORDS: Record<string, Currency> = { GBP: 'GBP', '\u00a3': 'GBP', POUND: 'GBP', POUNDS: 'GBP', EUR: 'EUR', '\u20ac': 'EUR', EURO: 'EUR', EUROS: 'EUR', USD: 'USD', $: 'USD' };
 /** GBP / EUR / USD (code, symbol or word, any case), else null. */
 const currencyOf = (raw: string | null | undefined): Currency | null => CURRENCY_WORDS[(raw ?? '').trim().toUpperCase()] ?? null;
+
+/** What a flyer read as a course fills in on the course screens, with the lines above each of them. A fact that is not clear stays empty. */
+export interface FlyerCourse { course: CourseMake; notes: Partial<Record<Step, string[]>>; checkTimes: boolean }
+
+function courseOf(read: FlyerRead, r: Pick<FlyerDraftResult, 'draft' | 'venueSaid' | 'notes'>, printed: readonly string[], today: string): FlyerCourse {
+  const { draft: d, venueSaid } = r;
+  const blank = blankCourse();
+  const dates = printed.slice(0, COUNT_MAX);
+  const recurrence = read.dates.map((x) => x.recurrence_text ?? '').join(' ').toLowerCase();
+  // one printed date: the pattern is taken only when the flyer says it
+  const said = /fortnight|(every|each) (2|two|other|second) ?weeks?|every other/.test(recurrence) ? 'fortnight' : /week|every (mon|tue|wed|thu|fri|sat|sun)/.test(recurrence) ? 'week' : null;
+  const pattern = dates.length > 1 ? 'picked' : dates.length ? said : null;
+  const start = read.start_time ?? '';
+  const end = read.end_time ?? '';
+  const price = d.prices[0]?.currency === 'GBP' && isPrice(d.prices[0].price) ? d.prices[0].price : '';
+  const course: CourseMake = {
+    ...blank, name: d.name, venue: d.venue, pattern, first: dates[0] ?? '', picked: pattern === 'picked' ? dates : [], start, end, price,
+    link: d.ticketUrl, pay: d.ticketUrl ? ['ticket_link'] : [],
+  };
+  const checkTimes = !!(start || end) && read.doubtful_fields.some((f) => f === 'start_time' || f === 'end_time');
+  const passed = r.notes.find((n) => n.code === 'past_date');
+  const only = (list: (string | false | null | undefined)[]) => list.filter((x): x is string => !!x);
+  const notes = {
+    name: only([d.name && `Name: ${d.name}`, 'Photo: your flyer', d.venue ? `Venue: ${d.venue.name}` : venueSaid && `Flyer says: ${venueSaid}. It is not on our list, so pick or add the venue.`]),
+    dates: only([
+      dates.length > 0 && (dates.length > 1 ? `${classesWord(dates.length)}, first ${fullDate(dates[0], today)}` : `First class: ${fullDate(dates[0], today)}`),
+      printed.length > COUNT_MAX && `The flyer has more than ${COUNT_MAX} dates. The first ${COUNT_MAX} are listed.`,
+      passed && 'The date on the flyer has passed. Add the first date.', checkTimes && 'Check the times: they were hard to read.',
+    ]),
+    price: only([price && `Whole course: \u00a3${price}`, d.ticketUrl && `Ticket link: ${d.ticketUrl}`]),
+  };
+  return { course, notes, checkTimes };
+}
 
 export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], today: string): FlyerDraftResult {
   const asked = kindOf(read);
@@ -249,7 +286,8 @@ export function flyerToDraft(read: FlyerRead, venues: readonly VenueOption[], to
     note('not_enough', `Not enough was readable on this flyer${missing ? ` (missing ${missing})` : ''}. Fill in the rest below.`);
   }
 
-  return { draft, doubtful: FIELD_KEYS.filter((k) => doubtful.has(k)), venueSaid, sessionChoices, notes };
+  const out = { draft, doubtful: FIELD_KEYS.filter((k) => doubtful.has(k)), venueSaid, sessionChoices, notes };
+  return asked === 'course' ? { ...out, course: courseOf(read, out, upcoming, today) } : out;
 }
 
 /** Adds only the ticked choices to the draft's sessions (replacing the blank starter sessions). */

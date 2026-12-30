@@ -12,10 +12,11 @@ const why = () => {
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 describe('GateScreen expiry words', () => {
-  it('expiry on: says 60 days', () => {
+  it('expiry on: says the win runs out, with no number', () => {
     vi.stubEnv('VITE_ENABLE_RAFFLE_WIN_EXPIRY', 'true');
     const text = why();
-    expect(text).toContain('after 60 days');
+    expect(text).toContain('This win runs out, so claim it soon');
+    expect(text).not.toMatch(/\d+ days/);
     expect(text).not.toMatch(/until an organiser cancels/i);
   });
   it('expiry switch off: claims no lifetime at all', () => {

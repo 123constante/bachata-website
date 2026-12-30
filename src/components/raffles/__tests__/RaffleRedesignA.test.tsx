@@ -9,7 +9,7 @@ import { rafflePoolJoinedKey } from '@/lib/raffleSession';
 
 const h = vi.hoisted(() => ({ board: { data: undefined as unknown, isError: false, isLoading: false, refetch: vi.fn() } }));
 
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => h.board }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/breadcrumbs', () => ({ buildBreadcrumbs: () => [] }));

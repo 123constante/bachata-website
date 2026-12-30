@@ -2,9 +2,7 @@
 // (YourAreasPage) and the Switch profile entries (SwitcherAreas) read it, so the
 // same role reads the same words in both. Inputs are the server's own answers:
 // my_roles_v1 (held, complete) and my_profile_progress_v1 (the wizard's steps
-// and declined list, the same query Home's profile ring reads). The open count
-// is worded by requiredLeftText, the one "N left" wording Home and the wizard
-// use. Nothing here keeps a field list of its own.
+// and declined list, the same query Home's profile ring reads). Nothing here keeps a field list of its own.
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { FINISH_PROFILE_PATH } from '@/lib/profileCompletion';
 import { APP_HOME_PATH } from '@/lib/accountRouting';
@@ -32,6 +30,9 @@ export const AREA_HREF: Record<AreaRole, string> = {
   dj: AREA_PATHS.dj,
 };
 
+/** The dancer's profile, with Home's count of questions left (0 or absent = none) and Home's next question (P847). */
+export type DancerForAreas = NextStepProfile & { askedLeft?: number; askedNext?: string | null };
+
 export type AreaStatusKind = 'complete' | 'to-finish' | 'not-held' | 'declined';
 export interface AreaStatus { kind: AreaStatusKind; words: string }
 
@@ -43,8 +44,12 @@ export const NOT_HELD_WORDS = 'Not added';
 export const DECLINED_WORDS = 'You said no';
 /** Held, not complete, and the step count is not known (progress did not load). */
 export const UNFINISHED_WORDS = 'Not finished';
-/** The open-answers count: requiredLeftText itself, so it reads as it does on Home and in the wizard. */
-export const toFinishWords = requiredLeftText;
+/**
+ * The open count. Dancer, teacher and DJ read as the drawn Switch sheet and Your areas say it (owner "build this",
+ * 2026-12-29). The organiser keeps requiredLeftText, the words its own Home and wizard use for the same count.
+ */
+export const toFinishWords = (role: AreaRole, n: number): string =>
+  role === 'organiser' ? requiredLeftText(n) : n === 1 ? '1 thing left' : `${n} things left`;
 
 /**
  * Steps left in one area, from the wizard's own step list. Required steps first:
@@ -80,7 +85,7 @@ export function areaStatus(
   role: AreaRole,
   row: RoleRow | undefined,
   progress: Pick<ProfileProgress, 'steps' | 'declined'> | undefined,
-  dancer?: NextStepProfile | null,
+  dancer?: DancerForAreas | null,
 ): AreaStatus {
   if (!isAreaShown(role, row, progress)) {
     const declined = (role === 'teacher' || role === 'dj') && !!progress?.declined.includes(role);
@@ -88,7 +93,11 @@ export function areaStatus(
   }
   if (role === 'dancer' && progressCountEnabled()) {
     if (dancer) {
-      const words = thingsLeftWords(dancer);
+      // Home's count when it has one (P844), so the three screens say the same number.
+      const own = thingsLeftWords(dancer);
+      // Only optional questions left: Home says "Next: <question>", not the server's "One thing left" (P847).
+      const asked = dancer.askedLeft ? toFinishWords(role, dancer.askedLeft) : dancer.askedNext ? `Next: ${dancer.askedNext}` : null;
+      const words = own && asked ? asked : own;
       return words ? { kind: 'to-finish', words } : { kind: 'complete', words: COMPLETE_WORDS };
     }
     if (row?.active && row.complete) return { kind: 'complete', words: COMPLETE_WORDS };
@@ -96,7 +105,7 @@ export function areaStatus(
   }
   if (row?.active && row.complete) return { kind: 'complete', words: COMPLETE_WORDS };
   const n = stepsLeft(progress, role);
-  return { kind: 'to-finish', words: n ? toFinishWords(n) : UNFINISHED_WORDS };
+  return { kind: 'to-finish', words: n ? toFinishWords(role, n) : UNFINISHED_WORDS };
 }
 
 export type AreaAction =

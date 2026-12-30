@@ -26,6 +26,8 @@ export type JourneyStep = 'name' | 'city' | 'styles' | 'lead' | 'face' | 'nation
 export type JourneyAnswers = {
   /** The questions of this journey, from the server's list. Decided once; the end may add one the server still misses. */
   plan?: JourneyStep[];
+  /** 2 = kept in today's order (journeyState inNewOrder). */
+  order?: 2;
   /** The furthest question reached. */
   far?: JourneyStep;
   /** Asked again at the end because the server still listed them: never a third time. */
@@ -38,6 +40,8 @@ export type JourneyAnswers = {
   styles?: string[];
   nation?: string;
   dyear?: number | null;
+  /** "I don't dance yet". */
+  notDancing?: boolean;
   partner?: TeachAnswers['partner'];
   wa?: string;
   insta?: string;
@@ -56,7 +60,7 @@ export type JourneyAnswers = {
   ways?: { whatsapp: string; instagram: string };
 };
 /** The typed answers alone, for another page than the one they were typed for. The name stays with the old page. */
-export const typedOnly = ({ plan: _p, far: _f, again: _a, intent: _i, role: _r, name: _n, ...typed }: JourneyAnswers): JourneyAnswers => typed;
+export const typedOnly = ({ plan: _p, order: _o, far: _f, again: _a, intent: _i, role: _r, name: _n, ...typed }: JourneyAnswers): JourneyAnswers => typed;
 
 export type TeachQuestion = 'name' | 'city' | 'years' | 'styles' | 'private' | 'lead' | 'dyears' | 'partner' | 'face';
 /** null = not touched: nothing is sent for it. */

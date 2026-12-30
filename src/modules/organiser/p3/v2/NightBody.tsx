@@ -482,6 +482,9 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
   const nightTypes = useSeriesTypes(ws.organiserIds?.[0], s.id, false, flags.waysInV2);
   const nightOnSale = (nightTypes.data ?? []).filter((t) => t.status === 'on_sale' && (t.occurrenceId == null || t.occurrenceId === date.id));
   const priceViaTickets = flags.waysInV2 && nightOnSale.length === 0;
+  // "This night's price" with nothing on sale online: the small door price box. A course sold as a whole has no one-night price.
+  const wholeCourse = Array.isArray(s.passes) && s.passes.some((p) => (p as { kind?: unknown } | null)?.kind === 'course');
+  const doorOnly = priceViaTickets && !!nightTypes.data && !wholeCourse;
   const doorTicked = parsePayment(s.payment_methods).includes('door');
   const showNoDoor = flags.waysInV2 && !oneOff && doorTicked;
   const noDoor = noDoorOpt ?? dt?.noDoor === true;
@@ -695,7 +698,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       </div>
       {children}
       <div className="nb-quiet" data-testid="nb-quiet">
-        <button type="button" className="nb-link" data-testid="nb-price" onClick={() => (priceViaTickets ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
+        <button type="button" className="nb-link" data-testid="nb-price" onClick={() => (priceViaTickets && wholeCourse ? onOpenTickets?.() : setSheet('price'))}>This night&rsquo;s price</button>
         {showNoDoor && (
           <>
             <button type="button" className="nb-link disabled:opacity-50" role="switch" aria-checked={noDoor} disabled={!known || busy || noDoorPending} data-testid="night-no-door" onClick={() => { void flipNoDoor(); }}>{V2.noDoor.label}</button>
@@ -721,7 +724,7 @@ export function NightBody({ ws, date, busy, onSave, onBack, onOpenTickets, onCha
       )}
       {(editing || sheet === 'about') && problem && createPortal(<p className="nb-fail" style={sheet === 'about' ? { top: FAIL_TOP } : undefined} role="alert" data-testid="nb-fail">{problem}</p>, document.body)}
       {sheet === 'price' && known && (
-        <NightPriceSheet ws={ws} date={date} detail={dt} weekly={!oneOff} long={fullDate(date.occurrence_date, today).replace(/ \d{4}$/, '')}
+        <NightPriceSheet doorOnly={doorOnly} ws={ws} date={date} detail={dt} weekly={!oneOff} long={fullDate(date.occurrence_date, today).replace(/ \d{4}$/, '')}
           day={fullDate(date.occurrence_date).split(' ')[0]} dateWords={dateWords} oneOff={oneOff} changed={mine && ownedKeys(date, 'price').length > 0} onSave={onSave}
           onBack={back2('price', V2.price)} onGoTickets={() => { setSheet(null); onOpenTickets?.(); }}
           onLink={() => { setSheet(null); onChangeLink?.(); }} onClose={() => setSheet(null)} />

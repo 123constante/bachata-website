@@ -3,6 +3,7 @@ import { publicCancelReason } from '@/lib/cancelLabel';
 
 type EventCancelledBannerProps = {
   reasonLabel?: string | null;
+  isCourse?: boolean;
 };
 
 // Whole-event cancellation banner. Pinned just under the fixed 60px
@@ -20,7 +21,7 @@ type EventCancelledBannerProps = {
 // instead of stacking. It keeps the red treatment when stacked: it is the only
 // surface carrying the cancellation reason, which is why 'ended' stacks above
 // it rather than replacing it.
-export const EventCancelledBanner = ({ reasonLabel }: EventCancelledBannerProps) => {
+export const EventCancelledBanner = ({ reasonLabel, isCourse = false }: EventCancelledBannerProps) => {
   const reason = publicCancelReason(reasonLabel);
   return (
     <div
@@ -36,7 +37,7 @@ export const EventCancelledBanner = ({ reasonLabel }: EventCancelledBannerProps)
         <AlertOctagon className="h-4 w-4 shrink-0 mt-[1px]" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-bold leading-tight tracking-[-0.01em]">
-            This event has been cancelled
+            {isCourse ? 'This course' : 'This event'} has been cancelled
           </div>
           {reason && (
             <div className="mt-0.5 text-[11px] leading-tight opacity-90">

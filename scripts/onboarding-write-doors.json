@@ -5,6 +5,7 @@
     "occurrence_command_p5", "admin_bulk_occurrence_command_p5",
     "organiser_save_event_v1",
     "organiser_save_festival_v1",
+    "organiser_save_course_v1",
     "organiser_set_occurrence_programme_v1",
     "organiser_undo_last_change_v1",
     "ticket_type_upsert_v1",
@@ -26,6 +27,7 @@
   ],
   "expected_pending": [],
   "wrappers": {
+    "src/modules/organiser/p3/new/course/useCourseSave.ts": ["organiser_save_course_v1"],
     "src/modules/organiser/p3/data/venueChange.ts": ["event_flyer_is_right_v1"],
     "src/modules/organiser/events/festivalHeadliners.ts": [
       "series_festival_artists_set_v1"
@@ -240,6 +242,7 @@
       "name": "submit_organiser_profile_v1",
       "reason": "Submits the organiser page for review."
     },
+    { "name": "raffle_give_link_cancel_v1", "reason": "A raffle winner takes back the link that offers their free night to a friend; their own win, not an event edit." },
     {
       "name": "raffle_set_entry_role_v1",
       "reason": "A raffle entrant records leader or follower on their own entry; public entry data, not an event edit."

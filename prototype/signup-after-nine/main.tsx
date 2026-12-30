@@ -14,9 +14,17 @@ import { PosterTickets } from '@/modules/dancer-app/screens/tickets/TicketCard';
 import { TicketRoleCard } from '@/modules/dancer-app/screens/tickets/TicketRoleCard';
 import { CARD_COPY } from '@/modules/dancer-app/screens/tickets/model';
 import MyTicketsPage from '@/modules/tickets/MyTicketsPage';
-import { FIXED_OPTIONS, PARTNER_GROUPS, WORDS, isLoaded, loadOptions } from '@/modules/setup-profile/moreQuestionData';
+import { PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import { FIXED_OPTIONS, WORDS, isLoaded, loadOptions } from '@/modules/setup-profile/moreQuestionData';
 import { MoreQuestions, type Choice } from './MoreQuestions';
 import { QuestionBox, drawn } from './TicketQuestionBox';
+
+/** What this drawing opens after "Yes" on the partner question. */
+const PARTNER_GROUPS = [
+  { key: 'kinds', label: 'What for? Pick any.', options: PARTNER_KINDS_V3.map((k) => ({ id: k.value, name: k.label })) },
+  { key: 'role', label: 'Their role', options: PARTNER_ROLES_V3.map((r) => ({ id: r.value, name: r.label })) },
+  { key: 'years', label: 'Years dancing', options: PARTNER_YEARS_V3.map((y) => ({ id: y.id, name: y.label })) },
+];
 
 const night = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
 const token = 'ab12'.repeat(16);

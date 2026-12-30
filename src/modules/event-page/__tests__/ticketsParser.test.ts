@@ -38,6 +38,18 @@ const minimalSnapshot = (tickets: unknown[]) => ({
   occurrence_effective: null,
 });
 
+describe('parseEventPageSnapshot - organiser contact buttons', () => {
+  it('shows website and Instagram when the event stores no choice', () => {
+    const snap = parseEventPageSnapshot({ ...minimalSnapshot([]), organiser_card: { slot_1: null, slot_2: null } });
+    expect(snap?.organiserCard).toEqual({ slot1: 'website', slot2: 'instagram' });
+  });
+
+  it('keeps a stored choice', () => {
+    const snap = parseEventPageSnapshot({ ...minimalSnapshot([]), organiser_card: { slot_1: 'facebook', slot_2: null } });
+    expect(snap?.organiserCard).toEqual({ slot1: 'facebook', slot2: null });
+  });
+});
+
 describe('parseEventPageSnapshot - tickets parser', () => {
   it('keeps string prices and parses currency', () => {
     const snap = parseEventPageSnapshot(

@@ -93,7 +93,9 @@ describe('area bar', () => {
     expect(home.getAttribute('href')).toBe('/');
     expect(screen.getAllByTestId('site-home-link')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect((await screen.findByTestId('profile-switcher-button')).style.background).toBe(colour);
+    const pill = await screen.findByTestId('profile-switcher-button');
+    expect(pill.className).toBe('th-pill');
+    expect(pill.getAttribute('data-role')).toBe(role);
   });
 
   it('title block and calendar link sizes', () => {

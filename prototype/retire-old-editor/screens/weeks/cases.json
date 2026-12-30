@@ -1,0 +1,14 @@
+[
+ { "id": "weeks-list", "shows": ["Add more classes"] },
+ { "id": "weeks-add", "shows": ["Add 2 classes", "Keep £60", "They stay on the dates they booked"] },
+ { "id": "weeks-change", "shows": ["New whole course price"] },
+ { "id": "weeks-one", "shows": ["Add 1 class", "Nobody is booked yet."], "gone": ["Whole course price"] },
+ { "id": "weeks-full", "shows": ["This one is full."], "gone": ["How many more?"] },
+ { "id": "weeks-saving", "shows": ["Saving"] },
+ { "id": "weeks-error", "shows": ["Your choices are still here."] },
+ { "id": "weeks-added", "shows": ["Add more classes"] },
+ { "id": "weeks-none", "shows": ["Add more classes"] },
+ { "id": "weeks-over", "shows": ["This event has finished"] },
+ { "id": "weeks-guest", "gone": ["Add more classes"] },
+ { "id": "weeks-loading", "shows": ["Loading the dates"] }
+]

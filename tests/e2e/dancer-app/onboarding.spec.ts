@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { NOW, PHONE, OrganiserFake, expectNoHorizontalScroll, json, refuse } from '../helpers/organiserFake';
 import { CITY_LONDON, DANCER_SHAPES, withDerived, type DancerShapeName } from '../../../src/modules/dancer-app/api/fixtures';
 import type { MyDancerEdit } from '../../../src/modules/dancer-app/api/types';
+import './shortJoinWalk';
 
 // /app/welcome in a real browser at 390x844: the gate, my_dancer_edit_v1, save_my_dancer_profile_v2 and
 // the city search are mocked with page.route on the RPC URLs (the dev server is the real app).

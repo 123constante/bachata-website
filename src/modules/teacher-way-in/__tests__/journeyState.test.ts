@@ -1,10 +1,10 @@
 /** The teacher + dancer journey without a screen: order, counters, what opens what, and what each answer saves. */
 import { describe, expect, it } from 'vitest';
-import { NO_EMAIL, ORDER, PRICE_PROBLEM, areaProblem, counterOf, further, lessonFields, lessonPatch, planJourney, reach, savedContacts, sequence, stepsFor, stylesPatch } from '../journeyState';
+import { NO_EMAIL, ORDER, PRICE_PROBLEM, areaProblem, counterOf, further, inNewOrder, lessonFields, lessonPatch, planJourney, reach, savedContacts, sequence, stepsFor, stylesPatch } from '../journeyState';
 import { typedOnly, type JourneyAnswers } from '../draft';
 
 const ALL = ['photo', 'first_name', 'city', 'dance_role', 'nationality', 'start_year', 'partner', 'whatsapp', 'teaching_styles'];
-const NINE = ['name', 'city', 'styles', 'lead', 'face', 'nation', 'dyears', 'partner', 'wa'];
+const NINE = ['name', 'city', 'lead', 'face', 'nation', 'dyears', 'partner', 'wa', 'styles'];
 const yes = { answer: 'yes' as const, kinds: [], role: null, years: null, details: '' };
 
 describe('which questions, in which order', () => {
@@ -15,7 +15,7 @@ describe('which questions, in which order', () => {
     expect(stepsFor(['whatsapp', 'city', 'something_new'])).toEqual(['city', 'wa']);
   });
   it.each<[string, Record<string, unknown>, string | null, boolean, string[]]>([
-    ['no role yet: the two teacher questions are ours to add', {}, null, false, ['styles', 'wa', 'years', 'private']],
+    ['no role yet: the two teacher questions are ours to add', {}, null, false, ['wa', 'styles', 'years', 'private']],
     ['no role yet, both saved', { teaching_styles: ['Salsa'] }, '+447700900123', false, ['years', 'private']],
     ['role on: the server list decides', {}, null, true, ['years', 'private']],
     ['years saved, 0 counts as saved', { years_teaching: 0 }, null, true, ['private']],
@@ -37,6 +37,14 @@ describe('which questions, in which order', () => {
     expect(reach(['name', 'city'], undefined)).toBe(0);
     expect(further('wa', 'city')).toBe('wa');
     expect(further(undefined, 'city')).toBe('city');
+  });
+  it('kept in the old order: the furthest place is moved so no question is jumped, once only', () => {
+    const plan = ['name', 'city', 'styles', 'lead', 'face', 'wa', 'years'] as JourneyAnswers['plan'];
+    expect(inNewOrder({ plan, far: 'styles' }).far).toBe('lead');
+    expect(inNewOrder({ plan, far: 'wa' }).far).toBe('wa');
+    expect(inNewOrder({ plan, far: 'years' }).far).toBe('years');
+    expect(inNewOrder({ plan, far: 'styles', order: 2 }).far).toBe('styles');
+    expect(inNewOrder({})).toEqual({});
   });
   it('counters: n of 9, then Extra n of 2, or of 3 with partner details', () => {
     expect(NINE.map((s) => counterOf(s as never, {}))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);

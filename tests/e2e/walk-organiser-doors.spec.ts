@@ -15,6 +15,7 @@ test.skip(process.env.VITE_ENABLE_ORGANISER_DOOR !== 'true', 'the front door is 
 const SHOTS = process.env.WALK_SHOTS;
 const LEEDS = { id: 'c-birm', name: 'Birmingham' };
 const PIC = 'https://media.bachatacalendar.co.uk/walk/p.svg';
+const TOWNS = [['geo:1', 'Birmingham', 'GB', 'United Kingdom'], ['geo:2', 'Birmingham', 'US', 'United States'], ['geo:1275339', 'Mumbai', 'IN', 'India']].map(([town_key, town_name, country_code, country_name]) => ({ town_key, town_name, country_code, country_name, big_city: null, city_id: null, city_slug: null }));
 const LONG = 'The Extraordinarily Long Social Club and Ballroom of Greater Birmingham';
 const FULL = {
   email: 'you@example.com', name: 'Latin Nights', townText: 'Birmingham', town: LEEDS, photoUrl: PIC, event: 'Bachata Tuesdays', date: '2027-01-12', starts: '19:30', ends: '23:30',
@@ -27,7 +28,7 @@ type Save = Record<string, unknown> | 'down';
 
 async function open(page: Page, step: string, a: Record<string, unknown> = {}, o: { out?: boolean; more?: Record<string, unknown>; save?: Save; upload?: number } = {}) {
   await new OrganiserFake({ noOrganiser: true, signedOut: o.out }).install(page);
-  await page.route('**/rest/v1/rpc/search_cities_any_v1*', (r) => json(r, 'birmingham'.startsWith(String(r.request().postDataJSON().p_query).toLowerCase()) ? [{ city_id: 'c-birm', city_name: 'Birmingham', country_name: 'United Kingdom' }, { city_id: 'c-us', city_name: 'Birmingham AL', country_name: 'United States' }] : []));
+  await page.route('**/rest/v1/rpc/search_towns_v1*', (r) => { const q = String(r.request().postDataJSON().p_query).toLowerCase(); return json(r, TOWNS.filter((t) => t.town_name.toLowerCase().startsWith(q))); });
   await page.route('**/rest/v1/rpc/organiser_setup_venue_check_v1*', (r) => {
     const q = String(r.request().postDataJSON().p_query ?? '').toLowerCase();
     return json(r, { ok: true, city_id: 'c-birm', nearby: [], venues: VENUES.filter((v) => v.name.toLowerCase().includes(q)) });
@@ -168,11 +169,36 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     });
     test('name and its mistakes', async ({ page }) => {
       await open(page, 'name', { townText: 'Birm', town: null });
-      await expect(page.getByRole('button', { name: 'Birmingham', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Birmingham, United Kingdom', exact: true })).toBeVisible();
       await check(page, '06-name', 'Name your page');
       await page.getByLabel('Town or city').fill('Qqqq');
-      await expect(page.getByRole('alert')).toContainText('No town called');
+      await expect(page.getByText('have that town in our list yet')).toBeVisible();
       await check(page, '07-name-mistakes', 'Name your page');
+    });
+    test('any country: Mumbai town, venue search, rupees, and the town question answered', async ({ page }) => {
+      const FAR = { id: null, name: 'Far Barn', lat: 19.9, lng: 72.1, address: '1 Track', postcode: '', city_name: '' };
+      const inMumbai = { town: { id: 'geo:1275339', name: 'Mumbai', code: 'IN', country: 'India' }, townText: 'Mumbai', price: '500' };
+      await open(page, 'name', { ...inMumbai, townText: 'Mumb', town: null });
+      await expect(page.getByRole('button', { name: 'Mumbai, India' })).toBeVisible();
+      await check(page, 'w1-name-mumbai', 'Name your page');
+      await page.evaluate((a) => { const k = 'bc.organiser-door.v1'; const s = JSON.parse(localStorage.getItem(k)!); s.step = 'venue'; s.a = { ...s.a, ...a, venue: null, venueText: '' }; localStorage.setItem(k, JSON.stringify(s)); }, inMumbai);
+      await page.reload(); await expect(page.getByText('No venues in Mumbai, India yet. Add yours below.')).toBeVisible();
+      await check(page, 'w2-venue-mumbai', 'Venue');
+      await press(page, '+ Add a venue'); await page.getByTestId('venue-add-box').fill('ballroom');
+      await expect(page.getByTestId('venue-add-results')).toBeVisible();
+      expect(await page.locator('.p3-new-row').evaluateAll((rows) => rows.map((r) => getComputedStyle(r).textAlign))).not.toContain('center');
+      await check(page, 'w3-venue-search', 'Venue');
+      await page.evaluate((v) => { const k = 'bc.organiser-door.v1'; const s = JSON.parse(localStorage.getItem(k)!); s.step = 'pay'; s.a.venue = v; localStorage.setItem(k, JSON.stringify(s)); sessionStorage.removeItem('venue-add-draft'); }, FAR);
+      await page.route('**/rest/v1/rpc/organiser_setup_v1*', (r) => json(r, r.request().postDataJSON().p_setup.venue.city_name === 'geo:1275339' ? { ok: true, organiser_id: 'o1', slug: 'latin-nights', display_name: 'Latin Nights' } : { ok: false, reason: 'town_needed' }));
+      await page.reload(); await press(page, /Currency INR/); await check(page, 'w4-pay-rupees', 'How do dancers pay?');
+      await press(page, 'Make my page live'); await expect(page.getByText('Which town is it in? Your event cannot go public without it.')).toBeVisible();
+      await check(page, 'w5-town-needed', 'How do dancers pay?');
+      await press(page, 'Add the town'); await expect(page.getByTestId('town-picks')).toBeVisible();
+      await check(page, 'w6-town-picks', 'Venue');
+      await page.getByTestId('town-picks').getByRole('button').first().click();
+      await page.getByTestId('venue-add-save').click();
+      await expect(page.getByRole('heading', { name: 'How do dancers pay?' })).toBeVisible();
+      await press(page, 'Make my page live'); await check(page, 'w7-live', 'You\u2019re live');
     });
     test('photo: empty, needed, chosen, failed', async ({ page }) => {
       await open(page, 'photo', { photoUrl: '' }, { upload: 500 });

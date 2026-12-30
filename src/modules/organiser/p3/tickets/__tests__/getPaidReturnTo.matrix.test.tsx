@@ -17,6 +17,7 @@ vi.mock('../data', async (orig) => {
   return { ...(await dataMock(orig as never)), useStartOnboarding: o.useStartOnboarding };
 });
 
+import { NOT_OWNER_PAYOUT } from '../../../tickets/ticketModel';
 import { GetPaidScreen } from '../GetPaid';
 
 const Where = () => <span data-testid="where">{useLocation().search}</span>;
@@ -48,6 +49,15 @@ it('non-owner still sees the back link (navigation only)', () => {
   load(shape({ stripe: 'none', role: 'manager' }));
   show(<GetPaidScreen />, GP(`?o=org-1&returnTo=${enc(EVENT)}`));
   expect(screen.getByTestId('tix-getpaid-back-to').getAttribute('href')).toBe(EVENT);
+});
+
+// P860: the server refuses a non-owner with not_authorised; the ticket wording would be wrong here.
+it('a refused payout setup says it is the owner job', async () => {
+  start.mockResolvedValue({ kind: 'failed', reason: 'not_authorised' });
+  load(shape({ stripe: 'none', role: 'owner' }));
+  show(<GetPaidScreen />, GP('?o=org-1'));
+  fireEvent.click(screen.getByTestId('tix-getpaid-go'));
+  expect(await screen.findByText(NOT_OWNER_PAYOUT)).toBeTruthy();
 });
 
 describe.each([

@@ -1,7 +1,7 @@
 // =============================================================================
 // RaffleRedesignA — /raffles redesign part A (look C v6): hero, orbs, steps,
-// footer, sticky bar. Rendered only when flags.raffleV2 && flags.raffleRedesign
-// (see pages/Raffles.tsx); flag off = today's board page, unchanged.
+// footer, sticky bar. The one /raffles page
+// (see pages/Raffles.tsx).
 // Part B (carousel, winners medals, entry sheet restyle) mounts at the
 // `data-slot="raffle-part-b"` element below. Entry flow = the existing
 // RaffleEntryDialog.
@@ -184,7 +184,6 @@ export const RaffleRedesignA = () => {
 
   const { data: board, isLoading, isError, refetch } = useRaffleBoard();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [dialogEventId, setDialogEventId] = useState<string | undefined>(undefined);
   const [dialogNight, setDialogNight] = useState<string | undefined>(undefined);
   const [joined, setJoined] = useState<boolean>(() => isRafflePoolJoined());
   const [party, setParty] = useState(false);
@@ -223,7 +222,7 @@ export const RaffleRedesignA = () => {
     return () => { vv.removeEventListener('resize', sync); vv.removeEventListener('scroll', sync); root.style.removeProperty('--rd-kb'); };
   }, [dialogOpen]);
 
-  const enterAny = () => { setDialogEventId(undefined); setDialogNight(undefined); setDialogOpen(true); };
+  const enterAny = () => { setDialogNight(undefined); setDialogOpen(true); };
   // WhatsApp later said it could not reach this phone's last number: not in the draw.
   const unreachable = useRaffleUnreachable();
   const [toldUnreachable, setToldUnreachable] = useState(false);
@@ -288,7 +287,7 @@ export const RaffleRedesignA = () => {
             <RaffleNightCarousel
               nights={openNights}
               joined={joined}
-              onEnter={(n) => { setDialogEventId(n.publicEventId); setDialogNight(n.title); setDialogOpen(true); }}
+              onEnter={(n) => { setDialogNight(n.title); setDialogOpen(true); }}
               onBurst={(x, y) => getConfetti().burst(x, y, 18, 6)}
             />
           ) : null}
@@ -313,12 +312,12 @@ export const RaffleRedesignA = () => {
           ) : (
             <div className="rd-bar-in">
               <p className="rd-bar-txt"><b>Free</b>One phone number</p>
-              <button type="button" className="rd-bar-btn" onClick={() => { setDialogEventId(undefined); setDialogNight(undefined); setDialogOpen(true); }} data-testid="raffles-enter">Enter the raffle</button>
+              <button type="button" className="rd-bar-btn" onClick={() => { setDialogNight(undefined); setDialogOpen(true); }} data-testid="raffles-enter">Enter the raffle</button>
             </div>
           )}
         </div>
       </div>
-      <RaffleEntryDialog open={dialogOpen} onOpenChange={setDialogOpen} eventId={dialogEventId} consentVersion={null} onSubmitted={onSubmitted} nightName={dialogNight} redesign />
+      <RaffleEntryDialog open={dialogOpen} onOpenChange={setDialogOpen} consentVersion={null} onSubmitted={onSubmitted} nightName={dialogNight} redesign />
     </GlobalLayout>
   );
 };

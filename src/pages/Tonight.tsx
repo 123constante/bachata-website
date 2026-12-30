@@ -1,31 +1,28 @@
-﻿import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { MapPin, Clock, Crown } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+﻿import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCalendarEvents } from '@/integrations/supabase/eventRpcs';
 import { useCity } from '@/contexts/CityContext';
 import { resolvePageCity } from '@/lib/pageCity';
 import { buildCityPath } from '@/lib/cityPath';
 import EmptyCityNote from '@/components/listing/EmptyCityNote';
+import { publicCancelReason } from '@/lib/cancelLabel';
 import { resolveEventImage } from '@/lib/utils';
 import { Link, useParams } from 'react-router-dom';
 import { useListImpressions } from '@/lib/listImpressions';
 import { eventHref } from '@/lib/seo/eventHref';
-import { useGeolocation } from '@/hooks/useGeolocation';
-import { haversineKm } from '@/lib/geo/haversineKm';
-import NearMeCta from '@/components/tonight/NearMeCta';
+import MeetBoxes from '@/components/tonight/MeetBoxes';
+import '@/components/tonight/tonight.css';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
-import { CancelledRedStrip } from '@/modules/event-page/bento/blocks/CancelledRedStrip';
-import { addDaysToKey, londonDayRangeUtc } from '@/lib/londonDate';
-import { nightKey, nightWindow, stillOn, tonightList, type NightRow } from '@/lib/tonightRows';
+import { addDaysToKey, formatKeyDayLabel, londonDayRangeUtc } from '@/lib/londonDate';
+import { nightKey, nightWindow, tonightList, type NightRow } from '@/lib/tonightRows';
 import { ListSkeleton, RetryNotice } from '@/modules/home-map/cards/cards';
 import { formatTimeRange } from '@/components/calendar/calendarUtils';
 import { wallClockTimeKey } from '@/lib/time/wallClock';
 import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
+import { metaCourse } from '@/lib/courseRowLabel';
 
 type TonightEvent = NightRow & {
   name: string;
@@ -33,8 +30,6 @@ type TonightEvent = NightRow & {
   image: string;
   hasClass: boolean;
   hasParty: boolean;
-  venueLat: number | null;
-  venueLng: number | null;
   primaryOrganiserName: string | null;
   // Cancellation + time-change signals from get_calendar_events_v2
   // (admin migration 20260601120000). originalX is non-null only when the
@@ -45,6 +40,7 @@ type TonightEvent = NightRow & {
   originalPartyStart: string | null;
   originalPartyEnd: string | null;
   slug?: string | null;
+  course?: unknown;
 };
 
 export type ProgramItem = { type: string; start_time?: string | null; end_time?: string | null };
@@ -95,6 +91,65 @@ const computeCountdown = (
   return null;
 };
 
+const PERF_TYPES = new Set(['performance', 'showcase', 'competition', 'concert', 'ceremony']);
+const CLASS_TYPES = new Set(['class', 'masterclass']);
+
+type TimeRow = { tone: 'cl' | 'pa' | 'pf'; label: string; time: string; was: string | null };
+
+/** The labelled time rows: class and party when known, else the night's own times under its type. */
+const timeRows = (e: TonightEvent): TimeRow[] => {
+  const was = (from: string | null, to: string | null) => (from && to ? `${from} \u2013 ${to}` : null);
+  const rows: TimeRow[] = [];
+  if (e.hasClass && e.classStart) rows.push({ tone: 'cl', label: 'Class', time: formatTimeRange(e.classStart, e.classEnd), was: was(e.originalClassStart, e.originalClassEnd) });
+  if (e.hasParty && e.partyStart) rows.push({ tone: 'pa', label: 'Party', time: formatTimeRange(e.partyStart, e.partyEnd), was: was(e.originalPartyStart, e.originalPartyEnd) });
+  const start = wallClockTimeKey(e.occurrenceStartsAt);
+  if (rows.length > 0 || !start) return rows;
+  const end = wallClockTimeKey(e.occurrenceEndsAt);
+  const time = end ? `${start} \u2013 ${end}` : start;
+  if (CLASS_TYPES.has(e.type)) return [{ tone: 'cl', label: 'Class', time, was: null }];
+  if (PERF_TYPES.has(e.type)) return [{ tone: 'pf', label: 'Performance', time, was: null }];
+  return [{ tone: 'pa', label: 'Party', time, was: null }];
+};
+
+type EventRowProps = { event: TonightEvent; now: Date; todayKey: string; index: number };
+
+const EventRow = forwardRef<HTMLAnchorElement, EventRowProps>(({ event, now, todayKey, index }, ref) => {
+  // Suppressed when cancelled: "On now" would be a lie.
+  const countdown = event.isCancelled ? null : computeCountdown(nightWindow(event), now);
+  const starts = [event.classStart, event.partyStart].filter((t): t is string => Boolean(t)).sort();
+  const cancelReason = publicCancelReason(event.cancellationReasonLabel);
+  return (
+    <Link
+      to={eventHref({ slug: event.slug, event_id: event.id }, event.occurrenceId)}
+      aria-label={`Open ${event.name}`}
+      className={event.isCancelled ? 'ev canc' : 'ev'}
+      ref={ref}
+    >
+      <span className="t0">{wallClockTimeKey(event.occurrenceStartsAt) ?? starts[0] ?? null}</span>
+      <div className="bd">
+        {countdown && <span className={`bdg ${countdown.tone}`}>{countdown.label}</span>}
+        <h3>{event.name}</h3>
+        {event.isCancelled && (
+          <>
+            <span className="cx">CANCELLED</span>
+            {cancelReason && <p className="cxs">{cancelReason}</p>}
+          </>
+        )}
+        <RowLines course={event.course} today={todayKey} />
+        <p className="vn">{event.location}</p>
+        {timeRows(event).map((r) => (
+          <p key={r.label} className={`tm ${r.tone}`}><b>{r.label}</b>{r.was && <s>{r.was}</s>}<span>{r.time}</span></p>
+        ))}
+        {event.primaryOrganiserName && <p className="by">Hosted by {event.primaryOrganiserName}</p>}
+      </div>
+      {event.image
+        ? <img src={event.image} className="th" alt="" width={54} height={54} loading={index < 2 ? 'eager' : 'lazy'} />
+        : <span className="th" aria-hidden="true" />}
+    </Link>
+  );
+});
+EventRow.displayName = 'EventRow';
+
 /**
  * `serverTodayKey` comes only from the framework route for bare /tonight, whose
  * loader dehydrates the London "this week" list (site structure S2c-2). Its
@@ -108,13 +163,6 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   const { citySlug } = useCity();
   const city = resolvePageCity(urlSlug ?? citySlug);
   useSeo(buildSeoForRoute('tonight', { cityDisplay: city.name }));
-  const {
-    status: locStatus,
-    reason: locReason,
-    coords,
-    request,
-    clear,
-  } = useGeolocation();
   const [now, setNow] = useState(() => new Date());
   const todayKey = useLondonToday();
 
@@ -186,20 +234,17 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           citySlug: event.city_slug ?? null,
           format: event.format ?? null,
           name: event.name,
+          course: metaCourse(event.meta_data),
           location: event.location || 'Location TBD',
           occurrenceStartsAt: event.occurrence_starts_at, // branded WallClock
           occurrenceEndsAt: event.occurrence_ends_at,     // branded WallClock | null
-          image:
-            resolveEventImage(event.photo_url, null) ||
-            'https://images.unsplash.com/photo-1546707012-c46675f12716',
+          image: resolveEventImage(event.photo_url, null) || '',
           hasClass: Boolean(classData) || classItems.length > 0,
           hasParty: Boolean(partyData) || partyItems.length > 0,
           classStart: classData ? formatHHmm(classData.start) : formatHHmm(minStr(classItems, 'start_time')),
           classEnd:   classData ? formatHHmm(classData.end)   : formatHHmm(maxStr(classItems, 'end_time')),
           partyStart: partyData ? formatHHmm(partyData.start) : formatHHmm(minStr(partyItems, 'start_time')),
           partyEnd:   partyData ? formatHHmm(partyData.end)   : formatHHmm(maxStr(partyItems, 'end_time')),
-          venueLat: typeof event.venue_lat === 'number' ? event.venue_lat : null,
-          venueLng: typeof event.venue_lng === 'number' ? event.venue_lng : null,
           primaryOrganiserName: event.primary_organiser_name ?? null,
           type: event.type ?? '',
           isCancelled: event.is_cancelled === true,
@@ -228,280 +273,59 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
   const events = useMemo(() => {
     const startMs = (e: TonightEvent) =>
       nightWindow(e).start?.getTime() ?? Number.MAX_SAFE_INTEGER; // no time sorts last
-    const km = (e: TonightEvent) =>
-      coords && e.venueLat != null && e.venueLng != null
-        ? haversineKm(coords.lat, coords.lng, e.venueLat, e.venueLng)
-        : Number.MAX_SAFE_INTEGER;
-    return [...rawEvents].sort((a, b) => km(a) - km(b) || startMs(a) - startMs(b));
-  }, [rawEvents, coords]);
-
-  const distanceByKey = useMemo(() => {
-    const map = new Map<string, number>();
-    if (!coords) return map;
-    for (const e of rawEvents) {
-      if (e.venueLat != null && e.venueLng != null) {
-        map.set(nightKey(e), haversineKm(coords.lat, coords.lng, e.venueLat, e.venueLng));
-      }
-    }
-    return map;
-  }, [rawEvents, coords]);
-
-  const nearestSummary = useMemo(() => {
-    if (!coords) return null;
-    for (const ev of stillOn(events, now)) {
-      const km = distanceByKey.get(nightKey(ev));
-      if (typeof km === 'number') {
-        return { name: ev.name, km };
-      }
-    }
-    return null;
-  }, [coords, events, distanceByKey, now]);
+    return [...rawEvents].sort((a, b) => startMs(a) - startMs(b));
+  }, [rawEvents]);
+  const dayLabel = formatKeyDayLabel(todayKey);
 
   return (
-    <GlobalLayout
-      showSubheader={false}
-      showGradientBg={false}
-      hero={{
-        titleWhite: "What's On",
-        titleOrange: 'Tonight',
-        largeTitle: true,
-      }}
-    >
-      <div className="fixed inset-0 -z-20 bg-black pointer-events-none" aria-hidden="true" />
-
-      <div className="text-neutral-200 font-sans pb-16">
-        <div className="fixed inset-0 pointer-events-none -z-10">
-          <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] bg-red-600/10 rounded-full blur-[100px] animate-pulse" />
-          <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[100px] animate-pulse delay-1000" />
+    <GlobalLayout showSubheader={false} showGradientBg={false}>
+      <div className="tn-ground" aria-hidden="true" />
+      <div className="tn">
+        <div className="hero">
+          <h1>Tonight</h1>
+          <p>{dayLabel ? <>{dayLabel} &middot; </> : null}{city.name}</p>
         </div>
+        <div className="wrap">
+          <MeetBoxes key={city.querySlug} citySlug={city.querySlug} todayKey={todayKey} />
 
-        <div className="relative z-10 max-w-6xl mx-auto px-4 pt-6">
-
-          <p className="max-w-2xl mx-auto mb-6 text-sm leading-relaxed text-gray-300">
-            What's on for bachata dancers in {city.name} tonight - socials, classes,
-            warm-ups and after-parties happening in the next few hours.
-            Use Near Me to sort by distance, or browse the full{' '}
-            <Link to={city.isLondon ? '/parties' : buildCityPath(city.slug, 'parties')} className="text-primary underline">parties listing</Link>{' '}
-            and{' '}
-            <Link to={city.isLondon ? '/classes' : buildCityPath(city.slug, 'classes')} className="text-primary underline">classes</Link>.
-          </p>
-
-          <div className="max-w-md mx-auto mb-6">
-            <NearMeCta
-              status={locStatus}
-              reason={locReason}
-              onRequest={request}
-              onClear={clear}
-            />
-          </div>
-
-          {nearestSummary && (
-            <div
-              className="max-w-md mx-auto mb-8 text-center text-xs text-gray-400"
-              data-testid="tonight-nearest-summary"
-            >
-              Nearest tonight:{' '}
-              <span className="text-white font-semibold">
-                {nearestSummary.name}
-              </span>{' '}
-              <span className="text-primary font-semibold">
-                ({nearestSummary.km.toFixed(1)} km)
-              </span>
-            </div>
-          )}
-
-          {events.length === 0 && unanswered && (
-            offline || isError ? (
-              <RetryNotice message={offline ? 'No signal' : undefined} onRetry={() => refetch()} />
-            ) : (
-              <div role="status" aria-label="Loading">
-                <ListSkeleton rows={4} />
-              </div>
-            )
+          {!empty && (
+            <section aria-labelledby="tonight-line-up">
+              <h2 id="tonight-line-up" className="evh">Tonight&rsquo;s line-up</h2>
+              {events.length > 0 ? (
+                <div className="evs">
+                  {events.map((event, index) => (
+                    <EventRow key={nightKey(event)} event={event} now={now} todayKey={todayKey} index={index} ref={trackImpression(event.id)} />
+                  ))}
+                </div>
+              ) : offline || isError ? (
+                <RetryNotice message={offline ? 'No signal' : undefined} onRetry={() => refetch()} />
+              ) : unanswered ? (
+                <div role="status" aria-label="Loading">
+                  <ListSkeleton rows={4} />
+                </div>
+              ) : null}
+            </section>
           )}
 
           {empty && !city.isLondon && (
-            <div className="mb-8" data-testid="tonight-empty-city">
-              <h3 className="text-white/70 text-base font-bold mb-2 text-center">No events tonight</h3>
+            <div data-testid="tonight-empty-city">
               <EmptyCityNote cityName={city.name} citySlug={city.slug} />
             </div>
           )}
 
-          {empty && city.isLondon && (
-            <div className="flex flex-col items-center justify-center py-24 text-center">
-              <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-4">
-                <Clock className="w-8 h-8 text-white/30" />
-              </div>
-              <h3 className="text-white/70 text-xl font-bold mb-2">No events tonight</h3>
-              <p className="text-white/40 text-sm max-w-xs">
-                There are no events scheduled in your city tonight. Check back later or browse the{' '}
-                <Link to="/parties" className="text-primary underline">parties listing</Link>.
-              </p>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {events.map((event, index) => {
-              const countdown = computeCountdown(nightWindow(event), now);
-              const km = distanceByKey.get(nightKey(event));
-              const startLabel = wallClockTimeKey(event.occurrenceStartsAt);
-              const endLabel = wallClockTimeKey(event.occurrenceEndsAt);
-
-              return (
-                <motion.div
-                  key={nightKey(event)}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.04, 0.4) }}
-                  className="group relative"
-                  ref={trackImpression(event.id)}
-                >
-                  <Link
-                    to={eventHref({ slug: event.slug, event_id: event.id }, event.occurrenceId)}
-                    aria-label={`Open ${event.name}`}
-                    className="block h-full"
-                  >
-                  <Card className="bg-neutral-900/90 border-neutral-800 overflow-hidden hover:border-primary/50 transition-all duration-300 h-full flex flex-col cursor-pointer">
-                    <div className="relative h-48 overflow-hidden">
-                      <img
-                        src={event.image}
-                        alt={event.name}
-                        className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 ${event.isCancelled ? 'brightness-[0.55] saturate-[0.6]' : ''}`}
-                        width={800} height={450} loading={index < 2 ? 'eager' : 'lazy'}/>
-                      <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-neutral-900/40 to-transparent" />
-
-                      {/* Countdown is suppressed when cancelled — it's misleading
-                          to say "On now" or "Starts in 2h" for a dead occurrence. */}
-                      {countdown && !event.isCancelled && (
-                        <div className="absolute top-4 left-4">
-                          {countdown.tone === 'live' ? (
-                            <Badge className="bg-red-500/90 hover:bg-red-500 border-none text-white animate-pulse shadow-lg shadow-red-500/20">
-                              {countdown.label}
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-yellow-500/90 hover:bg-yellow-500 border-none text-black font-semibold shadow-lg shadow-yellow-500/20">
-                              {countdown.label}
-                            </Badge>
-                          )}
-                        </div>
-                      )}
-
-                      {coords && km != null && (
-                        <div className="absolute top-4 right-4" data-testid="distance-badge">
-                          <span
-                            className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-primary text-white shadow-lg shadow-black/40 ring-1 ring-black/30"
-                          >
-                            <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                            {km.toFixed(1)}&nbsp;km
-                          </span>
-                        </div>
-                      )}
-
-                      {event.isCancelled && (
-                        <CancelledRedStrip reasonLabel={event.cancellationReasonLabel} />
-                      )}
-                    </div>
-
-                    <CardContent className="p-5 flex-1 flex flex-col">
-                      <h3 className={`text-xl font-bold text-white group-hover:text-primary transition-colors mb-1 leading-tight ${event.isCancelled ? 'line-through opacity-80' : ''}`}>
-                        {event.name}
-                      </h3>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400">
-                        <span className="inline-flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {event.location}
-                        </span>
-                      </div>
-
-                      {/* Unified labelled time rows */}
-                      {(() => {
-                        const PERF_TYPES = new Set(['performance', 'showcase', 'competition', 'concert', 'ceremony']);
-                        const CLASS_TYPES = new Set(['class', 'masterclass']);
-                        const rows = [];
-
-                        if (event.hasClass && event.classStart) {
-                          const classChanged = !!(event.originalClassStart && event.originalClassEnd);
-                          rows.push(
-                            <div key="class" className="mt-2 flex items-center gap-1.5 text-xs text-festival-blue">
-                              <span className="font-bold">Class</span>
-                              {classChanged && (
-                                <span className="font-mono line-through text-gray-500">
-                                  {event.originalClassStart} – {event.originalClassEnd}
-                                </span>
-                              )}
-                              <span className={`font-mono opacity-90 ${event.isCancelled ? 'line-through' : ''}`}>
-                                {formatTimeRange(event.classStart, event.classEnd)}
-                              </span>
-                            </div>
-                          );
-                        }
-                        if (event.hasParty && event.partyStart) {
-                          const partyChanged = !!(event.originalPartyStart && event.originalPartyEnd);
-                          rows.push(
-                            <div key="party" className="mt-2 flex items-center gap-1.5 text-xs text-festival-pink">
-                              <span className="font-bold">Party</span>
-                              {partyChanged && (
-                                <span className="font-mono line-through text-gray-500">
-                                  {event.originalPartyStart} – {event.originalPartyEnd}
-                                </span>
-                              )}
-                              <span className={`font-mono opacity-90 ${event.isCancelled ? 'line-through' : ''}`}>
-                                {formatTimeRange(event.partyStart, event.partyEnd)}
-                              </span>
-                            </div>
-                          );
-                        }
-                        if (rows.length > 0) return rows;
-
-                        if (!startLabel) return null;
-                        const timeRange = endLabel ? `${startLabel} – ${endLabel}` : startLabel;
-                        const strikeIfCancelled = event.isCancelled ? 'line-through' : '';
-                        if (CLASS_TYPES.has(event.type)) {
-                          return (
-                            <div className="mt-2 flex items-center gap-1.5 text-xs text-festival-blue">
-                              <span className="font-bold">Class</span>
-                              <span className={`font-mono opacity-90 ${strikeIfCancelled}`}>{timeRange}</span>
-                            </div>
-                          );
-                        }
-                        if (PERF_TYPES.has(event.type)) {
-                          return (
-                            <div className="mt-2 flex items-center gap-1.5 text-xs text-yellow-400">
-                              <span className="font-bold">Performance</span>
-                              <span className={`font-mono opacity-90 ${strikeIfCancelled}`}>{timeRange}</span>
-                            </div>
-                          );
-                        }
-                        return (
-                          <div className="mt-2 flex items-center gap-1.5 text-xs text-festival-pink">
-                            <span className="font-bold">Party</span>
-                            <span className={`font-mono opacity-90 ${strikeIfCancelled}`}>{timeRange}</span>
-                          </div>
-                        );
-                      })()}
-
-                      {event.primaryOrganiserName && (
-                        <p className="text-sm text-gray-400 flex items-center mt-3">
-                          <Crown className="w-3 h-3 mr-1.5 text-yellow-500" />
-                          <span className="text-gray-500 text-xs uppercase tracking-wide mr-1">
-                            Hosted by
-                          </span>
-                          {event.primaryOrganiserName}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </div>
+          <p className="intro">
+            What&rsquo;s on for bachata dancers in {city.name} tonight - socials, classes,
+            warm-ups and after-parties happening in the next few hours.
+            Browse the full{' '}
+            <Link to={city.isLondon ? '/parties' : buildCityPath(city.slug, 'parties')}>parties listing</Link>{' '}
+            and{' '}
+            <Link to={city.isLondon ? '/classes' : buildCityPath(city.slug, 'classes')}>classes</Link>.
+          </p>
         </div>
       </div>
 
       {serverTodayKey !== undefined && city.isLondon ? (
-        <div className="px-4 mb-8">
+        <div className="tn-wk mb-8">
           <LiveEventsSection
             id="this-week"
             heading="Bachata in London this week"

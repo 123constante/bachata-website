@@ -16,7 +16,10 @@ export type OpenNight = {
   featured?: boolean; organiserName?: string | null; needsTick?: boolean; tickOrganiser?: boolean;
   /** The event's usual name, only when this date has its own title. */
   seriesTitle?: string | null;
-};
+} & CourseFact;
+
+/** A course date: the prize is one class of it. classNo null = the number is not known (that class is cancelled). */
+export type CourseFact = { isCourse?: boolean; classNo?: number | null; classCount?: number | null };
 
 export type ClaimResult =
   | { kind: 'ok'; winId: string; state: string; qrToken: string | null; night: OpenNight | null; nights: OpenNight[]; firstName: string | null; daysLeft: number | null }
@@ -25,6 +28,20 @@ export type ClaimResult =
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
+
+const classNumber = (v: unknown): number | null => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null);
+
+/** is_course / class_no / class_count of a winner's date. Missing or odd values mean "not a course". */
+export const courseFactOf = (raw: Record<string, unknown>): CourseFact =>
+  (raw.is_course === true ? { isCourse: true, classNo: classNumber(raw.class_no), classCount: classNumber(raw.class_count) } : {});
+
+/** "Class 1 of 8", or null when the number is not known (or it is no course). */
+export const classOf = (n: CourseFact): string | null =>
+  (n.isCourse && n.classNo ? `Class ${n.classNo}${n.classCount ? ` of ${n.classCount}` : ''}` : null);
+
+/** What the winner has: a free class on a course, a free night everywhere else. */
+export const prizeWord = (n: CourseFact): 'free class' | 'free night' => (n.isCourse ? 'free class' : 'free night');
+export const NO_BOOKING = 'You do not need to book. Show this at the door.';
 
 export function parseNight(raw: unknown): OpenNight | null {
   if (!isObj(raw)) return null;
@@ -35,7 +52,7 @@ export function parseNight(raw: unknown): OpenNight | null {
     venueName: str(raw.venue_name), posterUrl: str(raw.poster_url), publicEventId: str(raw.public_event_id),
     featured: raw.featured === true ? true : undefined, organiserName: str(raw.organiser_name) ?? undefined,
     needsTick: raw.needs_tick === false ? false : undefined, tickOrganiser: raw.tick_organiser === true ? true : undefined,
-    seriesTitle: str(raw.series_title) ?? undefined,
+    seriesTitle: str(raw.series_title) ?? undefined, ...courseFactOf(raw),
   };
 }
 

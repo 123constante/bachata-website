@@ -33,6 +33,7 @@ beforeEach(() => {
   cities.fail = false;
   rpc.fn.mockImplementation(async (fn: string) => {
     if (fn === 'search_cities_any_v1') return cities.fail ? { data: null, error: { message: 'down' } } : { data: cities.rows, error: null };
+    if (fn === 'my_profile_missing_v2') return { data: { missing: [], values: {} }, error: null };
     if (fn === 'my_role_intent_v1') return { data: { roles: ['dancer'], declined: [] }, error: null };
     return { data: { roles: ['dancer'], changed: true }, error: null };
   });
@@ -53,7 +54,7 @@ const open = (profile: MyDancerEdit, path = '/app/welcome') => renderInShell({ p
 const saves = (r: ReturnType<typeof open>) => r.backend.calls.filter((c) => c.fn === 'saveMyDancerProfile').map((c) => c.args);
 const go = () => screen.getByTestId('onboarding-continue');
 
-describe('name (step 2)', () => {
+describe('name (step 1)', () => {
   it('saves first_name only, trimmed; a stored display_name is never sent', async () => {
     const r = open(at('first_name', { first_name: null, display_name: 'DJ Ana' }));
     await screen.findByTestId('onboarding-name');
@@ -68,7 +69,7 @@ describe('name (step 2)', () => {
     expect(r.backend.current()?.display_name).toBe('DJ Ana');
   });
 
-  it('first_name_required: shows the message, keeps the text; Back after it clears the error', async () => {
+  it('first_name_required: shows the message, keeps the text; the first question has no Back', async () => {
     const r = open(at('first_name', { first_name: null }));
     await screen.findByTestId('onboarding-name');
     r.backend.failNextWith('first_name_required');
@@ -76,9 +77,7 @@ describe('name (step 2)', () => {
     fireEvent.click(go());
     expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('first_name_required'));
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
-    fireEvent.click(screen.getByTestId('onboarding-back'));
-    await screen.findByTestId('onboarding-roles');
-    expect(screen.queryByTestId('onboarding-error')).toBeNull();
+    expect(screen.queryByTestId('onboarding-back')).toBeNull();
   });
 
   it('rate limit and an offline save both keep what was typed', async () => {
@@ -99,7 +98,7 @@ describe('name (step 2)', () => {
   });
 });
 
-describe('city (step 3)', () => {
+describe('city (step 2)', () => {
   it('inline search, pick, save based_city_id; typing never clears the pick', async () => {
     const r = open(at('city', { based_city_id: null, city_name: null }));
     await screen.findByTestId('onboarding-city');
@@ -138,17 +137,20 @@ describe('city (step 3)', () => {
     expect(screen.queryByTestId('poster-city-failed')).toBeNull();
   });
 
-  it('city_required: message shown, pick kept', async () => {
+  it('city_required: message shown, pick kept; Back after it clears the error', async () => {
     const r = open(at('city', { based_city_id: null, city_name: null }));
     fireEvent.click(await screen.findByRole('radio', { name: 'Madrid' }, { timeout: 2000 }));
     r.backend.failNextWith('city_required');
     fireEvent.click(go());
     expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('city_required'));
     expect(screen.getByRole('radio', { name: 'Madrid' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(screen.getByTestId('onboarding-back'));
+    await screen.findByTestId('onboarding-name');
+    expect(screen.queryByTestId('onboarding-error')).toBeNull();
   });
 });
 
-describe('lead (step 4)', () => {
+describe('lead (step 3)', () => {
   it('three drawn options save the ROLE_CHOICES values', async () => {
     const r = open(at('role', { dance_role: null }));
     await screen.findByTestId('onboarding-lead');
@@ -170,7 +172,7 @@ describe('lead (step 4)', () => {
   });
 });
 
-/** Complete profile parked on the photo step (the photo hand-off flag), so Continue reaches bio. */
+/** Complete profile parked on the photo step (the photo hand-off flag), so Continue ends the four (nothing else missing). */
 const atPhoto = () => {
   sessionStorage.setItem('da-onboarding-v3-photo', '1');
   const p = makeProfile({ buyer_roles: ['dancer'], avatar_url: 'https://x.test/a.jpg', looking_for_partner: false, dance_started_year: 2020, favorite_styles: ['Sensual'] });
@@ -182,8 +184,7 @@ describe('finished screen', () => {
     const r = open(atPhoto());
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(go());
-    fireEvent.click(await screen.findByTestId('onboarding-skip'));
-    await screen.findByTestId('onboarding-done');
+    await screen.findByTestId('youre-in');
     expect(sessionStorage.getItem('da-onboarding-v3-photo')).toBeNull();
     const flagBefore = sessionStorage.getItem('da-onboarding-v3-photo');
     cleanup();
@@ -198,12 +199,11 @@ describe('finished screen', () => {
     expect(screen.queryByTestId('onboarding-photo')).toBeNull();
     void r;
   });
-  it('bio skipped -> the finished screen, no confetti; its button leaves to returnTo', async () => {
+  it('photo used, nothing else missing -> the finished screen, no confetti; its button leaves to returnTo', async () => {
     const r = open(atPhoto(), '/app/welcome?returnTo=%2Fapp%2Fme');
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(go());
-    fireEvent.click(await screen.findByTestId('onboarding-skip'));
-    await screen.findByTestId('onboarding-done');
+    await screen.findByTestId('youre-in');
     expect(screen.getByRole('heading').textContent).toBe('You\u2019re in! \u{1F389}');
     expect(screen.getByText('Welcome to the bachata scene.')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
@@ -212,21 +212,29 @@ describe('finished screen', () => {
       await new Promise((res) => setTimeout(res, 50));
     });
     expect(r.location()).toContain('/app/welcome');
-    fireEvent.click(go());
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await waitFor(() => expect(r.location()).toContain('/app/me'));
     expect(confetti.boom).not.toHaveBeenCalled();
     expect(confetti.da).not.toHaveBeenCalled();
   });
 
-  it('a saved bio also ends on it; going Home says "Go to my Home"', async () => {
+  it('going Home, its button says "Go to Home"; "Do you teach, DJ or run events?" opens Your areas', async () => {
     const r = open(atPhoto());
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(go());
+    await screen.findByTestId('youre-in');
+    expect(screen.getByRole('button', { name: 'Go to Home' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Do you teach, DJ or run events?' }));
+    await waitFor(() => expect(r.location()).toBe('/account/areas'));
+  });
+
+  it('a bio saved from Home goes back there, no finished screen', async () => {
+    const r = open(atPhoto(), '/app/welcome?step=bio');
     await screen.findByTestId('onboarding-bio');
     fireEvent.change(screen.getByTestId('onboarding-bio-input'), { target: { value: 'I dance' } });
     fireEvent.click(screen.getByTestId('onboarding-finish'));
-    await screen.findByTestId('onboarding-done');
-    expect(go().textContent).toBe('Go to my Home');
+    await waitFor(() => expect(r.location()).toBe('/app/home'));
+    expect(screen.queryByTestId('onboarding-done')).toBeNull();
     expect(saves(r)).toEqual([{ bio: 'I dance' }]);
     expect(confetti.boom).not.toHaveBeenCalled();
   });

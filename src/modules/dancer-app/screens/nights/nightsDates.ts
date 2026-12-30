@@ -12,6 +12,9 @@ import { keyToUtcNoon, londonDaysBetweenKeys } from '@/lib/londonDate';
 /** The nights screens' title while the going switch is off (nothing about going renders then). */
 export const NIGHTS_OFF_LINE = 'No nights to show yet.';
 
+/** A festival as a whole has no level, so it is never offered a level rating (owner, 2026-12-30). */
+export const isFestivalNight = (n: { seriesFormat?: string | null }): boolean => n.seriesFormat === 'festival';
+
 const NIGHTS_PATH = DANCER_TABS.find((t) => t.id === 'nights')?.path ?? '/app/nights';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

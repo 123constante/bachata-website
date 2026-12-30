@@ -27,7 +27,7 @@ const FAULTS = {
   expired: RUN_OUT,
   unchecked: 'We could not check that code. Please try again.',
   wait: 'Too many tries just now. Wait a minute, then try again.',
-  used: 'That code may already have been used, or is not right. Send a new code.',
+  used: 'That code may already have been used, or is not right. Get a new code below.',
 };
 const wrongText = (left: number) => `${NOT_RIGHT} ${left} ${left === 1 ? 'try' : 'tries'} left.`;
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Menu, Search } from 'lucide-react';
 import bachataCalendarLogo from '@/assets/brand/bachata-calendar-logo.png';
@@ -23,6 +24,13 @@ export const NAV_V3_CSS = `
 .nv3-btn:focus-visible{outline:2px solid hsl(var(--primary));outline-offset:-2px}
 @keyframes nv3-bob{0%,100%{transform:translateY(0)}35%{transform:translateY(-5px)}60%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.nv3-btn i{animation:none}}
+@media (max-width:767.98px){
+#app-header{overflow:hidden;transition:height .2s ease}
+html.nv3-hidden #app-header{height:48px}
+.sticky[class*=--app-header-h],.vl-pinned{transition:top .2s ease}
+html.nv3-hidden .sticky[class*=--app-header-h],html.nv3-hidden .vl-pinned{--app-header-h:48px}
+}
+@media (prefers-reduced-motion:reduce){#app-header,.sticky[class*=--app-header-h],.vl-pinned{transition:none}}
 `;
 
 export type NavV3Profile =
@@ -48,8 +56,32 @@ const Emoji = ({ to, glyph, label, delay }: { to: string; glyph: string; label: 
   </Link>
 );
 
+/** Row 2 slides away on scroll down and returns on any scroll up. Stays at the page top, while a menu or
+ *  search is open, and on pages too short to scroll. --app-header-h on :root never changes, so nothing jumps. */
+function useHideRow2(pinned: boolean) {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.max(0, Math.min(window.scrollY, max)); // iOS rubber band
+      if (y < 114 || max < 200 || y < last) setHidden(false);
+      else if (y > last + 4) setHidden(true);
+      else return;
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle('nv3-hidden', hidden && !pinned);
+    return () => document.documentElement.classList.remove('nv3-hidden');
+  }, [hidden, pinned]);
+}
+
 export const NavV3Bar = ({ homePath, profile, menuOpen, onMenu, onMenuPreload }: Props) => {
-  const { openSearch } = useSearch();
+  const { openSearch, open: searchOpen } = useSearch();
+  useHideRow2(menuOpen || searchOpen);
   const profileBody = (
     <>
       <i aria-hidden="true">{'\u{1F60E}'}</i>

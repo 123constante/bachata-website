@@ -114,6 +114,8 @@ export type WhosGoingFacts = {
   returnTo: string;
   /** Only the photo is missing: where "Add my photo" goes. null = not that case, or no safe way back. */
   photoTo: string | null;
+  /** A course has classes, not nights. */
+  isCourse?: boolean;
 };
 
 /** THE event-page box: going facts -> what shows. Pure. Never offers an untick. */
@@ -129,7 +131,7 @@ export const whosGoingBox = (f: WhosGoingFacts): WhosGoingBox => {
 
   if (night === 'cancelled') {
     if (total && !f.peopleError) [b.num, b.sub] = [String(total), BOX_COPY.hadSaid];
-    b.line = { text: GOING_COPY.cancelled, bad: true };
+    b.line = { text: f.isCourse ? GOING_COPY.cancelledClass : GOING_COPY.cancelled, bad: true };
     if (view.going) b.flat = BOX_COPY.youreGoing;
     return b;
   }
@@ -198,6 +200,9 @@ type RsvpBlockProps = {
   occurrence: EventPageSnapshotOccurrence | null;
   /** snapshot.event.lifecycleStatus -- only 'live' takes names. */
   seriesLifecycle: string | null;
+  isCourse?: boolean;
+  /** A course to book first or closed: who the button is for. */
+  courseLine?: string | null;
 };
 
 const raw = (wc: unknown): string | null => (typeof wc === 'string' ? wc : null);
@@ -251,7 +256,7 @@ const BoxSkeleton = () => (
 );
 
 /** The "Who's going" / "Who went" box (owner mockup v11). No untick: once going, a flat label. */
-const RsvpBlockInner = ({ publicEventId, eventName, occurrenceId, occurrence, seriesLifecycle }: RsvpBlockProps) => {
+const RsvpBlockInner = ({ publicEventId, eventName, occurrenceId, occurrence, seriesLifecycle, isCourse, courseLine }: RsvpBlockProps) => {
   const location = useLocation();
   const navigate = useNavigate();
   const returnTo = `${location.pathname}${location.search}`;
@@ -283,7 +288,11 @@ const RsvpBlockInner = ({ publicEventId, eventName, occurrenceId, occurrence, se
   // the mockup); only a saved go moves them. peopleCount is the count read before the optimistic bump.
   const saving = going.view.control.busy;
   const shownCount = saving ? going.peopleCount : going.count;
-  const box = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo, photoTo });
+  const facts = whosGoingBox({ view: going.view, night, viewer, count: shownCount, countKnown: going.countKnown, peopleLoading: going.peopleLoading, peopleError: going.peopleError, mineError: going.mineError, returnTo, photoTo, isCourse });
+  // No "1st, will it be you?" on such a course: the button books nothing.
+  const box: WhosGoingBox = courseLine && facts.action && !facts.line
+    ? { ...facts, ...(facts.faces ? {} : { num: null, sub: null }), line: { text: courseLine, bad: false } }
+    : facts;
   // Date only, no time (owner).
   const line = nightLine(startsAt?.slice(0, 10));
 

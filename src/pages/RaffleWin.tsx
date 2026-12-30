@@ -1,6 +1,7 @@
 // Raffle winner page /raffle/win/:token: a small orchestrator over src/modules/raffle-win/**.
 // ISOLATION: no import from @/modules/dancer-app (see scripts/dancer-area-isolation-allowlist.json).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { QueryClientContext } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { fetchRaffleBoard } from '@/hooks/useRaffleBoard';
@@ -8,7 +9,7 @@ import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
 import {
-  BEEN_THANKS, LOCK_LINES, parseBeenBefore, parseClaim, parseLock, screenForClaim, type BeenOrganiser, type OpenNight, type WinScreen,
+  BEEN_THANKS, LOCK_LINES, parseBeenBefore, parseClaim, parseLock, screenForClaim, winAuthHref, winReturnTo, type BeenOrganiser, type OpenNight, type WinScreen,
 } from '@/modules/raffle-win/model';
 import { missingProfileFields, type ProfileField } from '@/modules/raffle-win/profileFields';
 import { applyRefusal, type PickSelection } from '@/modules/raffle-win/pick/pickModel';
@@ -22,6 +23,9 @@ import { ExtraSteps } from '@/modules/raffle-win/profile/ExtraSteps';
 import { extrasFrom, type ExtraField } from '@/modules/raffle-win/profile/extraFields';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
+import { GateWithFriend, GiveGone, KeepMeIn, PickGiveLink, WonWithFriend } from '@/modules/raffle-win/screens/GiveStates';
+import { GiveFlow, GiveWaitingBox } from '@/modules/raffle-win/give/GiveFlow';
+import { markGoneSeen, NO_GIFT_TOKEN, readClaimGive, readOffer, type Give } from '@/modules/raffle-win/give/giveApi';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import WonScreen from '@/modules/raffle-win/screens/WonScreen';
@@ -32,13 +36,14 @@ const FROM_AUTH_KEY = 'raffle_win_from_auth';
 // Same value as RAFFLE_FRESH_KEY in dancer-app/screens/home/raffleWinModel.ts (not imported: isolation).
 const FRESH_KEY = 'raffle_win_fresh';
 
-type Step = WinScreen | 'profile' | 'setup' | 'extras';
+type Step = WinScreen | 'profile' | 'setup' | 'extras' | 'gone';
 const ALL_FIELDS: ProfileField[] = ['avatar_url', 'first_name', 'dance_role', 'based_city_id', 'nationality', 'languages'];
 
 // Optional, after the lock. Everything else is required before it (WinnerFlow).
 const AFTER_LOCK: readonly ExtraField[] = ['looking_for_partner'];
 
 const readFromAuth = (): boolean => { try { return sessionStorage.getItem(FROM_AUTH_KEY) === '1'; } catch { return false; } };
+const markFromAuth = () => { try { sessionStorage.setItem(FROM_AUTH_KEY, '1'); } catch { /* storage blocked */ } };
 const clearFromAuth = () => { try { sessionStorage.removeItem(FROM_AUTH_KEY); } catch { /* storage blocked */ } };
 const setFresh = () => { try { sessionStorage.setItem(FRESH_KEY, '1'); } catch { /* storage blocked */ } };
 
@@ -73,11 +78,22 @@ const initialFrom = (row: Record<string, unknown> | null): Partial<ProfileValues
 const REFUSALS: readonly string[] = ['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit', 'honesty_required'];
 const refusalKey = (reason: string): PickRefusal | null => (REFUSALS.includes(reason) ? (reason as PickRefusal) : null);
 
+// The tap, kept per link so a reload or a reopened link still shows it (P861). Storage off: the page as before.
+const tappedHere = (token: string | undefined): boolean => { try { return localStorage.getItem(`raffle-kept:${token}`) === '1'; } catch { return false; } };
+const rememberTap = (token: string | undefined) => { try { localStorage.setItem(`raffle-kept:${token}`, '1'); } catch { /* storage off */ } };
+
 export default function RaffleWin() {
   const { token = '' } = useParams();
   const navigate = useNavigate();
   // ?again=1 = "Choose another night" for a signed-in winner: straight to the list, no "You won!" again.
-  const again = useSearchParams()[0].get('again') === '1';
+  const [params, setParams] = useSearchParams();
+  const again = params.get('again') === '1';
+  // ?give=1 = "Give it to a friend" (also the way back from sign-in). Its own address, so phone Back works.
+  const wantGive = params.get('give') === '1';
+  const [give, setGive] = useState<Give | null>(null);
+  const [giveNote, setGiveNote] = useState('');
+  /** Signed out, the win cannot be read. The gate offers a friend only once the server answers for friend links at all. */
+  const [friendGate, setFriendGate] = useState<boolean | null>(null);
   const { user, isLoading } = useAuth();
   const signedIn = !!user && !user.is_anonymous;
   const [step, setStep] = useState<Step>('loading');
@@ -121,27 +137,92 @@ export default function RaffleWin() {
     try { void rpcLoose('raffle_win_link_opened_v1', { p_link_token: token }).catch(() => {}); } catch { /* swallowed */ }
   }, [token]);
 
+  // A link whose win ended with no night picked: one tap back into the draw, signed in or out.
+  // Asked before anything else; any answer but "ended" leaves the page as it was.
+  // Ended, not paused, and this browser did the tap = a reload after Keep me in (P861): the win is cancelled, so
+  // claiming it would only fail. Without the stored tap an old ended link may be someone not in the draw.
+  // Kept with its token: an answer for another link never counts for this one.
+  const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'failed' | 'kept' } | null>(null);
+  const keep = keepFor?.token === token ? keepFor.is : 'checking';
+  const keeping = useRef(false);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      let is: 'off' | 'ask' | 'kept' = 'off';
+      try {
+        const res = await rpcLoose('raffle_win_keep_in_state_v1', { p_link_token: token });
+        const d = res.data as { ok?: unknown; ended?: unknown; paused?: unknown } | null;
+        if (!res.error && d?.ok === true && d.ended === true) is = d.paused === true ? 'ask' : tappedHere(token) ? 'kept' : 'off';
+      } catch { /* the page as it was */ }
+      if (live) setKeepFor({ token, is });
+    })();
+    return () => { live = false; };
+  }, [token]);
+
+  const keepMeIn = async () => {
+    if (keeping.current) return;
+    keeping.current = true; setKeepFor({ token, is: 'ask' });
+    let ok = false;
+    try {
+      const res = await rpcLoose('raffle_win_keep_in_v1', { p_link_token: token });
+      ok = !res.error && (res.data as { ok?: unknown } | null)?.ok === true;
+    } catch { /* band below */ }
+    keeping.current = false;
+    if (ok) rememberTap(token);
+    setKeepFor({ token, is: ok ? 'kept' : 'failed' });
+  };
+
   const claim = useCallback(async () => {
     setStep('loading');
     const fromAuth = readFromAuth();
     let r;
+    let g: Give | null = null;
     try {
       const res = await rpcLoose('raffle_win_claim_link_v1', { p_link_token: token });
+      if (!res.error) g = readClaimGive(res.data);
       r = res.error ? ({ kind: 'error' } as const) : parseClaim(res.data);
     } catch { r = { kind: 'error' } as const; }
     clearFromAuth();
     if (r.kind === 'ok') { setWinId(r.winId); setNights(r.nights); setFirstName(r.firstName); setDaysLeft(r.daysLeft); setSelection(null); setBanner(null); setTicked(false); }
-    const next = screenForClaim(r, { fromAuth: fromAuth || again });
-    if (next === 'qr') { navigate('/app/home', { replace: true }); return; }
+    setGive(g);
+    if (g?.givenTo) { setStep('gone'); return; }
     setAfterLock(false);
-    setStep(next);
-  }, [token, again, navigate]);
+    setStep(screenForClaim(r, { fromAuth: fromAuth || again }));
+  }, [token, again]);
+
+  /** Has a friend taken it? Asked without the loading screen; no answer changes nothing. */
+  const rereadGive = async () => {
+    try {
+      const res = await rpcLoose('raffle_win_claim_link_v1', { p_link_token: token });
+      const g = res.error ? null : readClaimGive(res.data);
+      if (g) { setGive(g); if (g.givenTo) setStep('gone'); }
+    } catch { /* the page as it was */ }
+  };
+  const queryClient = useContext(QueryClientContext);
+
+  const canGive = !!give && (give.canGive || give.waiting);
+  const giving = wantGive && canGive && signedIn && (step === 'won' || step === 'pick' || step === 'none' || step === 'qr');
+  // A picked night lives on the dashboard, unless the winner came here to give it away.
+  useEffect(() => { if (step === 'qr' && !giving) navigate('/app/home', { replace: true }); }, [step, giving, navigate]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || signedIn || !token) return;
+    let live = true;
+    // The win link's token is not a gift token, so ask about no gift at all.
+    void readOffer(NO_GIFT_TOKEN).then((o) => { if (live) setFriendGate((was) => was ?? o !== null); });
+    // Signing in never needs this answer: after 2.5 seconds, today's gate.
+    const slow = window.setTimeout(() => { if (live) setFriendGate((was) => was ?? false); }, 2500);
+    return () => { live = false; window.clearTimeout(slow); };
+  }, [isLoading, signedIn, token]);
+
+  useEffect(() => {
+    if (keep !== 'off' || isLoading) return;
     if (!signedIn) { setStep('claim'); return; }
     void claim();
-  }, [isLoading, signedIn, claim]);
+  }, [keep, isLoading, signedIn, claim]);
+
+  const openGive = () => setParams((p) => { const n = new URLSearchParams(p); n.set('give', '1'); return n; });
+  const closeGive = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('give'); return n; }, { replace: true });
 
   // Photo notice: first time the pick list shows, peek at the profile (fire and forget).
   useEffect(() => {
@@ -284,12 +365,24 @@ export default function RaffleWin() {
   const backToDates = () => { resetBeen(); setStep('pick'); };
 
   let body;
-  if (step === 'loading') {
+  // Waiting for a friend: today's screens with the band above them. Otherwise the ones with the friend button.
+  const offerFriend = canGive && !give?.waiting;
+  if (keep !== 'off' && keep !== 'checking') {
+    body = <KeepMeIn kept={keep === 'kept'} failed={keep === 'failed'} onKeep={() => void keepMeIn()} onHome={() => navigate('/')} />;
+  } else if (giving && give) {
+    body = <GiveFlow winId={winId} night={give.night} onBack={closeGive} onRefused={() => void rereadGive()} />;
+  } else if (step === 'gone' && give) {
+    body = <GiveGone friend={give.givenTo ?? ''} night={give.night} onHome={() => { markGoneSeen(give.winId); queryClient?.removeQueries({ queryKey: ['raffle-my-wins'] }); navigate('/app/home', { replace: true }); }} />;
+  } else if (keep === 'checking' || step === 'loading' || step === 'qr' || (step === 'claim' && friendGate === null)) {
     body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
+  } else if (step === 'claim' && friendGate) {
+    body = <GateWithFriend signInHref={winAuthHref(token)} onSignIn={markFromAuth} onGive={() => navigate(`/auth?returnTo=${encodeURIComponent(`${winReturnTo(token)}?give=1`)}`)} />;
   } else if (step === 'claim') body = <GateScreen token={token} />;
+  else if (step === 'won' && offerFriend) body = <WonWithFriend onChoose={() => setStep('pick')} onGive={openGive} daysLeft={daysLeft} />;
   else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} daysLeft={daysLeft} />;
   else if (step === 'pick') {
-    body = <PickScreen daysLeft={daysLeft} nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
+    const list = <PickScreen daysLeft={daysLeft} nights={nights} selection={selection} banner={banner} bannerText={bannerText} photoNote={photoNote} onSelect={setSelection} onLock={(n) => void onLockTap(n)} />;
+    body = offerFriend ? <div style={{ background: '#150a1c' }}><PickGiveLink onGive={openGive} />{list}</div> : list;
   } else if (step === 'setup') {
     body = (
       <div className="flex min-h-[100dvh] flex-col justify-center gap-3 bg-[#150a1c] p-3 text-[#f7ecd9]">
@@ -322,5 +415,10 @@ export default function RaffleWin() {
   else if (step === 'other' || step === 'cancel' || step === 'ended') body = <StatusScreen kind={step} />;
   else body = <StatusScreen kind="error" afterLock={afterLock} onAction={() => void claim()} />;
 
-  return (<><meta name="robots" content="noindex,nofollow" />{body}</>);
+  const picking = !giving && signedIn && keep === 'off' && (step === 'won' || step === 'pick' || step === 'none');
+  const band = picking && give?.waiting
+    ? <GiveWaitingBox give={give} onChanged={(how) => { if (how !== 'cancelled') { void rereadGive(); return; } setGiveNote('Cancelled. Your night is still yours.'); void claim(); }} />
+    : picking && giveNote ? <p role="status" className="bg-[#150a1c] px-5 pt-3 text-center text-[15px] font-semibold text-[#f7ecd9]">{giveNote}</p> : null;
+
+  return (<><meta name="robots" content="noindex,nofollow" />{band}{body}</>);
 }

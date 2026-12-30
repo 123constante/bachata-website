@@ -231,6 +231,8 @@ export function boardForEvent(board: RaffleBoard, publicEventId: string, now: Da
 
 /** The line on a box whose date is too far off for a winner to pick it. */
 export const FAR_DATE_LINE = 'Winners can pick this event once it is less than 60 days away.';
+/** The same on a course: a win is class 1. */
+export const COURSE_FAR_DATE_LINE = 'Winners can pick class 1 of this course once it is less than 60 days away.';
 
 /** True when the night's London date is more than 60 days after today's. */
 export const isFarNight = (start: string, now: Date = new Date()): boolean => {

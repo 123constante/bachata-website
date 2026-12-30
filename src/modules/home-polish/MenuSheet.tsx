@@ -20,6 +20,7 @@ import { INSTAGRAM_URL, WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { usePublicSearch } from '@/hooks/usePublicSearch';
 import type { SearchResult } from '@/lib/searchRpc';
+import { festivalCancelledLabel } from '@/components/search/festivalCancelledLabel';
 import { withHintAccount, menuRows, RATE_US_URL, SUPPORT_LINKS, type MenuRole, type MenuRow } from './menuModel';
 import { clearRecent, pushRecent, readRecent } from './recentSearches';
 import { searchGroupOf, type SearchFilter, SEARCH_FILTERS } from './searchFilter';
@@ -356,6 +357,7 @@ function SearchView({ onBack, onDone }: { onBack: () => void; onDone: () => void
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{r.title}</span>
                         {r.subtitle && <span className="block truncate text-[12px] font-normal text-muted-foreground">{r.subtitle}</span>}
+                        {festivalCancelledLabel(r.cancelled)}
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </button>

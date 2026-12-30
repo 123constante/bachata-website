@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, isEditableRole, levelsApplyTo, removePerson,
   type DraftPerson, type DraftSession, type PeopleRole,
+  LIMITS, sessionMinutes,
 } from '../../shared/programmeModel';
 import { addRoleFor, onSessionIds, pickPerson, typeLabel } from '../../dates/dateModel';
 import { PeopleGroup, type GroupPerson } from './PeopleGroup';
@@ -72,11 +73,11 @@ export function lostOnTypeChange(row: Pick<DraftSession, 'people' | 'levels'>, t
   return lost;
 }
 
-/** The sheet's time check: no start, equal, or an end before the start from 06:00 on is a problem; before 06:00 is a night past midnight. No end is one too unless `endOptional`. */
+/** The sheet's time check: no start, equal, or an end before the start is a night past midnight and a problem only if that is over the writer's 12 hours. No end is one too unless `endOptional`. */
 export function timesProblem(start: string, end: string, endOptional = false): boolean {
   if (!start || start === end) return true;
   if (!end) return !endOptional;
-  return end < start && end >= '06:00';
+  return end < start && sessionMinutes(start, end) > LIMITS.sessionMaxMinutes;
 }
 
 /** SH-SES: add, change or remove one class or party. Controlled: it hands the finished row back and saves nothing. */

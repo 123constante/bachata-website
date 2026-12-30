@@ -41,8 +41,8 @@ describe('ListingRequestForm variants', () => {
     render(<ListingRequestForm section="teachers_directory" copy={listingFormCopy('teacher', 'Bristol')} linkRule={teacherListingLink} />);
     expect(screen.getByTestId('listing-form-heading').textContent).toBe('Know a teacher in Bristol?');
     fill('@maria.dance');
-    await flush();
-    expect(h.calls).toHaveLength(1);
+    // Wait for the send itself: a fixed pause is too short on a busy CI machine.
+    await vi.waitFor(() => expect(h.calls).toHaveLength(1));
     expect(h.calls[0].fn).toBe('submit_listing_request_v1');
     expect(h.calls[0].args.p_payload).toMatchObject({
       section: 'teachers_directory',
@@ -72,7 +72,7 @@ describe('ListingRequestForm variants', () => {
   it('event: a URL is sent as typed, success copy unchanged', async () => {
     render(<ListingRequestForm section="organisers_directory" />);
     fill('https://fb.me/e/1');
-    await flush();
+    await vi.waitFor(() => expect(h.calls).toHaveLength(1));
     expect(h.calls[0].args.p_payload).toMatchObject({ section: 'organisers_directory', event_link: 'https://fb.me/e/1' });
     expect((await screen.findByRole('status')).textContent).toBe('Thanks — I’ll call you soon.');
   });

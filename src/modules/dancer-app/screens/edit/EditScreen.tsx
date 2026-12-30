@@ -1,11 +1,11 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { MouseEvent } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, GhostButton, PrimaryButton, SheetView } from '@/modules/organiser/ui';
 import { LINK_GHOST, ScreenTitle, TEXT_ACTION } from '../blocks';
 import { useLeaveGuard } from '../../shell/leaveGuard';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { CityPicker } from '@/components/ui/city-picker';
 import { InstagramInput } from '@/components/forms/InstagramInput';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -56,11 +56,18 @@ import { SAVE_DONE, ME_PATH, chipFor, editReturnNote, editReturnTarget, national
 import { achievementYearsFlag } from './achievementYearsFlag';
 import { YearsLadder } from '@/components/years/YearsLadder';
 import { flags } from '@/lib/featureFlags';
+import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { editFinishFlag } from './editFinishFlag';
+import { NOT_PUBLIC, SEEN, fetchPartnerSeen, partnerGap } from './partnerSeen';
 import { SAVE_BAR_MAX_PX, useSaveBarPlace } from './saveBar';
+import { useLazy } from '../onboarding/useLazy';
+import { dropPhoneBack, usePhoneBack } from '../onboarding/usePhoneBack';
 import './posterEdit.css';
 
 const LanguagePicker = lazyWithRetry(() => import('./LanguagePicker'));
+
+/** The other boxes take this from posterEdit.css by id; unset tokens (poster off) leave INPUT_CLASS's look. */
+const editPartnerLook = GIG_POSTER_ENABLED ? { background: 'var(--b-bg)', color: 'var(--b-ink)', border: '2px solid var(--b-ink)', borderRadius: 4 } : undefined;
 
 type ServerErrors = Partial<Record<FormFieldId, string>>;
 
@@ -104,6 +111,83 @@ const HideSurnameRow = ({ profile }: { profile: MyDancerEdit }) => {
       )}
     </div>
   );
+};
+
+const KIND_WORDS: ReadonlyArray<[stored: string, words: string]> = [
+  ['Social dancing', 'social dancing'],
+  ['Practice', 'classes'],
+  ['Performance', 'performances'],
+  ['Competition', 'competitions'],
+];
+const ROLE_WORDS: Record<string, string> = { Leader: 'leader', Follower: 'follower', 'Lead and Follow': 'partner' };
+
+/** The Dance partner row's value; null = never answered. */
+const partnerRowValue = (p: MyDancerEdit): string | null => {
+  if (p.looking_for_partner === false) return 'Not looking';
+  if (!p.looking_for_partner) return null;
+  const role = ROLE_WORDS[p.partner_search_role ?? ''];
+  const kinds = KIND_WORDS.filter(([stored]) => p.partner_practice_goals?.includes(stored)).map(([, words]) => words);
+  if (!role || kinds.length === 0) return 'Looking for a partner';
+  const what = kinds.length === KIND_WORDS.length ? 'any kind of dancing' : kinds.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  return `Looking for a ${role} for ${what}`;
+};
+
+/*
+ * Unsaved edits while the partner step is open: a reload there comes back to this form with them. Only the
+ * changed fields are kept, for this person, in this tab; closing the step (or coming back) removes them.
+ */
+const STASH_KEY = 'da-edit-unsaved';
+const dropStash = () => {
+  try {
+    sessionStorage.removeItem(STASH_KEY);
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+};
+const stashDraft = (profile: MyDancerEdit, draft: EditDraft) => {
+  const base = draftFromProfile(profile);
+  const changed = Object.fromEntries(Object.entries(draft).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(base[k as keyof EditDraft])));
+  try {
+    sessionStorage.setItem(STASH_KEY, JSON.stringify({ id: profile.profile_id, changed }));
+  } catch {
+    /* storage blocked: the open form still holds the edits */
+  }
+};
+const startDraft = (profile: MyDancerEdit): EditDraft => {
+  const base = draftFromProfile(profile);
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(STASH_KEY) ?? 'null') as { id?: string; changed?: Partial<EditDraft> } | null;
+    return kept?.id === profile.profile_id ? { ...base, ...kept.changed } : base;
+  } catch {
+    return base;
+  }
+};
+
+type PartnerStepProps = { onSaved: (looking: boolean) => void; onClose: () => void };
+
+/** Shown while the step's code loads (it retries by itself): Back works here too. */
+const PartnerStepLoading = ({ onClose }: { onClose: () => void }) => {
+  const left = useRef(false);
+  const close = () => {
+    if (left.current) return;
+    left.current = true;
+    dropPhoneBack(onClose);
+  };
+  usePhoneBack(true, close);
+  return (
+    <div data-testid="partner-step-chunk" className="fixed inset-0 z-[90] bg-[var(--da-bg)] p-[16px]">
+      <button type="button" onClick={close} className="ml-auto block min-h-[44px] text-[14px] font-semibold underline">
+        Back to my profile
+      </button>
+      <p role="status" className="m-0 text-[16px]">Loading&hellip;</p>
+    </div>
+  );
+};
+
+const PartnerStep = ({ onSaved, onClose }: PartnerStepProps) => {
+  const mod = useLazy(() => import('../partner/PartnerStepOverlay'));
+  if (!mod) return <PartnerStepLoading onClose={onClose} />;
+  return <mod.default start="question" backLabel="Back to my profile" onSaved={onSaved} onClose={onClose} />;
 };
 
 /**
@@ -215,7 +299,7 @@ const FOCUS_IDS: Record<string, string> = {
 const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
   const put = usePutMyDancerEdit();
   const [search] = useSearchParams();
-  const [draft, setDraft] = useState<EditDraft>(() => draftFromProfile(profile));
+  const [draft, setDraft] = useState<EditDraft>(() => startDraft(profile));
   const [serverErrors, setServerErrors] = useState<ServerErrors>({});
   // invalid_achievement_year from the server, put under the row its DETAIL names (switch on only).
   const [rowServerErrors, setRowServerErrors] = useState<Record<number, string>>({});
@@ -320,6 +404,51 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
     return () => window.removeEventListener('beforeunload', onUnload);
   }, [dirty]);
 
+  // The Dance partner row saves on its own; the form (draft, Save state) stays mounted under the step.
+  const [partnerOpen, setPartnerOpen] = useState(false);
+  const partnerRow = useRef<HTMLButtonElement>(null);
+  const partnerValue = partnerRowValue(profile);
+  const cameBack = useRef(false);
+  useEffect(() => {
+    if (cameBack.current) return;
+    cameBack.current = true;
+    dropStash();
+    // A reload with the step open leaves its extra history entry on top: take it off.
+    dropPhoneBack(() => {});
+  }, []);
+  const openPartner = () => {
+    stashDraft(profile, draft);
+    setPartnerOpen(true);
+  };
+  const closePartner = () => {
+    dropStash();
+    setPartnerOpen(false);
+    window.setTimeout(() => partnerRow.current?.focus());
+  };
+  // Under the row, and in the toast after a save: only what is true. A read that fails says nothing about being seen.
+  const gap = partnerGap(profile);
+  const cityId = profile.based_city_id;
+  const seen = useQuery({
+    queryKey: ['partner-seen', profile.profile_id, cityId, profile.avatar_url],
+    queryFn: () => fetchPartnerSeen(cityId as string),
+    enabled: profile.looking_for_partner === true && gap === null && cityId !== null,
+    staleTime: 0,
+  });
+  const seenLine = gap ?? (seen.data === undefined ? null : seen.data ? SEEN : NOT_PUBLIC);
+  const sayLooking = async () => {
+    const title = gap ?? (await fetchPartnerSeen(cityId as string).then((yes) => (yes ? SEEN : NOT_PUBLIC), () => SAVE_DONE));
+    toast({ title });
+  };
+  const partnerSaved = (looking: boolean) => {
+    closePartner();
+    if (looking) return void sayLooking();
+    toast({
+      title: profile.looking_for_partner
+          ? 'Dancers no longer see you as looking.'
+          : 'You are not looking.',
+    });
+  };
+
   const reason = saveDisabledReason(delta, errors, mutation.isPending);
   // Brief 6 F10 (switch on): while the form has changes, Save sticks to the bottom (above the tabs, or above
   // the keyboard via useKeyboardInset) and steps aside while the keyboard is up and it would cover the focused field.
@@ -364,6 +493,8 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
   const rowErrors = useMemo(() => achievementRowErrors(draft.achievementsDated), [draft.achievementsDated]);
 
   return (
+    <>
+    {partnerOpen && <PartnerStep onSaved={partnerSaved} onClose={closePartner} />}
     <form
       data-testid="dancer-screen-edit"
       noValidate
@@ -446,6 +577,27 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
             selected={draft.dance_role ? [draft.dance_role] : []}
             onToggle={(v) => set('dance_role', draft.dance_role === v ? null : v)}
           />
+        </Field>
+
+        <Field id="dance_partner" label="Dance partner">
+          <button
+            ref={partnerRow}
+            id="dance_partner"
+            type="button"
+            aria-label={`Dance partner: ${partnerValue ?? 'Pick an answer'}`}
+            aria-haspopup="dialog"
+            disabled={mutation.isPending}
+            onClick={openPartner}
+            data-testid="edit-partner-row"
+            className={`${INPUT_CLASS} flex items-center justify-between gap-[8px] py-[8px] text-left`}
+            style={editPartnerLook}
+          >
+            <span className={`min-w-0 break-words${partnerValue ? '' : ' text-[var(--b-mute,var(--mut))]'}`}>{partnerValue ?? 'Pick an answer'}</span>
+            <ChevronRight aria-hidden="true" className="h-[20px] w-[20px] flex-none" />
+          </button>
+          {profile.looking_for_partner && seenLine && (
+            <p className="m-0 text-[14px]" style={{ color: 'var(--b-mute, var(--mut))' }}>{seenLine}</p>
+          )}
         </Field>
 
         <Field id="nationality" label="Where are your roots?" error={shown('nationality')}>
@@ -642,6 +794,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
         </div>
       </SheetView>
     </form>
+    </>
   );
 };
 

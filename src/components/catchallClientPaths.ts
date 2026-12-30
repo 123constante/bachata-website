@@ -18,6 +18,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/vendors/:id',
   '/raffles',
   '/raffle/win/:token',
+  '/raffle/gift/:token', // a friend opens a winner's free night
   '/dashboard', // raffle cancel email link; forwards to /app/home
   '/dashboard/cant-come',
   '/join/class/:token', // flags.organiserClassInvites; route only registered while on (flag off = client NotFound)

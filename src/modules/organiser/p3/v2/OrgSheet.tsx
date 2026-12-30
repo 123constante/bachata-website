@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { V2Sheet } from './V2Sheet';
 import { PeopleGroup } from './PeopleGroup';
@@ -14,7 +15,11 @@ import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { canManage } from '../../tickets/ticketModel';
 import { effectiveRole } from '../../shared/effectiveRole';
 import { useSeriesRole } from '../../events/programmeSeriesApi';
+import { changeBlocksKey, fetchChangeBlocks, fetchDeactivatedPageIds } from '../../shared/selfServeApi';
+import { adminPickerKey, fetchPickerRows, whoPages } from '../new/adminPicker';
+import { AdminOrgSheet } from './AdminOrgSheet';
 import type { OwnerCommand } from '../../shared/seriesCommands';
+import type { SaveAnswer } from './RepeatSheetV2';
 
 const E = V2.every;
 const NONE = new Set<string>();
@@ -40,14 +45,60 @@ async function shareAsk(text: string): Promise<'shared' | 'copied' | 'manual'> {
   return 'copied';
 }
 
+interface OrgSheetProps {
+  stored: string[]; names: Record<string, string>; seriesId: string; lifecycle: string;
+  /** `ownLine`: the sheet shows a failed save itself. */
+  onSave: (command: OwnerCommand, ids: string[], ownLine?: boolean) => void | Promise<unknown>; onClose: () => void;
+}
+
+/** An admin picks from every live page; an organiser from their own. */
+export function OrgSheet(p: OrgSheetProps) {
+  const { isAdmin } = useIsAdmin();
+  return isAdmin ? <AnyOrgSheet {...p} /> : <OwnOrgSheet {...p} />;
+}
+
+/** The admin's sheet with its data: every live page, and whether tickets on sale hold the organiser where it is. */
+function AnyOrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }: OrgSheetProps) {
+  const rows = useQuery({ queryKey: adminPickerKey, queryFn: fetchPickerRows, staleTime: 5 * 60 * 1000 });
+  const blocks = useQuery({ queryKey: changeBlocksKey(seriesId), queryFn: () => fetchChangeBlocks(seriesId), staleTime: 0, gcTime: 0, retry: 1 });
+  const going = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<boolean | string>(false);
+  const every = useMemo(() => whoPages(rows.data ?? [], []), [rows.data]);
+  const pages = useMemo(() => every.filter((r) => r.live), [every]);
+  const current = stored.map((id) => {
+    const page = every.find((r) => r.id === id);
+    return { id, name: page?.name ?? names[id] ?? E.orgFallback, town: page?.town ?? null };
+  });
+  // a name that did not load is left out, never guessed
+  const who = current.every((c) => c.name !== E.orgFallback) ? current.map((c) => c.name).join(' and ') : '';
+  const off = organisersOff({ lifecycle, canEdit: true });
+  const blocked = off ?? (blocks.data?.onSale ? `Tickets are on sale for this event. ${who ? `Money from them goes to ${who}. ` : ''}Stop sales first.` : null);
+  const save = async (ids: string[]) => {
+    const command = organisersCommand(stored, ids);
+    if (!command) { onClose(); return; }
+    if (going.current) return;
+    going.current = true;
+    setBusy(true); setFailed(false);
+    try {
+      const r = (await onSave(command, ids, true)) as SaveAnswer;
+      if (r?.ok !== false || r.busy) return;
+      setFailed(r.raw?.network ? true : r.error || true);
+      void blocks.refetch(); // refused: sales may have started since the sheet opened
+    } catch { setFailed(true); } finally { going.current = false; setBusy(false); }
+  };
+  return (
+    <AdminOrgSheet current={current} pages={pages} blocked={blocked} busy={busy} saveFailed={failed}
+      loading={rows.isPending || blocks.isPending || (blocks.isError && blocks.isFetching) || (rows.isError && rows.isFetching)} loadFailed={rows.isError || blocks.isError}
+      onRetryLoad={() => { if (rows.isError) void rows.refetch(); if (blocks.isError) void blocks.refetch(); }} onSave={(ids) => void save(ids)} onClose={onClose} />
+  );
+}
+
 /**
  * SH-ORG: who runs the event. Add is a select of the viewer's OWN live pages (AW1: a page you do not run cannot be
  * linked), not free text. Read-only reasons show as the hint. Unchanged = closes with no save.
  */
-export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }: {
-  stored: string[]; names: Record<string, string>; seriesId: string; lifecycle: string;
-  onSave: (command: OwnerCommand, ids: string[]) => void | Promise<unknown>; onClose: () => void;
-}) {
+function OwnOrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }: OrgSheetProps) {
   const { role, myPages: home } = useSeriesRole(seriesId);
   const myPages = home as unknown as MyPage[];
   const { isAdmin } = useIsAdmin();
@@ -60,7 +111,9 @@ export function OrgSheet({ stored, names, seriesId, lifecycle, onSave, onClose }
   const takeOff = (id: string) => setEdits((e) => (removeOff(now(e)) ? e : editList(stored, e, id, false)));
   const [choice, setChoice] = useState('');
   const off = organisersOff({ lifecycle, canEdit });
-  const offer = addablePages(myPages, ids);
+  const mineIds = myPages.map((p) => p.id);
+  const switchedOff = useQuery({ queryKey: ['organiser', 'deactivatedPages', mineIds], queryFn: () => fetchDeactivatedPageIds(mineIds), enabled: mineIds.length > 0 });
+  const offer = addablePages(myPages, [...ids, ...(switchedOff.data ?? []).filter((id) => !stored.includes(id))]);
   const known = (id: string) => names[id] ?? myPages.find((p) => p.id === id)?.name ?? E.orgFallback;
   const lastOff = !off && removeOff(ids);
   // flag organiserGuardsB: only the LAST of your pages (owned OR managed, as the database counts) still in ids is protected

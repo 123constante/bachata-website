@@ -58,15 +58,6 @@ function mount(ui: ReactElement, at = '/here') {
 }
 
 describe('D120: every person-area route shows the "Bachata Calendar" home link', () => {
-  it.each([
-    ['/account/areas', () => <YourAreasPage />],
-  ] as [string, () => ReactElement][])('%s', async (_path, page) => {
-    mount(page());
-    const link = await screen.findByTestId('site-home-link');
-    expect(link.getAttribute('href')).toBe('/');
-    expect(link.textContent).toBe('Bachata Calendar');
-    expect(link.className).toMatch(/h-\[44px\]/);
-  });
   // The drawn bar has a calendar icon, so the words are its label. 44px tall: .th-home in look/teacherArea.css.
   it.each([
     ['/account/t', () => <TeacherAreaPage />],
@@ -79,6 +70,13 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
     const link = await screen.findByRole('link', { name: 'Bachata Calendar' });
     expect(link.getAttribute('href')).toBe('/');
     expect(link.className).toContain('th-home');
+  });
+  // Reached from the dancer area, Your areas draws the dancer's cream bar (drawing), with its live link.
+  it('/account/areas', async () => {
+    mount(<YourAreasPage />);
+    const link = await screen.findByRole('link', { name: 'Bachata Calendar home' });
+    expect(link.getAttribute('href')).toBe('/');
+    expect(link.className).toBe('gp-site');
   });
   it('is exported for slice B', () => {
     mount(<SiteHomeLink />);

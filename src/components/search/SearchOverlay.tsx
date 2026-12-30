@@ -23,6 +23,7 @@ import { useSearchDiscoveryRows } from '@/hooks/useSearchDiscoveryRows';
 import { DiscoveryRows } from './DiscoveryRows';
 import { ExplorePanel, type ExploreView } from './explore/ExplorePanel';
 import { EnterResults } from './EnterResults';
+import { festivalCancelledLabel } from './festivalCancelledLabel';
 import { AttentionSearchInput } from './AttentionSearchInput';
 
 const ELLIPSIS = '...';
@@ -314,6 +315,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-foreground">{highlight(r.title, term)}</span>
                     {r.subtitle ? <span className="block truncate text-xs text-muted-foreground">{r.subtitle}</span> : null}
+                    {festivalCancelledLabel(r.cancelled)}
                   </span>
                   {/* A person's roles are their subtitle line, so no second badge. */}
                   {r.kind === 'person' ? null : <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{KIND_LABEL[r.kind]}</span>}
@@ -465,6 +467,7 @@ export function SearchOverlay({ open, onClose }: SearchOverlayProps) {
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[15px] font-bold leading-[1.25] text-[#f5f0fa] [&_mark]:bg-transparent [&_mark]:text-[#ffa800]">{highlight(r.title, term)}</span>
                             {r.subtitle ? <span className="block truncate text-[12px] text-[#b4bbc6]">{r.subtitle}</span> : null}
+                            {festivalCancelledLabel(r.cancelled)}
                           </span>
                           {r.kind === 'person' ? null : <span className="flex-none text-[10px] font-bold uppercase tracking-wide text-[#b4bbc6]">{KIND_LABEL[r.kind]}</span>}
                         </button>

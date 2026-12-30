@@ -32,7 +32,8 @@ vi.mock('@/integrations/supabase/client', () => {
         }
         return Promise.resolve({ data: null, error: null });
       },
-      from: () => chain,
+      // these people exist, so the "has a page" read finds every id it asks for
+      from: (table: string) => (table === 'dancer_profiles' ? { select: () => ({ in: async (_c: string, ids: string[]) => ({ data: ids.map((id) => ({ id })), error: null }) }) } : chain),
     },
   };
 });

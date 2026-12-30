@@ -26,6 +26,8 @@ export interface RepeatDraft {
   weekdays: number[];
   /** Every 1..4 weeks (weekly) or months (monthly). */
   interval: number;
+  /** Every 2+ weeks: the stored first week (anchor_date), carried so another edit does not swap the weeks. */
+  anchor?: IsoDate;
   monthBy: MonthBy;
   /** monthly by day: 1..31. */
   day: number;
@@ -153,6 +155,7 @@ export function draftOfRule(rule: unknown, weekday = 5): RepeatDraft | null {
   if (rule.mode === 'weekly') {
     if (!Array.isArray(rule.weekdays) || !rule.weekdays.length || rule.weekdays.some((w) => int(w) === null || (w as number) < 0 || (w as number) > 6)) return null;
     d.weekdays = [...new Set(rule.weekdays as number[])].sort((a, b) => a - b);
+    if (interval > 1 && typeof rule.anchor_date === 'string') d.anchor = rule.anchor_date;
     return d;
   }
   if (rule.mode !== 'monthly' || !isObj(rule.monthly)) return null;
@@ -184,7 +187,7 @@ export function draftSig(d: RepeatDraft): string {
 export function rulePayload(d: RepeatDraft): Obj {
   const end = d.end === 'after_count' ? { kind: 'after_count', count: d.count }
     : d.end === 'until_date' ? { kind: 'until_date', date: d.until } : { kind: 'none' };
-  if (d.freq === 'weekly') return { mode: 'weekly', interval: d.interval, weekdays: [...d.weekdays].sort((a, b) => a - b), end };
+  if (d.freq === 'weekly') return { mode: 'weekly', interval: d.interval, weekdays: [...d.weekdays].sort((a, b) => a - b), ...(d.interval === 2 && d.anchor && d.weekdays.includes(defaultWeekday(d.anchor)) ? { anchor_date: d.anchor } : {}), end };
   const monthly = d.monthBy === 'day' ? { kind: 'day_of_month', day: d.day }
     : d.nths.length === 1 ? { kind: 'nth_weekday', nth: d.nths[0], weekday: d.weekday }
       : { kind: 'multi_nth_weekday', nths: [...d.nths].sort(nthOrder), weekday: d.weekday };
@@ -386,6 +389,44 @@ export function noRuleNote(shape: RepeatShape): string | null {
   return shape.from === 'once' ? REPEAT_COPY.noRule : null;
 }
 
+// ---- the Repeats sheet's three patterns (RepeatSheetV2) -----------------------------------
+
+export type Often = 'weekly' | 'fortnightly' | 'except_last';
+/** What the sheet picked. `anchor`: the first week of an every 2 weeks pattern. */
+export interface OftenPick { day: number; often: Often; anchor: IsoDate | null }
+
+/** Which of the three a stored rule is; null = none of them (another pattern, picked dates, nothing stored). */
+export function oftenOfRule(rule: unknown): Often | null {
+  if (!isObj(rule)) return null;
+  const interval = rule.interval == null ? 1 : int(rule.interval);
+  if (rule.mode === 'weekly') return interval === 1 ? 'weekly' : interval === 2 ? 'fortnightly' : null;
+  return rule.mode === 'monthly' && interval === 1 && isObj(rule.monthly) && rule.monthly.kind === 'weekday_except_last' ? 'except_last' : null;
+}
+
+/** The set_recurrence rule for a pick, without its end. */
+export function oftenRule({ day, often, anchor }: OftenPick): Obj {
+  if (often === 'except_last') return { mode: 'monthly', interval: 1, monthly: { kind: 'weekday_except_last', weekday: day } };
+  return { mode: 'weekly', interval: often === 'fortnightly' ? 2 : 1, weekdays: [day], ...(often === 'fortnightly' && anchor ? { anchor_date: anchor } : {}) };
+}
+
+const isoOf = (n: number): IsoDate => new Date(n * 864e5).toISOString().slice(0, 10);
+
+/** The next two dates on that weekday, from `from` on (that day counts): the weeks an every 2 weeks pattern can start in. */
+export function firstWeeks(day: number, from: IsoDate): [IsoDate, IsoDate] {
+  const first = dayNo(from) + ((day - defaultWeekday(from) + 7) % 7);
+  return [isoOf(first), isoOf(first + 7)];
+}
+
+/** Two dates of one weekday in the same half of an every 2 weeks pattern. */
+export const sameFortnight = (a: IsoDate, b: IsoDate): boolean => (dayNo(a) - dayNo(b)) % 14 === 0;
+
+/** Whether the picked pattern has a night on that date. */
+export function onPattern(date: IsoDate, p: OftenPick): boolean {
+  if (defaultWeekday(date) !== p.day) return false;
+  if (p.often === 'fortnightly') return !p.anchor || (date >= p.anchor && sameFortnight(date, p.anchor));
+  return p.often !== 'except_last' || isoOf(dayNo(date) + 7).slice(0, 7) === date.slice(0, 7);
+}
+
 // ---- the dry-run preview ----------------------------------------------------------------
 
 export interface RepeatPreview {
@@ -397,6 +438,10 @@ export interface RepeatPreview {
   /** The owner date cap (30 upcoming): how many dates the nightly top-up still owes; null when not capped. */
   heldBack: number | null;
   cap: number | null;
+  addedDates: IsoDate[];
+  removedDates: IsoDate[];
+  /** Coming dates with people on them that the change would cancel; id when the server names it. */
+  bookedDates: { date: IsoDate; id: string | null }[];
 }
 
 const dates = (v: unknown): IsoDate[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -405,6 +450,8 @@ const dates = (v: unknown): IsoDate[] => (Array.isArray(v) ? v.filter((x): x is 
 export function parsePreview(raw: unknown): RepeatPreview {
   const r = isObj(raw) ? raw : {};
   const cap = isObj(r.date_cap) ? r.date_cap : null;
+  const cancelled = (Array.isArray(r.cancelled_occurrences) ? r.cancelled_occurrences : []).filter(isObj);
+  const idOf = (d: IsoDate) => { const id = cancelled.find((c) => c.date === d)?.id; return typeof id === 'string' ? id : null; };
   return {
     next: dates(r.next_8).slice(0, 8),
     added: dates(r.will_add).length,
@@ -413,6 +460,9 @@ export function parsePreview(raw: unknown): RepeatPreview {
     keeps: dates(r.keeps_own_changes).length,
     heldBack: cap && int(cap.held_back) !== null ? (cap.held_back as number) : null,
     cap: cap && int(cap.cap) !== null ? (cap.cap as number) : null,
+    addedDates: dates(r.will_add),
+    removedDates: dates(r.will_remove),
+    bookedDates: dates(r.will_cancel_booked).map((date) => ({ date, id: idOf(date) })),
   };
 }
 

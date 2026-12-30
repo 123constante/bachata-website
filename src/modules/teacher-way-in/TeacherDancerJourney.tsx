@@ -30,7 +30,7 @@ import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/prof
 import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
 import { FinishedTeacherPage, teacherPageKey, useTeacherPage } from './FinishedTeacherPage';
-import { ORDER, counterOf, further, lessonPatch, lessonsAnswer, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
+import { ORDER, counterOf, further, inNewOrder, lessonPatch, lessonsAnswer, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
 import { clearPending, markPending } from './journeyDoor';
 import { LessonStep } from './LessonStep';
 import { afterSave, contactToSave } from './lessonSave';
@@ -54,7 +54,8 @@ const bare = (instagram: string | null | undefined) => (instagram ?? '').trim().
 const past = (step: JourneyStep) => ORDER.indexOf(step) > ORDER.indexOf('face');
 
 /** missing: the server's list, read once before the first question; null = this journey already has its questions. */
-export function TeacherDancerJourney({ uid, start, missing }: { uid: string; start: TeachDraft; missing: readonly string[] | null }) {
+export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: string; start: TeachDraft; missing: readonly string[] | null }) {
+  const [start] = useState<TeachDraft>(() => (kept.j ? { ...kept, j: inNewOrder(kept.j) } : kept));
   const navigate = useNavigate();
   const { search, state } = useLocation();
   const entry = state as Entry;
@@ -85,7 +86,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
   const first = settled && !j.plan ? planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed || !!draft.hasRole, askedExtras(uid)) : null;
   const plan = j.plan ?? first;
   const planned = plan ? plan.join() : null;
-  useEffect(() => { if (planned !== null && !live.current.j?.plan) keep({ plan: plan!, ...(plan!.includes('styles') && !answers().styles && keptStyles(uid).length ? { styles: keptStyles(uid) } : {}) }); }, [planned]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (planned !== null && !live.current.j?.plan) keep({ plan: plan!, order: 2, ...(plan!.includes('styles') && !answers().styles && keptStyles(uid).length ? { styles: keptStyles(uid) } : {}) }); }, [planned]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** As last saved: what was saved a moment ago is not in this render yet. */
   const fresh = (): MyDancerEdit => qc.getQueryData<MyDancerEdit>(myDancerEditKey(uid)) ?? profile!;
@@ -230,7 +231,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     if ('teaching_styles' in patch) keepStyles(uid, []);
   };
   /** Answers the dancer save does not mark as answered, or only takes from a teacher. */
-  const saveFinish = async (payload: Partial<Pick<MyDancerEdit, 'nationality' | 'looking_for_partner' | 'whatsapp' | 'instagram'>>) => {
+  const saveFinish = async (payload: Partial<Pick<MyDancerEdit, 'nationality' | 'looking_for_partner' | 'whatsapp' | 'instagram'>> & { not_dancing_yet?: true }) => {
     if (Object.keys(payload).length === 0) return;
     try {
       await asTeacher(() => saveProfileFinish(payload));
@@ -238,7 +239,8 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
       if (e instanceof Error && /invalid_/.test(e.message)) throw new Refused(finishSaveError(e));
       throw e;
     }
-    put({ ...fresh(), ...payload });
+    const { not_dancing_yet: none, ...values } = payload;
+    put({ ...fresh(), ...values, ...(none ? { dance_started_year: null } : {}) });
   };
   const saveDancer = async (delta: DancerDelta) => {
     const changed = diffDelta(fresh(), delta);
@@ -251,6 +253,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     const a = answers();
     const mine = fresh();
     if (step === 'nation' && a.nation && a.nation !== mine.nationality) await saveFinish({ nationality: a.nation });
+    if (step === 'dyears' && a.notDancing) await saveFinish({ not_dancing_yet: true });
     if (step === 'partner') {
       const partner = partnerNow();
       // The answer always goes: a stored false is also the default of a person never asked.
@@ -441,7 +444,7 @@ export function TeacherDancerJourney({ uid, start, missing }: { uid: string; sta
     }
     case 'dyears': {
       const year = j.dyear ?? validStartYear(profile.dance_started_year);
-      return <Poster n={n} onBack={back}><PosterYears {...card} year={year} onPick={(y) => change({ dyear: y })} onContinue={() => go({ dancer: year === null ? {} : { dance_started_year: year } })} /></Poster>;
+      return <Poster n={n} onBack={back}><PosterYears {...card} year={j.notDancing ? null : year} onPick={(y) => change({ dyear: y, notDancing: false })} notYet={!!j.notDancing} onNotYet={() => change({ notDancing: true })} onContinue={() => go({ dancer: year === null || j.notDancing ? {} : { dance_started_year: year } })} /></Poster>;
     }
     case 'partner': {
       const partner = j.partner ?? partnerPosterBase(profile);

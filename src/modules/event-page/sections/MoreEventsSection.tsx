@@ -7,6 +7,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { getCalendarEvents } from '@/integrations/supabase/eventRpcs';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { weekdayOfKey } from '@/lib/londonDate';
+import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
+import { metaCourse } from '@/lib/courseRowLabel';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -29,6 +32,7 @@ type MoreEvent = {
   title: string;
   dateLabel: string;
   imageUrl: string | null;
+  course?: unknown;
 };
 
 type OtherOrganiser = {
@@ -85,6 +89,7 @@ type OrganiserOccurrenceRow = {
   poster_url: string | null;
   occurrence_id: string;
   next_start: string;
+  course?: unknown;
 };
 
 // Query options are factories, not inline in the hooks, so the /event/:id
@@ -115,6 +120,7 @@ const organiserEventsQuery = (organiserId: string | null, currentEventId: string
           title: e.name ?? '',
           dateLabel: formatDate(e.next_start),
           imageUrl: e.poster_url ?? null,
+          course: e.course,
         }));
     },
   });
@@ -203,6 +209,7 @@ const useThisWeekEvents = (citySlug: string | null, currentEventId: string | nul
           title: e.name,
           dateLabel: formatDate(e.instance_date),
           imageUrl: e.cover_image_url ?? e.photo_url?.[0] ?? null,
+          course: metaCourse(e.meta_data),
         }));
     },
   });
@@ -212,7 +219,9 @@ const eventHref = (e: MoreEvent) => {
   return e.occurrenceId ? `/event/${key}?occurrenceId=${e.occurrenceId}` : `/event/${key}`;
 };
 
-const EventCard = ({ ev, trackRef }: { ev: MoreEvent; trackRef?: (el: Element | null) => void }) => (
+const EventCard = ({ ev, trackRef }: { ev: MoreEvent; trackRef?: (el: Element | null) => void }) => {
+  const todayKey = useLondonToday();
+  return (
   <Link
     ref={trackRef}
     to={eventHref(ev)}
@@ -230,12 +239,14 @@ const EventCard = ({ ev, trackRef }: { ev: MoreEvent; trackRef?: (el: Element | 
     </div>
     <div className="flex flex-col gap-0.5 px-2 py-1.5">
       <span className="line-clamp-2 text-xs font-semibold leading-tight">{ev.title}</span>
+      <RowLines course={ev.course} today={todayKey} compact />
       <span className="text-[10px] leading-tight" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
         {ev.dateLabel}
       </span>
     </div>
   </Link>
-);
+  );
+};
 
 const OrganiserCard = ({ org }: { org: OtherOrganiser }) => (
   <Link

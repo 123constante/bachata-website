@@ -31,24 +31,20 @@ export function festivalTicketCta(isEnded: boolean, live: boolean, ticketUrl: st
   return pending ? 'pending' : 'link';
 }
 
-export interface FestivalPassRow { name: string; price: number | string | null; currency?: string | null }
-export interface FestivalOffer { url: string | null; name: string; price: number | string | null; currency: string }
+export interface FestivalOffer { url: string; name: string; price: string; currency: string }
 
 /**
  * JSON-LD offers for a festival. Live in-site: the url is our page, whose checkout sells the
- * LIVE ticket types at THEIR prices, so the offers are those types (name, price, GBP), never the
- * organiser's `passes` (a different list with different prices). Not live: her passes with her
- * link (unchanged). Our url is only ever emitted while live.
+ * live ticket types at their prices, so the offers are those types (name, price, GBP). Not live:
+ * none, because a festival selling on its own site shows no prices; the builder's link-only
+ * offer comes from `ticketLink`. Our url is only ever emitted while live.
  */
 export function festivalJsonLdOffers(
   live: boolean,
   pageUrl: string,
-  organiserUrl: string | null,
-  passes: FestivalPassRow[],
   liveTypes: Array<{ name: string; price: string }>,
 ): FestivalOffer[] {
-  if (live) return liveTypes.map((t) => ({ url: pageUrl, name: t.name, price: t.price, currency: 'GBP' }));
-  return passes.map((p) => ({ url: organiserUrl, name: p.name, price: p.price, currency: p.currency ?? 'GBP' }));
+  return live ? liveTypes.map((t) => ({ url: pageUrl, name: t.name, price: t.price, currency: 'GBP' })) : [];
 }
 
 /** The festival's one night for the probe and the buy block: the snapshot's occurrence. */

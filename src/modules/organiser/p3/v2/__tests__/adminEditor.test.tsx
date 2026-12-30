@@ -17,6 +17,8 @@ vi.mock('@/lib/londonDate', async (orig) => ({ ...((await orig()) as object), lo
 vi.mock('../../../events/eventsApi', () => ({ useOrganiserHome: () => ({ data: { organisers: h.organisers } }) }));
 vi.mock('../../../events/programmeSeriesApi', () => ({ fetchOrganiserPages: async (ids: string[]) => ids.map((id) => ({ id, name: `Page ${id}`, avatarUrl: null })), useSeriesRole: () => ({ role: h.role, myPages: [{ id: 'p2', name: 'Two', role: 'owner', lifecycle_status: 'live', series: [] }], loading: false }) }));
 vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: [], isError: false, refetch: () => undefined }) }));
+vi.mock('../../new/adminPicker', async (orig) => ({ ...((await orig()) as object), fetchPickerRows: async () => [] }));
+vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), fetchChangeBlocks: async () => ({ onSale: false, paid: 0, passes: 0, guestList: 0, raffle: 0 }) }));
 vi.mock('../../data/repeat', () => ({ previewRepeat: async () => ({}) }));
 vi.mock('../../data/useP3Data', () => ({ useP3ShareCode: (id?: string) => { h.code(id); return { data: id ? { code: 'abc123', disabled: false } : undefined }; } }));
 import { AdminBar, adminBarWords } from '../AdminBar';
@@ -115,6 +117,7 @@ describe('each move sends its one real command', () => {
         tap(`as-${m}`);
         if (m === 'off') { tap('as-hide'); tap('as-off-go'); }
         if (m === 'stop') tap('stop-go');
+        if (m === 'draft') fireEvent.click(await screen.findByTestId('draft-go'));
         if (m === 'pause' || m === 'end') tap('evs-confirm');
         await waitFor(() => expect(save, `${life} ${m}`).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(screen.queryByTestId('v2-sheet')).toBeNull());
@@ -205,9 +208,11 @@ describe('who sees the status link', () => {
 });
 
 describe('who may change the organisers', () => {
-  it.each([[true, null, true], [false, 'owner', true], [false, 'manager', true], [false, null, false]] as const)('admin %s, role %s: %s', (admin, role, can) => {
+  it.each([[true, null, true], [false, 'owner', true], [false, 'manager', true], [false, null, false]] as const)('admin %s, role %s: %s', async (admin, role, can) => {
     h.admin = admin; h.role = role;
     wrap(<OrgSheet stored={['p1']} names={{ p1: 'One' }} seriesId="s1" lifecycle="live" onSave={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.queryByRole('combobox') !== null).toBe(can);
+    // an admin has the search over every live page; an organiser the list of their own
+    expect(screen.queryByRole('combobox') !== null).toBe(can && !admin);
+    await waitFor(() => expect(screen.queryByRole('searchbox') !== null).toBe(admin));
   });
 });

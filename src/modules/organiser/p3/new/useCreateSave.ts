@@ -630,6 +630,20 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     await finish();
   };
 
+  /** Everything on this screen is on the server: nothing is being sent, the fields are the last ones sent, every other step landed. */
+  const allSaved = (): boolean => {
+    if (!created() || !organiser || state.s !== 'idle' || early.s !== 'idle' || syncing.current || earlyPending.current || draftBlock(draft, today)) return false;
+    const city = heldCity();
+    if (city === undefined || fieldsSent.current === null) return false;
+    const payload = createPayload(draft, { cityId: city });
+    for (const k of earlyKeys.current) if (!(k in payload) && k !== 'default_city_id') payload[k] = k in EMPTIED_VALUE ? EMPTIED_VALUE[k] : null;
+    if (fieldsSent.current !== JSON.stringify(upsertCommand(payload))) return false;
+    if (draft.raffle && !raffleSent.current) return false;
+    if (!cover && coverSent.current) return false; // a flyer taken off since may still be on the server
+    return savePlan(draft, { organiserId: organiser.id, today, hasCover: !!cover || !!coverUrl.current, goLive: false, coverUrl: coverUrl.current, cityId: city, sessionsLanded: done.current.has('sessions') })
+      .every((p) => p.key === 'create' || isDone(p));
+  };
+
   /** S2.2b: the early draft's sync state, kept in this tab so a reload resumes the form (cleared once Save takes over). */
   const rememberEarly = () => {
     const saving = tookOver.current || madeBySave.current;
@@ -1092,5 +1106,5 @@ export function useCreateSave({ draft, cover, organiser, today, onCreated, early
     }
   };
 
-  return { state, sending: sending > 0 || early.s === 'sending', run, retry, discard, coverUploaded, early, retryEarly, saveNow };
+  return { state, sending: sending > 0 || early.s === 'sending', run, retry, discard, coverUploaded, early, retryEarly, saveNow, allSaved };
 }

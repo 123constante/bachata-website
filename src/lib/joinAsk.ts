@@ -19,7 +19,7 @@ const RULES: readonly (readonly [RegExp, EntryType])[] = [
   [/^(\/city\/[^/]+)?\/parties$/, 'parties'],
   [/^(\/city\/[^/]+)?\/tonight$/, 'tonight'],
   [/^\/bachata-london-(mon|tues|wednes|thurs|fri|satur|sun)day$/, 'weekday'],
-  [/^\/(raffle\/(win|door)|erase|export|door|t|ambassador|stop-photo-emails|advertising-stop|event-return|tickets\/thanks)(\/|$)/, 'token'],
+  [/^\/(raffle\/(win|door|gift)|erase|export|door|t|ambassador|stop-photo-emails|advertising-stop|event-return|tickets\/thanks)(\/|$)/, 'token'],
   [/^\/auth(\/|$)/, 'auth'],
   [/^\/(account|app|admin|dashboard|finish-profile|start-organiser|add-events)(\/|$)/, 'account'],
   [/^\/(join|invite)(\/|$)/, 'join'],

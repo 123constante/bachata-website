@@ -141,7 +141,12 @@ function Week({ start, picked, onPick }: WeekProps) {
 /** Height of the compact pinned strip: it takes over while the strip in the page is still behind it, so the list head stays in view. */
 const PIN_H = 70;
 /** The site header, plus the section row that sticks under it on phones when the site shows one (BottomNav). */
-const headerHeight = () => (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60) + (document.getElementById('app-nav')?.offsetHeight ?? 0);
+const headerHeight = () => {
+  // Phone nav row 2 hidden on scroll (NavV3Bar): only the 48px top row is left.
+  const row2Gone = document.documentElement.classList.contains('nv3-hidden') && window.matchMedia('(max-width: 767.98px)').matches;
+  const header = row2Gone ? 48 : parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60;
+  return header + (document.getElementById('app-nav')?.offsetHeight ?? 0);
+};
 
 /** Only the date strip stays at the top while the list scrolls. The page wrapper breaks "sticky", so once the strip
  *  has gone under the site header a compact copy is drawn fixed on <body>; the one in the page keeps its place. */
@@ -164,7 +169,10 @@ function PinnedWeek(p: WeekProps) {
     read();
     window.addEventListener('scroll', onMove, { passive: true });
     window.addEventListener('resize', onMove);
-    return () => { window.removeEventListener('scroll', onMove); window.removeEventListener('resize', onMove); if (frame) cancelAnimationFrame(frame); };
+    // The header's row 2 is shown or hidden by a class on <html>, set after the scroll event that caused it.
+    const watch = new MutationObserver(onMove);
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => { watch.disconnect(); window.removeEventListener('scroll', onMove); window.removeEventListener('resize', onMove); if (frame) cancelAnimationFrame(frame); };
   }, []);
   useEffect(() => { if (inFlow.current) inFlow.current.inert = pinned; }, [pinned]);
   const pick = (i: number) => {

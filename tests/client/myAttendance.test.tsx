@@ -123,6 +123,20 @@ describe('My attendance x every get_my_going_v1 shape', () => {
     expect(screen.getByTestId('attendance-past').textContent).not.toContain('Yankee');
   });
 
+  it.each([
+    ['festival', 0],
+    ['party', 1],
+    ['class', 1],
+    [null, 1],
+    [undefined, 1],
+  ])('series_format %s gives %i rating link(s)', async (format, links) => {
+    h.reply = { upcoming: [], past: [{ ...night('c', 'Gamma', -3), ...(format === undefined ? {} : { series_format: format }) }] };
+    mount();
+    await screen.findAllByTestId('attendance-night');
+    expect(cards('attendance-past')).toHaveLength(1);
+    expect(screen.queryAllByTestId('attendance-rate')).toHaveLength(links);
+  });
+
   it('a failed read says so and offers Try again', async () => {
     h.fail = true;
     mount();

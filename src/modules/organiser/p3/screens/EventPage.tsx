@@ -10,13 +10,13 @@ import { useP3Home } from '../data/useP3Data';
 import { useP3RefLink } from '../data/useP3RefLink';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { ADMIN_HREF } from '../../shared/effectiveRole';
 import { STATUS_COPY, SHARE_SUB, eventPageOf, publicPageOf, shareOf, type EventPageView } from '../data/eventPage';
 import { L, addDateWhy, peopleText, archivedStatus, sessionKindLabel, sessionTitle, timeWord, monthFailure } from '../model';
 import { repeatShapeOf, seriesFactsOf, tagClass } from '../data/dates';
 import type { DaySession } from '../model';
 import { P3_PATHS } from '../shell/paths';
 import { RetryButton, StateCard } from './parts';
+import { ArchivedControl } from '../v2/ArchivedControl';
 import { KitLoading, KitScreen, StateBlock } from '../../ui/StateKit';
 import { FinishedPopup } from './FinishedPopup';
 import { StatusSheet, type Send } from './StatusSheet';
@@ -392,20 +392,12 @@ export function NotYoursCard() {
   );
 }
 
-/** An archived event. An admin gets a card with the way to the old editor (never My events, which they may not have); anyone else what they had. */
-function ArchivedEvent() {
+/** An archived event. An admin gets it look-only, with restore and copy (or the read-only screen asked for); anyone else what they had. */
+function ArchivedEvent({ ws, place, onHold, adminScreen }: { ws: EventWorkspace; place: string | null; onHold: (hold: boolean) => void; adminScreen?: ReactNode }) {
   const { isAdmin, isPending } = useIsAdmin();
   const { user } = useAuth();
   if (user && isPending) return <StateCard title="Loading the event&hellip;" testId="p3-event-loading">This takes a second.</StateCard>;
-  if (isAdmin) {
-    return (
-      <StateCard title="This event has finished" testId="p3-event-archived-admin">
-        <p>{STATUS_COPY.archivedWhy}</p>
-        {/* The admin list: this repo knows no address for one event in the old editor. */}
-        <a className="p3-link" href={ADMIN_HREF} data-testid="p3-old-editor">Open the old editor</a>
-      </StateCard>
-    );
-  }
+  if (isAdmin) return <>{adminScreen ?? <ArchivedControl ws={ws} place={place} onHold={onHold} />}</>;
   if (flags.organiserMatchFinishedPopup) return <FinishedPopup />;
   return (
     <StateCard title="This event has finished" testId="p3-event-archived">
@@ -417,11 +409,17 @@ function ArchivedEvent() {
 }
 
 /** The workspace read with its loading, not-yours, not-found and error states (event page and All dates). */
-export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, place: string | null) => ReactNode }) {
+export function WorkspaceGate({ children, readsArchived }: {
+  children: (ws: EventWorkspace, place: string | null) => ReactNode;
+  /** A read-only screen an admin may open on an archived event too (History). */
+  readsArchived?: boolean;
+}) {
   const { seriesId } = useParams<{ seriesId: string }>();
   const ws = useEventWorkspace(seriesId);
   const home = useP3Home();
   const navigate = useNavigate();
+  // a restore in progress keeps the archived screen up, so its result is read before the page moves on
+  const [restoring, setRestoring] = useState<string | null>(null);
   // a failed background re-read keeps the held event (and any open sheet) on screen unless it says
   // the event is not yours or gone; signed out also stays, even when it reads as a refusal
   const blocked = !ws.data || (ws.isError && monthFailure(ws.error, londonTodayKey()).kind !== 'signedOut'
@@ -458,9 +456,12 @@ export function WorkspaceGate({ children }: { children: (ws: EventWorkspace, pla
       </StateCard>
     );
   }
-  if (ws.data.series.lifecycle_status === 'archived') return <ArchivedEvent />;
   const row = home.data?.organisers.flatMap((o) => o.series).find((s) => s.id === ws.data.series.id) as { default_venue_name?: string | null } | undefined;
-  return <>{children(ws.data, row?.default_venue_name ?? null)}</>;
+  const place = row?.default_venue_name ?? null;
+  if (ws.data.series.lifecycle_status === 'archived' || restoring === ws.data.series.id) {
+    return <ArchivedEvent ws={ws.data} place={place} onHold={(hold) => setRestoring(hold ? ws.data.series.id : null)} adminScreen={readsArchived ? children(ws.data, place) : undefined} />;
+  }
+  return <>{children(ws.data, place)}</>;
 }
 
 /**

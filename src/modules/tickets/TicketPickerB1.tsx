@@ -328,7 +328,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     if (earlyBird && r.reason === 'early_bird_limit') { setRefusal(EARLY_BIRD_RAN_OUT); reread(); return; }
     const copy = stepReasonCopy(r.reason, null) ?? reasonCopy(r.reason, r.message);
     // The picker has no night list: a night refusal points at the Back control that IS on screen.
-    setRefusal(copy.way === 'pick_night' ? 'Tickets for this night cannot be booked now. Go Back to pick another night.' : copy.text);
+    setRefusal(copy.way === 'pick_night' ? 'Tickets for this date cannot be booked now. Go Back to pick another date.' : copy.text);
     // A refusal about stock or status means the list on screen is stale: re-read it.
     if (copy.way === 'pick_another' || copy.way === 'pick_night') reread();
   }
@@ -575,7 +575,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
           </header>
           {cancelled && <p role="status" data-testid="picker-cancelled" className="mb-[10px] rounded-[10px] px-3 py-[10px] text-[13px]" style={{ background: '#f4f6f5' }}>{CANCELLED_NOTE}</p>}
           {(refusal || priceNote) && <p role="alert" data-testid="picker-refusal" className="mb-[10px] rounded-[10px] px-3 py-[10px] text-[13px]" style={{ background: '#f4f6f5', color: BAD }}>{priceNote || refusal}</p>}
-          {data && types.length === 0 && <p className="text-[13px]" style={{ color: SUB }}>No tickets are on sale for this night. Check the event page for other ways in.</p>}
+          {data && types.length === 0 && <p className="text-[13px]" style={{ color: SUB }}>No tickets are on sale for this date. Check the event page for other ways in.</p>}
           {types.map((t, ix) => {
             const max = maxQuantity(t, now);
             const n = clean[t.id] ?? 0;

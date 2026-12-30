@@ -193,7 +193,7 @@ const Index = ({
         created_at: null,
         updated_at: null,
         freshness_kind: null,
-        is_cancelled: false,
+        is_cancelled: f.cancelled === true,
         cancellation_reason_label: null,
         ...(festivalRange ? { festivalDateRange: festivalRange } : {}),
       };

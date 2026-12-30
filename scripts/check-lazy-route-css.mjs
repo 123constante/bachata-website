@@ -49,7 +49,6 @@ export const LAZY_ONLY_ALLOWED = {
   r4NightRefundLook: 'organiser p3 night refund styles, signed-in, lazy; same split change (website#3657)',
   R4Shell: 'organiser p3 r4 shell, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   TicketsScreen: 'screens/tickets/ticketRole.css, the lead/follow card on the lazy signed-in ticket screen; the card renders only after the profile read, so its css never races first paint',
-  Raffles: 'src/pages/Raffles.css, raffle page, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   SettingsSheet: 'organiser p3 settings sheet, opened on demand; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   'dancer-app': 'dancer app shell, signed-in, lazy; baseline 2026-11-27 (lazy-only before this guard existed; candidate to import statically)',
   NightBody: 'organiser event screen styles, signed-in, lazy with the event page; the screen shows its own loading face until the chunk is in',

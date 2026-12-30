@@ -190,8 +190,9 @@ const FestivalHubInner = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                     dateRaw={festival.date || festival.start_time}
                     now={now}
                     href={`/event/${festival.id}`}
+                    cancelled={festival.cancelled}
                   >
-                    {GOING_CHECKIN_ENABLED && (
+                    {GOING_CHECKIN_ENABLED && !festival.cancelled && (
                       <FestivalGoing
                         compact
                         festivalId={festival.id}

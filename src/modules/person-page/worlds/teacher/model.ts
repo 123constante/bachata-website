@@ -10,7 +10,7 @@ export const CLASSES_LABEL = 'Classes this week';
 export const INVITE_LABEL = 'Dance bachata too? Get your own card';
 
 /** One row of get_profile_event_timeline_v2('teacher', ...), as useProfileProgramAppearances maps it. */
-export type TeacherClass = { event_id: string; event_name: string | null; event_start_time: string | null; event_location: string | null };
+export type TeacherClass = { event_id: string; event_name: string | null; event_start_time: string | null; event_location: string | null; course?: unknown };
 
 export type TeacherWorldInput = {
   /** The get_public_teacher_detail_v1 row (only the fields the world reads). */
@@ -42,7 +42,7 @@ export type TeacherWorldInput = {
   viewer: { is_anonymous?: boolean | null } | null | undefined;
 };
 
-export type TeacherClassRow = { eventId: string; time: string | null; date: string | null; name: string; venue: string | null };
+export type TeacherClassRow = { eventId: string; time: string | null; date: string | null; name: string; venue: string | null; course?: unknown };
 
 export type TeacherWorldView = {
   big: string;
@@ -92,6 +92,7 @@ export function teacherWorldView(p: TeacherWorldInput): TeacherWorldView {
       date: gigDateLabel(c.event_start_time),
       name: text(c.event_name) ?? 'Class',
       venue: text(c.event_location),
+      course: c.course,
     }));
   const hadPast = dated.length > upcoming.length;
 

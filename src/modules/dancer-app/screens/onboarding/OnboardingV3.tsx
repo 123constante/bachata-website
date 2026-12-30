@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
-import { APP_HOME_PATH, RESUME_PARAM, RETURN_TO_PARAM, onboardingEnd, resumeHref, resumeNotNow, resumeOnSignInActive } from '@/lib/accountRouting';
+import { AREA_PATHS } from '@/lib/areaPaths';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { APP_HOME_PATH, RESUME_PARAM, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel, resumeHref, resumeNotNow, resumeOnSignInActive } from '@/lib/accountRouting';
 import { Card } from '@/modules/organiser/ui';
 import { diffDelta } from '../../api/delta';
 import { toDancerError } from '../../api/errors';
@@ -10,16 +12,16 @@ import { PROFILE_HELP_MESSAGE, dancerMessageUsUrl } from '../../api/messageUs';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { saveMyBuyerRoles } from '../../api/rpc';
 import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from '../../api/types';
-import { resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
+import { myDancerEditKey, resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
-import { ASK_PARAM, asksWhatIsMissing } from '@/modules/setup-profile/questionOrder';
+import { ASK_PARAM, MUSTS, asksWhatIsMissing } from '@/modules/setup-profile/questionOrder';
 import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
-import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, partnerPosterBase, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
+import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
-import { PosterBio, PosterCity, PosterDone, PosterLead, PosterBackAgain, PosterName, PosterPartner, PosterPhoto, PosterRoles, PosterStyles, PosterYears } from './PosterSteps';
+import { PosterBio, PosterCity, PosterLead, PosterBackAgain, PosterName, PosterPhoto } from './PosterSteps';
 import { countPhoto } from '../photo/photoCount';
 import { useFaceSend } from '../photo/useFaceSend';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
@@ -31,13 +33,9 @@ import { asksRequiredOnly, missingProfileFields, type ProfileField } from '@/lib
 import { useAuth } from '@/hooks/useAuth';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import {
-  ALREADY_LISTED_LINK_LABEL,
-  ALREADY_LISTED_TITLE,
-  ALREADY_LISTED_URL,
   PENDING_ROLE_INTENT_KEY,
   ROLE_INTENT_META_KEY,
   SET_MY_ROLE_INTENT_RPC,
-  alreadyListedMarkKey,
   choseTeacherOrDj,
   holdsSeatFromOrganiserHome,
   landingPathAfterAuth,
@@ -62,6 +60,12 @@ import { clearPosterDraft, readPosterDraft, writePosterDraft } from './posterDra
 import { dropPhoneBack, usePhoneBack } from './usePhoneBack';
 import { journeyOn, markPending, markVisit, openJourney } from '@/modules/teacher-way-in/journeyDoor';
 
+/** The end of the short join. On demand, like the questions before it: /app's first load is budgeted. */
+const JoinedScreen = lazyWithRetry(() => import('@/modules/setup-profile/YoureIn').then((m) => ({ default: m.YoureIn })));
+
+/** Every screen here: the join's four, and the older cards' own. */
+type AnyStep = PosterStep | StepV3;
+
 /** Same 3 lines as OnboardingScreen's leaveFor (copied, not exported: the old file stays untouched). */
 const leaveFor = (qc: QueryClient, navigate: NavigateFunction, end: string) => {
   if (end !== APP_HOME_PATH) resetDancerGate(qc);
@@ -83,15 +87,11 @@ const FINISHED_ITEMS = ['first_name', 'city', 'role', 'photo', 'started_year', '
 
 /**
  * Set when the photo tile hands off, so coming back lands on the photo step (with the photo shown), not Home.
- * 'bio' (poster, P772): the photo was saved inside step 8, so a reload carries on at step 9, not on the finished screen.
  */
 const PHOTO_FLAG = 'da-onboarding-v3-photo';
-const PHOTO_SAVED = 'bio';
-const flag = (op: 'get' | 'set' | 'saved' | 'isSaved' | 'clear'): boolean => {
+const flag = (op: 'get' | 'set' | 'clear'): boolean => {
   try {
     if (op === 'set') window.sessionStorage.setItem(PHOTO_FLAG, '1');
-    else if (op === 'saved') window.sessionStorage.setItem(PHOTO_FLAG, PHOTO_SAVED);
-    else if (op === 'isSaved') return window.sessionStorage.getItem(PHOTO_FLAG) === PHOTO_SAVED;
     else if (op === 'clear') window.sessionStorage.removeItem(PHOTO_FLAG);
     else return window.sessionStorage.getItem(PHOTO_FLAG) !== null;
   } catch {
@@ -107,10 +107,10 @@ const requiredLeft = (p: MyDancerEdit): PosterStep[] => missingProfileFields(p).
 /** The saved bio-step values a bio draft was typed over (posterDraft drops it once they change). */
 const bioBase = (p: MyDancerEdit) => [p.bio, linkPrefill(p)];
 
-/** Neither role-intent call holds the step longer than the sign-up's own read timeout. */
+/** No role-intent call holds the first question longer than the sign-up's own read timeout. */
 const ROLE_INTENT_TIMEOUT_MS = 4000;
 
-/** Poster step 1: the sign-up's pending roles (this browser's stash, then the account metadata), or none. */
+/** The sign-up's pending roles (this browser's stash, then the account metadata), or none. */
 const pendingSignupRoles = (meta: unknown): readonly BuyerRole[] => {
   let stored: string | null = null;
   try {
@@ -121,7 +121,7 @@ const pendingSignupRoles = (meta: unknown): readonly BuyerRole[] => {
   return readSignupRoles(stored, meta) ?? [];
 };
 
-/** Records the ticked roles once with set_my_role_intent_v1; true only when it answered. Never throws, logs no account detail. */
+/** Records the roles once with set_my_role_intent_v1; true only when it answered. Never throws, logs no account detail. */
 const recordRoleIntent = async (roles: readonly BuyerRole[]): Promise<boolean> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -163,16 +163,6 @@ const readStoredIntent = async (): Promise<readonly BuyerRole[] | null> => {
   }
 };
 
-/** The callback's "no dancer match" mark for this account (AuthCallback). Blocked storage: no mark. */
-const listedMark = (userId: string | undefined): boolean => {
-  if (!userId) return false;
-  try {
-    return window.sessionStorage.getItem(alreadyListedMarkKey(userId)) === '1';
-  } catch {
-    return false;
-  }
-};
-
 /** Does the account hold an organiser seat (organiser_home_v1)? null when the read fails, times out or is malformed. */
 const readHoldsSeat = async (): Promise<boolean | null> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -192,12 +182,8 @@ const readHoldsSeat = async (): Promise<boolean | null> => {
   }
 };
 
-/**
- * P776: has this person answered the partner question? The profile reads a new account's default as "No"; the
- * server's missing list tells the two apart. 'unknown' (failed, slow or malformed read) changes nothing.
- */
-type PartnerMark = 'answered' | 'unanswered' | 'unknown';
-const readPartnerMark = async (): Promise<PartnerMark> => {
+/** How many must-answer questions come after the four, for the counter; null = the read failed or was slow. */
+const readMustsLeft = async (): Promise<number | null> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const result = await Promise.race([
@@ -206,12 +192,11 @@ const readPartnerMark = async (): Promise<PartnerMark> => {
         timer = setTimeout(() => resolve('timeout'), ROLE_INTENT_TIMEOUT_MS);
       }),
     ]);
-    if (result === 'timeout' || result.error) return 'unknown';
+    if (result === 'timeout' || result.error) return null;
     const missing = (result.data as { missing?: unknown } | null)?.missing;
-    if (!Array.isArray(missing)) return 'unknown';
-    return missing.includes('partner') ? 'unanswered' : 'answered';
+    return Array.isArray(missing) ? MUSTS.filter((k) => missing.includes(k)).length : null;
   } catch {
-    return 'unknown';
+    return null;
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -255,7 +240,7 @@ const seen = (set?: boolean): boolean => {
   return false;
 };
 
-/** Poster step 8: "Sign in again" could not sign out here, so the person stays, told why (the photo screen's words). */
+/** Photo step: "Sign in again" could not sign out here, so the person stays, told why (the photo screen's words). */
 const SIGN_OUT_FAILED = 'That did not work. Check your connection and press Sign in again.';
 const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'center' });
 
@@ -288,23 +273,25 @@ const OnboardingV3 = () => {
   const { user } = useAuth();
   const requiredOnly = !bioOnly && !resuming && asksRequiredOnly(rawParam, user);
   /** Opened from a "Start" or "Finish" button, at sign-in, or by a member past sign-up: the missing basics, then every other question left. */
-  const missingOnly = flags.dancerSignupPoster && !bioOnly && !requiredOnly && asksWhatIsMissing(askedBy, user?.created_at, rawParam);
+  const missingOnly = flags.dancerSignupPoster && !bioOnly && !requiredOnly && asksWhatIsMissing(askedBy, user?.created_at);
   /** Only the screens of the missing basics, none of today's other sign-up steps. */
   const basicsOnly = requiredOnly || missingOnly;
   /** basicsOnly: the steps missing on arrival, kept so a saved one still counts as "before" the next. */
   const [requiredSteps, setRequiredSteps] = useState<readonly PosterStep[]>([]);
-  const [step, setStep] = useState<PosterStep | null>(null);
-  // flags.dancerSignupPoster: nine questions in one poster frame (needs this screen: VITE_ENABLE_DANCER_ONBOARDING_V3 picks it in OnboardingScreen). OFF = today's flow.
+  const [step, setStep] = useState<AnyStep | null>(null);
+  // flags.dancerSignupPoster: the short join (four questions, then the missing list) in one poster frame (needs this screen: VITE_ENABLE_DANCER_ONBOARDING_V3 picks it in OnboardingScreen). OFF = today's flow.
   const poster = flags.dancerSignupPoster;
   // Poster only: whose unsaved answers are kept per step (posterDraft). Flag OFF = null = storage never touched.
   const draftUser = poster ? user?.id ?? null : null;
   const [roles, setRoles] = useState<BuyerRole[]>([]);
-  // Poster step 1: the stored intent is read once; the ticks wait for it. 'failed' = never write the intent back.
-  const [intent, setIntent] = useState<'loading' | 'ok' | 'failed'>('loading');
-  const [startTicks, setStartTicks] = useState<{ buyer: readonly BuyerRole[]; pending: readonly BuyerRole[] } | null>(null);
-  const intentStarted = useRef(false);
-  // Poster step 1: a kept roles draft wins; the late stored-intent read must not overwrite it.
-  const rolesKept = useRef(false);
+  /** Poster, right after sign-up: the short join. */
+  const signUp = poster && !bioOnly && !basicsOnly;
+  // Their roles (sign-up's own choice) are read and saved without a question; the first question waits for the read.
+  const [rolesRead, setRolesRead] = useState(false);
+  const rolesStarted = useRef(false);
+  const rolesSaved = useRef(true);
+  /** Counted in "1 of 7". Not known: a dancer's three. */
+  const [mustsLeft, setMustsLeft] = useState(3);
   const [styles, setStyles] = useState<string[]>([]);
   const [band, setBand] = useState<YearBandV3 | null>(null);
   // Years ladder (flags.yearsLadder): the state is the START YEAR, never a band.
@@ -317,18 +304,12 @@ const OnboardingV3 = () => {
   const [error, setError] = useState<string | null>(null);
   // Poster: the shown error is a validation refusal (plain line, no WhatsApp help, no "Try again"), not a save failure.
   const [plainError, setPlainError] = useState(false);
-  // Poster bio step: the link box was refused (client rule or the server's invalid_handle); editing either box clears it.
+  // Poster bio screen (Home's "Add"): the link box was refused (client rule or the server's invalid_handle); editing either box clears it.
   const [badLink, setBadLink] = useState(false);
   const [leaving, setLeaving] = useState(false);
   /** The questions after onboarding's own are over, or could not be read. A Home bio top-up is not an ending. */
-  const [askedMore, setAsked] = useState(bioOnly);
-  const asked = askedMore || requiredOnly;
-  /** Left with a must unanswered: on to where they were going, never the finished screen. */
-  const askedOver = useCallback((finished: boolean) => {
-    setAsked(true);
-    if (!finished) setLeaving(true);
-  }, []);
-  /** Opened from "Start" or "Finish" and the questions could not be read: say so, never send them on without a word. */
+  const [asked, setAsked] = useState(bioOnly);
+  /** The must-answer questions could not be read: say so, never end the sign-up without a word. */
   const [readFailed, setReadFailed] = useState(false);
   const onReadFailed = useCallback(() => setReadFailed(true), []);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
@@ -342,8 +323,24 @@ const OnboardingV3 = () => {
     }
     setLeaving(true);
   };
-  // Poster: the bio step ending the flow (saved or skipped) shows the finished screen first; its button runs finishSetup.
+  // Poster: the photo saved ends the four; the must-answer questions and the finished screen follow.
   const [done, setDone] = useState(false);
+  /** The questions after the four ended. Left with a must unanswered: back to the photo in the join, else on to where they were going. */
+  const askedOver = useCallback((finished: boolean) => {
+    if (!finished && done) {
+      setDone(false);
+      setStep('photo');
+      return;
+    }
+    setAsked(true);
+    if (!finished) setLeaving(true);
+  }, [done]);
+  const rereadQuestions = () => {
+    qc.removeQueries({ queryKey: ['profile-finish-more'] });
+    setReadFailed(false);
+  };
+  /** The finished screen's "Do you teach, DJ or run events?". */
+  const [toAreas, setToAreas] = useState(false);
   // Poster: a reload or return mid-flow (in-flow mark set, not back from the photo screen) says "Welcome back" first (spec Back-again).
   const [backAgain, setBackAgain] = useState(false);
   // Poster finished screen: the Teacher/DJ landing once the organiser-seat read answers (null = still reading).
@@ -351,7 +348,7 @@ const OnboardingV3 = () => {
   // Question counter (poster only, never the Home bio top-up): each step is shown once and answered once per visit.
   const [counted] = useState(() => new Set<string>());
   const countQuestion = useCallback(
-    (question: PosterStep, outcome: 'shown' | 'ok' | 'skipped') => {
+    (question: AnyStep, outcome: 'shown' | 'ok' | 'skipped') => {
       const key = `${question}:${outcome === 'shown' ? 'shown' : 'answered'}`;
       if (!poster || bioOnly || counted.has(key)) return;
       counted.add(key);
@@ -360,21 +357,13 @@ const OnboardingV3 = () => {
     },
     [poster, bioOnly, counted],
   );
-  // Poster step 8: the uploader's save. Not in run(): it swallows the error the uploader needs to keep the photo.
+  // Poster photo step: the uploader's save. Not in run(): it swallows the error the uploader needs to keep the photo.
   const face = useFaceSend(profile, (here) => {
-    if (basicsOnly) {
-      flag('clear');
-      if (here) {
-        countQuestion('photo', 'ok');
-        setLeaving(true);
-      }
-      return;
-    }
-    // Also when the person left during Saving: they come back to the bio, the one question left.
-    flag('saved');
+    flag('clear');
     if (!here) return;
     countQuestion('photo', 'ok');
-    setStep((s) => (s === 'photo' ? 'bio' : s));
+    if (basicsOnly) setLeaving(true);
+    else setDone(true);
   });
   const endFlow = () => {
     if (basicsOnly) {
@@ -391,59 +380,28 @@ const OnboardingV3 = () => {
   /** v8 phase flow: 'in' (2s moment) then 'peek'; null = no moment. Decided once with the starting step. */
   const [phase, setPhase] = useState<'in' | 'peek' | null>(null);
 
-  // Poster: read only when the profile says "No", which may be the default of a person never asked.
-  const [partnerMark, setPartnerMark] = useState<PartnerMark | null>(null);
-  const needsMark = poster && !bioOnly && !basicsOnly && profile?.looking_for_partner === false;
-  useEffect(() => {
-    if (!needsMark || partnerMark !== null) return;
-    let live = true;
-    void readPartnerMark().then((m) => {
-      if (live) setPartnerMark(m);
-    });
-    return () => {
-      live = false;
-    };
-  }, [needsMark, partnerMark]);
-  const partnerBaseOf = (p: MyDancerEdit) =>
-    !poster || (p.looking_for_partner === false && partnerMark === 'answered') ? partnerDraftFrom(p) : partnerPosterBase(p);
-
   const pre = profile && !poster ? PRE_STAGES.find((s) => s === firstRequiredStage(profile.strength.missing)) ?? null : null;
 
   // Decide the starting screen ONCE, from the first server shape with the sign-up questions answered.
-  if (profile && !pre && step === null && !leaving && !done && !(needsMark && partnerMark === null)) {
+  if (profile && !pre && step === null && !leaving && !done) {
     // Switch on: a finished profile (none of the six required items missing) is never asked the partner question.
     const finished = !poster && DANCER_RATE_ENABLED() && FINISHED_ITEMS.every((m) => !profile.strength.missing.includes(m));
-    // P776: never answered and no photo yet (still signing up): the default "No" does not skip the question.
-    const unasked = partnerMark === 'unanswered' && profile.avatar_url === null;
     const required = basicsOnly ? requiredLeft(profile) : [];
     if (basicsOnly) setRequiredSteps(required);
-    const first: PosterStep | 'done' = basicsOnly ? required[0] ?? 'done' : bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(unasked ? { ...profile, looking_for_partner: null } : profile) : resumeStep(profile);
-    // Poster, reload mid-flow: an unsaved bio draft under the in-flow mark resumes on the bio step, not photo or Done.
-    const bioResume = poster && !bioOnly && !basicsOnly && (first === 'photo' || first === 'done') && inFlow('get', user?.id) && readPosterDraft(draftUser, 'bio', bioBase(profile)) !== null;
-    const resumed: PosterStep | 'done' = bioResume ? 'bio' : first;
+    const first: AnyStep | 'done' = basicsOnly ? required[0] ?? 'done' : bioOnly ? 'bio' : finished ? 'done' : poster ? posterResume(profile) : resumeStep(profile);
     // Back from the photo screen with a photo: stay on the photo step (the person pressed Continue next).
-    const start: PosterStep | 'done' = resumed === 'done' && !basicsOnly && flag('get') ? (flag('isSaved') ? 'bio' : 'photo') : resumed;
+    const start: AnyStep | 'done' = first === 'done' && !basicsOnly && flag('get') ? 'photo' : first;
     if (start !== 'done') {
       setStep(start);
       if (poster && !bioOnly && !basicsOnly && !resuming && !flag('get') && inFlow('get', user?.id)) setBackAgain(true);
       if (!poster && !basicsOnly && DANCER_ONBOARDING_V3_ENABLED && !params.get('step') && !seen() && profile.avatar_url === null && profile.dance_started_year === null && profile.favorite_styles.length === 0) setPhase('in');
-      const partnerBase = partnerBaseOf(profile);
-      setPartner(readPosterDraft(draftUser, 'partner', partnerBase) ?? partnerBase);
-      // Poster: saved buyer roles plus the stored intent (read in an effect); the sign-up's pending roles only when both are empty.
-      if (poster) {
-        const keptRoles = readPosterDraft(draftUser, 'roles', profile.buyer_roles);
-        if (keptRoles) {
-          rolesKept.current = true;
-          setRoles(keptRoles);
-        }
-        setStartTicks({ buyer: profile.buyer_roles, pending: pendingSignupRoles((user as { user_metadata?: Record<string, unknown> } | null)?.user_metadata?.[ROLE_INTENT_META_KEY]) });
-      } else {
+      if (!poster) {
+        setPartner(partnerDraftFrom(profile));
         setRoles(profile.buyer_roles.length > 0 ? profile.buyer_roles : ['dancer']);
+        setStyles(profile.favorite_styles);
+        setBand(bandForYearV3(profile.dance_started_year));
+        setYear(validStartYear(profile.dance_started_year));
       }
-      // Poster: a kept draft wins over the saved value (first visit, reload, return from another screen).
-      setStyles(readPosterDraft(draftUser, 'styles', profile.favorite_styles) ?? profile.favorite_styles);
-      setBand(bandForYearV3(profile.dance_started_year));
-      setYear(readPosterDraft(draftUser, 'years', profile.dance_started_year) ?? validStartYear(profile.dance_started_year));
       const keptBio = readPosterDraft(draftUser, 'bio', bioBase(profile));
       setBio(keptBio ? keptBio.bio : profile.bio ?? '');
       setLink(keptBio ? keptBio.link : linkPrefill(profile));
@@ -462,51 +420,86 @@ const OnboardingV3 = () => {
   useEffect(() => {
     if (phase === 'in') seen(true);
   }, [phase]);
+  /** Saves what they said they do. Quiet: a failed one is tried again at the end and on the next visit (the sign-up's own note is kept). */
+  const saveRoles = async (said: readonly BuyerRole[], stored: readonly BuyerRole[] | null) => {
+    rolesSaved.current = false;
+    if (!profile) return;
+    try {
+      const next = await saveMyBuyerRoles(said, profile);
+      // Only the roles: an answer saved meanwhile stays.
+      const now = qc.getQueryData<MyDancerEdit>(myDancerEditKey(userId)) ?? profile;
+      if (next !== profile) put({ ...now, buyer_roles: next.buyer_roles });
+      const same = stored !== null && stored.length === said.length && said.every((r) => stored.includes(r));
+      if (stored === null || !(same || (await recordRoleIntent(said)))) return;
+      rolesSaved.current = true;
+      window.localStorage.removeItem(PENDING_ROLE_INTENT_KEY);
+    } catch {
+      console.debug('[sign-up roles] not saved');
+    }
+  };
   useEffect(() => {
-    const start = startTicks;
-    if (!poster || !start || intentStarted.current) return;
-    intentStarted.current = true;
-    void readStoredIntent().then((stored) => {
-      const merged = BUYER_ROLES.filter((r) => start.buyer.includes(r) || (stored ?? []).includes(r));
-      const ticks = merged.length > 0 ? merged : start.pending;
-      if (!rolesKept.current) setRoles(ticks.length > 0 ? [...ticks] : ['dancer']);
-      setIntent(stored === null ? 'failed' : 'ok');
-    });
-  }, [poster, startTicks]);
-  const savedRoles = profile?.buyer_roles ?? null;
+    if (!signUp || !profile || rolesStarted.current) return;
+    rolesStarted.current = true;
+    void (async () => {
+      const [stored, musts] = await Promise.all([readStoredIntent(), readMustsLeft()]);
+      if (musts !== null) setMustsLeft(musts);
+      const known = BUYER_ROLES.filter((r) => profile.buyer_roles.includes(r) || (stored ?? []).includes(r));
+      const pending = pendingSignupRoles((user as { user_metadata?: Record<string, unknown> } | null)?.user_metadata?.[ROLE_INTENT_META_KEY]);
+      const said: BuyerRole[] = known.length > 0 ? known : pending.length > 0 ? [...pending] : ['dancer'];
+      setRoles(said);
+      const saving = saveRoles(said, stored);
+      // A teacher: the one teacher journey asks all of it. An organiser too, or on the way to a page of their own: that
+      // comes first, the teacher questions wait for the next visit. No answer from the door: the questions here.
+      if (userId && journeyOn() && said.includes('teacher')) {
+        markPending(userId);
+        if (!said.includes('organiser') && isDefaultEnd(end, rawReturnTo)) {
+          await Promise.race([saving, new Promise((resolve) => { setTimeout(resolve, ROLE_INTENT_TIMEOUT_MS); })]);
+          const href = await openJourney({ uid: userId, way: 'add', back: APP_HOME_PATH });
+          if (href) return dropPhoneBack(() => leaveFor(qc, navigate, href));
+        }
+        markVisit(userId);
+      }
+      setRolesRead(true);
+    })();
+  }, [signUp, profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const waiting = signUp && !rolesRead && !!profile;
+  useEffect(() => {
+    // The first read may have failed: what is stored by now is kept, never replaced by the default.
+    if (signUp && done && !rolesSaved.current) void readStoredIntent().then((stored) => saveRoles(BUYER_ROLES.filter((r) => roles.includes(r) || stored?.includes(r)), stored));
+  }, [signUp, done]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only a Teacher/DJ heading to a default destination needs the seat read; everyone else keeps `end`.
   // P488: Organiser ticked (alone or with Teacher/DJ) and a default destination: organiser setup first, the
   // same `todays` /auth/callback gives an organiser sign-up, which signupIntentLanding keeps (no seat read).
-  const organiserFirst = poster && done && !!savedRoles?.includes('organiser') && isDefaultEnd(end, rawReturnTo);
+  const organiserFirst = poster && done && roles.includes('organiser') && isDefaultEnd(end, rawReturnTo);
   const organiserSetup = landingPathAfterAuth({ organiserSelfServe: flags.organiserSelfServe, organiserP3: flags.organiserP3, role: 'organiser', isSignup: true });
-  const readsSeat = poster && done && !organiserFirst && !!savedRoles && choseTeacherOrDj(savedRoles) && isDefaultEnd(end, rawReturnTo);
+  const readsSeat = poster && done && !organiserFirst && choseTeacherOrDj(roles) && isDefaultEnd(end, rawReturnTo);
   // Poster finished screen: where its button goes (null = still deciding).
   const landing = !poster || !done ? null : organiserFirst ? organiserSetup : readsSeat ? seatLanding : end;
   useEffect(() => {
-    if (!readsSeat || !savedRoles || seatLanding !== null) return;
+    if (!readsSeat || seatLanding !== null) return;
     let live = true;
     void readHoldsSeat().then((seat) => {
-      if (live) setSeatLanding(signupIntentLanding({ roles: savedRoles, holdsOrganiserSeat: seat, todays: end }));
+      if (live) setSeatLanding(signupIntentLanding({ roles, holdsOrganiserSeat: seat, todays: end }));
     });
     return () => {
       live = false;
     };
-  }, [readsSeat, seatLanding, savedRoles, end]);
+  }, [readsSeat, seatLanding, roles, end]);
   useEffect(() => {
     if (!leaving) return;
     flag('clear');
     if (!asked) return;
     if (poster) inFlow('clear', userId);
-    dropPhoneBack(() => leaveFor(qc, navigate, landing ?? end));
-  }, [leaving, asked, qc, navigate, end, landing, poster, userId]);
-  // Question 8 with no photo yet counts as reached (coming back to it with a photo does not).
+    dropPhoneBack(() => leaveFor(qc, navigate, toAreas ? AREA_PATHS.areas : landing ?? end));
+  }, [leaving, asked, qc, navigate, end, landing, toAreas, poster, userId]);
+  // The photo question with no photo yet counts as reached (coming back to it with a photo does not).
   const askingPhoto = step === 'photo' && Boolean(profile) && !profile?.avatar_url;
   useEffect(() => {
     if (askingPhoto) countPhoto('photo_reached', 'ok');
   }, [askingPhoto]);
 
   // The poster question actually on screen: not loading, "Welcome back" or an ending.
-  const onScreen = profile && !done && !leaving && !backAgain && !(step === 'roles' && intent === 'loading') ? step : null;
+  const onScreen = profile && !done && !leaving && !backAgain && !waiting ? step : null;
   useEffect(() => {
     if (onScreen) countQuestion(onScreen, 'shown');
   }, [onScreen, countQuestion]);
@@ -519,8 +512,8 @@ const OnboardingV3 = () => {
   };
 
   // P776: the phone's Back button, one question back; on the first question it stays where it is.
-  usePhoneBack(poster && !bioOnly && !done && !leaving && step !== null, () => {
-    const steps = basicsOnly ? requiredSteps : POSTER_STEPS;
+  usePhoneBack(poster && !bioOnly && !done && !leaving && !waiting && step !== null, () => {
+    const steps: readonly AnyStep[] = basicsOnly ? requiredSteps : POSTER_STEPS;
     const before = step ? steps[steps.indexOf(step) - 1] : undefined;
     if (busy || face.working || backAgain) return;
     // Back on the first question goes back to the page that sent them.
@@ -529,24 +522,21 @@ const OnboardingV3 = () => {
     if (!before) return;
     setError(null);
     setBadLink(false);
-    if (before === 'photo' && flag('isSaved')) flag('set');
     setStep(before);
   });
 
+  if (waiting) return <PosterLoading />;
   if (readFailed && !asked) {
     return (
       <section data-testid="onboarding-questions-error" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <PosterFrame onBack={() => askedOver(false)}>
+        <PosterFrame onBack={() => { rereadQuestions(); askedOver(false); }}>
           <p className="poster-signup-err" role="alert">{toDancerError(null).message}</p>
           <div className="poster-signup-foot">
             <button
               type="button"
               className="poster-signup-go"
               data-testid="onboarding-questions-retry"
-              onClick={() => {
-                qc.removeQueries({ queryKey: ['profile-finish-more'] });
-                setReadFailed(false);
-              }}
+              onClick={rereadQuestions}
             >
               Try again
             </button>
@@ -555,8 +545,8 @@ const OnboardingV3 = () => {
       </section>
     );
   }
-  // Every ending: before the poster finished screen, or before leaving where there is none.
-  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} before={missingOnly ? requiredSteps.length : 0} everyExtra={missingOnly || resuming} onFailed={missingOnly && !resuming && askedBy === '1' ? onReadFailed : undefined} loading={poster ? <PosterLoading /> : undefined} />;
+  // Every ending: before the poster finished screen, or before leaving where there is none. From the Dancers page: the must-answer ones only.
+  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} before={basicsOnly ? requiredSteps.length : signUp ? POSTER_STEPS.length : 0} mustsOnly={requiredOnly} everyExtra={missingOnly || resuming} onFailed={poster && askedBy !== 'signin' ? onReadFailed : undefined} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
   // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
@@ -587,10 +577,14 @@ const OnboardingV3 = () => {
     // The seat read is capped at ROLE_INTENT_TIMEOUT_MS; the button never names a place it does not go.
     if (landing === null) return <PosterLoading />;
     return (
-      <section data-testid="onboarding-done" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <PosterFrame>
-          <PosterDone end={landing} city={profile.city_name} onDone={finishSetup} />
-        </PosterFrame>
+      <section data-testid="onboarding-done" className="fixed inset-0 z-[60] overflow-y-auto bg-[#f2eadb]">
+        <Suspense fallback={<PosterLoading />}>
+          <JoinedScreen
+            onCarryOn={finishSetup}
+            carryOnLabel={onboardingEndLabel(landing)}
+            onMore={roles.some((r) => r !== 'dancer') ? undefined : () => { setToAreas(true); finishSetup(); }}
+          />
+        </Suspense>
       </section>
     );
   }
@@ -605,14 +599,15 @@ const OnboardingV3 = () => {
     );
   }
 
-
-  // Ticks still loading: no Continue to press (the read is capped at ROLE_INTENT_TIMEOUT_MS).
-  if (poster && step === 'roles' && intent === 'loading') return <PosterLoading />;
+  const list: readonly AnyStep[] = basicsOnly ? requiredSteps : poster ? POSTER_STEPS : stepsFor(roles);
+  const position = step ? Math.max(0, list.indexOf(step)) : 0;
+  /** The counter counts the required questions only: these four and the must-answer ones after them. */
+  const total = POSTER_STEPS.length + mustsLeft;
   if (poster && backAgain && step) {
     return (
       <section data-testid="onboarding-back-again" className={`${WRAP} mx-auto max-w-[520px]`}>
         <PosterFrame>
-          <PosterBackAgain n={POSTER_STEPS.indexOf(step) + 1} onGo={() => setBackAgain(false)} />
+          <PosterBackAgain n={position + 1} total={total} onGo={() => setBackAgain(false)} />
         </PosterFrame>
       </section>
     );
@@ -633,7 +628,7 @@ const OnboardingV3 = () => {
   }
 
   /** kept: the poster step whose draft a successful save clears (a failed save keeps it). */
-  const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: PosterStep | 'end' | null, filled = { bio: false, link: false }, kept: PosterStep | null = from) => {
+  const run = async (work: () => Promise<MyDancerEdit>, from: StepV3 | null, to: AnyStep | 'end' | null, filled = { bio: false, link: false }, kept: AnyStep | null = from) => {
     setBusy(true);
     setError(null);
     setPlainError(false);
@@ -641,7 +636,7 @@ const OnboardingV3 = () => {
     try {
       await work();
       if (kept) countQuestion(kept, 'ok');
-      if (kept && kept !== 'photo') clearPosterDraft(draftUser, kept);
+      if (kept === 'name' || kept === 'city' || kept === 'lead' || kept === 'bio') clearPosterDraft(draftUser, kept);
       // flags.dancerSignupPoster: no confetti on any step.
       if (from && !poster && celebratesOnLeave(from, filled)) {
         if (DANCER_ONBOARDING_V3_ENABLED) setTimeout(() => boom(false), CONFETTI_DELAY_MS);
@@ -659,61 +654,14 @@ const OnboardingV3 = () => {
     }
   };
 
-  const list: readonly PosterStep[] = basicsOnly ? requiredSteps : poster ? POSTER_STEPS : stepsFor(roles);
-  const position = step ? Math.max(0, list.indexOf(step)) : 0;
   const prev = step && position > 0 && !bioOnly ? list[position - 1] : null;
-  const nextAfter = (s: PosterStep): PosterStep | 'end' => {
-    let i = list.indexOf(s) + 1;
-    // P776: answered "No" is not asked again.
-    if (list[i] === 'partner' && partnerMark === 'answered' && profile.looking_for_partner === false) i += 1;
-    return list[i] ?? 'end';
-  };
-  /**
-   * After the ticks are saved. Teacher ticked: the one teacher journey (its questions cover these), teacher questions first.
-   * Organiser too, or on the way to a page of their own: that comes first, the teacher questions wait for the next visit.
-   * null from the door = the questions here, as today.
-   */
-  const rolesThen = async (save: () => Promise<MyDancerEdit>) => {
-    const teaches = poster && !requiredOnly && journeyOn() && !!userId && roles.includes('teacher');
-    if (!teaches) return run(save, 'roles', nextAfter('roles'));
-    const now = !roles.includes('organiser') && isDefaultEnd(end, rawReturnTo);
-    let teachHref: string | null = null;
-    let saved = false;
-    await run(async () => {
-      const next = await save();
-      if (now) teachHref = await openJourney({ uid: userId, way: 'add', back: '/app/welcome' });
-      saved = true;
-      return next;
-    }, 'roles', null);
-    if (!saved) return;
-    markPending(userId);
-    const href = teachHref;
-    if (href) return dropPhoneBack(() => leaveFor(qc, navigate, href));
-    markVisit(userId);
-    const to = nextAfter('roles');
-    if (to === 'end') endFlow();
-    else setStep(to);
-  };
-  const toggleRole = (r: BuyerRole) => {
-    const next = roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r];
-    setRoles(next);
-    writePosterDraft(draftUser, 'roles', next, profile.buyer_roles);
-  };
-  const toggleStyle = (s: string) => {
-    const next = styles.includes(s) ? styles.filter((x) => x !== s) : [...styles, s];
-    setStyles(next);
-    writePosterDraft(draftUser, 'styles', next, profile.favorite_styles);
-  };
-  const keepPartner = (d: PartnerDraftV3) => {
-    setPartner(d);
-    writePosterDraft(draftUser, 'partner', d, partnerBaseOf(profile));
-  };
+  const nextAfter = (s: AnyStep): AnyStep | 'end' => list[list.indexOf(s) + 1] ?? 'end';
+  const toggleRole = (r: BuyerRole) => setRoles(roles.includes(r) ? roles.filter((x) => x !== r) : [...roles, r]);
+  const toggleStyle = (s: string) => setStyles(styles.includes(s) ? styles.filter((x) => x !== s) : [...styles, s]);
   const card = { busy, error, plain: plainError };
-  // Poster step 1 (C13): the callback marked "no dancer match" and Teacher or DJ is ticked now.
-  const listedBox = poster && step === 'roles' && choseTeacherOrDj(roles) && listedMark(user?.id);
   // v8 Neon Night look for roles, styles, years only: same state and handlers, different shell and rows.
   const neonStep = !poster && DANCER_ONBOARDING_V3_ENABLED && (step === 'roles' || step === 'styles' || step === 'years' || step === 'partner' || step === 'photo' || step === 'bio');
-  const Roles = poster ? PosterRoles : neonStep ? RolesNeon : RolesCardV3;
+  const Roles = neonStep ? RolesNeon : RolesCardV3;
   const Styles = neonStep ? StylesNeon : StylesCardV3;
   const Years = neonStep ? YearsNeon : YearsCardV3;
   const Photo = neonStep ? PhotoNeon : PhotoCardV3;
@@ -721,13 +669,11 @@ const OnboardingV3 = () => {
     setError(null);
     setBadLink(false);
     setSheet(false);
-    // Back on step 8 after a save there: a reload stays on step 8.
-    if (prev === 'photo' && flag('isSaved')) flag('set');
     if (prev) setStep(prev);
   };
   const shell = (kids: ReactNode) =>
     poster ? (
-      <PosterFrame n={bioOnly || basicsOnly ? undefined : position + 1} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : missingOnly && !resuming && !face.working ? () => { if (!busy) notNow(); } : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
+      <PosterFrame n={bioOnly || basicsOnly ? undefined : `${position + 1} of ${total}`} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : missingOnly && !resuming && !face.working ? () => { if (!busy) notNow(); } : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
         {kids}
       </PosterFrame>
     ) : neonStep ? (
@@ -765,11 +711,8 @@ const OnboardingV3 = () => {
   const saveDelta = (delta: DancerDelta) => save(diffDelta(profile, delta), profile);
   /** The answer itself always goes: a stored false is also the default of a person never asked, so "No" would look unchanged. */
   const savePartner = async () => {
-    // P777: the poster asks yes or no only, so partner details already stored are left alone.
-    const delta = poster ? { looking_for_partner: partner.answer === 'yes' } : partnerDelta(partner);
-    const next = await save({ ...diffDelta(profile, delta), looking_for_partner: delta.looking_for_partner }, profile);
-    setPartnerMark('answered');
-    return next;
+    const delta = partnerDelta(partner);
+    return save({ ...diffDelta(profile, delta), looking_for_partner: delta.looking_for_partner }, profile);
   };
   const bioProps = {
     ...card,
@@ -806,7 +749,7 @@ const OnboardingV3 = () => {
   const posterProps = (s: PosterStep) => ({ ...preProps, plain: plainError, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s), undefined, s) });
 
   return (
-    // Capture: who picked the photo and the picked counts (step 8). Not its ref: the step scrolls a failed save itself.
+    // Capture: who picked the photo and the picked counts (photo step). Not its ref: the step scrolls a failed save itself.
     <section onChangeCapture={face.section.onChangeCapture} data-testid={pre ? `onboarding-${pre}` : `onboarding-${step}`} className={`${WRAP} mx-auto max-w-[520px]`}>
       {pre && DANCER_ONBOARDING_V3_ENABLED ? (
         <NeonFrame pos={PRE_STAGES.indexOf(pre)} total={PRE_STAGES.length} top={pre === 'city' ? 215 : 300}>
@@ -859,53 +802,11 @@ const OnboardingV3 = () => {
                 {...card}
                 picked={roles}
                 onToggle={toggleRole}
-                onContinue={() =>
-                  void rolesThen(
-                    async () => {
-                      const next = await saveMyBuyerRoles(roles, profile);
-                      if (next !== profile) put(next);
-                      if (poster && intent === 'ok' && (await recordRoleIntent(roles))) {
-                        try {
-                          window.localStorage.removeItem(PENDING_ROLE_INTENT_KEY);
-                        } catch {
-                          /* blocked storage: harmless */
-                        }
-                      }
-                      return next;
-                    },
-                  )
-                }
-              />
-            ) : null}
-            {listedBox ? (
-              <div className="poster-signup-listed" data-testid="poster-already-listed">
-                <p>{ALREADY_LISTED_TITLE}</p>
-                <a href={ALREADY_LISTED_URL} target="_blank" rel="noopener noreferrer" data-testid="poster-already-listed-link">
-                  {ALREADY_LISTED_LINK_LABEL}
-                </a>
-              </div>
-            ) : null}
-            {step === 'styles' && poster ? (
-              <PosterStyles {...card} picked={styles} onToggle={toggleStyle} onContinue={() => void run(() => saveDelta({ favorite_styles: styles }), 'styles', nextAfter('styles'))} />
-            ) : null}
-            {step === 'years' && poster ? (
-              <PosterYears
-                {...card}
-                year={year}
-                onPick={(y) => {
-                  setYear(y);
-                  writePosterDraft(draftUser, 'years', y, profile.dance_started_year);
-                }}
-                // The stored start year (as the ladder): an untouched or unchanged answer sends nothing.
-                onContinue={() => void run(() => (year === null || year === profile.dance_started_year ? Promise.resolve(profile) : saveDelta({ dance_started_year: year })), 'years', nextAfter('years'))}
-              />
-            ) : null}
-            {step === 'partner' && poster ? (
-              <PosterPartner
-                {...card}
-                answer={partner.answer}
-                onAnswer={(a) => keepPartner({ ...partner, answer: a })}
-                onContinue={() => void run(savePartner, 'partner', nextAfter('partner'))}
+                onContinue={() => void run(async () => {
+                  const next = await saveMyBuyerRoles(roles, profile);
+                  if (next !== profile) put(next);
+                  return next;
+                }, 'roles', nextAfter('roles'))}
               />
             ) : null}
             {step === 'styles' && !poster ? (
@@ -969,7 +870,6 @@ const OnboardingV3 = () => {
                   onSignIn={() => void face.signInAgain()}
                   onStage={face.setStage}
                   onContinue={() => {
-                    if (flag('get')) flag('saved');
                     void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'));
                   }}
                 />

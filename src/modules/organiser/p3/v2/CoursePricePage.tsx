@@ -2,12 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { BOOK_FIRST, courseBooking, pounds, type CourseBookingInput } from '@/modules/event-page/bento/blocks/courseBooking';
 import { CourseBookingFacts } from '@/modules/event-page/bento/blocks/CourseBookingFacts';
-import './coursePrice.css';
+import '@/modules/organiser/p3/v2/coursePrice.css';
 
 type LateRule = CourseBookingInput['late'];
 
 /** What the organiser types. Prices stay as typed text until Save, so nothing typed is ever lost. */
-export interface CoursePriceValues { course: string; oneClass: string; late: LateRule; upTo: number }
+export interface CoursePriceValues { course: string; oneClass: string; late: LateRule; upTo: number; dropIn?: boolean }
 
 interface CoursePricePageProps {
   /** The draft to start from (what was typed last time, saved or not). */
@@ -21,6 +21,10 @@ interface CoursePricePageProps {
   link: string | null;
   /** "Just turn up" course: the joining-late question is not asked. */
   dropIn?: boolean;
+  /** Someone who may not change it sees the page without the booking question. */
+  canSetBooking?: boolean;
+  /** People already booked on this course. */
+  bookedCount?: number;
   /** The price list was shaped by the team: shown, not typed over. */
   locked?: boolean;
   onDraft: (v: CoursePriceValues) => void;
@@ -31,7 +35,7 @@ interface CoursePricePageProps {
 
 const PRICE = /^\d{1,3}(\.\d{1,2})?$/;
 const BAD_PRICE = 'Type a price from 0 to 999, like 64 or 9.50. Type 0 if it is free.';
-const priceOf = (t: string): number | null => (t.trim() === '' || !PRICE.test(t.trim()) ? null : Number(t.trim()));
+export const priceOf = (t: string): number | null => (t.trim() === '' || !PRICE.test(t.trim()) ? null : Number(t.trim()));
 const bad = (t: string) => t.trim() !== '' && !PRICE.test(t.trim());
 
 /** The two lines of the Price box on the edit screen, for a course. */
@@ -40,15 +44,16 @@ export function priceBoxWords(v: CoursePriceValues, link: string | null): { m: s
   return { m: parts.length ? parts.join(' \u00b7 ') : 'Add the price', s: link ? 'Booked on your link' : 'Booked with you' };
 }
 
-const same = (a: CoursePriceValues, b: CoursePriceValues) => a.course.trim() === b.course.trim() && a.oneClass.trim() === b.oneClass.trim() && a.late === b.late && (a.late !== 'upto' || a.upTo === b.upTo);
+const same = (a: CoursePriceValues, b: CoursePriceValues) => a.course.trim() === b.course.trim() && a.oneClass.trim() === b.oneClass.trim() && a.late === b.late && (a.late !== 'upto' || a.upTo === b.upTo) && a.dropIn === b.dropIn;
 
-export function CoursePricePage({ value, saved, classDates, nextClass, link, dropIn = false, locked = false, onDraft, onSave, onLink, onClose }: CoursePricePageProps) {
+export function CoursePricePage({ value, saved, classDates, nextClass, link, dropIn: savedDropIn = false, bookedCount = 0, canSetBooking = true, locked = false, onDraft, onSave, onLink, onClose }: CoursePricePageProps) {
   const [v, setV] = useState(value);
   const [tried, setTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<CoursePriceValues>) => { const next = { ...v, ...patch }; setV(next); onDraft(next); setProblem(null); };
   const count = classDates.length;
+  const dropIn = v.dropIn ?? savedDropIn;
   // Class 1 is "no" and the last class is "any time", so the choice runs between them.
   const middle = Array.from({ length: Math.max(count - 2, 0) }, (_, i) => i + 2);
   const input: CourseBookingInput = {
@@ -100,6 +105,23 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
           </>
         )}
       </section>
+
+      {canSetBooking && (
+      <section className="cb-sec">
+        <h3 className="cb-h">Booking</h3>
+        <p className="flab" id="cb-first-q">Do dancers need to book first?</p>
+        <div role="radiogroup" aria-labelledby="cb-first-q" className="cb-radios">
+          {([[false, 'Yes, book first'], [true, 'No, just turn up']] as const).map(([value, words]) => (
+            <label key={words} className="radio">
+              <input type="radio" name="cb-first" checked={dropIn === value} disabled={busy} onChange={() => set({ dropIn: value })} />
+              <span>{words}</span>
+            </label>
+          ))}
+        </div>
+        <p className="hint">{dropIn ? 'They can come to any class without booking.' : 'They book with you before they come.'}</p>
+        {bookedCount > 0 && dropIn !== savedDropIn && <p className="hint">{bookedCount === 1 ? '1 person has' : `${bookedCount} people have`} already booked. They keep their place.</p>}
+      </section>
+      )}
 
       <section className="cb-sec">
         <h3 className="cb-h">Joining late</h3>

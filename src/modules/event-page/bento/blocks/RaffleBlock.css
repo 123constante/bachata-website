@@ -42,6 +42,9 @@
   gap: 0;
 }
 
+/* No lever (past night, WhatsApp down): the machine stays in the middle. */
+.rsb-cabinet:only-child { margin-left: auto; margin-right: auto; }
+
 /* --- cabinet ---------------------------------------------------------------- */
 .rsb-cabinet {
   position: relative;
@@ -281,6 +284,12 @@
   border: 0;
   padding: 0;
 }
+/* Invisible: widens the 30px lever to a 44px tap target. */
+.rsb-lever::after {
+  content: "";
+  position: absolute;
+  inset: 0 -7px;
+}
 .rsb-lever::before {
   content: "";
   position: absolute;
@@ -368,80 +377,7 @@
 .rsb-lever:active .rsb-lever-arm,
 .rsb-lever.is-pulled .rsb-lever-arm { transform: scaleY(0.22); }
 
-/* --- info: meta grid -------------------------------------------------------- */
-.rsb-info { margin-top: 0; }
-.rsb-meta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: 12px;
-  padding: 8px 0;
-  border-top: 1px solid rgba(179, 138, 78, 0.18);
-  border-bottom: 1px solid rgba(179, 138, 78, 0.18);
-}
-.rsb-meta-cell { text-align: center; }
-.rsb-meta-cell:first-child { border-right: 1px solid rgba(179, 138, 78, 0.18); }
-.rsb-meta-k {
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: hsl(var(--bento-fg-muted));
-}
-.rsb-meta-v {
-  font-size: 15px;
-  font-weight: 800;
-  margin-top: 2px;
-  color: hsl(var(--bento-fg));
-}
-.rsb-meta-sub { font-size: 10px; margin-top: 1px; color: hsl(var(--bento-fg-muted)); }
-.rsb-meta-sub.warn { color: #f5b95a; }
-.rsb-meta-sub.urgent { color: #f06a4a; }
-
-/* --- cta -------------------------------------------------------------------- */
-.rsb-cta {
-  margin-top: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-.rsb-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 13px;
-  color: #1a0a10;
-  background: linear-gradient(180deg, #f3d978, #ebc659 48%, #d6ac47);
-  border-radius: 10px;
-  padding: 10px 16px;
-  box-shadow: 0 6px 18px rgba(245, 213, 99, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.55);
-}
-.rsb-chip-ico { flex: 0 0 auto; width: 13px; height: 13px; position: relative; }
-.rsb-chip-ico::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 0;
-  width: 5px;
-  height: 9px;
-  border: solid #1a0a10;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-.rsb-status {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: hsl(var(--bento-fg-muted));
-  text-align: center;
-  line-height: 1.6;
-}
-.rsb-status b { color: #f5d563; font-weight: 700; }
-
-/* --- dimmed (admin-excluded / closed) --------------------------------------- */
+/* --- dimmed (number cannot be reached) --------------------------------------- */
 .rsb-is-dimmed .rsb-bezel { filter: grayscale(0.45) brightness(0.72); }
 .rsb-is-dimmed .rsb-bulbs i,
 .rsb-is-dimmed .rsb-reels::after { animation: none; }
@@ -468,3 +404,21 @@ a.rsb-winner-chip { text-decoration: underline; text-underline-offset: 2px; }
 .rsb-wall { margin: 10px 0 0; text-align: center; }
 .rsb-wall-title { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: hsl(var(--bento-fg)); }
 .rsb-wall .rsb-winner-chip { min-height: 44px; }
+
+/* --- v2 rules on the old machine (prototype: event page top) ---------------- */
+.rsb-live { position: relative; }
+.rsb-sticker { position: absolute; right: -2px; top: 14px; z-index: 6; background: #e23b24; color: #fff; border: 2px solid #fff; border-radius: 12px; padding: 6px 10px; font-weight: 900; font-size: 13px; line-height: 1.15; text-align: center; transform: rotate(7deg); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55); animation: rsb-wob 1.4s ease-in-out infinite; pointer-events: none; }
+@keyframes rsb-wob { 50% { transform: rotate(3deg) translateY(4px); } }
+.rsb-tease .rsb-lever-knob { animation: rsb-tease-knob 3.5s ease-in-out infinite; }
+.rsb-tease .rsb-lever-arm { animation: rsb-tease-arm 3.5s ease-in-out infinite; }
+@keyframes rsb-tease-knob { 0%, 60%, 100% { transform: translateY(0); } 72% { transform: translateY(26px); } 82% { transform: translateY(-4px); } 90% { transform: translateY(3px); } }
+@keyframes rsb-tease-arm { 0%, 60%, 100% { transform: scaleY(1); } 72% { transform: scaleY(0.62); } 82% { transform: scaleY(1.06); } 90% { transform: scaleY(0.97); } }
+@media (prefers-reduced-motion: reduce) { .rsb-sticker, .rsb-tease .rsb-lever-knob, .rsb-tease .rsb-lever-arm { animation: none; } }
+.rsb-joined { margin: 0; text-align: center; border: 1px solid #f5d563; border-radius: 12px; padding: 10px; font-weight: 800; font-size: 16px; color: #f5d563; }
+.rsb-root .sub { margin: 14px 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: hsl(var(--bento-fg-muted)); }
+.rsb-root .wchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rsb-root .wchips > * { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 6px; border: 1px solid rgba(245, 213, 99, 0.35); border-radius: 999px; font-size: 13px; font-weight: 700; color: hsl(var(--bento-fg)); }
+.rsb-root .note { margin: 10px 0 0; font-size: 12px; text-align: center; color: hsl(var(--bento-fg-muted)); }
+.rsb-root .rsb-lkr { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 8px; font-size: 13px; font-weight: 700; color: #f5d563; text-decoration: underline; }
+.rsb-root [data-testid="raffle-unreachable"] { margin-top: 10px; font-size: 13px; text-align: center; }
+.rsb-root [data-testid="raffle-unreachable"] button { display: block; min-height: 44px; margin: 0 auto; font-weight: 700; color: #f5d563; text-decoration: underline; }

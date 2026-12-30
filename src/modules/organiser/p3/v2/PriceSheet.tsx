@@ -303,8 +303,10 @@ type NightPriceSheetProps = {
   ws: EventWorkspace; date: WorkspaceDate; detail: DateDetail | undefined; weekly: boolean; long: string; day: string;
   dateWords: string; oneOff: boolean; changed: boolean; onSave: OnSave;
   onBack: () => void | Promise<unknown>; onGoTickets: () => void; onLink: () => void; onClose: () => void;
+  /** nothing on sale online for this night: the door price box, whatever the other nights sell */
+  doorOnly?: boolean;
 };
-function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, long, day, dateWords, oneOff, changed, onSave, onBack, onGoTickets, onLink, onClose }: NightPriceSheetProps & { early: Set<string> | null; matchSelling?: boolean }) {
+function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, long, day, dateWords, oneOff, changed, onSave, onBack, onGoTickets, onLink, onClose, doorOnly }: NightPriceSheetProps & { early: Set<string> | null; matchSelling?: boolean }) {
   const s = ws.series;
   const over = !!matchSelling && eventLock(s.lifecycle_status) !== null;
   const orgId = ws.organiserIds?.[0];
@@ -326,6 +328,7 @@ function NightPriceSheetInner({ early, matchSelling, ws, date, detail, weekly, l
     else if (!connected) state = 'noStripe';
     else state = here.length ? 'tickets' : 'noTickets';
   }
+  if (doorOnly) state = 'door';
   const qc = useQueryClient();
   const wantNight = state === 'tickets';
   const np = useQuery({ queryKey: ticketKeys.nightPrices(date.id), queryFn: () => fetchNightPrices(date.id), enabled: wantNight, retry: 1 });

@@ -1,5 +1,7 @@
+// DRAWING: the live PersonChip, plus the role label under the name in the row layout.
 import { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useNoPage } from '@/modules/event-page/personHasPage';
 import type { Person } from '@/modules/event-page/sections/EventScheduleGrid';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { hrefFor } from '@/lib/searchEntities';
@@ -217,16 +219,20 @@ const AvatarCircle = ({
 };
 
 export const PersonChip = ({
-  person,
+  person: given,
   size = 'sm',
   roleOverride,
   showRole = false,
   context,
-  unlinked = 'dim',
+  unlinked: unlinkedAsked = 'dim',
   layout,
   eventId,
   crossAlign = 'start',
 }: PersonChipProps) => {
+  // Added by name only: no page to open, so a plain name at full strength.
+  const noPage = useNoPage(given);
+  const person = noPage ? { ...given, href: null } : given;
+  const unlinked = noPage ? 'placeholder' : unlinkedAsked;
   const t = SIZE_TABLE[size];
   const role = (roleOverride ?? person.role ?? '').trim();
   const isLinked = !!person.href;
@@ -337,6 +343,7 @@ export const PersonChip = ({
     >
       <AvatarCircle person={person} size={size} dimmed={isDimmed} />
       {t.showName && (
+        <span className="flex min-w-0 flex-col">
         <span
           className="truncate"
           style={{
@@ -349,6 +356,12 @@ export const PersonChip = ({
           }}
         >
           {chipName}
+        </span>
+        {showRole && role && !roleLeadsName && (
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight" style={{ color: 'hsl(var(--bento-accent))' }}>
+            {role.toUpperCase()}
+          </span>
+        )}
         </span>
       )}
     </div>

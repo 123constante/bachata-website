@@ -138,10 +138,11 @@ export const FinishProfileScreen = () => {
 
   // The other must-answer questions, then the ones with "Skip" and "Skip the rest", all after the gate's four. They
   // block no page: while they load nothing reads as unfinished, and a failed read counts as nothing to ask.
-  // From the Dancers page: the missing required answers only, then straight back.
+  // From the Dancers page: every missing required answer (the four and the must-answer ones), then straight back.
   const requiredOnly = asksRequiredOnly(returnTo, user);
-  const more = useMoreQuestions(user?.id, Boolean(completion.profileId) && !requiredOnly, returnTo);
+  const more = useMoreQuestions(user?.id, Boolean(completion.profileId), returnTo);
   const moreMissing = more.missing;
+  const extras = requiredOnly ? [] : more.extras;
   const [fourDone, setFourDone] = useState(false);
   const [moreOver, setMoreOver] = useState(false);
   // How many of the four were asked in this visit, so the count carries on ("5 of 7").
@@ -175,7 +176,7 @@ export const FinishProfileScreen = () => {
   }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.
   // requiredOnly with nothing asked: arrived already finished. Else wait for the questions' own onDone (they unwind history first).
-  const leaveNow = (requiredOnly ? fourDone || (mode.kind === "done" && asked === null) : fourDone && !marker) && !leavingPoster && !moreOver && !more.loading && moreMissing.length + more.extras.length === 0;
+  const leaveNow = (requiredOnly ? fourDone || (mode.kind === "done" && asked === null) : fourDone && !marker) && !leavingPoster && !moreOver && !more.loading && moreMissing.length + extras.length === 0;
   useEffect(() => {
     if (!leaveNow) return;
     if (requiredOnly && marker && user?.id) clearSetupMarker(user.id);
@@ -381,10 +382,10 @@ export const FinishProfileScreen = () => {
   if (leavingPoster) return posterQuestions;
 
   if (allSaved && !moreOver && (more.loading || leaveNow || leavingMore)) return POSTER_BLANK;
-  if (allSaved && !moreOver && moreMissing.length + more.extras.length > 0) {
+  if (allSaved && !moreOver && moreMissing.length + extras.length > 0) {
     return (
       <Suspense fallback={POSTER_BLANK}>
-        <MoreQuestionsFlow missing={moreMissing} extras={more.extras} before={asked ?? 0} onDone={() => endMore(true)} onLeave={endMore} />
+        <MoreQuestionsFlow missing={moreMissing} extras={extras} before={asked ?? 0} onDone={() => endMore(true)} onLeave={endMore} />
       </Suspense>
     );
   }

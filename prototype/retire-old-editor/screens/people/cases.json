@@ -1,0 +1,9 @@
+[
+ {"id":"person-none","shows":["No one found for that name.","as a new teacher","Invite"]},
+ {"id":"person-dj","shows":["as a new DJ"]},
+ {"id":"person-same","shows":["Carlos Ruiz","Is it one of these?","No, add a new teacher"]},
+ {"id":"person-saving","shows":["Adding"]},
+ {"id":"person-failed","shows":["Could not add them."]},
+ {"id":"person-offline","shows":["No signal."]},
+ {"id":"person-organiser","shows":["Invite"],"gone":["as a new teacher"]}
+]

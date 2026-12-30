@@ -199,7 +199,8 @@ export function resolveEventImage(photoUrl: string[] | string | null | undefined
   candidate = candidate.trim();
   if (candidate === 'null' || candidate === 'undefined') return null;
 
-  if (candidate.startsWith('http')) {
+  // A photo still on this phone (data:/blob:) is already a full address.
+  if (/^(http|data:|blob:)/.test(candidate)) {
     return candidate;
   }
 

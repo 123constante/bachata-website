@@ -67,8 +67,9 @@ function serverFor(role: AreaRole, c: Case) {
 
 const EXPECTED: Record<Case, string> = {
   complete: COMPLETE_WORDS,
+  // The organiser's own words are requiredLeftText; see toFinishWords. Dancer overrides below.
   'n-left': requiredLeftText(2),
-  'intent-only': requiredLeftText(SEVEN.length),
+  'intent-only': '7 things left',
   'not-held': NOT_HELD_WORDS,
   declined: DECLINED_WORDS,
 };
@@ -101,7 +102,7 @@ describe('one status mapping: Your areas row == Switch profile entry', () => {
   const table = AREA_ROLES.flatMap((role) => casesFor(role).map((c) => [role, c] as const));
   it.each(table)('%s, %s', async (role, c) => {
     const server = serverFor(role, c);
-    const want = EXPECTED[c];
+    const want = c === 'n-left' && role === 'dancer' ? '2 things left' : EXPECTED[c];
     // The pure mapping says it first.
     expect(areaStatus(role, parseMyRoles(server.rows).find((r) => r.role === role), { steps: server.progress.steps, declined: server.progress.declined as never }).words).toBe(want);
 
@@ -137,14 +138,16 @@ describe('one status mapping: Your areas row == Switch profile entry', () => {
     render(<ProgressBar percent={progress.percent} requiredLeft={progress.requiredLeft} />);
     const line = screen.queryByTestId('wizard-required-left')?.textContent ?? null;
     if (c === 'n-left') {
-      expect(line).toBe(want);
+      expect(line).toBe(requiredLeftText(2));
     } else {
       expect(line).toBeNull();
     }
   });
 
-  it('the open-answers count has ONE wording: Your areas uses requiredLeftText itself', () => {
-    expect(toFinishWords).toBe(requiredLeftText);
+  it('the open count: drawn words for dancer, teacher and DJ; the organiser keeps requiredLeftText', () => {
+    for (const n of [1, 2]) expect(toFinishWords('organiser', n)).toBe(requiredLeftText(n));
+    expect(toFinishWords('teacher', 1)).toBe('1 thing left');
+    expect(toFinishWords('dancer', 2)).toBe('2 things left');
   });
 
   it('isAreaShown is the one "listed" rule: held, or a teacher / DJ the wizard still lists steps for', () => {
@@ -249,7 +252,7 @@ describe('Add: the wizard\'s "Do you...?" step, diff-first through the B-DB1 wri
     const w = writers({ roles: [], declined: [] });
     mount(<YourAreasPage writers={w as unknown as RoleWriters} />);
     const row = await screen.findByTestId('area-row-dj');
-    fireEvent.click(within(row).getByRole('button', { name: 'Add' }));
+    fireEvent.click(within(row).getByTestId('area-action-ask'));
     const panel = await screen.findByTestId('do-you-dj');
     expect(within(panel).getByText('Do you DJ?')).toBeTruthy();
     fireEvent.click(within(panel).getByRole('button', { name: 'Skip for now' }));
@@ -269,7 +272,8 @@ describe('states', () => {
   it('no dancer profile: the one blocked state with its one action', async () => {
     rpc.mockImplementation(async () => ({ data: null, error: { message: 'no_profile' } }));
     mount(<YourAreasPage />);
-    expect((await screen.findByTestId('blocked-action')).getAttribute('href')).toBe('/finish-profile');
+    const card = await screen.findByTestId('blocked-state');
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(['Finish your dancer profile']);
   });
   it('progress fails but roles load: rows still show, a held unfinished area reads the plain words', async () => {
     const server = serverFor('dancer', 'n-left');
@@ -369,16 +373,16 @@ describe('switch on: one things-left fact on Your areas, Me and Home (server str
     for (const role of ['teacher', 'dj', 'organiser'] as const) {
       const s = serverFor(role, role === 'organiser' ? 'n-left' : 'intent-only');
       expect(areaStatus(role, parseMyRoles(s.rows).find((r) => r.role === role), parseProfileProgress(s.progress)).words)
-        .toBe(role === 'organiser' ? requiredLeftText(2) : requiredLeftText(SEVEN.length));
+        .toBe(role === 'organiser' ? requiredLeftText(2) : toFinishWords(role, SEVEN.length));
     }
   });
 });
 
 describe('switch off: the dancer row is unchanged (wizard count)', () => {
-  it('reads "5 answers left" from the wizard steps, ignoring the dancer profile', () => {
+  it('reads "5 things left" from the wizard steps, ignoring the dancer profile', () => {
     const row = parseMyRoles(WIZARD_FIVE_OPEN.rows).find((r) => r.role === 'dancer');
     const words = areaStatus('dancer', row, parseProfileProgress(WIZARD_FIVE_OPEN.progress), dancerOf(SHAPES[1]));
-    expect(words.words).toBe(requiredLeftText(5));
+    expect(words.words).toBe('5 things left');
     expect(nextStepLine(dancerOf(SHAPES[1]))).toBe('Add when you started dancing towards 100%.');
   });
 });

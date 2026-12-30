@@ -11,6 +11,8 @@ import { firstRequiredStage } from './model';
 import { posterLeftWords, teacherLeftWords } from './modelV3';
 import { PosterLoading } from './PosterFrame';
 import { journeyDue, journeyOn, markVisit, startJourney } from '@/modules/teacher-way-in/journeyDoor';
+import { questionsHref } from '@/modules/setup-profile/questionOrder';
+import { readCapped } from '@/modules/setup-profile/useMoreQuestions';
 import { WelcomeBack } from './WelcomeBack';
 import { WrongAccount } from './WrongAccount';
 
@@ -49,6 +51,8 @@ const FromReminder = ({ token }: { token: string }) => {
   const uid = user?.id;
   const theirs = !!link.data && (!link.data.valid || link.data.match);
   const teach = useQuery({ queryKey: ['reminder-teach', uid ?? null], queryFn: () => journeyDue(uid, 'link'), enabled: journeyOn() && theirs && !!uid, retry: false, networkMode: 'always', refetchOnMount: 'always' });
+  // The must-answer questions after the four: the server's own list.
+  const more = useQuery({ queryKey: ['reminder-more', uid ?? null], queryFn: readCapped, enabled: theirs && !!uid, retry: false, networkMode: 'always', gcTime: 0 });
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const leaving = useRef(false);
@@ -98,15 +102,19 @@ const FromReminder = ({ token }: { token: string }) => {
       />
     );
   }
-  if (firstRequiredStage(profile.strength.missing) === null) return <Navigate to={APP_HOME_PATH} replace />;
-  const onlyPhoto = photoOnly(profile.strength.missing.filter((m) => m === 'first_name' || m === 'city' || m === 'role' || m === 'photo'));
-  const start = resumeStart(onlyPhoto ? 'photo' : 'questions', null);
+  if (more.isPending) return <PosterLoading />;
+  const musts = more.data?.more ?? [];
+  const fourDone = firstRequiredStage(profile.strength.missing) === null;
+  // A failed read never counts as finished: the questions' own screen says so, with "Try again".
+  if (fourDone && more.data && musts.length === 0) return <Navigate to={APP_HOME_PATH} replace />;
+  const onlyPhoto = musts.length === 0 && photoOnly(profile.strength.missing.filter((m) => m === 'first_name' || m === 'city' || m === 'role' || m === 'photo'));
+  const start = fourDone ? questionsHref(null) : resumeStart(onlyPhoto ? 'photo' : 'questions', null);
   // A forged or old link is a plain visit: what is left to ask, no welcome.
   if (!link.data.valid) return <Navigate to={start} replace />;
   return (
     <WelcomeBack
       firstName={(profile.first_name ?? '').trim()}
-      left={onlyPhoto ? ['your photo'] : posterLeftWords(profile)}
+      left={onlyPhoto ? ['your photo'] : posterLeftWords(profile, musts)}
       onStep={() => navigate(start, { replace: true })}
       onNotNow={() => navigate(APP_HOME_PATH, { replace: true })}
     />

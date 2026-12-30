@@ -105,7 +105,7 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }:
   );
 };
 
-type City = { id: string; name: string };
+type City = { id: string; name: string; country?: string };
 type Search = { state: 'loading' } | { state: 'failed' } | { state: 'ok'; rows: City[] };
 
 const SEARCH_LIMIT = 5;
@@ -114,7 +114,7 @@ const DEBOUNCE_MS = 300;
 
 /** search_cities_any_v1 rows -> {id, name}; anything malformed is dropped. */
 const toCities = (data: unknown): City[] =>
-  (Array.isArray(data) ? data : []).flatMap((r: { city_id?: unknown; city_name?: unknown }) => (typeof r?.city_id === 'string' && typeof r?.city_name === 'string' ? [{ id: r.city_id, name: r.city_name }] : []));
+  (Array.isArray(data) ? data : []).flatMap((r: { city_id?: unknown; city_name?: unknown; country_name?: unknown }) => (typeof r?.city_id === 'string' && typeof r?.city_name === 'string' ? [{ id: r.city_id, name: r.city_name, country: typeof r.country_name === 'string' ? r.country_name : undefined }] : []));
 
 const addCityUrl = dancerMessageUsUrl(ADD_CITY_MESSAGE);
 
@@ -172,7 +172,7 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, n
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>
-            {c.name}
+            {c.country && shown.some((s) => s.id !== c.id && s.name === c.name) ? `${c.name}, ${c.country}` : c.name}
           </button>
         ))}
       </div>
@@ -240,63 +240,12 @@ export const PosterLead = ({ profile, busy, error, plain, onSubmit, draftUser }:
   );
 };
 
-/** Finished screen (spec Done, any city). No timer: the button leaves; it says Home only when it goes Home. */
-export const PosterDone = ({ end, city, onDone }: { end: string; city?: string | null; onDone: () => void }) => (
-  <>
-    <Head title={'You\u2019re in! \u{1F389}'} line={city ? `Welcome to the ${city} bachata scene.` : 'Welcome to the bachata scene.'} />
-    <p>Next: make your profile shine.</p>
-    <Foot label={end === APP_HOME_PATH ? 'Go to my Home' : onboardingEndLabel(end)} onGo={onDone} />
-  </>
-);
-
 type StepProps = { busy?: boolean; error?: string | null; plain?: boolean; onContinue: () => void };
 
-/** Step 5: pill chips from the live FAVORITE_STYLE_OPTIONS (lazy, as today's card), saved as favorite_styles. A stored style off the list stays shown. */
-export const PosterStyles = ({ picked, onToggle, busy, error, plain, onContinue }: StepProps & { picked: readonly string[]; onToggle: (s: string) => void }) => {
-  const [attempt, setAttempt] = useState(0);
-  const list: readonly string[] = useLazy(() => import('@/components/profile/dancerConstants'), attempt)?.FAVORITE_STYLE_OPTIONS ?? [];
-  const [lateAttempt, setLateAttempt] = useState(-1);
-  const late = lateAttempt === attempt;
-  useEffect(() => {
-    const t = setTimeout(() => setLateAttempt(attempt), STYLES_WAIT_MS);
-    return () => clearTimeout(t);
-  }, [attempt]);
-  const shown = list.length ? [...list, ...picked.filter((s) => !list.includes(s))] : [];
-  return (
-    <>
-      <Head title="Which styles do you dance?" line="Pick at least one." />
-      <div className="poster-signup-chips" role="group" aria-label="Styles you dance">
-        {shown.map((s) => (
-          <button key={s} type="button" aria-pressed={picked.includes(s)} className="poster-signup-o" data-testid="poster-style" onClick={() => onToggle(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
-      {!list.length && !late ? (
-        <p className="poster-signup-q" aria-busy="true">
-          Loading&hellip;
-        </p>
-      ) : null}
-      {!list.length && late ? (
-        <>
-          <p className="poster-signup-err" role="alert" data-testid="poster-styles-failed">
-            The styles did not load. Check your connection and try again.
-          </p>
-          <button type="button" className="poster-signup-q" data-testid="poster-styles-retry" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>
-        </>
-      ) : null}
-      <Foot error={error} plain={plain} busy={busy} disabled={picked.length === 0} why="Pick at least one style to continue." onGo={onContinue} />
-    </>
-  );
-};
-
-/** Step 6 rows: this many years back are one tap; earlier years are picked from one list. */
 const YEAR_ROWS = 11;
 
 /** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
-export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
+export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void; notYet?: boolean; onNotYet?: () => void }) => {
   const all = useMemo(() => ladderRows(), []);
   const rows = all.slice(0, YEAR_ROWS);
   const earlier = all.slice(YEAR_ROWS);
@@ -311,6 +260,7 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: St
     <>
       <Head title="How long have you danced?" line="Required. We store the year you started." />
       <div ref={box} className="poster-signup-rows" role="radiogroup" aria-label="When you started dancing">
+        {onNotYet ? <button type="button" role="radio" aria-checked={!!notYet} className="poster-signup-o" data-testid="poster-year-none" onClick={onNotYet}>I don&rsquo;t dance yet</button> : null}
         {rows.map((r) => (
           <button key={r.year} type="button" role="radio" aria-checked={year === r.year} className="poster-signup-o" data-testid="poster-year" onClick={() => onPick(r.year)}>
             {r.label}
@@ -325,32 +275,16 @@ export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: St
           </option>
         ))}
       </select>
-      <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
+      <Foot error={error} plain={plain} busy={busy} disabled={year === null && !notYet} why="Pick one to continue." onGo={onContinue} />
     </>
   );
 };
 
 /** Spec Back-again: a reload or return mid-flow says where the person was before the question shows again. */
-export const PosterBackAgain = ({ n, onGo }: { n: number; onGo: () => void }) => (
+export const PosterBackAgain = ({ n, total, onGo }: { n: number; total: number; onGo: () => void }) => (
   <>
-    <Head title="Welcome back" line={`Your answers are saved. You were on question ${n} of ${POSTER_STEPS.length}.`} />
+    <Head title="Welcome back" line={`Your answers are saved. You were on question ${n} of ${total}.`} />
     <Foot label="Carry on where I was" goId="poster-back-again-go" onGo={onGo} />
-  </>
-);
-
-/** Step 1 (spec Roles-once): one tall row per role, pick all that fit; saved as buyer_roles. */
-export const PosterRoles = ({ picked, onToggle, busy, error, plain, onContinue }: StepProps & { picked: readonly BuyerRole[]; onToggle: (r: BuyerRole) => void }) => (
-  <>
-    <Head title={'Who\u2019s hitting the floor?'} line="Pick all that fit. Change anytime." />
-    <div role="group" aria-label="Who you are">
-      {BUYER_ROLES.map((r) => (
-        <button key={r} type="button" role="checkbox" aria-checked={picked.includes(r)} className="poster-signup-o poster-signup-role" data-testid={`onboarding-role-${r}`} onClick={() => onToggle(r)}>
-          {ROLE_ROW_TEXT[r].title}
-          <small>{ROLE_ROW_TEXT[r].sub}</small>
-        </button>
-      ))}
-    </div>
-    <Foot error={error} plain={plain} busy={busy} disabled={picked.length === 0} why="Pick at least one to continue." onGo={onContinue} />
   </>
 );
 

@@ -4,7 +4,7 @@ import { trackAnalyticsEvent } from '@/lib/analytics';
 import { flags } from '@/lib/featureFlags';
 import { FLYER_PROBLEM_COPY, FlyerError, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from '../../shared/flyerModel';
 import { parseFlyerRead, type FlyerRead } from './flyerReadShape';
-import { applySessionChoices, type DraftFieldKey, type FlyerDraftResult, type NoteLine, type SessionChoice } from './flyerToDraft';
+import { applySessionChoices, type DraftFieldKey, type FlyerCourse, type FlyerDraftResult, type NoteLine, type SessionChoice } from './flyerToDraft';
 import { blankCreate, buildableKind, withFirstDate, type CreateDraft, type CreateKind } from './model';
 
 /**
@@ -147,6 +147,8 @@ export interface FlyerHandoff {
   /** The draft as the reader filled it, to see what the organiser changed. */
   initial: CreateDraft;
   filled: DraftFieldKey[];
+  /** Read as a course, where one can be made: the course screens take it. */
+  course?: FlyerCourse;
 }
 
 const FALLBACK: Partial<Record<CreateKind, (d: CreateDraft) => CreateKind>> = {
@@ -155,7 +157,11 @@ const FALLBACK: Partial<Record<CreateKind, (d: CreateDraft) => CreateKind>> = {
 };
 const KIND_WORD: Partial<Record<CreateKind, string>> = { weekly: 'Weekly', other_dates: 'Other dates', one_date: 'One date' };
 
-/** A kind this flow cannot build yet (course, festival) becomes the nearest one it can, with a note. */
+/** Step 1 says whether its next screen can be a course (an admin making an event for another page has none yet). */
+let coursesHere = false;
+export const offerFlyerCourses = (on: boolean) => { coursesHere = on; };
+
+/** A kind this flow cannot build (a festival; a course for another page) becomes the nearest one it can, with a note. */
 function buildable(r: FlyerDraftResult): FlyerDraftResult {
   const d = r.draft;
   if (buildableKind(d.kind)) return r;
@@ -164,7 +170,7 @@ function buildable(r: FlyerDraftResult): FlyerDraftResult {
   if (d.firstDate) nd = withFirstDate(nd, d.firstDate);
   if (buildableKind(to)?.when === 'dates') nd = { ...nd, extraDates: d.extraDates };
   const was = d.kind === 'course' ? 'Courses' : 'Festivals';
-  return { ...r, draft: nd, notes: [...r.notes, { code: 'kind_fallback', text: `${was} cannot be made here yet, so this starts as ${KIND_WORD[to] ?? 'One date'}.` }] };
+  return { ...r, draft: nd, notes: [...r.notes, { code: 'kind_fallback', text: `${was} cannot be made ${d.kind === 'course' ? 'for another page' : 'here'} yet, so this starts as ${KIND_WORD[to] ?? 'One date'}.` }] };
 }
 
 const sessSig = (d: CreateDraft) => JSON.stringify(d.sessions.map((s) => [s.type, s.title, s.start, s.end]));
@@ -184,6 +190,10 @@ const KEYS: readonly DraftFieldKey[] = ['name', 'venue', 'firstDate', 'extraDate
 
 /** flyerToDraft's result -> the starting draft (ticked sessions in, ticket link shown) and the form's hand-off. */
 export function flyerHandoff(result: FlyerDraftResult, file: File): { draft: CreateDraft; handoff: FlyerHandoff } {
+  if (coursesHere && result.course) {
+    const { draft } = result;
+    return { draft, handoff: { seriesId: draft.seriesId, file, doubtful: result.doubtful, venueSaid: result.venueSaid, sessionChoices: [], notes: result.notes, baseSessions: draft.sessions, initial: draft, filled: [], course: result.course } };
+  }
   const r = buildable(result);
   const baseSessions = r.draft.sessions;
   let draft = applySessionChoices(r.draft, r.sessionChoices);
@@ -212,5 +222,7 @@ let pending: FlyerHandoff | null = null;
 export const keepFlyerHandoff = (h: FlyerHandoff) => { pending = h; };
 /** The hand-off for this draft, or null (another draft, or a reload). */
 export const flyerHandoffFor = (seriesId: string): FlyerHandoff | null => (pending && pending.seriesId === seriesId ? pending : null);
+/** The course the last flyer was read as, with its photo; null once taken. */
+export const flyerCourse = (): (FlyerCourse & { file: File }) | null => (pending?.course ? { ...pending.course, file: pending.file } : null);
 /** Forgets the flyer (the file was never uploaded: nothing to delete). */
 export const forgetFlyerHandoff = () => { pending = null; };

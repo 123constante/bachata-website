@@ -419,10 +419,12 @@ export const endRunCommand = (todaySession: TodaySession | null): OwnerCommand =
   payload: todaySession ? { today_session: todaySession } : {},
 });
 
-/** C43: the same rule on another weekday (its end and interval kept). */
+/** C43: the same rule on another weekday (its end and interval kept; not anchor_date, a day of the old weekday that the server refuses). */
 export function dayChangeCommand(rule: unknown, weekday: number): OwnerCommand {
   const base = rule && typeof rule === 'object' ? (rule as Record<string, unknown>) : { mode: 'weekly', interval: 1, end: { kind: 'none' } };
-  return { kind: 'series.set_recurrence', payload: { ...base, weekdays: [weekday] } };
+  const payload: Record<string, unknown> = { ...base, weekdays: [weekday] };
+  if (!Array.isArray(base.weekdays) || base.weekdays[0] !== weekday) delete payload.anchor_date;
+  return { kind: 'series.set_recurrence', payload };
 }
 
 /**

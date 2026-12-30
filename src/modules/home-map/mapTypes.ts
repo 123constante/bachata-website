@@ -52,6 +52,8 @@ export interface MapEvent {
   is_cancelled: boolean;
   cancellation_reason_label: string | null;
   slug?: string | null;
+  /** Course facts, null on other rows. Read by courseRowLabel only. */
+  course?: unknown;
   /** Client-derived: a "19-21 June" range on a multi-day festival's row -- on
    *  EVERY day-row in the local feed (stampFestivalRanges), on the one
    *  representative row where collapseFestivals() folds it. Not from the RPC. */

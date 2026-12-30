@@ -15,6 +15,7 @@ vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: h.admin, is
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('../../r4/R4Shell', () => ({ R4Shell: () => <Outlet /> }));
 vi.mock('../../r4/R4Home', () => ({ R4Home: () => <p data-testid="stub-home" /> }));
+vi.mock('../ArchivedControl', () => ({ ArchivedControl: () => <p data-testid="p3-event-archived-admin" /> }));
 vi.mock('../EditorV2', () => ({ EditorV2: () => <p data-testid="stub-editor" /> }));
 vi.mock('../../screens/FinishedPopup', () => ({ FinishedPopup: () => <p data-testid="stub-popup" /> }));
 vi.mock('../../onboarding/gate', async (orig) => ({ ...((await orig()) as object), KeptForward: () => null }));
@@ -50,12 +51,12 @@ describe('an admin who runs no page', () => {
     expect(await screen.findByTestId('stub-home')).toBeTruthy();
     expect(h.asked).not.toHaveBeenCalledWith('s1');
   });
-  it.each([true, false])('archived (pop-up switch %s): finished, with the old editor, still on the event', async (popup) => {
+  it.each([true, false])('archived (pop-up switch %s): the look-only admin screen, still on the event', async (popup) => {
     h.popup = popup;
     h.ws = read('archived');
     at(EVENT);
-    expect((await screen.findByTestId('p3-event-archived-admin')).textContent).toContain('This event has finished');
-    expect(screen.getByTestId('p3-old-editor').getAttribute('href')).toBe('http://localhost:3000/admin');
+    expect(await screen.findByTestId('p3-event-archived-admin')).toBeTruthy();
+    expect(screen.queryByTestId('p3-old-editor')).toBeNull();
     expect(screen.queryByTestId('stub-popup')).toBeNull();
     expect(where()).toBe(EVENT);
   });

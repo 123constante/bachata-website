@@ -80,7 +80,8 @@ export type CoursePassKind = 'course' | 'one_class';
 const COURSE_PASS_KINDS: readonly unknown[] = ['course', 'one_class'];
 const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description', 'kind'] as const;
 const OWNER_PASS_CURRENCIES = ['GBP', 'EUR', 'USD'] as const;
-export type OwnerCurrency = (typeof OWNER_PASS_CURRENCIES)[number];
+/** What a command may carry: any ISO currency (the price list editor, seriesExtras). The reader below still knows three: the screens behind it draw a pound sign. */
+export type OwnerCurrency = string;
 export const MAX_OWNER_PASSES = 10;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const PRICE_RE = /^[0-9]{1,6}(\.[0-9]{1,2})?$/;
@@ -115,7 +116,7 @@ export function ownerPassesFromStored(raw: unknown): OwnerPass[] | null {
     if (e.description != null && (typeof e.description !== 'string' || e.description.length > 500)) return null;
     if ('kind' in e && (!COURSE_PASS_KINDS.includes(e.kind) || kinds.has(e.kind) || price == null || price > 999)) return null;
     const pass: OwnerPass = { id: e.id, name: e.name, price };
-    if ('currency' in e) pass.currency = e.currency as OwnerCurrency;
+    if ('currency' in e) pass.currency = e.currency as string;
     if ('description' in e) pass.description = (e.description as string | null) ?? null;
     if ('kind' in e) {
       kinds.add(e.kind);
@@ -136,7 +137,9 @@ export const OWNER_OVERRIDE_KEYS = [
 
 export const OWNER_CANCEL_KEYS = ['cancelled', 'reason', 'extra'] as const;
 
-type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number];
+type OwnerCommandKind = (typeof OWNER_COMMAND_KINDS)[number] | (typeof AW1_COMMAND_KINDS)[number]
+  // From one date on, and classes after the last one (admin retire_editor_forward_v1): owner, manager or admin.
+  | 'series.add_course_dates' | 'series.set_price_forward' | 'series.set_session_forward' | 'series.apply_forward_from';
 type OwnerUpsertKey = (typeof OWNER_UPSERT_KEYS)[number];
 type OwnerOverrideKey = (typeof OWNER_OVERRIDE_KEYS)[number];
 
@@ -243,7 +246,7 @@ export const seriesRemoveCommand = (todaySession: 'ran' | 'not_running' | null):
 });
 
 /** back_on (YYYY-MM-DD or null) rides along ONLY on a pause, same transaction; with no opts the output is unchanged. */
-export const lifecycleCommand = (to: 'paused' | 'live' | 'archived', opts?: { backOn?: string | null }): OwnerCommand => ({
+export const lifecycleCommand = (to: 'paused' | 'live' | 'archived' | 'draft', opts?: { backOn?: string | null }): OwnerCommand => ({
   kind: 'series.set_lifecycle',
   payload: to === 'paused' && opts?.backOn !== undefined ? { to, back_on: opts.backOn } : { to },
 });
@@ -255,6 +258,22 @@ export const lifecycleCommand = (to: 'paused' | 'live' | 'archived', opts?: { ba
 export const setBackOnCommand = (backOn: string | null, opts?: { afterCurrent?: boolean }): OwnerCommand => ({
   kind: 'series.set_back_on', payload: opts?.afterCurrent ? { back_on: backOn, after_current: true } : { back_on: backOn },
 });
+
+// ---- from one date on, and more classes ----------------------------------------
+
+/** Classes after the last one of a course; a price only when it changes. The same dates again add nothing. */
+export const addCourseDatesCommand = (dates: string[], wholeCoursePrice?: number): OwnerCommand => ({
+  kind: 'series.add_course_dates', payload: wholeCoursePrice === undefined ? { dates } : { dates, whole_course_price: wholeCoursePrice },
+});
+export const priceForwardCommand = (fromDate: string, passes: unknown[]): OwnerCommand => ({ kind: 'series.set_price_forward', payload: { from_date: fromDate, passes } });
+/** One class of the event, HH:MM. An end at or before the start is the next day. */
+export const sessionForwardCommand = (itemId: string, fromDate: string, start: string, end: string): OwnerCommand => ({
+  kind: 'series.set_session_forward', payload: { item_id: itemId, from_date: fromDate, patch: { start_time: start, end_time: end, ends_next_day: end <= start } },
+});
+/** `patch`: the venue keys a set_override of one date takes. */
+export const venueForwardCommand = (fromDate: string, patch: Record<string, unknown>): OwnerCommand => ({ kind: 'series.apply_forward_from', payload: { from_date: fromDate, changes: patch } });
+/** The same command, asked only: the server answers and writes nothing. */
+export const dryRunOf = (command: OwnerCommand): OwnerCommand => ({ ...command, payload: { ...command.payload, dry_run: true } });
 
 // ---- one date (W5) -------------------------------------------------------------
 

@@ -37,6 +37,7 @@ const YouScreen = lazyWithRetry(() => import('../you/YouScreen').then((m) => ({ 
 // One event's page and All dates load on their own too, as W3a's edit screens do (PR #1082).
 const EventPage = lazyWithRetry(() => import('../screens/EventPage').then((m) => ({ default: m.EventPage })));
 const AllDatesScreen = lazyWithRetry(() => import('../screens/AllDatesScreen').then((m) => ({ default: m.AllDatesScreen })));
+const TeachAgainFlow = lazyWithRetry(() => import('../new/course/nextrun/TeachAgainFlow').then((m) => ({ default: m.TeachAgainFlow })));
 const TeamFlow = lazyWithRetry(() => import('../../team/TeamFlow'));
 const HandoverFlow = lazyWithRetry(() => import('../../flows/handover'));
 const SwitchPage = lazyWithRetry(() => import('../../switch'));
@@ -58,6 +59,7 @@ const OnboardingFlow = lazyWithRetry(() => import('../onboarding/OnboardingFlow'
 // W3a's edit screens load on their own (PR #1082 r1 #8): their shared modules stay out of the list of
 // chunks the app's route table names for the P3 area, which /app's first load carries.
 const DetailsScreen = lazyWithRetry(() => import('../screens/DetailsScreen').then((m) => ({ default: m.DetailsScreen })));
+const FestivalNewScreen = lazyWithRetry(() => import('../festival/FestivalNewScreen').then((m) => ({ default: m.FestivalNewScreen })));
 const HeadlinersScreen = lazyWithRetry(() => import('../screens/HeadlinersScreen').then((m) => ({ default: m.HeadlinersScreen })));
 const PricesScreen = lazyWithRetry(() => import('../screens/PricesScreen').then((m) => ({ default: m.PricesScreen })));
 const HistoryScreen = lazyWithRetry(() => import('../screens/HistoryScreen').then((m) => ({ default: m.HistoryScreen })));
@@ -142,12 +144,14 @@ export default function P3Routes() {
           {flags.organiserEditorV2 && <Route path="events/:seriesId/night/:occurrenceId" element={<ToEditor />} />}
           <Route path="events/:seriesId/raffle" element={lazyScreen(<R4Raffle />, 'tab', toEvent)} />
           <Route path="events/:seriesId/dates" element={lazyScreen(<AllDatesScreen />, 'tab', toEvent)} />
+          <Route path="events/:seriesId/again" element={lazyScreen(<TeachAgainFlow />, 'tab', toEvent)} />
           <Route path="events/:seriesId/details" element={lazyScreen(<DetailsScreen />, 'tab', toEvent)} />
           {flags.festivalHeadliners && <Route path="events/:seriesId/headliners" element={lazyScreen(<HeadlinersScreen />, 'tab', toEvent)} />}
           <Route path="events/:seriesId/prices" element={lazyScreen(<PricesScreen />, 'tab', toEvent)} />
           <Route path="events/:seriesId/history" element={lazyScreen(<HistoryScreen />, 'tab', toEvent)} />
           <Route path="events/:seriesId/organisers" element={<P3PushedSurface back={toEvent}><SeriesOrganisers /></P3PushedSurface>} />
           <Route path="create" element={<P3PushedSurface back={toEvents}><CreateFlow /></P3PushedSurface>} />
+          {flags.organiserEditorV2 && <Route path="create/festival" element={lazyScreen(<FestivalNewScreen />, 'tab', toEvents)} />}
           {NEW_STEPS.map((step) => <Route key={step} path={step} element={<OldNewStep />} />)}
           {flags.organiserDash && <Route path="compare" element={inSuspense(<R4Compare />)} />}
           {flags.organiserDash && <Route path="events/:seriesId/in" element={<P3PushedSurface back={toEvent}><WhoIsInRoute home={toHome()} /></P3PushedSurface>} />}

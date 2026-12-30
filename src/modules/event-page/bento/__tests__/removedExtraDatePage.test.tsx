@@ -19,7 +19,6 @@ const h = vi.hoisted(() => ({
   top: null as null | { venue: unknown },
   raffle: null as unknown,
   raffleCalls: [] as unknown[][],
-  raffleConfig: null as unknown,
 }));
 vi.mock('@/hooks/useRaffleEventBox', async (real) => ({
   ...(await real<object>()),
@@ -43,7 +42,6 @@ vi.mock('@/modules/event-page/bento/EventTopBoxes', () => ({ EventShareButton: (
 vi.mock('@/modules/event-page/useRecordEventView', () => ({ useRecordEventView: () => {} }));
 vi.mock('@/modules/event-page/hooks/useEventGuestList', () => ({ useEventGuestList: () => ({ data: null }) }));
 vi.mock('@/modules/event-page/hooks/useGuestListRealtime', () => ({ useGuestListRealtime: () => {} }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: h.raffleConfig }) }));
 // The festival band takes only "dancers in the draw" from the public board.
 vi.mock('@/hooks/useRaffleBoard', () => ({
   useRaffleBoard: () => ({ data: { poolCount: 9, winnersThisMonth: 0, totalWinners: 0, winnersEver: null, entriesEver: null, nights: [{ occurrenceId: 'o1', publicEventId: 'e1', title: 'Fest', start: '2999-01-01T20:00:00Z', venue: null, winnerFirstName: null, winnersCount: 3, seatsLeft: 3, winnerNames: [], winnerChips: [] }] }, isLoading: false, isError: false }),
@@ -88,7 +86,7 @@ h.snapshot = {
 
 
 afterEach(() => { cleanup(); h.rpc.mockReset(); h.flag.organiserExtraDate = true;
-  h.flag.raffleV2 = false; h.raffle = null; h.raffleConfig = null; h.raffleCalls.length = 0;
+  h.flag.raffleV2 = false; h.raffle = null; h.raffleCalls.length = 0;
 });
 const mount = (occurrenceId: string) =>
   render(
@@ -143,25 +141,22 @@ const night = { occurrenceId: 'o1', publicEventId: 'e1', title: 'Fest', start: '
 const ana = { firstName: 'Ana', avatarUrl: null, profileSlug: null };
 // Owner decision (2026-12-24): a read that failed shows no box (it used to leave the box on).
 describe.each([
-  ['off', { on: false, past: false, night: null, pastWinners: [] }, false, false],
-  ['loading or failed', null, false, false],
-  ['on', { on: true, past: false, night, pastWinners: [] }, true, true],
-  ['past with a winner', { on: true, past: true, night: null, pastWinners: [ana] }, true, true],
-  ['past, nobody won', { on: true, past: true, night: null, pastWinners: [] }, false, true],
-])('raffle read %s', (_n, state, shown, shownOld) => {
-  it.each([true, false])('bento tile (raffleV2 %s), asked for the night on screen', (v2) => {
+  ['off', { on: false, past: false, night: null, pastWinners: [] }, false],
+  ['loading or failed', null, false],
+  ['on', { on: true, past: false, night, pastWinners: [] }, true],
+  ['past with a winner', { on: true, past: true, night: null, pastWinners: [ana] }, true],
+  ['past, nobody won', { on: true, past: true, night: null, pastWinners: [] }, false],
+])('raffle read %s', (_n, state, shown) => {
+  it('bento tile, asked for the night on screen', () => {
     h.flag.organiserExtraDate = false;
-    h.flag.raffleV2 = v2;
     h.raffle = state;
     mount('gone');
-    // The old tile (flag off) shows its own winner on a past date, so there the switch alone decides.
-    expect(screen.queryByTestId('raffle-tile') !== null).toBe(v2 ? shown : shownOld);
+    expect(screen.queryByTestId('raffle-tile') !== null).toBe(shown);
     expect(h.raffleCalls.at(-1)).toEqual(['e1', 'occ-1']);
   });
   it('festival band', () => {
     h.raffle = state;
     h.flag.raffleV2 = true; // the band reads the raffle v2 board, so it only shows with that flag on
-    h.raffleConfig = { enabled: true, total_winners: 0 };
     render(<MemoryRouter><FestivalRaffleSection eventId="e1" /></MemoryRouter>);
     expect(screen.queryByRole('region', { name: 'Festival raffle' }) !== null).toBe(shown);
     expect(h.raffleCalls.at(-1)).toEqual(['e1', 'occ-1']);

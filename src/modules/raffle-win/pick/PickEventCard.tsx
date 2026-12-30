@@ -4,6 +4,7 @@
 // A date with no flyer (none added, or hidden after a venue change) shows its title where the flyer would be.
 import { useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { classOf } from '@/modules/raffle-win/model';
 import { DATES_HEAD, DATES_HEAD_ONE } from '@/modules/raffle-win/pick/pickCopy';
 import type { PickDate, PickEvent, PickSelection } from '@/modules/raffle-win/pick/pickModel';
 
@@ -47,6 +48,12 @@ export function EventCard({ event, open, selection, onToggle, onPickDate }: Prop
             <span data-testid="pick-featured" className="w-fit rounded-full bg-[#f7ecd9] px-2 py-[1px] text-[12px] font-bold text-[#24121f]">&#9733; Featured</span>
           ) : null}
           <strong className="text-[17px] font-extrabold leading-tight break-words">{event.title}</strong>
+          {top?.night.isCourse ? (
+            <span data-testid="pick-course" className="text-[13px] font-semibold leading-snug">
+              Course &middot; {classOf(top.night) ?? 'one free class'}
+              <span className="block font-normal opacity-70">One free class. The rest of the course is not included.</span>
+            </span>
+          ) : null}
           {venueLine ? <small data-testid="pick-venue" className="text-[13px] opacity-70">{venueLine}</small> : null}
           {picked && !open ? <em data-testid="pick-date-line" className="mt-[3px] text-[13px] font-bold not-italic">{picked.label}</em> : null}
         </span>

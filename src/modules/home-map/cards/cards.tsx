@@ -49,6 +49,7 @@ import type { FreshnessHeat } from '../mapTypes';
 import { useHomeNow, useHomeNowStatic } from '../homeClock';
 import { focusRing } from './controls';
 import { isSitePlaceholderCover } from './coverPlaceholder';
+import RowLines from '@/components/course/RowLines';
 
 type Coords = { lat: number; lng: number } | null;
 
@@ -455,6 +456,7 @@ function LookRow({
           </span>
           {/* FEED CARD CONTENT RULE (owner 2026-11-19): name, Class/Party time lines (dot + start-end),
               venue; Added/Updated stamp stays on the RIGHT as on the old card. Look may change, content may not. */}
+          <RowLines course={event.course} today={today} />
           <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5" data-feed-times="">
             <TimePills event={event} stack className="text-[13px]" />
             {(event.lat == null || event.lng == null) && <OffMapTag />}
@@ -566,6 +568,7 @@ export const EventRow = memo(function EventRow({
               predicate (mapTypes.isTodayRow) so they cannot drift apart. */}
           {isTodayRow(event, today) && <LiveBadge event={event} today={today} />}
         </span>
+        <RowLines course={event.course} today={today} />
         <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <TimePills event={event} />
           {offMap && <OffMapTag />}
@@ -658,6 +661,7 @@ export const RemoteFestivalRow = memo(function RemoteFestivalRow({ event }: { ev
           </span>
         )}
       </span>
+      {cancelled && <CancelPill />}
     </Link>
   );
 });
@@ -698,6 +702,7 @@ export const TonightCard = memo(function TonightCard({
           <span className={cn('min-w-0 truncate text-sm font-bold', cancelled && 'line-through')}>{event.name}</span>
           {!cancelled && isTodayRow(event, today) && <LiveBadge event={event} today={today} />}
         </span>
+        <RowLines course={event.course} today={today} />
         {cancelled ? (
           <span className="mt-2 inline-block">
             <CancelPill />

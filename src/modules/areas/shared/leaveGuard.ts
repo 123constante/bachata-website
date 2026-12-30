@@ -2,7 +2,7 @@
 // sheet registers `ask`. Under the production data router (app/root.tsx) the frame ALSO registers a router blocker
 // (useAreaLeaveBlocker), which catches every in-app exit: browser Back/Forward, header links, switcher rows. Then links
 // navigate normally and the blocker asks. The store's own asking is the fallback for MemoryRouter / BrowserRouter.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 let dirty = false;
 let ask: ((go: () => void) => void) | null = null;
@@ -12,6 +12,33 @@ let routerGuard = false;
 export function requestLeave(go: () => void): void {
   if (dirty && ask && !routerGuard) ask(go);
   else go();
+}
+
+let ownSheet: ((go: () => void) => void) | null = null;
+
+/** A Switch row or Add: a screen with its own leave sheet asks first, else the form guard above does. */
+export function requestSwitch(go: () => void): void {
+  if (ownSheet) ownSheet(go);
+  else requestLeave(go);
+}
+
+/**
+ * A screen with its own leave sheet (the new-event screens): a Switch row or Add opens that sheet too. Kept apart from
+ * `dirty`, so the screen's own Back and links behave as before. The returned `leave` goes where the person was heading,
+ * else runs `fallback`. Closing the sheet any way forgets where that was.
+ */
+export function useOwnLeaveSheet(isDirty: boolean, showing: boolean, show: () => void) {
+  const going = useRef<(() => void) | null>(null);
+  const showNow = useRef(show);
+  useEffect(() => { showNow.current = show; });
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const open = (go: () => void) => { going.current = go; showNow.current(); };
+    ownSheet = open;
+    return () => { if (ownSheet === open) ownSheet = null; };
+  }, [isDirty]);
+  useEffect(() => { if (!showing) going.current = null; }, [showing]);
+  return (fallback: () => void) => (going.current ?? fallback)();
 }
 
 /** Should a link stop its own navigation and ask? False when the router blocker asks instead. */

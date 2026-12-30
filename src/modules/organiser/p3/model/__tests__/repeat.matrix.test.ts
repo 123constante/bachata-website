@@ -261,7 +261,8 @@ describe('the dry-run preview (series.set_recurrence dry_run answer)', () => {
     next_8: ['2026-10-30', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'],
   };
   it('reads every count and keeps 8 dates', () => {
-    expect(parsePreview(raw)).toEqual({ next: raw.next_8.slice(0, 8), added: 2, removed: 1, cancelledBooked: 1, keeps: 2, heldBack: 22, cap: 30 });
+    expect(parsePreview(raw)).toEqual({ next: raw.next_8.slice(0, 8), added: 2, removed: 1, cancelledBooked: 1, keeps: 2, heldBack: 22, cap: 30, addedDates: raw.will_add, removedDates: raw.will_remove, bookedDates: [{ date: '2026-11-13', id: null }] });
+    expect(parsePreview({ ...raw, cancelled_occurrences: [{ id: 'o9', date: '2026-11-13', version: 2 }] }).bookedDates).toEqual([{ date: '2026-11-13', id: 'o9' }]);
   });
   it('says each line, the removals in red', () => {
     expect(previewLines(parsePreview(raw))).toEqual([
@@ -275,6 +276,6 @@ describe('the dry-run preview (series.set_recurrence dry_run answer)', () => {
   it('a change that moves no date says so; a missing or null answer reads as none', () => {
     expect(previewLines(parsePreview({ ...raw, will_add: [], will_remove: [], will_cancel_booked: [], keeps_own_changes: [], date_cap: null })))
       .toEqual([{ key: 'same', tone: 'note', text: 'No dates are added or removed.' }]);
-    expect(parsePreview(null)).toEqual({ next: [], added: 0, removed: 0, cancelledBooked: 0, keeps: 0, heldBack: null, cap: null });
+    expect(parsePreview(null)).toEqual({ next: [], added: 0, removed: 0, cancelledBooked: 0, keeps: 0, heldBack: null, cap: null, addedDates: [], removedDates: [], bookedDates: [] });
   });
 });

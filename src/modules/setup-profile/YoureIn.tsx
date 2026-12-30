@@ -8,6 +8,10 @@ import './setupProfile.css';
 export interface YoureInProps {
   /** Clears the marker and goes back to where the person came from (one call). */
   onCarryOn: () => void;
+  /** The button's words when the person came from somewhere with a name ("Back to the event"). */
+  carryOnLabel?: string;
+  /** Short join: opens Your areas. Left out = no line. */
+  onMore?: () => void;
 }
 
 /**
@@ -15,7 +19,7 @@ export interface YoureInProps {
  * complete and until "Carry on". Reads the person's own row; a loading or failed read
  * only leaves the missing part out -- Carry on always works.
  */
-export function YoureIn({ onCarryOn }: YoureInProps) {
+export function YoureIn({ onCarryOn, carryOnLabel = 'Carry on', onMore }: YoureInProps) {
   const queryClient = useQueryClient();
   // The last save happened a moment ago: ask again rather than show the cached row.
   useEffect(() => {
@@ -55,8 +59,9 @@ export function YoureIn({ onCarryOn }: YoureInProps) {
           onCarryOn();
         }}
       >
-        Carry on
+        {carryOnLabel}
       </button>
+      {onMore && <button type="button" className="q" onClick={onMore}>Do you teach, DJ or run events?</button>}
     </main>
   );
 }

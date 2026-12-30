@@ -62,16 +62,16 @@ describe('switchPillAreas', () => {
   });
 
   it.each([
-    ['teacher', 'rgb(122, 69, 200)', 'rgb(91, 47, 154)', 'A'],
-    ['dj', 'rgb(179, 48, 106)', 'rgb(138, 33, 80)', 'A'],
-  ] as const)('flag on + %s: role-colour pill', (area, fill, dark, letter) => {
+    ['teacher', 'Teacher area'],
+    ['dj', 'DJ area'],
+  ] as const)('flag on + %s: the drawn Switch button', (area, words) => {
     mount({ area });
     const b = screen.getByTestId('profile-switcher-button');
-    expect(b.style.background).toBe(fill);
+    expect(b.className).toBe('th-pill');
+    expect(b.getAttribute('data-role')).toBe(area);
+    expect(screen.getByTestId('switch-area').textContent).toBe(words);
     expect(screen.getByTestId('profile-switcher-label').textContent).toBe('Switch');
-    const c = screen.getByTestId('switch-pill-avatar');
-    expect(c.style.background).toBe(dark);
-    expect(c.textContent).toBe(letter);
+    expect(screen.getByTestId('switch-pill-avatar').textContent).toBe('A');
   });
 
   it('no dancer name: the role letter', () => {
@@ -87,10 +87,11 @@ describe('switchPillAreas', () => {
     expect(screen.queryByTestId('switch-pill-avatar')).toBeNull();
   });
 
-  it('dancer area + flag on: no role pill', () => {
+  it('dancer area: the drawn button in its on-bar wrapper', () => {
     mount({ area: 'dancer' } as never);
-    expect(screen.getByTestId('profile-switcher-button').style.background).not.toMatch(/rgb\(1(22|79), /);
-    expect(screen.queryByTestId('switch-pill-avatar')).toBeNull();
+    const b = screen.getByTestId('profile-switcher-button');
+    expect(b.parentElement?.className).toBe('th th-onbar');
+    expect(b.getAttribute('aria-label')).toMatch(/^You are in the Dancer area\. Switch area/);
   });
 
   it('organiser with switchPillV2 off + flag on: no pill', () => {

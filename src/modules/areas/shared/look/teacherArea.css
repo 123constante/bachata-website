@@ -45,7 +45,7 @@
 .th [data-role="organiser"] { --role: #b85a14; --role-tint: #fdf0e4; }
 
 /* The gap above the site footer is page colour, not the site's dark background. */
-:root:has(.th[data-look]) .site-footer { margin-top: 0; }
+:root:has(.th[data-look]:not(.th-veil, .th-toast)) .site-footer { margin-top: 0; }
 /* Below the footer on a short page: the footer's colour, not the site's dark body. Pages only: a sheet or a toast on another page does not count. */
 :root:has(.th[data-look]:not(.th-veil, .th-toast)) body,
 :root:has(.th[data-look]:not(.th-veil, .th-toast)) .gradient-bg { background: #e4e9e6; animation: none; }
@@ -77,6 +77,8 @@
 :where(.th) .th-tag[data-tone="warn"] { background: var(--warn-tint); color: var(--warn); }
 :where(.th) .th-tag[data-tone="role"] { background: var(--role-tint); color: var(--role); }
 :where(.th) .th-tag[data-tone="here"] { background: var(--role); color: #fff; }
+/* A long status ("Next: <question>") wraps inside its row instead of running into Open (P847). */
+:where(.th) .th-area-text .th-tag { white-space: normal; border-radius: 12px; }
 
 /* Home hero */
 :where(.th) .th-hero-num { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
@@ -288,3 +290,66 @@
 .th[data-look].th-veil { background: rgba(0, 0, 0, 0.55); }
 .th[data-look].th-toast { background: transparent; }
 .th[data-look] .th-icon-btn:disabled { box-shadow: none; border: 1.5px dashed var(--edge) !important; color: var(--disfg); opacity: 1; }
+
+/* Switch button, Switch sheet and Your areas (release 2), from the drawing. */
+:where(.th) .th-area { display: flex !important; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 12px 12px 12px 14px !important; border-radius: 16px; border: 1px solid var(--line) !important; background: #fff !important; text-align: left; position: relative; overflow: hidden; }
+:where(.th) .th-area::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--role); }
+:where(.th) .th-area[aria-current="true"] { border: 2px solid var(--role) !important; background: var(--role-tint) !important; }
+:where(.th) .th-area[data-add="true"] { border: 1.5px dashed var(--role) !important; background: #fff !important; }
+:where(.th) .th-area[data-add="true"]::before { display: none; }
+:where(.th) .th-area-face { width: 44px; height: 44px; border-radius: 50%; flex: none; object-fit: cover; background: var(--role); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; }
+:where(.th) .th-area-text { flex: 1; min-width: 0; }
+:where(.th) .th-area-name { display: block; font-size: 17px; font-weight: 800; color: var(--role); line-height: 22px; }
+:where(.th) .th-area-who { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+:where(.th) .th-area-what { display: block; font-size: 13px; color: var(--mut); }
+:where(.th) .th-area-left { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--warn); }
+:where(.th) .th-area-left i { width: 10px; height: 10px; border-radius: 99px; background: #c9931a; flex: none; }
+:where(.th) .th-area-act { flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: var(--role); }
+:where(.th) .th-area-act[data-kind="add"] { border: 1.5px solid var(--role); border-radius: 999px; padding: 6px 14px; }
+.th[data-look] .th-area { background: var(--bg) !important; border: 1.5px solid var(--edge) !important; border-radius: 22px; box-shadow: var(--up-s); }
+.th[data-look] .th-area[aria-current="true"] { background: var(--inset) !important; border: 2px solid var(--role) !important; box-shadow: var(--in); }
+.th[data-look] .th-area[data-add="true"] { background: var(--bg) !important; border: 1.5px dashed var(--role) !important; box-shadow: none; }
+:where(.th) .th-mast { padding-top: 8px; padding-bottom: 4px; }
+:where(.th) .th-back { display: inline-flex; align-items: center; gap: 2px; height: 44px; margin-left: -6px; font-size: 15px; font-weight: 600; color: var(--role); }
+:where(.th) .th-eyebrow { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--role); }
+:where(.th) .th-eyebrow i { width: 8px; height: 8px; border-radius: 99px; background: var(--role); flex: none; }
+:where(.th) .th-h1 { font-size: 30px; font-weight: 800; line-height: 36px; letter-spacing: -0.4px; margin-top: 4px !important; }
+:where(.th) .th-lead { font-size: 15px; color: var(--mut); margin-top: 6px !important; }
+:where(.th) .th-pill { display: flex; align-items: center; gap: 8px; height: 48px; min-width: 44px; padding: 0 12px 0 5px; border-radius: 999px; border: 1.5px solid var(--role); background: var(--role-tint); position: relative; flex: none; max-width: 100%; }
+:where(.th) .th-pill-face { width: 36px; height: 36px; border-radius: 50%; flex: none; object-fit: cover; display: flex; align-items: center; justify-content: center; background: var(--role); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; }
+:where(.th) .th-pill-words { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+:where(.th) .th-pill-area { font-size: 14px; font-weight: 800; color: var(--role); white-space: nowrap; }
+:where(.th) .th-pill-do { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+:where(.th) .th-pill-dot { position: absolute; top: -3px; right: -3px; width: 16px; height: 16px; border-radius: 99px; background: #c9931a; border: 2px solid #fff; }
+:where(.th) .th-hint { position: absolute; right: 10px; top: 58px; z-index: 5; width: 232px; max-width: calc(100% - 20px); background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 8px 12px 14px; display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.35; }
+:where(.th) .th-hint::before { content: ""; position: absolute; right: 34px; top: -6px; width: 12px; height: 12px; background: var(--ink); transform: rotate(45deg); }
+:where(.th) .th-hint b { color: #d9c2ff; }
+:where(.th) .th-hint button { min-width: 44px; min-height: 44px; margin: -10px -4px -10px 0; display: flex; align-items: center; justify-content: center; color: #fff; flex: none; }
+/* `.th button { padding: 0 }` outranks :where(.th) .th-pill: the padding is said again, above it. */
+.th .th-pill { padding: 0 12px 0 5px; }
+.th[data-look] .th-pill { background: var(--bg); border: 1.5px solid var(--role); box-shadow: var(--up-s); height: 50px; }
+.th[data-look] .th-pill-face, .th[data-look] .th-face, .th[data-look] .th-area-face { color: var(--on-role); }
+.th[data-look] .th-pill-dot, .th[data-look] .th-pill-also i { border-color: var(--bg); }
+:where(.th) a.th-area { color: inherit; text-decoration: none; }
+:where(.th) a.th-area:hover { color: inherit; }
+
+/* The button on the dancer area's cream bar (owner, 2026-12-29): red outline, outside the pale look. */
+.th[data-role="organiser"] { --role: #b85a14; --role-tint: #fdf0e4; }
+.th.th-onbar { display: flex; background: transparent; --ink: #e23a24; --mut: #6b6257; }
+.th.th-onbar[data-role="dancer"], .th.th-onbar [data-role="dancer"] { --role: #e23a24; --role-tint: transparent; }
+.th.th-onbar .th-pill { display: flex; align-items: center; padding: 0 12px 0 5px; border: 2px solid var(--role); background: var(--role-tint); border-radius: 999px; box-shadow: none; }
+.th-onbar .th-pill-face { color: #fff; }
+.th-onbar .th-pill-dot { border-color: #f2eadb; }
+.th-onbar .th-pill-area { display: none; }
+.th.th-onbar .th-pill { height: 44px; padding: 0 10px 0 4px; gap: 6px; }
+.th-onbar .th-pill-do { font-size: 14px; font-weight: 600; }
+.th.th-onbar .th-pill { padding: 0 9px 0 4px; gap: 5px; }
+.th-onbar .th-pill-face { width: 32px; height: 32px; }
+.th-onbar .th-pill-do { font-size: 13px; gap: 3px; }
+@media (max-width: 340px) { .th.th-onbar .th-pill { padding: 0 7px 0 3px; gap: 4px; } .th-onbar .th-pill-face { width: 30px; height: 30px; } .th-onbar .th-pill-do { font-size: 12px; } .th-onbar .th-pill-do svg { display: none; } }
+@media (max-width: 340px) { .da-header .da-type-label { display: none !important; } }
+.th-onbar .th-pill-do { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; }
+/* The hint hangs under the button on the cream bar. No data-look: the page colour rules must not see it. */
+.th.th-hintwrap { position: absolute; right: 0; top: 0; background: transparent; }
+.th-hintwrap .th-hint { display: flex; top: 57.5px; right: 0; width: 232px; max-width: none; --ink: #17161a; }
+.th-hintwrap .th-hint::before { right: 34px; }

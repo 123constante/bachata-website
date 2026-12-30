@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { V2Sheet } from './V2Sheet';
 import { PauseCalendar } from './PauseCalendar';
@@ -8,6 +9,8 @@ import {
   type SoldState, type StatusDate, type TonightAnswer,
 } from './eventStatusModel';
 import { WEEKDAY_NAMES } from '../../shared/dateWords';
+import { changeBlocksKey, fetchChangeBlocks, type ChangeBlocks } from '../../shared/selfServeApi';
+import { AdminStatusDraft } from './GapSheets';
 import type { EventWorkspace } from '../../events/eventModel';
 import { endPick, useRepeatDryRun } from './useRepeatDryRun';
 import './eventStatus.css';
@@ -113,10 +116,11 @@ export function EndSheet(p: EndSheetProps) {
 
 // ---- The admin's one status sheet ----------------------------------------------------------
 
-export type AdminMove = 'live' | 'pause' | 'end' | 'stop' | 'off';
+export type AdminMove = 'live' | 'pause' | 'draft' | 'end' | 'stop' | 'off';
 const MOVES: Record<AdminMove, [string, string]> = {
   live: ['Put it live', 'Dancers can find it and book.'],
   pause: ['Pause', 'Dancers stop seeing coming dates until it is back on.'],
+  draft: ['Back to draft', 'Dancers no longer see it. Nothing is lost.'],
   end: ['End the event', 'Coming dates go. Past nights stay.'],
   stop: ['Stop repeating', 'You keep the dates you pick. No new ones.'],
   off: ['Take it off the site', 'You choose whether past nights stay.'],
@@ -124,10 +128,33 @@ const MOVES: Record<AdminMove, [string, string]> = {
 
 /** Only the moves the server takes from this status. `repeats`: a repeating event with a rule (a running course must keep its schedule). */
 export function adminMoves(status: string, repeats: boolean): AdminMove[] {
-  if (status === 'live') return ['pause', 'end', ...(repeats ? ['stop' as const] : []), 'off'];
-  if (status === 'paused') return ['live', 'end', ...(repeats ? ['stop' as const] : []), 'off'];
+  if (status === 'live') return ['pause', 'draft', 'end', ...(repeats ? ['stop' as const] : []), 'off'];
+  if (status === 'paused') return ['live', 'draft', 'end', ...(repeats ? ['stop' as const] : []), 'off'];
   if (status === 'ended') return ['live', 'off'];
   return status === 'archived' ? [] : ['live'];
+}
+
+/** Why it cannot go back to draft: who is booked on coming dates; null = nobody. There is no way past it. */
+export function draftBlockWords(b: ChangeBlocks, paused: boolean): string | null {
+  const n = (count: number, one: string, many: string) => (count > 0 ? [`${count} ${count === 1 ? one : many}`] : []);
+  const parts = [
+    ...n(b.paid, 'person has paid', 'people have paid'), ...n(b.passes, 'has a pass', 'have a pass'),
+    ...n(b.guestList, 'is on the guest list', 'are on the guest list'), ...n(b.raffle, 'is in the raffle', 'are in the raffle'),
+  ];
+  if (!parts.length) return null;
+  const list = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  // the first count names who it counts, whichever it is
+  const first = b.paid > 0 ? list : list.replace(/^\d+/, (d) => `${d} ${d === '1' ? 'person' : 'people'}`);
+  return `${first} for coming dates. ${paused ? 'Keep it paused' : 'Pause it'} instead, so nobody new can book.`;
+}
+
+/** Back to draft: who has booked is read each time it opens, and nothing can be sent until that read is in. */
+export function DraftSheet(p: { seriesId: string; paused: boolean; error: string | null; busy: boolean; onDraft: () => void; onClose: () => void }) {
+  const q = useQuery({ queryKey: changeBlocksKey(p.seriesId), queryFn: () => fetchChangeBlocks(p.seriesId), staleTime: 0, gcTime: 0, retry: 1 });
+  return (
+    <AdminStatusDraft checking={q.isPending || (q.isFetching && !p.busy && !p.error)} checkFailed={q.isError} onRetryCheck={() => void q.refetch()}
+      blocked={q.data ? draftBlockWords(q.data, p.paused) : null} busy={p.busy} failed={p.error ?? false} onDraft={p.onDraft} onClose={p.onClose} />
+  );
 }
 
 export function StatusMovesSheet(p: { status: string; word: string; repeats: boolean; error: string | null; busy: boolean; onMove: (m: AdminMove) => void; onClose: () => void }) {

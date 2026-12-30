@@ -369,18 +369,20 @@ describe('JSON-LD offers for a pure in-site event (no organiser rows) -- queue #
 describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
   // Round 2: the old quick row is gone; the same three actions are the Get directions / Add to calendar
   // boxes and the share icon (now on the breadcrumb row; same labels as before, for the same ticket shapes).
+  // City and Date share the row but sit in their own slots; only the two action boxes are direct children.
   const rowLabels = () => {
     const top = document.querySelector('[data-testid="event-top-boxes"]');
     if (!top) return null;
     const names: Record<string, string> = { 'Get directions': 'Directions', 'Add to calendar': 'Calendar' };
-    const boxes = Array.from(top.querySelectorAll('[data-testid="top-action-boxes"] a,[data-testid="top-action-boxes"] button'))
+    const boxes = Array.from(top.querySelectorAll('[data-testid="top-action-boxes"] > a,[data-testid="top-action-boxes"] > button'))
       .map((b) => (b.textContent ?? '').replace(/[^A-Za-z ]/g, '').trim()).map((t) => names[t] ?? t);
     const share = document.querySelectorAll('button[aria-label="Share"]').length === 1 ? ['Share'] : [];
     return [...boxes, ...share];
   };
-  const ALL = ['Directions', 'Calendar', 'Share'];
+  // Row order as drawn: City, Date, then Add to calendar, then Get directions.
+  const ALL = ['Calendar', 'Directions', 'Share'];
   // Round 2: the Get directions box no longer depends on the ticket shape (the bar never carries Directions).
-  const NO_DIR = ['Directions', 'Calendar', 'Share'];
+  const NO_DIR = ['Calendar', 'Directions', 'Share'];
   type RowShape = { name: string; link: string | null; rows?: boolean; types: (occ: string | null) => Promise<unknown[]>; want: string[] };
   const rowShapes: RowShape[] = [
     { name: 'outside link only', link: LINK, rows: true, types: ok([]), want: ALL },
@@ -459,6 +461,6 @@ describe('quick actions row (flag eventSheetBar) x ticket shape', () => {
     h.state.types = ok([row({})]);
     render(page('o1'));
     await waitFor(() => expect(barKinds()).toEqual(['ours']), { timeout: 3000 });
-    expect(rowLabels()).toEqual(['Directions', 'Calendar', 'Share']);
+    expect(rowLabels()).toEqual(ALL);
   });
 });

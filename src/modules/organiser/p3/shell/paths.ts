@@ -76,6 +76,9 @@ export const P3_PATHS = {
   create: `${P3_BASE}/create`,
   createFor: createUrl,
   createStep: createStepUrl,
+  /** A course's own screens (p3/new/course): `c` = one kept on this phone, none = a new one. */
+  createCourse: (organiserId: string, courseId?: string) =>
+    `${P3_BASE}/create?at=course&o=${encodeURIComponent(organiserId)}${courseId ? `&c=${encodeURIComponent(courseId)}` : ''}`,
   /** The old new/name?format= link: that kind's form (the page asked there when 2+ pages and none named), page kept. */
   createForFormat: (format: string | null | undefined, organiserId: string | null | undefined = null) =>
     (format && FORMAT_KIND[format] ? createStepUrl('form', FORMAT_KIND[format], organiserId) : createUrl(organiserId)),

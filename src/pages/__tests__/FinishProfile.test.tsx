@@ -175,7 +175,7 @@ describe('the questions after the four', () => {
     h.completion = DONE;
     h.read.mockResolvedValue({ more: ['start_year', 'partner'] });
     mount();
-    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+    expect(await screen.findByText('How long have you danced?')).toBeTruthy();
     expect(screen.getByText('1 of 2')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -226,7 +226,7 @@ describe('the questions after the four', () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Upload photo' }));
     fireEvent.click(screen.getByRole('button', { name: /^save/i }));
-    expect(await screen.findByText('How long have you been dancing?')).toBeTruthy();
+    expect(await screen.findByText('How long have you danced?')).toBeTruthy();
     expect(screen.getByText('2 of 2')).toBeTruthy();
   });
   it('still loading: nothing is asked and nothing says finished', () => {
@@ -257,11 +257,11 @@ describe('the questions after the four', () => {
     window.history.replaceState(null, ''); // jsdom keeps history between tests
     const go = vi.spyOn(window.history, 'go');
     mount();
-    await screen.findByText('How long have you been dancing?');
+    await screen.findByText('How long have you danced?');
     expect(window.history.state).toEqual({ smq: 0 });
     if (how === 'Back') fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     else {
-      fireEvent.click(await screen.findByRole('button', { name: 'Under 1 year' }));
+      fireEvent.click(await screen.findByRole('radio', { name: 'Less than a year' }));
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     }
     await waitFor(() => expect(path).toBe('/event/e1'));

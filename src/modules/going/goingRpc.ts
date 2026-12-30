@@ -91,6 +91,8 @@ export type MyGoingNight = {
   event_path?: string;
   /** The usual event's name, only when this date has its own title. */
   series_title?: string;
+  /** The event's format ('festival', ...); null or absent (old database) = not a festival. */
+  series_format?: string | null;
 };
 
 export type MyGoing = { upcoming: MyGoingNight[]; past: MyGoingNight[] };
@@ -172,6 +174,7 @@ const parseMyNight = (v: Record<string, unknown>): MyGoingNight | null => {
     is_cancelled: v.is_cancelled === true,
     venue_address: str(v.venue_address)?.trim() || undefined,
     venue_postcode: str(v.venue_postcode)?.trim() || undefined,
+    series_format: str(v.series_format),
     ...dateFacts(v),
   };
 };

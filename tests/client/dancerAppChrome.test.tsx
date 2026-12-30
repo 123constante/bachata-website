@@ -76,7 +76,7 @@ describe('the teacher journey on the next visit', () => {
 });
 
 describe('AppChrome on the teacher and DJ screens', () => {
-  it.each(['/account/t', '/account/t/details', '/account/dj', '/account/dj/details', '/account/T/', '/account/dj/details/'])('%s: no site header, header spacer or bottom nav; the footer and its safe area stay', (path) => {
+  it.each(['/account/t', '/account/t/details', '/account/dj', '/account/dj/details', '/account/areas', '/account/T/', '/account/dj/details/'])('%s: no site header, header spacer or bottom nav; the footer and its safe area stay', (path) => {
     const { container } = renderAt(path);
     expect(screen.getByTestId('page')).toBeTruthy();
     expect(screen.queryByTestId('site-header')).toBeNull();
@@ -87,7 +87,7 @@ describe('AppChrome on the teacher and DJ screens', () => {
 });
 
 describe('AppChrome elsewhere is unchanged', () => {
-  it.each(['/', '/account', '/account/areas', '/account/t/lessons', '/dancers', '/application', '/apps'])('%s: header, bottom nav, footer and both spacers', (path) => {
+  it.each(['/', '/account', '/account/t/lessons', '/dancers', '/application', '/apps'])('%s: header, bottom nav, footer and both spacers', (path) => {
     const { container } = renderAt(path);
     expect(screen.getByTestId('site-header')).toBeTruthy();
     expect(screen.getByTestId('site-bottom-nav')).toBeTruthy();

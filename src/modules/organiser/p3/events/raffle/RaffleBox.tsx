@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { formatKeyDayLabel, londonTodayKey } from '@/lib/londonDate';
 import { nightChoices, raffleNightsQueryKey, setRaffleLock, type ChoiceResult } from './raffleApi';
 import { NOT_SAVED, SeriesSwitchCard, UNLOCK_FIRST, boxLine, useRaffleNights } from './RaffleParts';
-import type { RaffleNight, RaffleRead } from './raffleModel';
+import { courseStop, courseWinnerLine, raffleClassOf, type RaffleNight, type RaffleRead } from './raffleModel';
 import '../../r4/raffleTimeline.css';
 
 const ROLES = [[null, 'Anyone'], ['leader', 'Leaders'], ['follower', 'Followers']] as const;
@@ -13,7 +13,7 @@ const WIDE = { width: '100%', minHeight: 48, borderRadius: 15, border: '1px soli
 const off = (v: boolean) => ({ opacity: v ? 0.5 : 1 });
 
 /** One save at a time: a second tap while it runs sends nothing. Resolves true when it is in and the raffle has been read again. */
-function useBoxSave(seriesId: string) {
+export function useBoxSave(seriesId: string) {
   const qc = useQueryClient();
   const going = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -49,7 +49,7 @@ function LockControl({ seriesId, locked }: { seriesId: string; locked: boolean }
   );
 }
 
-function NextNight({ seriesId, n, locked, isAdmin }: { seriesId: string; n: RaffleNight; locked: boolean; isAdmin: boolean }) {
+function NextNight({ seriesId, n, locked, isAdmin, isCourse }: { seriesId: string; n: RaffleNight; locked: boolean; isAdmin: boolean; isCourse: boolean }) {
   const { busy, error, save } = useBoxSave(seriesId);
   const saved = n.winnersCount ?? 1;
   // What was chosen and not saved yet: a failed save keeps it.
@@ -59,8 +59,8 @@ function NextNight({ seriesId, n, locked, isAdmin }: { seriesId: string; n: Raff
   const step = (by: number) => setChosen(Math.min(10, Math.max(1, winners + by)));
   return (
     <div className="in" data-testid="raffle-next">
-      <p className="lbl">Next event: {formatKeyDayLabel(n.date) ?? n.date}</p>
-      <p className="mut" style={{ fontSize: 14, marginBottom: 8 }}>These two are for this date only.</p>
+      <p className="lbl">{isCourse ? 'Class 1' : 'Next event'}: {formatKeyDayLabel(n.date) ?? n.date}</p>
+      {!isCourse && <p className="mut" style={{ fontSize: 14, marginBottom: 8 }}>These two are for this date only.</p>}
       {locked && isAdmin && <p className="mut" style={{ marginBottom: 8 }} data-testid="raffle-next-locked">{UNLOCK_FIRST}</p>}
       {n.winnerRole !== 'absent' && (
         <div role="group" aria-label="Leader or follower can win" style={{ marginBottom: 12 }}>
@@ -73,13 +73,13 @@ function NextNight({ seriesId, n, locked, isAdmin }: { seriesId: string; n: Raff
           </div>
         </div>
       )}
-      <p style={{ fontSize: 15, marginBottom: 4 }}>How many winners</p>
-      <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 64px', alignItems: 'center' }}>
+      {!isCourse && <p style={{ fontSize: 15, marginBottom: 4 }}>How many winners</p>}
+      {!isCourse && <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 64px', alignItems: 'center' }}>
         <button type="button" style={{ ...WIDE, ...off(dis || winners <= 1) }} aria-label="One less" disabled={dis || winners <= 1} onClick={() => step(-1)}>&minus;</button>
         <b style={{ textAlign: 'center', fontSize: 24 }} data-testid="raffle-winners-n">{winners}</b>
         <button type="button" style={{ ...WIDE, ...off(dis || winners >= 10) }} aria-label="One more" disabled={dis || winners >= 10} onClick={() => step(1)}>+</button>
-      </div>
-      {winners !== saved && (
+      </div>}
+      {!isCourse && winners !== saved && (
         <button type="button" style={{ ...WIDE, marginTop: 8, background: '#1d0a03', color: '#fff', ...off(dis) }} disabled={dis} data-testid="raffle-winners-save"
           onClick={() => void save(() => nightChoices.winners(n.occurrenceId, winners)).then((ok) => { if (ok) setChosen(null); })}>{busy ? <>Saving&hellip;</> : 'Save winners'}</button>
       )}
@@ -108,11 +108,17 @@ export function RaffleBox({ seriesId, isAdmin }: { seriesId: string; isAdmin: bo
   // Not a member of this event: no box at all.
   if (q.data.kind === 'refused') return null;
   const { read } = q.data;
-  const next = isAdmin || read.role === 'owner' ? nextNight(read) : null;
+  const { isCourse, free, all } = q;
+  const found = isAdmin || read.role === 'owner' ? nextNight(read) : null;
+  const classOne = isCourse && all ? raffleClassOf(all) : null;
+  const stop = isCourse && all && read.seriesEnabled && !free ? courseStop(all, classOne, free) : null;
+  const next = isCourse && (free || stop || found?.winnerRole === 'absent') ? null : found;
+  const line = stop ?? courseWinnerLine(classOne);
   return (
     <section className="rtl-o" aria-label="Raffle" style={{ minHeight: 0, padding: 0, marginTop: 16, border: '1px solid #e4dbd2', borderRadius: 8, overflow: 'hidden' }} data-testid="raffle-box">
       <SeriesSwitchCard seriesId={seriesId} box unlocks={isAdmin} />
-      {next && <NextNight key={next.occurrenceId} seriesId={seriesId} n={next} locked={read.adminLocked} isAdmin={isAdmin} />}
+      {isCourse && line && <div className="in" data-testid="raffle-course-line"><p className="mut">{line}</p></div>}
+      {next && <NextNight key={next.occurrenceId} seriesId={seriesId} n={next} locked={read.adminLocked} isAdmin={isAdmin} isCourse={isCourse} />}
       {isAdmin && <LockControl seriesId={seriesId} locked={read.adminLocked} />}
     </section>
   );

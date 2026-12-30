@@ -1,4 +1,4 @@
-// The admin-only group at the end of the editor: the event's history, and Copy this event.
+// The admin-only group at the end of the editor: the event's history, Copy this event, and its type.
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +12,7 @@ import { useP3History } from '../screens/useP3History';
 import { P3_PATHS } from '../shell/paths';
 import { V2Sheet } from './V2Sheet';
 import './adminBar.css';
+import { TypeControl } from './TypeControl';
 
 /** What series.duplicate leaves out of an admin's copy (body read live 2026-12-28): the price list, how to pay, photos and videos. */
 function copyRest(ws: EventWorkspace): Record<string, unknown> | null {
@@ -93,6 +94,7 @@ export function AdminOnly({ ws }: { ws: EventWorkspace }) {
           <span><b>History</b><span className="ap-only-s" data-testid="admin-history-last">{words}</span></span><span className="chev">&rsaquo;</span>
         </button>
         {ws.series.format !== 'festival' && <CopyEvent ws={ws} />}
+        <TypeControl ws={ws} />
       </div>
     </section>
   );

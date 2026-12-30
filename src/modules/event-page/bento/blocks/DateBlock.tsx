@@ -43,15 +43,17 @@ type DateBlockProps = {
   backOn?: string | null;
   /** A repeating event with nothing coming: the tile says so instead of "TBA". */
   noDate?: boolean;
+  /** A course with nothing left says "Finished", not "No date announced yet". */
+  isCourse?: boolean;
   onClick?: () => void;
 };
 
-export const DateBlock = ({ occurrence, isEnded = false, backOn = null, noDate = false, onClick }: DateBlockProps) => {
+export const DateBlock = ({ occurrence, isEnded = false, backOn = null, noDate = false, isCourse = false, onClick }: DateBlockProps) => {
   if (noDate) {
     return (
       <BentoTile title={BLOCK_TITLES.date} color={BLOCK_COLORS.date}>
         <div className="flex flex-1 items-center justify-center text-center text-[11px]" style={{ color: MUTED }} data-testid="date-none">
-          No date announced yet
+          {isCourse && isEnded ? 'Finished' : 'No date announced yet'}
         </div>
       </BentoTile>
     );

@@ -5,14 +5,14 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true');
-  return { on: true, link: vi.fn() };
+  return { on: true, link: vi.fn(), missing: [] as string[] | null };
 });
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? true : k === 'resumeOnSignIn' ? h.on : Reflect.get(t, k)) }) };
 });
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
-  rpcLoose: (name: string, args: unknown) => (name === 'photo_nudge_resume_v1' ? h.link(args) : Promise.resolve({ data: null, error: { message: 'not in this test' } })),
+  rpcLoose: (name: string, args: unknown) => (name === 'photo_nudge_resume_v1' ? h.link(args) : name === 'my_profile_missing_v2' && h.missing ? Promise.resolve({ data: { missing: h.missing, values: {} }, error: null }) : Promise.resolve({ data: null, error: { message: 'not in this test' } })),
 }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
@@ -34,7 +34,7 @@ const answer = (data: unknown) => h.link.mockResolvedValue({ data, error: null }
 const find = (id: string) => screen.findByTestId(id, undefined, { timeout: 4000 });
 const at = (r: { location: () => string }, want: string) => waitFor(() => expect(r.location()).toBe(want), { timeout: 4000 });
 
-beforeEach(() => { h.on = true; h.link.mockReset(); answer({ ok: true, match: true, masked_email: 'm...@example.com' }); });
+beforeEach(() => { h.on = true; h.missing = []; h.link.mockReset(); answer({ ok: true, match: true, masked_email: 'm...@example.com' }); });
 afterEach(async () => {
   await new Promise((r) => setTimeout(r, 50));
   cleanup(); resetShell(); localStorage.clear(); sessionStorage.clear();
@@ -113,6 +113,25 @@ describe('the reminder email\'s button', () => {
     const r = open(R, FULL);
     await at(r, '/app/home');
     expect(screen.queryByTestId('welcome-back')).toBeNull();
+  });
+
+  it('only must-answer questions left: says which, and Step in opens the first of them, never the four again', async () => {
+    h.missing = ['start_year', 'partner'];
+    const r = open(R, FULL);
+    expect((await find('welcome-back')).textContent).toContain('Left: your years dancing, a dance partner.');
+    fireEvent.click(screen.getByTestId('welcome-step'));
+    expect((await screen.findAllByTestId('poster-year', undefined, { timeout: 4000 })).length).toBeGreaterThan(0);
+    expect(r.location()).toBe('/app/welcome?ask=1');
+    expect(screen.queryByTestId('onboarding-name')).toBeNull();
+  });
+
+  it('the four done but the list could not be read: never called finished, and never a blank "Left:"', async () => {
+    h.missing = null;
+    const r = open(R, FULL);
+    expect((await find('welcome-back')).textContent).not.toMatch(/Left: ?\./);
+    fireEvent.click(screen.getByTestId('welcome-step'));
+    await find('onboarding-questions-error');
+    expect(r.location()).toBe('/app/welcome?ask=1');
   });
 
   it('a forged or old token: no welcome, just what is left', async () => {

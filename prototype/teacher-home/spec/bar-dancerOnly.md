@@ -1,0 +1,36 @@
+# Spec: page/bar-dancerOnly (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,940: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); pad 4px; gap 4px; display flex; align start
+- select @ 4,4,86,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 94,4,86,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 184,4,84,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 272,4,66,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- button "›" @ 342,4,44,36: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align center
+- div @ 0,0,390,96: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 44px 0px 0px; display block; align start
+- div.dancer-app @ 0,44,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.da-header @ 0,44,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- div @ 14,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 6px; display flex; align start
+- button.gp-site @ 14,46.5,44,44: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,57.5,22,22: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,62.1,16.5,14.7: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,60.3,16.5,6.4: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,61,15,15: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,65.4,6.3,6.3: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- div @ 155,46.5,225,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- div @ 155,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button.da-tap @ 155,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); radius 10px; display grid; align center
+- svg @ 166,57.5,22,22: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 168.8,59.3,16.5,13.8: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- span.da-type-label "Dancer" @ 203,46.5,58.1,44: font 13px/19.5px w800 ls normal; color rgb(21, 19, 17); radius 999px; pad 0px 6px; display flex; align start
+- span.th.th-onbar @ 265.2,46.5,114.8,44: font 15px/21px w400 ls normal; color rgb(226, 58, 36); display flex; align start
+- button.th-pill @ 265.2,46.5,114.8,44: font 15px/21px w400 ls normal; color rgb(226, 58, 36); border 2px solid rgb(226, 58, 36); radius 999px; pad 0px 9px 0px 4px; gap 5px; display flex; align start
+- img.th-pill-face @ 271.2,52.5,32,32: font 15px/15px w700 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); radius 50%; display flex; align start
+- span.th-pill-words @ 308.2,61,60.8,14.9: font 15px/17.25px w400 ls normal; color rgb(226, 58, 36); display flex; align start
+- span.th-pill-do "Switch" @ 308.2,61,60.8,14.9: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); gap 3px; display flex; align start
+- svg @ 308.2,62,13,13: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); display block; align start
+- path @ 310.3,63.6,2.2,4.3: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); display inline; align start
+- path @ 316.8,69,2.2,4.3: font 13px/14.95px w800 ls normal; color rgb(226, 58, 36); display inline; align start
+- div.th @ 0,96,390,844: font 15px/21px w400 ls normal; color rgb(23, 22, 26); bg rgb(255, 255, 255); display block; align start
+- div @ 0,96,390,793: font 15px/21px w400 ls normal; color rgb(23, 22, 26); display block; align start
+- img @ 0,43.8,390,965: font 15px/21px w400 ls normal; color rgb(23, 22, 26); margin -52.25px 0px 0px; display block; align start

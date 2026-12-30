@@ -32,7 +32,6 @@ import {
   ALREADY_LISTED_LINK_LABEL,
   ALREADY_LISTED_TITLE,
   ALREADY_LISTED_URL,
-  alreadyListedMarkKey,
   PENDING_ROLE_INTENT_KEY,
   ROLE_INTENT_META_KEY,
   SET_MY_ROLE_INTENT_RPC,
@@ -434,17 +433,6 @@ const AuthCallback = () => {
           const left = (await withTimeout(askAtSignIn(user.id, readCompletion()), ASK_READ_TIMEOUT_MS)) === true;
           if (left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) resume.current = "more";
         } catch { /* today's landing */ }
-      }
-      if (flags.dancerSignupPoster) {
-        // The questions' step 1 offers "Already listed?" (C13) once Teacher or DJ is ticked there: mark a
-        // claim that found no person, never on a claim-link return; any other sign-in removes a stale mark.
-        // Blocked storage: no offer, nothing breaks.
-        const claimLinkReturn = claimReturn || isTeacherClaimReturnTo(safeReturnTo);
-        const listed = posterWelcome.current && claim.status === "no_match" && !claimLinkReturn;
-        try {
-          if (listed) sessionStorage.setItem(alreadyListedMarkKey(user.id), "1");
-          else sessionStorage.removeItem(alreadyListedMarkKey(user.id));
-        } catch { /* blocked storage: no offer */ }
       }
 
       try {

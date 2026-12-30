@@ -218,12 +218,12 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 .th-ring-track { stroke: #e7e5e4; }
 .th-ring-fill { stroke: var(--go); }
 
-/* The new Switch button on the dancer area's live dark bar: same button, colours that read on #202226. */
-.th.th-onbar { display: flex; background: transparent; --ink: #ffffff; --mut: #c4c7cf; }
-.th.th-onbar[data-role="dancer"], .th.th-onbar [data-role="dancer"] { --role: #9dbcff; --role-tint: #2a2d32; }
-.th.th-onbar .th-pill { display: flex; align-items: center; padding: 0 12px 0 5px; border: 1.5px solid var(--role); background: var(--role-tint); border-radius: 999px; }
-.th-onbar .th-pill-face { color: #14110f; }
-.th-onbar .th-pill-dot { border-color: #202226; }
+/* The new Switch button on the dancer area's live cream bar (owner, 2026-12-29): red outline, like "Rate an event". */
+.th.th-onbar { display: flex; background: transparent; --ink: #e23a24; --mut: #6b6257; }
+.th.th-onbar[data-role="dancer"], .th.th-onbar [data-role="dancer"] { --role: #e23a24; --role-tint: transparent; }
+.th.th-onbar .th-pill { display: flex; align-items: center; padding: 0 12px 0 5px; border: 2px solid var(--role); background: var(--role-tint); border-radius: 999px; box-shadow: none; }
+.th-onbar .th-pill-face { color: #fff; }
+.th-onbar .th-pill-dot { border-color: #f2eadb; }
 /* Owner pick 2026-12-28: on the dancer bar the button is face + Switch only; the production "Dancer" pill names the area. */
 .th-onbar .th-pill-area { display: none; }
 .th.th-onbar .th-pill { height: 44px; padding: 0 10px 0 4px; gap: 6px; }
@@ -235,3 +235,4 @@ textarea.th-input { height: 112px; padding: 12px 14px; resize: vertical; }
 @media (max-width: 340px) { .th.th-onbar .th-pill { padding: 0 7px 0 3px; gap: 4px; } .th-onbar .th-pill-face { width: 30px; height: 30px; } .th-onbar .th-pill-do { font-size: 12px; } .th-onbar .th-pill-do svg { display: none; } }
 /* Owner 2026-12-28: at 320 wide the "Dancer" label hides so the logo shows whole. */
 @media (max-width: 340px) { .da-type-label { display: none !important; } }
+.th-onbar .th-pill-do { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; }

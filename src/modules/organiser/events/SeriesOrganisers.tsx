@@ -10,6 +10,7 @@ import { EventConflict, StepError, useEventSend } from '@/modules/organiser/flow
 import { useOrgSurface } from '@/modules/organiser/shell/surface';
 import { useGatedCopy } from '@/modules/organiser/p3/onboarding/gate';
 import { Card, ErrorState, GhostButton, PersonRow, PrimaryButton, SheetView, SkeletonRows, useOpenerRef } from '@/modules/organiser/ui';
+import { fetchDeactivatedPageIds } from '@/modules/organiser/shared/selfServeApi';
 import { useEventWorkspace } from '@/modules/organiser/events/eventsApi';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { fetchOrganiserPages, useSeriesRole } from '@/modules/organiser/events/programmeSeriesApi';
@@ -49,11 +50,13 @@ function OrganisersBody({ ws }: { ws: EventWorkspace }) {
   const { role, myPages } = useSeriesRole(seriesId);
   const off = organisersOff({ lifecycle: ws.series.lifecycle_status, canEdit: role === 'owner' || role === 'manager' });
   const pages = useQuery({ queryKey: ['org-organiser-pages', ...ids], queryFn: () => fetchOrganiserPages(ids), enabled: ids.length > 0 });
+  const mineIds = myPages.map((p) => p.id);
+  const switchedOff = useQuery({ queryKey: ['organiser', 'deactivatedPages', mineIds], queryFn: () => fetchDeactivatedPageIds(mineIds), enabled: mineIds.length > 0 });
   const command = organisersCommand(stored, ids);
   const lastOff = removeOff(ids);
   if (conflict) return <EventConflict seriesId={seriesId} />;
   const nameOf = (id: string) => pages.data?.find((p) => p.id === id)?.name ?? 'Organiser page';
-  const add = <AddSheet open={adding && !off} onClose={() => setAdding(false)} offer={addablePages(myPages, ids)} onPick={(id) => setIds((l) => addOrganiser(l, id))} />;
+  const add = <AddSheet open={adding && !off} onClose={() => setAdding(false)} offer={addablePages(myPages, [...ids, ...(switchedOff.data ?? []).filter((id) => !stored.includes(id))])} onPick={(id) => setIds((l) => addOrganiser(l, id))} />;
   if (kind === 'p3') return (
     <>
       {off && <p id="org-off-reason" className="nb-why" data-testid="org-off-reason">{off}</p>}

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createMemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SHAPES } from './wsFixtures';
 import { parseEventWorkspace } from '../../../events/eventModel';
 import { DateFieldSheet, type FieldStep } from '../DateFieldSheets';
@@ -27,7 +28,7 @@ function mount(step: FieldStep) {
     { path: '/b', element: <DateFieldSheet step={step} ws={ws} detail={null} busy={false} error={null} conflict={false} restarting={false} gen={0} onStartAgain={vi.fn(async () => true)} onSave={vi.fn()} onBack={vi.fn()} onClose={onClose} /> },
     { path: '/c', element: <p data-testid="landed">c</p> },
   ], { initialEntries: ['/a', '/b'], initialIndex: 1 });
-  render(<RouterProvider router={router} />);
+  render(<QueryClientProvider client={new QueryClient()}><RouterProvider router={router} /></QueryClientProvider>);
   return { router, onClose };
 }
 

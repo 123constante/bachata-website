@@ -9,16 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   get: vi.fn(),
   city: null as string | null,
-  coords: null as { lat: number; lng: number } | null,
 }));
 
 vi.mock('@/integrations/supabase/eventRpcs', () => ({ getCalendarEvents: h.get }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: h.city }) }));
-vi.mock('@/hooks/useGeolocation', () => ({
-  useGeolocation: () => ({
-    status: h.coords ? 'granted' : 'idle', reason: null, coords: h.coords, request: vi.fn(), clear: vi.fn(),
-  }),
-}));
+vi.mock('@/components/tonight/MeetBoxes', () => ({ default: ({ citySlug }: { citySlug: string }) => <div data-testid="meet-boxes">{citySlug}</div> }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/components/seo/LiveEventsSection', () => ({ default: () => null }));
 vi.mock('@/components/listing/EmptyCityNote', () => ({ default: () => <div>empty city note</div> }));
@@ -51,14 +46,14 @@ const show = (path = '/tonight') =>
     </QueryClientProvider>,
   );
 
-const emptyText = () => screen.queryByText('No events tonight');
+const lineUp = () => screen.queryByRole('heading', { name: /line-up/ });
+const emptyText = () => screen.queryByText(/no events/i);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
   h.get.mockReset().mockResolvedValue([row()]);
   h.city = 'london-gb';
-  h.coords = null;
 });
 afterEach(() => {
   cleanup();
@@ -98,6 +93,12 @@ describe('B2: the city named is the city asked for (reload / Back included)', ()
 });
 
 describe('B3: pending, offline, failed and empty are four states', () => {
+  it('a night with no photo draws an empty square, never a picture from another site', async () => {
+    show();
+    await screen.findByRole('link', { name: 'Open Mambo Night' });
+    expect(document.querySelector('.ev span.th')).not.toBeNull();
+    expect(document.querySelector('.ev img.th')).toBeNull();
+  });
   it('pending shows the skeleton, not the empty state', () => {
     h.get.mockReturnValue(new Promise(() => {}));
     show();
@@ -119,10 +120,16 @@ describe('B3: pending, offline, failed and empty are four states', () => {
     expect(h.get).toHaveBeenCalledTimes(2);
     expect(emptyText()).toBeNull();
   });
-  it('a successful empty reply shows the empty state', async () => {
+  // Redesign 2026-12-30: a quiet night has no line-up section at all; the boxes and the intro stay.
+  it.each([['London', 'london-gb', false], ['Bristol', 'bristol-gb', true]])('a successful empty reply drops the line-up only (%s)', async (_n, slug, note) => {
+    h.city = slug;
     h.get.mockResolvedValue([]);
     show();
-    expect(await screen.findByText('No events tonight')).toBeTruthy();
+    expect(lineUp()).toBeTruthy();
+    await waitFor(() => expect(lineUp()).toBeNull());
+    expect(screen.getByTestId('meet-boxes').textContent).toBe(slug);
+    expect(screen.getByText(/dancers in/)).toBeTruthy();
+    expect(Boolean(screen.queryByText('empty city note'))).toBe(note);
   });
   it('a failed refetch keeps the rows', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -170,23 +177,44 @@ describe('B8: the night that started yesterday', () => {
   });
 });
 
-describe('B11: Nearest tonight skips what you cannot go to', () => {
-  const rows = (second: boolean) => [
-    row({ name: 'Close but off', occurrence_id: 'a', is_cancelled: true, venue_lat: 51.5, venue_lng: -0.1 }),
-    row({ name: 'Next one', occurrence_id: 'b', event_id: 'e2', is_cancelled: second, venue_lat: 51.6, venue_lng: -0.1 }),
-  ];
-  it('names the next night', async () => {
-    h.coords = { lat: 51.5, lng: -0.1 };
-    h.get.mockResolvedValue(rows(false));
+describe('compact rows', () => {
+  it('a cancelled night says so with its reason and has no countdown', async () => {
+    h.get.mockResolvedValue([
+      row({ is_cancelled: true, cancellation_reason_label: 'Venue flooded' }),
+      row({ name: 'Later', occurrence_id: 'o2', event_id: 'e2', occurrence_starts_at: '2027-01-15 22:30:00+00', key_times: { party: { start: '22:30', end: '23:30' } } }),
+    ]);
     show();
-    expect(await screen.findByTestId('tonight-nearest-summary')).toBeTruthy();
-    expect(screen.getByTestId('tonight-nearest-summary').textContent).toContain('Next one');
+    const off = await screen.findByRole('link', { name: 'Open Mambo Night' });
+    expect(off.textContent).toContain('CANCELLED');
+    expect(off.textContent).toContain('Venue flooded');
+    expect(off.textContent).not.toContain('On now');
+    expect(screen.getByRole('link', { name: 'Open Later' }).textContent).toContain('Starts in 1hr 30min');
   });
-  it('shows no line when all are cancelled', async () => {
-    h.coords = { lat: 51.5, lng: -0.1 };
-    h.get.mockResolvedValue(rows(true));
+  it.each([null, ' Other '])('a cancelled night with reason %j shows no reason line', async (reason) => {
+    h.get.mockResolvedValue([row({ is_cancelled: true, cancellation_reason_label: reason })]);
     show();
-    await screen.findByRole('link', { name: 'Open Next one' });
-    expect(screen.queryByTestId('tonight-nearest-summary')).toBeNull();
+    const off = await screen.findByRole('link', { name: 'Open Mambo Night' });
+    expect(off.textContent).toContain('CANCELLED');
+    expect(off.querySelector('.cxs')).toBeNull();
+  });
+  it('a moved time shows the old one struck through', async () => {
+    h.get.mockResolvedValue([row({ original_party_start: '19:00', original_party_end: '22:00' })]);
+    show();
+    await screen.findByRole('link', { name: 'Open Mambo Night' });
+    expect(document.querySelector('s')?.textContent).toBe('19:00 \u2013 22:00');
+  });
+});
+
+describe('Tonight course lines', () => {
+  it('shows them on a course row and nowhere else', async () => {
+    h.get.mockResolvedValue([
+      row({ meta_data: { course: { class_no: 3, class_count: 6, first_date: '2027-01-01', join_state: 'open' } } }),
+      row({ event_id: 'e2', occurrence_id: 'o2', name: 'Plain Party', meta_data: {} }),
+    ]);
+    show();
+    await waitFor(() => expect(screen.getByText('Plain Party')).toBeTruthy());
+    expect(screen.getByText('Course \u00b7 class 3 of 6')).toBeTruthy();
+    expect(screen.getByText('You can still join')).toBeTruthy();
+    expect(document.querySelectorAll('[data-rowlines]')).toHaveLength(1);
   });
 });

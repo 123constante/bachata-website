@@ -24,6 +24,8 @@ import { SEO_LANDING_WINDOWS, useSeoLandingEvents } from '@/lib/seoLandingEvents
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { serialiseJsonLd } from '@/lib/serialiseJsonLd';
 import { isBeginnerSlot, programOf } from '@/lib/classes/classNight';
+import RowLines from '@/components/course/RowLines';
+import { metaCourse } from '@/lib/courseRowLabel';
 
 const CLASS_FAQS: { q: string; a: string }[] = [
   { q: 'Do I need a partner?', a: 'No. Most classes rotate partners every few minutes, so most people come on their own.' },
@@ -202,6 +204,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
                       Next class &middot; {whenWord(dayKeyOf(next))} {classTime(next)}
                     </div>
                     <div className="text-[18px] font-black leading-[1.1] mt-[3px]">{next.name}</div>
+                    <RowLines course={metaCourse(next.meta_data)} today={todayKey} />
                     <div className="text-[12px] text-[#ababab] mt-[3px]">
                       {next.location}
                       {next.primary_organiser_name ? <> &middot; {next.primary_organiser_name}</> : null}
@@ -240,6 +243,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
                           <Thumb src={e.cover_image_url} size="sm" />
                           <div className="min-w-0">
                             <div className="text-[14px] font-bold leading-[1.2] line-clamp-2">{e.name}</div>
+                            <RowLines course={metaCourse(e.meta_data)} today={todayKey} />
                             <div className="text-[12px] text-[#ababab] mt-[1px]">
                               {e.location} &middot;{' '}
                               {e.has_party ? (
@@ -323,6 +327,7 @@ export default function ClassesTwoDoors({ serverTodayKey, calendar }: { serverTo
                   <div className="min-w-0">
                     <div className="text-[12px] font-extrabold text-[#FFA600]">{formatKeyDayLabel(dayKeyOf(e))}</div>
                     <div className="text-[15px] font-extrabold leading-[1.2] mt-[2px]">{e.name}</div>
+                    <RowLines course={metaCourse(e.meta_data)} today={todayKey} />
                     <div className="text-[12px] text-[#ababab] mt-[2px]">
                       {e.location}
                       {e.primary_organiser_name ? <> &middot; {e.primary_organiser_name}</> : null}

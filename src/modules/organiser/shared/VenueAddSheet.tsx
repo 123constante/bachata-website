@@ -4,12 +4,16 @@ import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, editAddress, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, editAddress, pickTown, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
 import { flags } from '@/lib/featureFlags';
 import { VenueFlow } from './VenueFlow';
+import { TownNeeded } from './TownNeeded';
+import { TownPicks } from './TownPicks';
+import { whereOf } from './towns';
+import { AskTown, VenueTime, cityCountry, underCity, type VenueWhere } from './VenueEditSheet';
 import './venueAddMatch.css';
 
 const VenueMiniMap = lazy(() => import('./VenueMiniMap'));
@@ -20,16 +24,22 @@ const norm = (s: string) => s.toLowerCase();
 /** Hold mode (the organiser set-up, S19): the place is checked for a venue already nearby and handed back through onPickNew. Nothing is saved here. */
 interface VenueHold { nearby: (lat: number, lng: number) => Promise<NearbyVenue[]> }
 /** What onPickNew hands back in hold mode: the place itself (id ''), for the caller's own final save. `confirm_new`: the person said it is not one of the venues nearby. */
-export interface HeldVenue extends PickedVenue { lat: number; lng: number; address: string; postcode: string; confirm_new?: boolean }
+export interface HeldVenue extends PickedVenue { lat: number; lng: number; address: string; postcode: string; /** The listed town picked for it. */ town_key?: string; /** ISO code, when known. */ country?: string; confirm_new?: boolean }
 export const isHeldVenue = (v: PickedVenue): v is HeldVenue => typeof (v as HeldVenue).lat === 'number' && typeof (v as HeldVenue).lng === 'number';
 
-interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match';
+interface Props { /** Signed in: the event's venue is outside the UK, so the finder has no postcode wording. */ abroad?: boolean; onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match';
   /** Off by default: without it the sheet creates the venue exactly as before. */
   hold?: VenueHold;
   /** Match look: a place the organiser already picked on the "Which one is it?" list. Opens straight on "Is this it?" (draft ignored). */
   initialPlace?: Place;
   /** Match look: leave the add flow for the caller's own screen ("No, start again"). Without it, start again clears the place as before. */
-  onRestart?: () => void }
+  onRestart?: () => void;
+  /** Hold mode: where the venue is, when it is not a plain London one. */
+  where?: VenueWhere;
+  /** Match look: open on the form rather than "Is this it?". */
+  openDetails?: boolean;
+  /** Hold mode: the save found no listed town near the pin, so the town is asked for whatever is in the box. `townSeed`: towns offered while it is empty. */
+  townRefused?: boolean; townSeed?: string }
 
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
 const WEB_BAD = 'That website doesn\u2019t look right';
@@ -38,14 +48,13 @@ const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 /** Where the event page look is on, adding a venue is the new finder and card (VenueFlow). Sign-up (`hold`) keeps its own card: nothing is saved there. */
 export function VenueAddSheet(props: Props) {
   if (flags.organiserMatchEventPage && !props.hold && !props.look) {
-    return <VenueFlow initialText={props.initialQuery} onPickListed={props.onPickListed} onPickNew={props.onPickNew} onPickNearby={props.onPickNearby} onClose={props.onClose} onRestart={props.onRestart} />;
+    return <VenueFlow initialText={props.initialQuery} onPickListed={props.onPickListed} onPickNew={props.onPickNew} onPickNearby={props.onPickNearby} onClose={props.onClose} onRestart={props.onRestart} abroad={props.abroad} />;
   }
   return <PlaceSheet {...props} />;
 }
 
-function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold }: Props) {
-  const match = look === 'match';
-  // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
+function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold, where: given, openDetails, townRefused, townSeed }: Props) {
+  const match = look === 'match';  // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
   const [fresh, setFresh] = useState(true);
   useEffect(() => {
     if (!match) return;
@@ -66,6 +75,15 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const [place, setPlace] = useState<Place | null>(draft?.place ?? initialPlace ?? null);
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The place itself says where it is (its country, else its pin); before one is picked, what the caller knows. A London place gets none.
+  const placed = place && place.lat !== null ? whereOf({ city: place.city, code: place.country, pin: place }) : undefined;
+  const where: VenueWhere | undefined = !place || place.lat === null ? given
+    : !placed ? (given?.abroad ? undefined : given)
+      : !place.country && given?.abroad ? { ...given, city: place.city.trim(), ...(place.city.trim() === given.city ? {} : { district: undefined }) } : { ...placed, ...(given?.abroad && given.city === placed.city && given.district ? { district: given.district } : {}) };
+  const abroad = !!where?.abroad;
+  const postWord = abroad ? 'Postal code' : 'Postcode';
+  // Saved, but not public until it has a town.
+  const [townFor, setTownFor] = useState<PickedVenue | null>(null);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<MapResult[] | null>(null);
   const [nearby, setNearby] = useState<NearbyVenue[] | null>(null);
@@ -85,7 +103,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const setPicked = (enc: EncodedFlyer | null) => { setPhoto(enc); setPhotoUrl(enc && typeof URL.createObjectURL === 'function' ? URL.createObjectURL(enc.blob) : null); setUploadedUrl(null); };
   // Match look only: which small sheet is open over the form, and whether the "Is this it?" check was skipped.
   const [panel, setPanel] = useState<'photo' | 'web' | 'dancers' | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(!!openDetails);
   const fileRef = useRef<HTMLInputElement>(null);
   // Match look: the box to put the cursor in after a row was tapped. Set after the sheet's own focus step (a parent effect runs after its child's).
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -130,12 +148,12 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
     if (kind !== 'search' || place) return;
     const mine = ++seq.current;
     const t = setTimeout(async () => {
-      const r = await lookupSearch(q.trim());
+      const r = await lookupSearch(q.trim(), ...(given?.abroad ? [{ city: given.city, code: given.code }] : []));
       if (mine !== seq.current) return;
       if (r.ok) { setResults(r.value); setError(null); } else { setResults([]); setError(lookupErrorCopy(r.reason)); }
     }, 400);
     return () => { clearTimeout(t); seq.current++; };
-  }, [q, kind, place]);
+  }, [q, kind, place, given?.abroad, given?.city, given?.code]);
 
   const listed = kind === 'search' ? (venues.data ?? []).filter((v) => norm(v.name).includes(norm(q.trim()))).slice(0, 5) : [];
 
@@ -148,7 +166,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
     if (!r.ok) { setError(lookupErrorCopy(r.reason)); return; }
     setPlace(r.value); setTypeThis(kind === 'postcode');
   }
-  const fromResult = (r: MapResult) => { seq.current++; setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng, ...(r.osm ? { osm: r.osm } : {}) }); setTypeThis(false); setError(null); };
+  const fromResult = (r: MapResult) => { seq.current++; setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng, ...(r.osm ? { osm: r.osm } : {}), ...(r.country ? { country: r.country } : {}) }); setTypeThis(false); setError(null); };
   const focusBox = (text: string) => { setHint(text); box.current?.focus(); };
   const setFact = (patch: Facts) => setPlace((p) => (p ? { ...p, facts: { ...p.facts, ...patch } } : p));
   const setExtra = (patch: Partial<Extras>, key: 'website' | 'phone' | 'step') => setPlace((p) => (p ? { ...p, extras: { ...p.extras, ...patch, touched: [...new Set([...(p.extras?.touched ?? []), key])] } } : p));
@@ -172,7 +190,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const inFlight = useRef(new Map<string, Promise<string>>());
   useEffect(() => { closed.current = false; return () => { closed.current = true; }; }, []);
   // Once only: Skip, a good retry and closing the sheet all end here, so the venue is never handed back twice.
-  const finish = (v: PickedVenue) => { if (done.current) return; done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
+  const finish = (v: PickedVenue) => { if (done.current) return; if (v.town_needed && !closed.current) { clearDraft(); setSavedVenue(null); setTownFor(v); return; } done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
   // After the venue is saved, closing the sheet any way is the same as Skip photo.
   const closeSheet = () => { if (savedVenue) finish(savedVenue); else { closed.current = true; onClose(); } };
   /** Sheet already closed and the upload timed out: nobody is left to tap Try again, so attach the photo if the same upload lands later. Best effort, no state. */
@@ -208,7 +226,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
     if (hold) {
       // Hold mode never creates: a read-only nearby check, then the place goes back to the caller as it stands.
       if (place.lat === null || place.lng === null) return;
-      const held: HeldVenue = { id: '', name: place.name.trim(), city_name: place.city.trim() || null, lat: place.lat, lng: place.lng, address: place.street.trim(), postcode: place.postcode.trim(), ...(wantConfirmNew ? { confirm_new: true } : {}) };
+      const held: HeldVenue = { id: '', name: place.name.trim(), city_name: place.city.trim() || null, lat: place.lat, lng: place.lng, address: place.street.trim(), postcode: place.postcode.trim(), ...(place.cityKey ? { town_key: place.cityKey } : {}), ...(place.country ? { country: place.country } : {}), ...(wantConfirmNew ? { confirm_new: true } : {}) };
       setError(null); setBusy(true);
       try {
         const near = wantConfirmNew ? [] : await hold.nearby(place.lat, place.lng);
@@ -253,6 +271,11 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const matchTitle = savedVenue || (nearby && nearby.length > 0) ? 'Add a venue' : !place ? 'Add a venue' : panel === 'photo' ? 'Photo' : panel === 'web' ? 'Website and phone' : panel === 'dancers' ? 'For dancers' : isThis ? 'Is this it?' : 'Add a venue';
   const addr = place ? [place.street, place.postcode, place.city].filter(Boolean).join(', ') : '';
   const factsSet = Object.values(place?.facts ?? {}).filter((v) => v !== undefined).length + (ex.step ? 1 : 0);
+  // Not while the lookup may still fill it.
+  const askTown = !!place && !loadingDetails && ((!!where && !place.city.trim()) || (!!townRefused && !place.cityKey && place.city === (initialPlace?.city ?? '')));
+  // Listed towns under the City box: once the person types there, or when the save asked for the town.
+  const townPicks = place && !place.cityKey && (townRefused || askTown || (abroad && place.edited?.includes('city'))) ? <TownPicks text={place.city} seed={townSeed} first={place.country} onPick={(t) => setPlace((p) => (p ? pickTown(p, t) : p))} /> : null;
+  const inCountry = (city: string) => (abroad && city ? cityCountry({ city, country: where?.country }) : city);
   const web = ex.website ?? details?.website ?? '';
   const phone = ex.phone ?? details?.phone ?? '';
   const webBad = !!ex.touched?.includes('website') && cleanWebsite(ex.website ?? '') === null;
@@ -288,7 +311,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
       <button type="button" className="vam-link" onClick={() => setAttempt((n) => n + 1)} data-testid="venue-add-check-again">Try again</button>
     </div>
   );
-  const postPick = !!place && !place.postcode.trim() && !!details?.postcodes.length && (
+  const postPick = !abroad && !!place && !place.postcode.trim() && !!details?.postcodes.length && (
     <div className="vam-posts" role="group" aria-label="Postcodes near the pin">
       <p className="vam-why">Postcodes near the pin. Tap one only if you&rsquo;re sure it&rsquo;s right.</p>
       <div className="vam-chips">{details.postcodes.map((c) => <button key={c} type="button" className="vam-chip" disabled={busy} onClick={() => edit({ postcode: c })}>{c}</button>)}</div>
@@ -298,20 +321,24 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const openWeb = (id: string) => { setPanel('web'); setFocusId(id); };
   const closePanel = () => { setPanel(null); setFocusId(null); };
   // "Is this it?": one row per detail. A row opens the box where that detail is typed.
-  const row = (label: string, value: string, osm: boolean, add: () => void) => {
+  const row = (label: string, value: string, osm: boolean, add: () => void, seen: ReactNode = value, title = label) => {
     const s = blankOf(value);
     return (
       <button type="button" className="vam-row-d" disabled={busy || s === 'wait'} onClick={add} data-testid={`venue-add-row-${label.toLowerCase()}`}>
-        <span className="vam-row-l">{label}</span>
-        <span className={`vam-row-v${s === 'ok' ? '' : ' vam-blank'}${s === 'none' ? ' vam-missing' : ''}`}>{s === 'ok' ? value : BLANK[s]}</span>
+        <span className="vam-row-l">{title}</span>
+        <span className={`vam-row-v${s === 'ok' ? '' : ' vam-blank'}${s === 'none' ? ' vam-missing' : ''}`}>{s === 'ok' ? seen : BLANK[s]}</span>
         {s === 'ok' ? osm && <span className="vam-chk">Check</span> : s !== 'wait' && <span className="vam-add">Add</span>}
         {s !== 'wait' && <span className="vam-chev" aria-hidden="true">&rsaquo;</span>}
       </button>
     );
   };
-  const addrRow = (label: string, k: AddressKey) => row(label, place?.[k].trim() ?? '', osmAddr(k), () => openForm(k === 'postcode' ? 'va-post' : `va-${k}`));
+  const addrRow = (label: string, k: AddressKey) => {
+    const value = place?.[k].trim() ?? '';
+    const seen = k === 'city' && where ? <>{inCountry(value)}{underCity(where) && <small>{underCity(where)}</small>}</> : value;
+    return row(label, value, osmAddr(k), () => openForm(k === 'postcode' ? 'va-post' : `va-${k}`), seen, k === 'postcode' ? postWord : label);
+  };
   // One short line under the name: what was found and what is still blank.
-  const cardVals = place ? [place.street.trim(), place.city.trim(), place.postcode.trim(), ...(hold ? [] : [web, phone])] : [];
+  const cardVals = place ? [place.street.trim(), ...(askTown ? [] : [place.city.trim()]), place.postcode.trim(), ...(hold ? [] : [web, phone])] : [];
   const lacking = cardVals.filter((v) => !v).length;
   const them = lacking === 1 ? 'it' : 'them';
   const sum = checking ? (lacking ? 'Looking up the address\u2026' : null) : failed ? null
@@ -333,6 +360,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
       <span className="vam-chev" aria-hidden="true">&rsaquo;</span>
     </button>
   );
+  if (townFor) return <TownNeeded venue={townFor} typed={place?.city} country={place?.country} onDone={(v) => finish({ id: v.id, name: v.name, city_name: v.city_name })} />;
   const word = failed ? 'not checked' : 'not found';
   const webLack = webBad ? WEB_BAD : checking || (web && phone) ? '' : !web && !phone ? `Website and phone ${word}` : !web ? `Website ${word}` : `Phone ${word}`;
 
@@ -352,7 +380,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
           {photo && <p data-testid="venue-add-nearby-photo-note">Your photo is only added to a new venue.</p>}
           {nearby.map((near) => (
             <div key={near.id} className="p3-stack-s" data-testid="venue-add-nearby-row">
-              <p className={match ? 'vam-why' : undefined}>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{nearbyAddress(near) ? `, ${nearbyAddress(near)}` : ''}.</p>
+              <p className={match ? 'vam-why' : undefined}>We already have a venue {Math.round(near.distance_m)} m away: {near.name}{nearbyAddress(near) ? `, ${nearbyAddress(near)}` : ''}{abroad && near.city_name ? `, ${inCountry(near.city_name)}` : ''}.</p>
               <button type="button" className={match ? 'vam-main' : 'p3-btn'} style={match ? undefined : TAP} disabled={busy} onClick={() => { clearDraft(); onPickNearby(near); /* a photo picked on this card is dropped on purpose: the existing venue keeps its own */ }} data-testid="venue-add-use-nearby">{nearby.length === 1 ? 'Yes, use that one' : 'Yes, use this one'}</button>
             </div>
           ))}
@@ -406,7 +434,9 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
               <div className="vam-it">
                 <b>{place.name}</b>
                 {sum && <p className="vam-why" data-testid="venue-add-summary">{sum}</p>}
+                <VenueTime where={where} />
               </div>
+              {askTown && <AskTown onClick={() => openForm('va-city')} />}
               {place.lat !== null && place.lng !== null && (
                 <div className="vam-mapbox vam-mapbox-it">
                   <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
@@ -442,16 +472,20 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
                     </Suspense>
                   </div>
                   <p className="vam-why">Drag the pin if it&rsquo;s in the wrong spot</p>
-                  {details?.postcodeMismatch && details.postcodeDistanceM !== null && <p className="vam-why" data-testid="venue-add-mismatch">The pin is {Math.round(details.postcodeDistanceM)} m from the postcode. Drag it if it&rsquo;s wrong.</p>}
+                  {!abroad && details?.postcodeMismatch && details.postcodeDistanceM !== null && <p className="vam-why" data-testid="venue-add-mismatch">The pin is {Math.round(details.postcodeDistanceM)} m from the postcode. Drag it if it&rsquo;s wrong.</p>}
                 </>
               )}
-              {match && initialPlace && !initialPlace.street && initialPlace.lat !== null && initialPlace.lng !== null && <p className="vam-why" data-testid="venue-add-postcode-hint">Type the venue name and street: postcodes don&rsquo;t include them.</p>}
+              {askTown && <AskTown onClick={() => document.getElementById('va-city')?.focus()} />}
+              {match && !abroad && initialPlace && !initialPlace.street && initialPlace.lat !== null && initialPlace.lng !== null && <p className="vam-why" data-testid="venue-add-postcode-hint">Type the venue name and street: postcodes don&rsquo;t include them.</p>}
               {fld('va-name', 'Name', place.name, 120, (v) => { setDetailsOpen(true); rename(v); }, 'venue-add-name')}
               {fld('va-street', 'Number and street', place.street, 300, (v) => edit({ street: v }), 'venue-add-street', stat(place.street.trim(), osmAddr('street'), 'venue-add-mark-street'))}
               <div className="vam-2">
                 {fld('va-city', 'City', place.city, 80, (v) => edit({ city: v }), 'venue-add-city', stat(place.city.trim(), osmAddr('city'), 'venue-add-mark-city'))}
-                {fld('va-post', 'Postcode', place.postcode, 10, (v) => edit({ postcode: v }), 'venue-add-postcode', stat(place.postcode.trim(), osmAddr('postcode'), 'venue-add-mark-postcode'), { autoCapitalize: 'characters' })}
+                {fld('va-post', postWord, place.postcode, 10, (v) => edit({ postcode: v }), 'venue-add-postcode', stat(place.postcode.trim(), osmAddr('postcode'), 'venue-add-mark-postcode'), { autoCapitalize: 'characters' })}
               </div>
+              {townPicks}
+              {abroad && place.city.trim() && <p className="vam-why">{[inCountry(place.city.trim()), where && underCity(where)].filter(Boolean).join(' \u00b7 ')}</p>}
+              <VenueTime where={where} />
               {postPick}
               {checkFailed}
               {/* Hold mode saves only the place: the extras below (photo, website, dancer facts) need a saved venue, so they are not offered. */}
@@ -461,7 +495,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
                 {extra('dancers', 'Floor, bar, cloakroom', factsSet ? `${factsSet} answered` : '', 'Quick taps for dancers')}
               </div>}
               {!hold && <p className="vam-why" aria-live="polite" data-testid="venue-add-facts-list">
-                <span className="vam-line" data-testid="venue-add-station">Nearest station: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name}, ${details.station.walkMinutes} min walk` : notDone}</span>{' '}
+                {!abroad && <span className="vam-line" data-testid="venue-add-station">Nearest station: {loadingDetails ? 'Looking\u2026' : details?.station ? `${details.station.name}, ${details.station.walkMinutes} min walk` : notDone}</span>}{' '}
                 <span className="vam-line" data-testid="venue-add-parking">Parking nearby: {loadingDetails ? 'Looking\u2026' : details?.parking ?? notDone}</span>
               </p>}
               {legend}
@@ -552,7 +586,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
       ) : (
         <div className="p3-stack-s">
           <label className="p3-field" htmlFor="va-q">Where is it?</label>
-          <input id="va-q" ref={box} className="p3-in" style={TAP} value={q} placeholder="Venue name, Google Maps link or postcode" onChange={(e) => { seq.current++; setQ(e.target.value); setError(null); }} data-testid="venue-add-box" />
+          <input id="va-q" ref={box} className="p3-in" style={TAP} value={q} placeholder={abroad ? 'Venue name or Google Maps link' : 'Venue name, Google Maps link or postcode'} onChange={(e) => { seq.current++; setQ(e.target.value); setError(null); }} data-testid="venue-add-box" />
           {hint && <p className="p3-note" data-testid="venue-add-hint">{hint}</p>}
           {error && <p className="p3-error" data-testid="venue-add-error">{error}</p>}
           {(kind === 'link' || kind === 'postcode') && (
@@ -563,7 +597,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
               {listed.length > 0 && (
                 <ul className="p3-card p3-list" aria-label="On Bachata Calendar" data-testid="venue-add-listed">
                   <li><strong className="p3-row-s">On Bachata Calendar</strong></li>
-                  {listed.map((v) => <li key={v.id}><button type="button" className="p3-new-row" style={TAP} onClick={() => { clearDraft(); onPickListed(v); }}><span className="p3-row-t">{v.name}</span></button></li>)}
+                  {listed.map((v) => <li key={v.id}><button type="button" className="p3-new-row" style={TAP} onClick={() => { clearDraft(); onPickListed(v); }}><span className="p3-row-t">{v.name}</span>{abroad && v.city_name && <span className="p3-row-s"> {inCountry(v.city_name)}</span>}</button></li>)}
                 </ul>
               )}
               {results && results.length > 0 && (
@@ -571,7 +605,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
                   <li><strong className="p3-row-s">Map results</strong></li>
                   {results.map((r, i) => (
                     <li key={i}><button type="button" className="p3-new-row" style={TAP} onClick={() => fromResult(r)}>
-                      <span className="p3-row-t">{r.name || r.street}</span> <span className="p3-row-s">{[r.street, r.postcode, r.city].filter(Boolean).join(', ')}</span>
+                      <span className="p3-row-t">{r.name || r.street}</span> <span className="p3-row-s">{[r.street, r.postcode, r.country ? cityCountry(whereOf({ city: r.city, code: r.country }) ?? { city: r.city }) : inCountry(r.city)].filter(Boolean).join(', ')}</span>
                     </button></li>
                   ))}
                 </ul>
@@ -582,7 +616,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
             <ul className="p3-card p3-list" aria-label="Not there?">
               <li><strong className="p3-row-s">Not there?</strong></li>
               <li><button type="button" className="p3-new-row" style={TAP} onClick={() => focusBox('Paste the Google Maps link in the box above.')}>Paste a Google Maps link</button></li>
-              <li><button type="button" className="p3-new-row" style={TAP} onClick={() => focusBox('Type the postcode in the box above.')}>Use postcode instead</button></li>
+              {!abroad && <li><button type="button" className="p3-new-row" style={TAP} onClick={() => focusBox('Type the postcode in the box above.')}>Use postcode instead</button></li>}
             </ul>
           )}
         </div>

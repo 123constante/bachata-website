@@ -2,7 +2,7 @@
  * Schedule level labels + typography (2026-10-07).
  *
  * Proves, by rendering the real ScheduleBlock with the program hooks stubbed:
- *   - the organiser's level carries an "Organiser says:" source label;
+ *   - the organiser's level is one plain line under the class name (approved drawing);
  *   - level ranges are spelled out ("Improver to Intermediate"), no "IMP/INT";
  *   - "Special tonight" renders once per date block, however many rows qualify;
  *   - programme title / level / time text is >= 12px and the schedule text
@@ -35,7 +35,6 @@ vi.mock('@/modules/event-page/sections/EventScheduleGrid', async (importOriginal
 import {
   ScheduleBlock,
   levelPhraseFor,
-  ORGANISER_LEVEL_LABEL,
   SCHEDULE_TEXT_ACCENT,
   SCHEDULE_TEXT_MUTED,
 } from '../ScheduleBlock';
@@ -83,14 +82,14 @@ describe('levelPhraseFor', () => {
 });
 
 describe('ScheduleBlock level labels', () => {
-  it('labels the organiser level and never renders "IMP/INT"', () => {
+  it('shows the organiser level and never renders "IMP/INT"', () => {
     const html = render([
       mk({ id: 'a', levels: ['improver', 'intermediate'] }),
       mk({ id: 'b', title: 'Footwork', startMins: 21 * 60, endMins: 22 * 60, levels: ['beginner'] }),
     ]);
     const text = textOnly(html);
-    expect(text).toContain(`${ORGANISER_LEVEL_LABEL} Improver to Intermediate`);
-    expect(text).toContain(`${ORGANISER_LEVEL_LABEL} Beginner`);
+    expect(text).toContain('1 HR \u00b7 Improver to Intermediate');
+    expect(text).toContain('1 HR \u00b7 Beginner');
     expect(text).not.toMatch(/imp\s*\/\s*int/i);
     expect(text).not.toMatch(/\b(Beg|Imp|Int|Adv)\b/);
   });
@@ -101,15 +100,14 @@ describe('ScheduleBlock level labels', () => {
       mk({ id: 'r2', room: 'Studio', levels: ['beginner', 'improver'] }),
     ]);
     const text = textOnly(html);
-    expect(text).toContain(`${ORGANISER_LEVEL_LABEL} Improver to Intermediate`);
-    expect(text).toContain(`${ORGANISER_LEVEL_LABEL} Beginner to Improver`);
+    expect(text).toContain('Improver to Intermediate \u00b7 Main');
+    expect(text).toContain('Beginner to Improver \u00b7 Studio');
     expect(text).not.toMatch(/imp\s*\/\s*int/i);
   });
 
   it('renders no organiser level line when the session declares no level', () => {
     const html = render([mk({ id: 'none', levels: [] })]);
-    expect(html).not.toContain('schedule-organiser-level-none');
-    expect(textOnly(html)).not.toContain(ORGANISER_LEVEL_LABEL);
+    expect(textOnly(html)).not.toMatch(/Beginner(?! )|Improver|Intermediate|Advanced|Open level/);
   });
 
   it('never shows a dancer rating inside the schedule (it has no per-session source)', () => {
@@ -190,10 +188,14 @@ describe('ScheduleBlock typography', () => {
   // Both inline `font-size` styles and Tailwind `text-[Npx]` classes are
   // scanned. Fixtures carry no people, so PeopleStack's own chip text (a
   // separate component, outside this change) is not rendered here.
-  const sizesIn = (html: string) => [
-    ...[...html.matchAll(/font-size:\s*(\d+)px/g)].map((m) => Number(m[1])),
-    ...[...html.matchAll(/text-\[(\d+)px\]/g)].map((m) => Number(m[1])),
-  ];
+  // The 11px label pill on the section frame is the one smaller size the drawing has.
+  const sizesIn = (all: string) => {
+    const html = all.replace(/<span class="absolute [^"]*text-\[11px\][^"]*"/g, '<span');
+    return [
+      ...[...html.matchAll(/font-size:\s*([\d.]+)px/g)].map((m) => Number(m[1])),
+      ...[...html.matchAll(/text-\[([\d.]+)px\]/g)].map((m) => Number(m[1])),
+    ];
+  };
 
   it.each([
     ['single-room', [

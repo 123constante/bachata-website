@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -17,7 +17,7 @@ import type { OnSave } from './WhenSheet';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { pillOf } from './EventShell';
 import { StopRepeatSheet, bookedLine } from './TypeTools';
-import { CancelAllSheet, DayTicketOrders, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, StatusMovesSheet, TakeOffSheet, canOpenDayOrders, type AdminMove } from './EventStatusSheets';
+import { CancelAllSheet, DayTicketOrders, DraftSheet, EndSheet, PauseSheet, PauseUntilSheet, RemoveBlockedSheet, RemoveSheet, StatusMovesSheet, TakeOffSheet, canOpenDayOrders, type AdminMove } from './EventStatusSheets';
 import { pauseNights, pausedToast, seriesRuleDay, weekdayName, type SoldState, type TonightAnswer } from './eventStatusModel';
 import './eventStatus.css';
 
@@ -41,7 +41,7 @@ const STATUS_LINK = {
 /** The refusals of series.remove that swap the sheet for Remove blocked. */
 const isBlocked = (m: string | null | undefined): boolean => !!m && (/series_has_sales/.test(m) || /ending it needs an admin/.test(m));
 
-type Open = 'moves' | 'off' | 'stop' | 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | null;
+type Open = 'moves' | 'draft' | 'off' | 'stop' | 'end' | 'pause' | 'cancelall' | 'remove' | 'blocked' | null;
 
 interface Props {
   ws: EventWorkspace;
@@ -80,6 +80,7 @@ export function EventStatus(p: Props) {
   const [working, setWorking] = useState(false);
   const [dayOrders, setDayOrders] = useState(false);
   const [pauseFail, setPauseFail] = useState<{ text: string; network: boolean } | null>(null);
+  const saving = useRef(false);
 
   const allowed = (home.data?.organisers ?? []).some((o) => (o.role === 'owner' || o.role === 'manager') && o.series.some((x) => x.id === s.id));
   // An admin counts as owner (owner click 2026-12-28).
@@ -100,6 +101,8 @@ export function EventStatus(p: Props) {
   const retrySold = () => { soldRaw?.retry(); void reasons.refetch(); };
 
   const close = () => { setOpen(null); setError(null); setPauseFail(null); p.admin?.onClose(); };
+  // What Close, the backdrop and Escape do: nothing while a save runs, so its refusal is seen.
+  const dismiss = () => { if (!saving.current) close(); };
   const show = (to: Open) => { setError(null); setOpen(to); };
   const booked = bookedLine(ws, today);
   // A course must keep its schedule while it runs: the server refuses to stop it.
@@ -114,12 +117,13 @@ export function EventStatus(p: Props) {
   const run = async (go: () => Promise<StatusResult>, after: (r: StatusResult) => Promise<void> | void) => {
     setError(null);
     setWorking(true);
+    saving.current = true;
     try {
       const r = await go();
       if (r.ok) await after(r);
       else if (isBlocked(r.error) && open === 'remove') { setBlocked(r.error ?? ''); setOpen('blocked'); }
       else setError(r.error ?? STATUS_LINK.failed);
-    } finally { setWorking(false); }
+    } finally { saving.current = false; setWorking(false); }
   };
   const step = (part: string, command: WriteStep['command']): WriteStep => ({ part, target: 'series', id: s.id, version: s.version, command, order: 1 });
   const send = async (part: string, command: WriteStep['command']): Promise<StatusResult> => {
@@ -138,12 +142,13 @@ export function EventStatus(p: Props) {
     if (working) return;
     setPauseFail(null);
     setWorking(true);
+    saving.current = true;
     try {
       // W10: the editor's own toast unmounts with the page; the words ride to the events list (p3Toast), shown there once.
       const r = await p.saveNow([step('Paused', lifecycleCommand('paused', { backOn }))], [], isAdmin ? pausedToast(backOn) : 'Paused', { noUndo: true, quiet: !isAdmin, ranNothing: pauseRanNothing });
       if (r.ok) done(P3_PATHS.events, { p3Toast: pausedToast(backOn) });
       else setPauseFail(r.raw ?? { text: '', network: false });
-    } finally { setWorking(false); }
+    } finally { saving.current = false; setWorking(false); }
   };
   const nights = pauseNights(ws.dates, s.removed_dates ?? [], today);
   const end = (pick: { last: string | null; answer: TonightAnswer | null }) => run(
@@ -167,39 +172,44 @@ export function EventStatus(p: Props) {
     if (m === 'live') void run(() => send('It is live', lifecycleCommand('live')), close);
     else show(m);
   };
-  const stop = (keep: string[]) => send('It no longer repeats', stopRepeatingCommand(keep));
+  const stop = async (keep: string[]) => {
+    saving.current = true;
+    try { return await send('It no longer repeats', stopRepeatingCommand(keep)); } finally { saving.current = false; }
+  };
 
   return (
     <>
-      {open === 'moves' && <StatusMovesSheet status={s.lifecycle_status} word={pillOf(s.lifecycle_status, false)?.word ?? 'Not known'} repeats={repeats} error={error} busy={busy} onMove={move} onClose={close} />}
+      {open === 'moves' && <StatusMovesSheet status={s.lifecycle_status} word={pillOf(s.lifecycle_status, false)?.word ?? 'Not known'} repeats={repeats} error={error} busy={busy} onMove={move} onClose={dismiss} />}
       {open === 'off' && (
-        <TakeOffSheet ended={s.lifecycle_status === 'ended'} tonight={plan.tonight} booked={booked} error={error} busy={busy} onClose={close}
+        <TakeOffSheet ended={s.lifecycle_status === 'ended'} tonight={plan.tonight} booked={booked} error={error} busy={busy} onClose={dismiss}
           onKeepPast={(a) => void run(() => send('Taken off the site', seriesRemoveCommand(a)), close)}
           onHide={() => void run(() => send('Taken off the site', lifecycleCommand('archived')), close)} />
       )}
-      {open === 'stop' && <StopRepeatSheet ws={ws} today={today} onClose={close} onStop={stop} />}
+      {open === 'draft' && isAdmin && <DraftSheet seriesId={s.id} paused={s.lifecycle_status === 'paused'} error={error} busy={busy} onClose={dismiss}
+        onDraft={() => { if (!busy) void run(() => send('Back to draft', lifecycleCommand('draft')), close); }} />}
+      {open === 'stop' && <StopRepeatSheet ws={ws} today={today} onClose={dismiss} onStop={stop} />}
       {!p.admin && <button type="button" className="evs-quiet" data-testid="evs-link" onClick={() => { setError(null); setOpen('end'); }}>
         {p.weekly ? STATUS_LINK.weekly(name) : STATUS_LINK.other}
       </button>}
       {open === 'end' && (
         <EndSheet ws={ws} name={name} weekly={p.weekly} tonight={plan.tonight} paused={s.lifecycle_status === 'paused'} dates={dates} today={today} weekday={day} ruleDay={seriesRuleDay(s, day)} error={error} busy={busy}
-          onClose={close} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
+          onClose={dismiss} onConfirm={(pick) => void end(pick)} onPause={() => { setError(null); setOpen('pause'); }}
           onCancelAll={() => { if (p.weekly && p.cancellable === 0) { setError(`No coming ${day}s to cancel.`); return; } setError(null); setOpen('cancelall'); }} onRemove={() => show(p.admin ? 'off' : 'remove')} onStop={isAdmin && !p.admin && repeats ? () => show('stop') : undefined} />
       )}
-      {open === 'pause' && !flags.pauseUntil && <PauseSheet name={name} error={error} busy={busy} onClose={close} onConfirm={() => void pause()} />}
+      {open === 'pause' && !flags.pauseUntil && <PauseSheet name={name} error={error} busy={busy} onClose={dismiss} onConfirm={() => void pause()} />}
       {open === 'pause' && flags.pauseUntil && (
-        <PauseUntilSheet name={name} nights={nights} today={today} busy={busy} failure={pauseFail} onClose={close}
+        <PauseUntilSheet name={name} nights={nights} today={today} busy={busy} failure={pauseFail} onClose={dismiss}
           onConfirm={(b) => void pauseUntil(b)} onSeeDates={() => { close(); navigate(P3_PATHS.eventDates(s.id)); }}
           onSeeTickets={canOpenDayOrders() ? () => { setOpen(null); setError(null); setPauseFail(null); setDayOrders(true); } : undefined} onClearFailure={() => setPauseFail(null)} />
       )}
       {dayOrders && <DayTicketOrders seriesId={s.id} onClose={() => { setDayOrders(false); p.admin?.onClose(); }} />}
       {open === 'cancelall' && (
-        <CancelAllSheet name={name} weekday={day} sold={sold} error={error} busy={busy} onClose={close} onRetrySold={retrySold}
+        <CancelAllSheet name={name} weekday={day} sold={sold} error={error} busy={busy} onClose={dismiss} onRetrySold={retrySold}
           onSeeBuyers={() => p.onOpenTickets?.()} onConfirm={() => void cancelAll()} />
       )}
-      {open === 'remove' && <RemoveSheet name={name} stays={plan.stays} tonight={plan.tonight} error={error} busy={busy} onClose={close} onConfirm={(a) => void remove(a)} />}
+      {open === 'remove' && <RemoveSheet name={name} stays={plan.stays} tonight={plan.tonight} error={error} busy={busy} onClose={dismiss} onConfirm={(a) => void remove(a)} />}
       {open === 'blocked' && (
-        <RemoveBlockedSheet name={name} message={blocked} today={today} soldCount={p.sold?.state === 'ready' ? p.sold.count : null} onClose={close}
+        <RemoveBlockedSheet name={name} message={blocked} today={today} soldCount={p.sold?.state === 'ready' ? p.sold.count : null} onClose={dismiss}
           onSeeBuyers={() => p.onOpenTickets?.()} />
       )}
     </>

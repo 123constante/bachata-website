@@ -1,0 +1,9 @@
+[
+ { "id": "admin-start", "shows": ["For Salsa Nights London", "A course", "Festival over several days"], "gone": ["Coming soon"] },
+ { "id": "admin-course", "shows": ["2 to 16 classes"] },
+ { "id": "admin-left", "shows": ["Not finished yet", "Bachata Basics"] },
+ { "id": "admin-limit", "shows": ["has 25 open events."] },
+ { "id": "admin-saving", "shows": ["Opening"] },
+ { "id": "admin-offline", "shows": ["For Salsa Nights London"] },
+ { "id": "admin-signedout", "shows": ["For Salsa Nights London"] }
+]

@@ -49,7 +49,7 @@ export function heldDj(roles: RoleRow[] | undefined): boolean {
 }
 
 /** New Switch sheet (flag switchSheetV2): one card per profile. */
-export type SheetRole = 'dancer' | 'organiser' | 'teacher' | 'dj';
+type SheetRole = 'dancer' | 'organiser' | 'teacher' | 'dj';
 export interface SheetCard {
   key: string;
   role: SheetRole;

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { usePeopleBadges } from '@/modules/person-page/badges';
 import { useOccurrenceProgram, useProgramItems, type ScheduleSession } from '@/modules/event-page/sections/EventScheduleGrid';
-import { mapPersonFromBadges } from '@/modules/event-page/bento/blocks/ScheduleBlock';
+import { levelPhraseFor, mapPersonFromBadges } from '@/modules/event-page/bento/blocks/ScheduleBlock';
 import { courseLadderModel } from '@/modules/event-page/bento/blocks/courseLadderModel';
 import { WeeksLadderBlock, type CourseSessionRow } from '@/modules/event-page/bento/blocks/WeeksLadderBlock';
 import { withRuns, type CourseBookingView } from '@/modules/event-page/bento/blocks/courseBooking';
@@ -19,7 +19,7 @@ type CourseCardProps = {
   currentOccurrenceId: string | null;
   level: string | null;
   /** Prices and the joining line, already decided by courseBooking.ts. */
-  booking?: Pick<CourseBookingView, 'prices' | 'join'>;
+  booking?: Pick<CourseBookingView, 'prices' | 'join' | 'pay'>;
 };
 
 export const CourseCard = ({ eventId, occurrences, course, currentOccurrenceId, level, booking }: CourseCardProps) => {
@@ -57,7 +57,8 @@ export const CourseCard = ({ eventId, occurrences, course, currentOccurrenceId, 
       eventId={eventId}
       occurrences={dated}
       currentOccurrenceId={currentOccurrenceId}
-      level={level}
+      // A series level cannot be stored on a course, so it is read from the classes.
+      level={level ?? levelPhraseFor(classes.flatMap((s) => s.levels))}
       sessions={sessions}
       extraDates={extraDates}
       courseFinished={course?.finished}

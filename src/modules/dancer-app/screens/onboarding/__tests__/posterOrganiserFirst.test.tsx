@@ -13,6 +13,8 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const on: Record<string, boolean> = { dancerSignupPoster: true, organiserSelfServe: true, organiserP3: false };
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (typeof k === 'string' && k in on ? on[k] : Reflect.get(t, k)) }) };
 });
+// Nothing left after the four: straight to the finished screen.
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: async (fn: string) => (fn === 'my_profile_missing_v2' ? { data: { profile_id: 'p1', missing: [], values: {} }, error: null } : { data: null, error: { message: 'not in this test' } }) }));
 vi.mock('@/lib/trackAuthStep', () => ({ trackAuthStep: vi.fn() }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 vi.mock('@/lib/analytics', async (importOriginal) => ({ ...(await importOriginal<object>()), trackAnalyticsEvent: vi.fn() }));
@@ -38,7 +40,7 @@ async function finishedWith(roles: BuyerRole[]): Promise<string> {
   window.localStorage.setItem(posterInFlowMarkKey('u-poster'), '1');
   renderInShell({ path: '/app/welcome', auth: { id: 'u-poster' }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE, buyer_roles: roles }) } });
   await screen.findByText(/You\u2019re in!/, undefined, { timeout: 3000 });
-  return screen.getByTestId('onboarding-continue').textContent ?? '';
+  return screen.getByTestId('youre-in').querySelector('.go')?.textContent ?? '';
 }
 
 describe('poster finished screen: organiser setup first (P488)', () => {

@@ -1,0 +1,25 @@
+# Spec: page/bar-signedOut (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,940: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); pad 4px; gap 4px; display flex; align start
+- select @ 4,4,86,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 94,4,86,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 184,4,84,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- select @ 272,4,66,36: font 13px/normal w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align start
+- button "›" @ 342,4,44,36: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(34, 34, 34); border 1px solid rgb(102, 102, 102); radius 8px; display block; align center
+- div @ 0,0,390,96: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 44px 0px 0px; display block; align start
+- div.dancer-app @ 0,44,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.da-header @ 0,44,390,52: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- div @ 14,46.5,44,44: font 13.572px/20.358px w400 ls normal; color rgb(21, 19, 17); gap 6px; display flex; align start
+- button.gp-site @ 14,46.5,44,44: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,57.5,22,22: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,62.1,16.5,14.7: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,60.3,16.5,6.4: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,61,15,15: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,65.4,6.3,6.3: font 16px/24px w800 ls -0.32px; color rgb(21, 19, 17); display inline; align center
+- div.th @ 0,96,390,844: font 15px/21px w400 ls normal; color rgb(23, 22, 26); bg rgb(255, 255, 255); display block; align start
+- div.th-col.th-body @ 0,96,390,248.6: font 15px/21px w400 ls normal; color rgb(23, 22, 26); pad 20px 16px 28px; gap 24px; display flex; align start
+- div.th-card.th-state @ 16,116,358,200.6: font 15px/21px w400 ls normal; color rgb(23, 22, 26); bg rgb(255, 255, 255); border 1px solid rgb(231, 229, 228); radius 18px; pad 28px 20px; display block; align center
+- h2 "You are signed out" @ 37,145,316,26: font 20px/26px w800 ls -0.2px; color rgb(23, 22, 26); display block; align center
+- p "Sign in again to see your areas. You come straight back to t" @ 37,179,316,38.6: font 11.8755px/19.2977px w400 ls normal; color rgb(95, 99, 104); margin 8px 0px 18px; display block; align center
+- button.th-go "Sign in" @ 37,235.6,316,52: font 15px/21px w400 ls normal; color rgb(26, 18, 8); bg rgb(240, 112, 58); radius 14px; gap 8px; display flex; align center

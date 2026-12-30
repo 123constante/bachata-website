@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const w = vi.hoisted(() => ({ series: { id: 's1', format: 'recurring', festival_id: null as string | null } }));
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (ws: unknown) => unknown }) => <>{children({ series: w.series })}</> }));
+vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false }) }));
 vi.mock('../EditorV2', () => ({ EditorV2: () => <p data-testid="editor-v2" /> }));
 import { R4EditorGate } from '../EditorGate';
 import { ToEditor } from '../../shell/P3Routes';

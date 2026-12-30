@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import type { OpenNight } from '../model';
+import { NO_BOOKING, classOf, prizeWord, type OpenNight } from '../model';
 
 import {
   canvasToPng, downloadPng, posterFileName, posterText, renderPoster, sharePosterFile,
@@ -30,7 +30,7 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
   }, [firstName, night, dancersInDraw, link]);
   const [readyFor, setReadyFor] = useState<typeof text | null>(null);
   const ready = readyFor === text;
-  const waText = `I won a free night at ${night.title}! https://${link.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')}`;
+  const waText = `I won a ${prizeWord(night)} at ${night.title}! https://${link.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')}`;
   const [shareFailed, setShareFailed] = useState(false);
 
   useEffect(() => {
@@ -58,14 +58,20 @@ export function ShareStep({ night, dancersInDraw, link, firstName = null, onDone
     <div className="flex min-h-full flex-col bg-[#150a1c] text-[#f7ecd9]">
       <main className="flex flex-1 flex-col gap-[14px] px-[20px] pb-[12px] pt-[16px]">
         <span className="flex items-center gap-[6px] text-[11.5px] font-semibold uppercase tracking-[.14em] text-[#3ddbb4]">
-          <Check aria-hidden="true" className="h-[14px] w-[14px]" /> Night confirmed
+          <Check aria-hidden="true" className="h-[14px] w-[14px]" /> {night.isCourse ? 'Class confirmed' : 'Night confirmed'}
         </span>
         <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-tight">You won! Show your friends</h1>
+        {night.isCourse ? (
+          <p data-testid="share-class" className="text-[16px] font-semibold">
+            {[classOf(night), text.dateLine].filter(Boolean).join(' \u00b7 ')}
+            <span className="block font-normal text-[rgba(247,236,217,.68)]">{NO_BOOKING}</span>
+          </p>
+        ) : null}
         <p data-testid="share-friends-note" className="text-[16px] text-[rgba(247,236,217,.68)]">Your friends can enter the next draw too.</p>
         <canvas
           ref={ref}
           role="img"
-          aria-label={`Share poster: won a free night at ${text.title}`}
+          aria-label={`Share poster: ${text.won} at ${text.title}`}
           className={`mx-auto aspect-[4/5] w-[272px] rounded-[16px] shadow-lg transition-opacity ${ready ? '' : 'opacity-35'}`}
         />
         {ready ? null : <p role="status" className="text-center text-[13.5px] text-[rgba(247,236,217,.68)]">Drawing your poster&hellip;</p>}
