@@ -250,6 +250,90 @@ describe('the flyer pasted in the admin app', () => {
     expect(h.upload).toHaveBeenCalledTimes(2);
   });
 
+  describe('for one night (?night=)', () => {
+    const night = (id: string, date = '2099-12-19', over: object = {}) => ({ id, version: 4, occurrence_date: date, lifecycle_status: 'scheduled', override_keys: [], ...over });
+    const LINE = 'It takes the place of the flyer on Sat 19 Dec only.';
+    const go = (w: EventWorkspace, id = 'n1') => { mount(w, `/e?night=${id}&pasted=1`); arrive({ type: 'bc-flyer', file: pic() }); };
+
+    it.each(['recurring', 'course'])('%s: one step, on that date only, with its own flyer to undo to', async (format) => {
+      h.detail.mockResolvedValue({ coverImageOverride: 'https://x/own.jpg' });
+      go(ws({ format }, [night('n0', '2099-12-12'), night('n1')]));
+      expect(screen.getByText(LINE)).toBeTruthy();
+      const b = screen.getByText('Use this flyer');
+      fireEvent.click(b); fireEvent.click(b);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(h.upload).toHaveBeenCalledTimes(1);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(save.mock.calls[0][0]).toEqual([{ part: expect.any(String), target: 'occurrence', id: 'n1', version: 4, order: 1, command: { kind: 'occurrence.set_override', payload: { cover_image_url: 'https://x/new.jpg' } } }]);
+      expect(save.mock.calls[0][1]).toEqual([{ cover_image_url: 'https://x/own.jpg' }]);
+      expect(screen.getByTestId('where').textContent).toBe('?night=n1');
+    });
+
+    it.each([
+      ['no flyer at all', null, [], 'Not now'],
+      ['only the event has one', 'https://x/old.jpg', [], 'Keep the old one'],
+      ['only the night has one', null, ['cover_image_url'], 'Keep the old one'],
+    ])('%s: the line stays, the button follows the old flyer', (_n, url, keys, word) => {
+      go(ws({ default_cover_image_url: url }, [night('n1', '2099-12-19', { override_keys: keys })]));
+      expect(screen.getByText(LINE)).toBeTruthy();
+      fireEvent.click(screen.getByText(word));
+      expect(save).not.toHaveBeenCalled();
+      expect(screen.getByTestId('where').textContent).toBe('?night=n1');
+    });
+
+    it.each([
+      ['unknown', 'zz', {}, {}],
+      ['empty', '', {}, {}],
+      ['cancelled', 'n1', { lifecycle_status: 'cancelled' }, {}],
+      ['past', 'n1', { occurrence_date: '2020-01-04' }, {}],
+      ['not loaded yet', 'zz', {}, { hasMore: true, nextBefore: '2099-12-19' }],
+    ])('%s night: no sheet, nothing sent', (_n, id, over, more) => {
+      h.rpc.mockReturnValue(new Promise(() => undefined)); // the older dates never answer
+      go({ ...ws({}, [night('n1', '2099-12-19', over)]), ...more } as EventWorkspace, id);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(h.upload).not.toHaveBeenCalled();
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('cancelled while the picture uploads: nothing is saved, not on the event either, and the sheet says so', async () => {
+      let done: (u: string) => void = () => undefined;
+      h.upload.mockReturnValue(new Promise<string>((r) => { done = r; }));
+      setOpener(opener);
+      const qc = new QueryClient();
+      const at = (w: EventWorkspace) => <QueryClientProvider client={qc}><MemoryRouter initialEntries={['/e?night=n1&pasted=1']}><PastedFlyer ws={w} saveNow={save} /></MemoryRouter></QueryClientProvider>;
+      const r = render(at(ws({}, [night('n1')])));
+      arrive({ type: 'bc-flyer', file: pic() });
+      fireEvent.click(screen.getByText('Use this flyer'));
+      r.rerender(at(ws({}, [night('n1', '2099-12-19', { lifecycle_status: 'cancelled' })])));
+      await act(async () => { done('https://x/new.jpg'); });
+      expect(await screen.findByText('Could not save it. Your flyer is still here.')).toBeTruthy();
+      expect(screen.getByText(LINE)).toBeTruthy();
+      await act(async () => { fireEvent.click(screen.getByText('Use this flyer')); });
+      expect(save).not.toHaveBeenCalled();
+    });
+
+    it('a refused save keeps the picture; the retry does not upload again and is still for that night', async () => {
+      save.mockResolvedValueOnce({ ok: false, error: 'refused' });
+      go(ws({}, [night('n1')]));
+      fireEvent.click(screen.getByText('Use this flyer'));
+      await screen.findByText('Could not save it. Your flyer is still here.');
+      expect(screen.getByAltText('The pasted flyer')).toBeTruthy();
+      fireEvent.click(screen.getByText('Use this flyer'));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(h.upload).toHaveBeenCalledTimes(1);
+      expect(save.mock.calls[1][0]).toMatchObject([{ target: 'occurrence', id: 'n1' }]);
+      expect(save.mock.calls[1][0]).toHaveLength(1);
+    });
+
+    it.each([['one_off', ['occurrence', 'series']], ['festival', ['series']]])('%s: a night in the address changes nothing', async (format, targets) => {
+      go(ws({ format }, [night('n1')]));
+      expect(screen.getByText('It takes the place of the flyer on this event.')).toBeTruthy();
+      fireEvent.click(screen.getByText('Use this flyer'));
+      await waitFor(() => expect(save).toHaveBeenCalled());
+      expect((save.mock.calls[0][0] as { target: string }[]).map((s) => s.target)).toEqual(targets);
+    });
+  });
+
   it('a new event: the picture waits for the form and becomes its flyer once', () => {
     setOpener(opener);
     const put = vi.fn();
