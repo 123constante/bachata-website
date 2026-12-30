@@ -27,7 +27,7 @@
 // string is confined to this file -- nothing else may cast a brand to string.
 
 import { format } from 'date-fns';
-import { addDaysToKey, isRealDateKey, parseUtcIso, zonedFormatterFactory } from '@/lib/londonDate';
+import { addDaysToKey, clampRangeEndKey, isRealDateKey, parseUtcIso, zonedFormatterFactory } from '@/lib/londonDate';
 
 declare const _wallClockBrand: unique symbol;
 declare const _instantBrand: unique symbol;
@@ -459,6 +459,27 @@ export const allDayDateRange = (
   if (!key) return null;
   const compact = (k: string) => k.replace(/-/g, '');
   return { start: compact(key), end: compact(addDaysToKey(key, 1)) };
+};
+
+/**
+ * The ONE whole-day range of a FESTIVAL, first to last day: calendar links, .ics files and JSON-LD.
+ * Takes 'YYYY-MM-DD' keys, never instants, so no clock time can reach any of them and a festival
+ * with no start or end time still has its dates.
+ *   start / end        compact, `end` EXCLUSIVE (the day after the last day): .ics VALUE=DATE, Google
+ *   endKey             that same exclusive end as a key (Outlook)
+ *   firstDay / lastDay the days themselves, both INCLUSIVE (schema.org Date)
+ * A missing, unreal or reversed last day collapses to the first. null = no readable first day.
+ */
+export const festivalWholeDayRange = (
+  firstKey: string | null | undefined,
+  lastKey: string | null | undefined,
+): { start: string; end: string; endKey: string; firstDay: string; lastDay: string } | null => {
+  if (!firstKey || !isRealDateKey(firstKey)) return null;
+  const lastDay = clampRangeEndKey(firstKey, lastKey);
+  const first = allDayDateRange(asWallClock(firstKey));
+  const last = allDayDateRange(asWallClock(lastDay));
+  if (!first || !last) return null;
+  return { start: first.start, end: last.end, endKey: addDaysToKey(lastDay, 1), firstDay: firstKey, lastDay };
 };
 
 /**
