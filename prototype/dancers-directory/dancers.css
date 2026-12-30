@@ -1,0 +1,17 @@
+/* What the Dancers list adds to the teachers look. */
+.dnd .dn-emoji{font-size:44px;line-height:1}
+.dnd .dn-filters{display:flex;gap:8px;overflow-x:auto;margin:10px -12px;padding:0 12px;scrollbar-width:none}
+.dnd .dn-filters::-webkit-scrollbar{display:none}
+.dnd .dn-filters.dn-all{flex-wrap:wrap;overflow:visible;margin:10px 0;padding:0}
+.dnd .dn-partner{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:12px 0 4px;border-radius:999px;border:1.5px solid #FFA600;background:rgba(255,166,0,.1);color:#FFA600;font-family:inherit;font-size:15px;font-weight:800;text-decoration:none}
+.dnd .dn-partner em{font-style:normal}
+.dnd .dn-go{color:#FFA600;font-weight:700;display:inline-block;padding:4px 0}
+.dnd .dn-mid{display:block;margin:12px auto 0}
+.tcd .dn-wide{display:flex;justify-content:center;width:100%;margin:6px 0}
+.dnd .dn-invite{margin-top:18px;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--ink-2);text-align:center}
+.dnd .dn-invite h2{margin:0;font-size:16px;font-weight:800;color:#fff}
+.dnd .dn-invite p{margin:4px 0 10px;font-size:13px;color:var(--muted)}
+.dnd .dn-invite div{display:flex;justify-content:center;gap:8px}
+/* No spinning rings on faces, and a shorter header so faces start higher. */
+.dnd.tcd .cm-ph::after{display:none}
+.dnd.tcd .cm-ballwrap{height:54px;animation:none}
