@@ -18,7 +18,7 @@ Branch `claude/retire-editor-web3`, PR #3925 (open, PARTIAL). Brief: `docs/brief
 3. Walk the states left: weeks-none, weeks-loading, from-price, from-price-on, from-venue, from-saving, from-error.
 4. One `/code-review` round (screens with saves). Not run.
 5. `npm run build`, bundle budget, first-load requests, smoke specs. Not run.
-6. Put `docs/handover/editor-web3-pr-body.md` into PR #3925 if the PR still has its old text. Add the preview URL.
+6. Put `docs/handover/editor-web3-pr-body.md` into PR #3925: `gh pr edit` is refused in cloud sessions and the ticket forbids `gh api`, so the PR still has its old text. Add the preview URL.
 
 ## Good to know
 - The walk is in `docs/handover/editor-web3-walk.spec.ts.txt`. Copy it to `tests/e2e/`, start `npm run dev` on port 4173 with the

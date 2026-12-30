@@ -18,6 +18,8 @@ Open before this is ready (details in `docs/handover/session-handover-2026-12-30
 - For several dates the "N people have a place" number is the fullest single date, because the editor only reads counts per date.
 - After "book first" is switched on, late joining is saved as shown on screen, so an older hidden late-joining choice is replaced.
 - Two files outside the list: `DateAsks.tsx` (the wrapper file the brief allows). `EveryBody.tsx` and `coursePricePage.test.tsx` needed no change.
+- One existing walk changed: `eventVenueTaps.json`, case ev-v-venue-saved, has one more tap (Save on "Which dates?"), because that question now comes after a venue change. No assertion changed.
+- The question says "to the new venue" when the venue was only just added, because its name is not in the venue list yet.
 - Drawn files: AddClassesPage +3/-2 lines (says nothing until the booked number is known; "1 person is"), CoursePricePage +6/-2 (hides the question from people who may not change it). DatesSheet and WhichDatesSheet unchanged.
 
 ## Six situations
@@ -37,7 +39,7 @@ Open before this is ready (details in `docs/handover/session-handover-2026-12-30
 
 ## Verified on real data
 - Shapes surveyed: production, counts only: courses by status, booking rule, whole-course price and repeat rule; gaps between course dates (144 of 7 days, 2 of 14, 1 of 21, 1 of 4); classes per run (3 to 30); weekly events by status and price list, with dates that have their own venue (34 on live events), price (0) or time (2). Nothing was written.
-- Checks run: the 19 new tests, and all of `p3/v2` and `organiser/shared`, pass; the full unit suite result is in the last commit; typecheck, knip, dancer-area isolation, mojibake, legacy tables and legacy program RPCs pass. rpc-typing, wallclock-brand, lint:architecture and check:images fail, and every file they name is one this PR does not touch.
+- Checks run: every unit test file ran (in two parts): all pass except 10 tests in `eventViewCompat`, `occurrenceProgram` and `publicEventPageLineup` contract files, which need the live database key and fail the same way on main; typecheck, knip, dancer-area isolation, mojibake, legacy tables and legacy program RPCs pass. rpc-typing, wallclock-brand, lint:architecture and check:images fail, and every file they name is one this PR does not touch.
 - NOT verified: a real save against production; the build, bundle budget and smoke specs were not run here; the Vercel preview was not opened (needs owner: Vercel token).
 
 ## Phone QA
