@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { forwardRef, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCalendarEvents } from '@/integrations/supabase/eventRpcs';
 import { useCity } from '@/contexts/CityContext';
@@ -110,9 +110,9 @@ const timeRows = (e: TonightEvent): TimeRow[] => {
   return [{ tone: 'pa', label: 'Party', time, was: null }];
 };
 
-type EventRowProps = { event: TonightEvent; now: Date; todayKey: string; index: number; trackRef: (el: Element | null) => void };
+type EventRowProps = { event: TonightEvent; now: Date; todayKey: string; index: number };
 
-const EventRow = ({ event, now, todayKey, index, trackRef }: EventRowProps) => {
+const EventRow = forwardRef<HTMLAnchorElement, EventRowProps>(({ event, now, todayKey, index }, ref) => {
   // Suppressed when cancelled: "On now" would be a lie.
   const countdown = event.isCancelled ? null : computeCountdown(nightWindow(event), now);
   const starts = [event.classStart, event.partyStart].filter((t): t is string => Boolean(t)).sort();
@@ -121,7 +121,7 @@ const EventRow = ({ event, now, todayKey, index, trackRef }: EventRowProps) => {
       to={eventHref({ slug: event.slug, event_id: event.id }, event.occurrenceId)}
       aria-label={`Open ${event.name}`}
       className={event.isCancelled ? 'ev canc' : 'ev'}
-      ref={trackRef}
+      ref={ref}
     >
       <span className="t0">{wallClockTimeKey(event.occurrenceStartsAt) ?? starts[0] ?? null}</span>
       <div className="bd">
@@ -143,7 +143,8 @@ const EventRow = ({ event, now, todayKey, index, trackRef }: EventRowProps) => {
       <img src={event.image} className="th" alt="" width={54} height={54} loading={index < 2 ? 'eager' : 'lazy'} />
     </Link>
   );
-};
+});
+EventRow.displayName = 'EventRow';
 
 /**
  * `serverTodayKey` comes only from the framework route for bare /tonight, whose
@@ -291,7 +292,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
               {events.length > 0 ? (
                 <div className="evs">
                   {events.map((event, index) => (
-                    <EventRow key={nightKey(event)} event={event} now={now} todayKey={todayKey} index={index} trackRef={trackImpression(event.id)} />
+                    <EventRow key={nightKey(event)} event={event} now={now} todayKey={todayKey} index={index} ref={trackImpression(event.id)} />
                   ))}
                 </div>
               ) : offline || isError ? (
