@@ -144,9 +144,10 @@ export default function DoorPage() {
   const listedVenue = a?.venue && !('lat' in a.venue) && !a.venue.country ? a.venue : null;
   const place = useQuery({ queryKey: ['door-venue-place', listedVenue?.id ?? null], queryFn: async () => (await checkVenues({ query: listedVenue?.name })).venues.find((v) => v.id === listedVenue?.id) ?? null, enabled: !!listedVenue && !!uid && (step === 'venue' || step === 'pay'), staleTime: 10 * 60 * 1000, retry: false, networkMode: 'always' });
   const found = place.data;
-  useEffect(() => {
-    if (found?.country) setSt((s) => (s?.a.venue?.id === found.id ? { ...s, a: { ...s.a, venue: { id: found.id, name: s.a.venue.name, country: found.country ?? undefined, city: found.city_name ?? undefined } } } : s));
-  }, [found]);
+  // Set during render, like the open requests above: once the country is in, listedVenue is null again.
+  if (found?.country && listedVenue?.id === found.id) {
+    setSt((s) => (s?.a.venue?.id === found.id ? { ...s, a: { ...s.a, venue: { id: found.id, name: s.a.venue.name, country: found.country ?? undefined, city: found.city_name ?? undefined } } } : s));
+  }
 
   if (!st || !a || !authReady || (!!uid && !done && (claimedFor !== uid || home.isPending || hasPage || requestsFor !== uid))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
 
