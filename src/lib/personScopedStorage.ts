@@ -38,6 +38,7 @@ export const PERSON_SCOPED_LOCAL_KEYS: readonly string[] = [
   'bcal_raffle_pool_entry', // hooks/useRaffleEventBox RAFFLE_POOL_ENTRY_KEY: this phone's last raffle entry
   'dancer_app_held_ratings', // dancer-app/screens/nights/heldRatings: ratings held until the profile is finished
   'bc_home_shape', // lib/profileHomeShape: which grey loading shape to draw for this account
+  'tonight_tap_v1', // components/tonight/tonightTap: a Join or See who tap waiting for sign-in
 ];
 
 export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
