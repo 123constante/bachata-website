@@ -1,0 +1,8 @@
+[
+ { "id": "from-price", "shows": ["Which dates?", "Only Tue 12 Jan"], "gone": ["do not change"] },
+ { "id": "from-price-on", "shows": ["and every date after it", "keep the price they paid"] },
+ { "id": "from-time", "shows": ["It keeps it.", "We will email them."] },
+ { "id": "from-venue", "shows": ["They keep it."] },
+ { "id": "from-saving", "shows": ["Saving"] },
+ { "id": "from-error", "shows": ["Your change is still here."] }
+]
