@@ -48,7 +48,7 @@ function ListDrawing() {
     qc.setQueryData(FESTIVALS_LIST_QUERY_KEY, LIST);
     LIST.forEach((f) => qc.setQueryData(festivalNightQueryKey(f.id), null));
   });
-  return <AppChrome><FestivalHub serverTodayKey="2026-12-30" /></AppChrome>;
+  return <CityProvider><SearchProvider><AppChrome><FestivalHub serverTodayKey="2026-12-30" /></AppChrome></SearchProvider></CityProvider>;
 }
 
 // Mockup only: the small button at the top swaps between the admin page and what dancers see.
