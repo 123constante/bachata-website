@@ -1,0 +1,5 @@
+[
+ { "id": "signup-first", "shows": ["Do dancers need to book first?", "They book with you before they come."], "gone": ["They keep their place."] },
+ { "id": "signup-turnup", "shows": ["They can come to any class without booking.", "7 people have already booked."] },
+ { "id": "signup-error", "taps": ["[data-testid=cb-save]"], "shows": ["What you typed is still here."] }
+]
