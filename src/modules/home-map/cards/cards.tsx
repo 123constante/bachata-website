@@ -661,6 +661,7 @@ export const RemoteFestivalRow = memo(function RemoteFestivalRow({ event }: { ev
           </span>
         )}
       </span>
+      {cancelled && <CancelPill />}
     </Link>
   );
 });

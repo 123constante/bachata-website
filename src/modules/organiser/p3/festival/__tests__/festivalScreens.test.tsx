@@ -5,12 +5,12 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 type Env = { target_id: string; expected_version?: number; idempotency_key: string; command: { kind: string; payload: Record<string, unknown> } };
-const h = vi.hoisted(() => ({ admin: true, sent: [] as { fn: string; env: Env }[], answer: (_fn: string, _env: Env): { data?: unknown; error?: unknown } | Promise<{ data?: unknown; error?: unknown }> => ({ data: { ok: true, new_version: 8 } }), raw: null as unknown }));
+const h = vi.hoisted(() => ({ admin: true, sent: [] as { fn: string; env: Env }[], answer: (_fn: string, _env: Env): { data?: unknown; error?: unknown } | Promise<{ data?: unknown; error?: unknown }> => ({ data: { ok: true, new_version: 8 } }), raw: null as unknown, salesHang: false }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
   rpc: async (fn: string, args: { p_envelope?: Env }) => {
     if (fn === 'admin_event_workspace_p5') return { data: h.raw, error: null };
     if (fn === 'series_go_live_check_v1') return { data: null, error: { message: 'x' } };
-    if (!args?.p_envelope) return { data: [], error: null };
+    if (!args?.p_envelope) return h.salesHang && /ticket|sales/.test(fn) ? new Promise(() => {}) : { data: [], error: null };
     h.sent.push({ fn, env: args.p_envelope });
     return h.answer(fn, args.p_envelope);
   },
@@ -21,6 +21,7 @@ vi.mock('@/hooks/useLondonToday', () => ({ useLondonToday: () => '2027-01-02' })
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, authStatus: 'ready' }) }));
 vi.mock('../../new/adminPicker', async (o) => ({ ...(await o<object>()), fetchPickerRows: async () => [{ id: 'org1', name: 'Demo Crew', lifecycle_status: 'live', is_active: true, avatar_url: null, city_id: null, town: null }] }));
 vi.mock('../../../shared/publicVenues', async (o) => ({ ...(await o<object>()), useVenueOptions: () => ({ data: [] }) }));
+vi.mock('../../screens/CancelEventSheet', async (o) => ({ ...(await o<object>()), useCancelReasons: () => ({ data: [{ key: 'venue', label: 'Venue closed' }], isPending: false, isError: false }) }));
 vi.mock('../../r4/R4FestivalTop', () => ({ R4FestivalTop: () => <p>top</p> }));
 vi.mock('../../v2/EditorV2', () => ({ EditorV2: () => <p>old editor</p> }));
 vi.mock('../../screens/EventPage', async () => {
@@ -54,7 +55,7 @@ const tap = async (name: string | RegExp) => fireEvent.click(await screen.findBy
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const kinds = () => h.sent.map((s) => s.env.command.kind);
 
-beforeEach(() => { h.admin = true; h.sent = []; h.raw = raw(); h.answer = () => ({ data: { ok: true, new_version: 8 } }); window.sessionStorage.clear(); });
+beforeEach(() => { h.salesHang = false; h.admin = true; h.sent = []; h.raw = raw(); h.answer = () => ({ data: { ok: true, new_version: 8 } }); window.sessionStorage.clear(); });
 afterEach(cleanup);
 
 describe('who sees it', () => {
@@ -332,5 +333,64 @@ describe('edits', () => {
     page('day-0');
     expect((await screen.findByRole('button', { name: 'Remove this day' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/first day cannot be removed/)).toBeTruthy();
+  });
+});
+
+describe('cancel and bring back', () => {
+  const off = (over: Record<string, unknown> = {}) => ({ ...raw(over), occurrences: [{ id: 'o1', occurrence_date: '2027-01-29', lifecycle_status: 'cancelled', version: 1 }] });
+  const pickReason = async () => { await tap('Cancel festival'); await tap(/Venue closed/); };
+  it('a double tap sends one occurrence.cancel with the chosen reason', async () => {
+    page();
+    await pickReason();
+    const go = screen.getByTestId('cancel-go');
+    fireEvent.click(go); fireEvent.click(go);
+    await waitFor(() => expect(screen.queryByTestId('cancel-go')).toBeNull());
+    expect(kinds()).toEqual(['occurrence.cancel']);
+    expect(h.sent[0].env.target_id).toBe('o1');
+    expect(JSON.stringify(h.sent[0].env.command.payload)).toContain('Venue closed');
+  });
+  it('no signal: the chosen reason stays, with a message and Try again', async () => {
+    h.answer = () => NET;
+    page();
+    await pickReason();
+    fireEvent.click(screen.getByTestId('cancel-go'));
+    expect(await screen.findByTestId('cancel-error')).toBeTruthy();
+    expect(screen.getByTestId('cancel-picked').textContent).toBe('Venue closed');
+    expect(screen.getByTestId('cancel-go').textContent).toBe('Try again');
+  });
+  it('ticket sales still loading: no count, and cancel still works', async () => {
+    h.salesHang = true;
+    page();
+    await pickReason();
+    expect(screen.queryByTestId('cancel-sold')).toBeNull();
+    fireEvent.click(screen.getByTestId('cancel-go'));
+    await waitFor(() => expect(kinds()).toEqual(['occurrence.cancel']));
+  });
+  it('a double tap on Bring it back sends one uncancel', async () => {
+    h.raw = off();
+    page();
+    await tap('Bring it back');
+    const go = screen.getAllByRole('button', { name: 'Bring it back' }).at(-1) as HTMLElement;
+    fireEvent.click(go); fireEvent.click(go);
+    await waitFor(() => expect(kinds()).toEqual(['occurrence.cancel']));
+    expect(h.sent[0].env.command.payload).toEqual({ cancelled: false });
+  });
+  it.each(['draft', 'ended', 'archived'])('%s: no Cancel festival button', async (lifecycle_status) => {
+    h.raw = raw({ lifecycle_status });
+    page();
+    await screen.findByText('Programme');
+    expect(screen.queryByRole('button', { name: 'Cancel festival' })).toBeNull();
+  });
+  it('archived and cancelled: no Bring it back', async () => {
+    h.raw = off({ lifecycle_status: 'archived' });
+    page();
+    await screen.findByTestId('fe-readonly');
+    expect(screen.queryByRole('button', { name: 'Bring it back' })).toBeNull();
+  });
+  it('an organiser sees neither button', async () => {
+    h.admin = false;
+    page();
+    await screen.findByText('old editor');
+    expect(screen.queryByRole('button', { name: /Cancel festival|Bring it back/ })).toBeNull();
   });
 });

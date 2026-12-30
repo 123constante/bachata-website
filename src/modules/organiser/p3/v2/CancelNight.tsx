@@ -145,7 +145,7 @@ function CancelDateSheetNew({ courseDateId, dateShort, soldCount, busy, onKeep, 
  */
 export function OneOffCancelSheet({ night, dateLong, soldCount, busy, onKeep, onCancel, onSeeBuyers }: {
   /** Nights of a repeating event ("When is it?"): its own words, the booked line and Keep it. Absent: a one-off, as before. */
-  night?: { title: string; body: string; yes: string; booked: boolean };
+  night?: { title: string; body: string; yes: string; booked: boolean; soldNote?: string };
   dateLong: string; soldCount: number; busy?: boolean; onKeep: () => void; onSeeBuyers?: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
 }) {
@@ -193,6 +193,7 @@ export function OneOffCancelSheet({ night, dateLong, soldCount, busy, onKeep, on
       <p className="cn1-p">{CN.oneSees}</p>
       <div className="cn1-note"><b>{CN.oneCancelled}</b>{pick.key !== 'no_reason' && pick.label.trim() ? <span data-testid="cancel-picked">{pick.label}</span> : null}</div>
       <SoldBlock soldCount={soldCount} busy={off} onSeeBuyers={onSeeBuyers} />
+      {night?.soldNote && soldCount > 0 && <p className="cn1-p" data-testid="cancel-sold-note">{night.soldNote}</p>}
       {error && <p className="cn1-err" role="alert" data-testid="cancel-error">{error}</p>}
       <button type="button" className="cn1-main gap" data-testid="cancel-go" disabled={off} onClick={() => void send(pick.label)}>{night ? (error ? CN.tryAgain : night.yes) : CN.oneYes}</button>
       <button type="button" className="cn1-ghost" data-testid="cancel-back" disabled={off} onClick={() => { clear(); setPick(null); }}>{CN.back}</button>

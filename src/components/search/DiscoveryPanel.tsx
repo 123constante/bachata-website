@@ -7,6 +7,7 @@ import { useUpcomingFestivalsGlobal } from '@/hooks/useUpcomingFestivalsGlobal';
 import { buildCityPath } from '@/lib/cityPath';
 import { resolveEventImage } from '@/lib/utils';
 import { optimizedImageUrl } from '@/lib/imageCdn';
+import { festivalCancelledLabel } from './festivalCancelledLabel';
 
 interface DiscoveryPanelProps {
   citySlug: string | null;
@@ -88,7 +89,7 @@ export function DiscoveryPanel({ citySlug, onPickTerm, onNavigate }: DiscoveryPa
                   <div className="aspect-[4/3] overflow-hidden bg-muted/50">
                     {img ? <img src={optimizedImageUrl(img, 320)} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
                   </div>
-                  <div className="truncate px-2 py-1.5 text-[11px] font-semibold group-hover:text-primary">{f.name}</div>
+                  <div className="truncate px-2 py-1.5 text-[11px] font-semibold group-hover:text-primary">{f.name}{festivalCancelledLabel(f.cancelled)}</div>
                 </Link>
               );
             })}
