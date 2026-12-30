@@ -15,6 +15,7 @@ import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { isServerRefusal } from '../../shared/selfServeErrors';
 import { cancelCommand, lifecycleCommand, setProgramCommand, uncancelCommand } from '../../shared/seriesCommands';
 import type { Photos } from '../model/photoOrder';
+import { useFestivalSales } from './useFestivalSales';
 import { R4FestivalTop } from '../r4/R4FestivalTop';
 import { P3_PATHS } from '../shell/paths';
 import { AdminBar } from '../v2/AdminBar';
@@ -91,6 +92,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   const days = daysOf(tree, first);
   const photos: Photos = photoDraft ?? { cover: s.default_cover_image_url ?? '', gallery: ws.gallery };
   const check = useGoLiveCheck(id, draft);
+  const sales = useFestivalSales(ws);
   const moveWhy = moveBlock(ws, today);
 
   const go = (to: string) => { if (!photoDraft) setPhotoFailed(null); setSheet({ kind: 'closed' }); setParams(to ? { [PART]: to } : {}); window.scrollTo?.(0, 0); };
@@ -233,6 +235,9 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
           const out = await saveStatus([{ part: 'Brought back', target: 'occurrence', id: d.id, version: d.version, command: uncancelCommand(), order: 1 }], [], 'It is back on', { noUndo: true });
           setSheet(out.ok ? { kind: 'closed' } : { kind: 'back', failed: out.error ?? 'Not saved. Try again.' });
         }}
+        canCancel={!readOnly && s.lifecycle_status === 'live' && (days[days.length - 1]?.date ?? first) >= today}
+        canBringBack={s.lifecycle_status !== 'archived'}
+        sold={sales.sold} soldChecking={sales.checking} onSeeBuyers={() => navigate(`${P3_PATHS.event(id)}/tickets`)}
         onCancel={async (reason) => {
           const d = ws.dates.find((x) => x.lifecycle_status !== 'cancelled');
           if (!d) return { ok: false, error: 'Not saved. Try again.' };

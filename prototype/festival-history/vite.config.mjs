@@ -32,6 +32,7 @@ export default defineConfig({
   resolve: { alias: [
     { find: /^\.\.\/screens\/useP3History$/, replacement: path.join(here, 'fakes.ts') },
     { find: /^\.\.\/v2\/saveNow$/, replacement: path.join(here, 'fakes.ts') },
+    { find: /^\.\/useFestivalSales$/, replacement: path.join(here, 'fakes.ts') },
     { find: '@', replacement: path.join(root, 'src') },
   ] },
   css: { postcss: root },

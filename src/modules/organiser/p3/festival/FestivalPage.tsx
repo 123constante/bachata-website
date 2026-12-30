@@ -20,11 +20,12 @@ function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpe
   );
 }
 
-export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack, onCancel }: {
+export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack, onCancel, canCancel, canBringBack, sold, soldChecking, onSeeBuyers }: {
   days: Day[]; photos: number; link: string; draft: boolean; readOnly: boolean;
   sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPictures: () => void;
   onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void; onBringBack: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
+  /** Live and not over yet. */ canCancel: boolean; canBringBack: boolean; sold: number; soldChecking: boolean; onSeeBuyers: () => void;
   today: string; busy: boolean; canAdd: boolean; onOpenCopy: () => void;
   /** Why it cannot go live yet (the button is off), and why the last try did not. */ liveWhy: string | null; liveFailed: string | null;
   /** Why the first day cannot move (the row is off and says so). */ moveWhy: string | null;
@@ -34,7 +35,7 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
   const tooEarly = (to: string) => !!to && to < today;
   return (
     <div className="fe-stack">
-      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly"><button type="button" className="as-go" style={{ marginTop: 12 }} onClick={() => onSheet({ kind: 'back' })}>Bring it back</button></StateCard>}
+      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly">{canBringBack ? <button type="button" className="as-go" style={{ marginTop: 12 }} onClick={() => onSheet({ kind: 'back' })}>Bring it back</button> : <span />}</StateCard>}
       {draft && !readOnly && (
         <div className="p3-card fe-stack">
           <p className="p3-row-t">Draft. Dancers cannot see it yet.</p>
@@ -62,12 +63,12 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
         </ul>
       )}
 
-      {!readOnly && !draft && (
-        <button type="button" className="p3-btn p3-btn-line p3-danger-t" data-testid="fe-cancel" disabled={busy} onClick={() => onSheet({ kind: 'cancel' })}>Cancel festival</button>
+      {canCancel && (
+        <button type="button" className="p3-btn p3-btn-line p3-danger-t" data-testid="fe-cancel" disabled={busy || soldChecking} onClick={() => onSheet({ kind: 'cancel' })}>Cancel festival</button>
       )}
 
       {sheet.kind === 'cancel' && (
-        <OneOffCancelSheet dateLong="" soldCount={0} busy={busy} onKeep={close} onCancel={onCancel}
+        <OneOffCancelSheet dateLong="" soldCount={sold} busy={busy} onKeep={close} onSeeBuyers={onSeeBuyers} onCancel={onCancel}
           night={{ title: 'Cancel the festival?', body: 'Dancers will see this festival is cancelled.', yes: 'Yes, cancel it', booked: false }} />
       )}
       <V2Sheet open={sheet.kind === 'back'} title="Bring it back" onClose={close}>

@@ -8,6 +8,8 @@ export const useP3History = () => ({
   isError: false,
 });
 
+export const useFestivalSales = () => ({ sold: 12, checking: false });
+
 export function useSaveNow() {
   const [busy, setBusy] = useState(false);
   const saveNow = async () => {
