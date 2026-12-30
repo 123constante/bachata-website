@@ -1,0 +1,4538 @@
+# Spec: tonight/tonight-default (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/meet-first (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2236.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1365.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,483.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,483.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "7 people open the chat" @ 24,728.1,153,16.9: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,755,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.me @ 24,757,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "1" @ 28,771,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,761,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,817,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,821,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,855,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,859,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,893,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,897,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,931,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "5" @ 28,935,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,969,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,973,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1007,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1011,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1047,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1107.6,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1107.6,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1107.6,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1145.8,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1145.8,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1157.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1159.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1157.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1157.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1157.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1167,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1192.2,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1201.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1205.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1157.8,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1159.8,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1184.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1204.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1223.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1223.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1223.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1243,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1283.8,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1295.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1297.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1295.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1295.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1295.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1305.1,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1331.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1339.7,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1343.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1295.8,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1297.8,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1322.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1342.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1361.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1361.9,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1361.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1381,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1381,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1381,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1400.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1441.1,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1453.1,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1455.1,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1453.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1453.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1453.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1462.4,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1488.5,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1497,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1501.2,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1453.1,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1453.1,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1475.1,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1497.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1514.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1534,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1534,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1534,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1553.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1594,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1606,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1608,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1606,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1606,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1606,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1615.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1641.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1649.9,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1654.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1606,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1608,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1632.8,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1652.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1672,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1672,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1672,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1672,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1691.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1744,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1744,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1768.3,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1777.3,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1800.2,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1827.8,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1836.8,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1859.7,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1887.3,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1896.3,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1919.2,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1982.8,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2022.8,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2022.8,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2022.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2053.7,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2053.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2053.7,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2082.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2082.6,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2111.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2111.5,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2140.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2140.4,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2169.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2169.3,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2198.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2198.1,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2022.8,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2022.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2053.7,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2053.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2053.7,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2082.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2082.6,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2111.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2111.5,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2140.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2140.4,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2169.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2169.3,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2198.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2198.1,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2227,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2227,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2277.9,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2277.9,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2308.8,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2308.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2308.8,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2337.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2337.7,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2366.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2366.6,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2277.9,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2277.9,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2308.8,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2308.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2308.8,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2312.8,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2337.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2337.7,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2341.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2366.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2366.6,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2395.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2395.5,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2446.4,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/meet-open (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2264.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1393.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,511.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,511.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "The chat is open" @ 24,728.1,153,16.9: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,755,153,260: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,755,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,759,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,760,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,763.2,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,793,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,797,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,798,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,800.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,831,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,835,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,836,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,840.4,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,869,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,873,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,874,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,880,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,907,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "5" @ 28,911,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,912,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,915.2,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,945,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,949,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,950,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,952.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,983,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,987,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,988,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,992.4,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- div.after @ 24,1023,153,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display flex; align start
+- button.btn "Join the chat" @ 24,1023,153,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1075,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1135.6,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1135.6,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1135.6,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1173.8,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1173.8,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1185.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1187.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1185.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1185.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1185.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1195,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1220.2,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1229.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1233.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1185.8,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1187.8,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1212.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1232.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1251.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1251.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1251.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1271,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1311.8,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1323.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1325.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1323.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1323.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1323.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1333.1,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1359.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1367.7,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1371.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1323.8,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1325.8,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1350.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1370.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1389.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1389.9,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1389.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1409,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1409,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1409,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1428.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1469.1,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1481.1,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1483.1,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1481.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1481.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1481.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1490.4,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1516.5,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1525,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1529.2,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1481.1,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1481.1,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1503.1,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1525.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1542.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1562,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1562,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1562,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1581.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1622,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1634,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1636,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1634,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1634,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1634,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1643.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1669.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1677.9,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1682.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1634,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1636,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1660.8,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1680.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1700,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1700,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1700,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1700,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1719.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1772,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1772,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1796.3,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1805.3,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1828.2,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1855.8,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1864.8,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1887.7,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1915.3,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1924.3,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1947.2,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,2010.8,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2050.8,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2050.8,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2050.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2081.7,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2081.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2081.7,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2110.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2110.6,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2139.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2139.5,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2168.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2168.4,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2197.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2197.3,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2226.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2226.1,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2050.8,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2050.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2081.7,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2081.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2081.7,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2110.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2110.6,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2139.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2139.5,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2168.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2168.4,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2197.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2197.3,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2226.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2226.1,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2255,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2255,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2305.9,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2305.9,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2336.8,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2336.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2336.8,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2365.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2365.7,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2394.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2394.6,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2305.9,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2305.9,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2336.8,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2336.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2336.8,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2340.8,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2365.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2365.7,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2369.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2394.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2394.6,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2423.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2423.5,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2474.4,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/meet-joined (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2288.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1416.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,535: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,535: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "You’re in. 2 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,260: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.youin @ 24,923.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "5" @ 28,927.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- span "You" @ 58,931.1,24.5,17.5: font 13px/17.55px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- em "✓" @ 159.3,931.1,9.8,17.5: font 13px/17.55px w700 ls normal; color rgb(255, 127, 31); margin 0px 0px 0px 70.7656px; display block; align start
+- li @ 24,961.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,965.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,999.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1003.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared. We’ll email y" @ 24,1039.9,153,86.9: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- button.lnk "Leave" @ 24,1082.8,153,44: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1158.8,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1158.8,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1158.8,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1197,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1197,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1209,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1211,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1209,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1209,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1209,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1218.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1243.4,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1252.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1257,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1209,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1211,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1235.8,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1255.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1275,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1275,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1275,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1294.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1335,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1347,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1349,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1347,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1347,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1347,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1356.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1382.5,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1390.9,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1395.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1347,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1349,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1373.9,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1393.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1413,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1413,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1413,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1432.2,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1432.2,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1432.2,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1451.4,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1492.3,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1504.3,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1506.3,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1504.3,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1504.3,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1504.3,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1513.5,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1539.7,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1548.1,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1552.4,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1504.3,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1504.3,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1526.3,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1549.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1566,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1585.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1585.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1585.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1604.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1645.2,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1657.2,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1659.2,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1657.2,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1657.2,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1657.2,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1666.5,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1692.6,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1701,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1705.3,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1657.2,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1659.2,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1684,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1704,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1723.2,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1723.2,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1723.2,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1723.2,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1742.4,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1795.2,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1795.2,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1819.5,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1828.5,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1851.4,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1879,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1888,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1910.9,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1938.5,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1947.5,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1970.4,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,2034,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2074,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2074,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2074,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2104.9,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2104.9,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2104.9,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2133.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2133.8,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2162.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2162.7,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2191.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2191.5,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2220.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2220.4,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2249.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2249.3,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2074,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2074,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2104.9,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2104.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2104.9,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2133.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2133.8,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2162.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2162.7,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2191.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2191.5,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2220.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2220.4,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2249.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2249.3,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2278.2,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2278.2,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2329.1,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2329.1,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2360,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2360,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2360,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2388.9,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2388.9,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2417.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2417.8,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2329.1,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2329.1,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2360,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2360,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2360,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2364,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2388.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2388.9,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2392.9,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2417.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2417.8,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2446.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2446.7,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2497.6,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/meet-left (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/night-empty (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,1623.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,751.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section.wk @ 12,1130.5,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1130.5,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1154.8,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1163.8,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1186.7,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1214.3,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1223.3,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1246.1,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1273.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1282.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1305.6,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1369.2,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,1409.2,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,1409.2,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,1409.2,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,1440.1,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,1440.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,1440.1,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1469,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,1469,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1497.9,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,1497.9,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1526.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,1526.8,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1555.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,1555.7,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1584.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,1584.6,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,1409.2,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,1409.2,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,1440.1,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,1440.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,1440.1,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1469,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,1469,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1497.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,1497.9,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1526.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,1526.8,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1555.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,1555.7,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1584.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,1584.6,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1613.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,1613.5,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,1664.3,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,1664.3,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,1695.2,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,1695.2,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,1695.2,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1724.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,1724.1,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,1753,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,1753,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,1664.3,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,1664.3,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,1695.2,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,1695.2,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,1695.2,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,1699.2,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,1724.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,1724.1,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,1728.1,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,1753,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,1753,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,1781.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,1781.9,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,1832.8,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/partner-quiet (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,256.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- span.you "You?" @ 213,666.8,153,52: font 14px/18.9px w800 ls normal; color rgb(255, 127, 31); radius 16px; margin 10px 0px 0px; display grid; align start
+- p.pc "Be the first face dancers in London see here. Other dancers " @ 213,726.8,153,67.6: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "Say you are looking" @ 213,804.4,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/partner-quiet-profile (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,256.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- span.you "You?" @ 213,666.8,153,52: font 14px/18.9px w800 ls normal; color rgb(255, 127, 31); radius 16px; margin 10px 0px 0px; display grid; align start
+- p.pc "Be the first face dancers in London see here. Other dancers " @ 213,726.8,153,67.6: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "Say you are looking" @ 213,804.4,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/partner-quiet-signedout (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,22.8: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,255.8,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,255.8,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,255.8,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,259.8,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,268.3,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,272.2,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,284.2,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,269.8,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,269.8,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,272.3,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,276.8,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,277.8,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,277.8,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,269.8,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,269.8,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,269.8,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,259.8,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,268.3,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,274.1,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,301.8,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,339.8,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,339.8,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,310.8,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,310.8,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,312.3,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,339.8,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,339.8,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,367.8,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,369.8,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,400.4,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,526,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,566.9,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,588.9,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,588.9,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,602.9,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,622.4,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,672.9,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,713.3,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,757,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,757,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,761,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,762,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,765.2,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,795,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,799,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,800,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,802.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,833,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,837,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,838,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,842.4,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,871,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,875,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,876,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,882,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,911,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,925,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,915,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,971,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,975,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1009,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1013,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1049,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,588.9,177,256.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,602.9,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- span.you "You?" @ 213,652,153,52: font 14px/18.9px w800 ls normal; color rgb(255, 127, 31); radius 16px; margin 10px 0px 0px; display grid; align start
+- p.pc "Be the first face dancers in London see here. Other dancers " @ 213,712,153,67.6: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "Say you are looking" @ 213,789.5,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1109.6,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1109.6,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1109.6,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1147.8,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1147.8,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1159.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1161.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1169.1,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1194.3,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1203.7,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1207.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1159.8,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1161.8,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1186.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1206.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1225.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1225.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1225.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1245,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1285.9,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1297.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1299.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1307.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1333.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1341.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1346,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1297.9,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1299.9,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1324.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1344.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1363.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1363.9,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1363.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1383.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1383.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1383.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1402.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1443.1,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1455.1,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1457.1,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1464.4,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1490.6,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1499,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1503.2,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1455.1,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1455.1,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1477.1,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1500,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1516.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1536,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1536,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1536,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1555.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1596,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1608,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1610,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1617.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1643.5,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1651.9,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1656.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1608,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1610,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1634.9,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1654.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1674.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1674.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1674.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1674.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1693.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1746.1,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1746.1,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1770.4,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1779.4,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1802.3,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1829.9,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1838.9,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1861.8,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1889.4,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1898.4,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1921.3,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1984.8,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2024.8,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2024.8,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2024.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2055.7,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2055.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2055.7,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2084.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2084.6,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2113.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2113.5,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2142.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2142.4,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2171.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2171.3,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2200.2,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2200.2,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2024.8,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2024.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2055.7,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2055.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2055.7,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2084.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2084.6,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2113.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2113.5,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2142.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2142.4,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2171.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2171.3,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2200.2,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2200.2,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2229.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2229.1,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2280,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2280,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2310.9,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2310.9,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2310.9,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2339.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2339.8,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2368.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2368.6,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2280,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2280,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2310.9,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2310.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2310.9,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2314.9,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2339.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2339.8,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2343.8,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2368.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2368.6,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2397.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2397.5,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2448.4,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/partner-signedout (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,22.8: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,255.8,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,255.8,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,255.8,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,259.8,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,268.3,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,272.2,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,284.2,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,269.8,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,269.8,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,272.3,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,276.8,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,277.8,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,277.8,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,269.8,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,269.8,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,269.8,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,259.8,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,268.3,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,274.1,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,301.8,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,339.8,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,339.8,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,310.8,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,310.8,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,312.3,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,339.8,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,339.8,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,367.8,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,369.8,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,400.4,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,526,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,566.9,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,588.9,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,588.9,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,602.9,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,622.4,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,672.9,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,713.3,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,757,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,757,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,761,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,762,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,765.2,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,795,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,799,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,800,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,802.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,833,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,837,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,838,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,842.4,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,871,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,875,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,876,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,882,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,911,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,925,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,915,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,971,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,975,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1009,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1013,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1049,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,588.9,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,602.9,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,652,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,688.2,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,732,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1109.6,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1109.6,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1109.6,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1147.8,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1147.8,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1159.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1161.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1169.1,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1194.3,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1203.7,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1207.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1159.8,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1161.8,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1186.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1206.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1225.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1225.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1225.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1245,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1285.9,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1297.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1299.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1307.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1333.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1341.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1346,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1297.9,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1299.9,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1324.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1344.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1363.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1363.9,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1363.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1383.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1383.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1383.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1402.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1443.1,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1455.1,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1457.1,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1464.4,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1490.6,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1499,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1503.2,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1455.1,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1455.1,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1477.1,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1500,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1516.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1536,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1536,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1536,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1555.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1596,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1608,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1610,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1617.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1643.5,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1651.9,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1656.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1608,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1610,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1634.9,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1654.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1674.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1674.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1674.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1674.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1693.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1746.1,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1746.1,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1770.4,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1779.4,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1802.3,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1829.9,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1838.9,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1861.8,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1889.4,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1898.4,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1921.3,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1984.8,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2024.8,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2024.8,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2024.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2055.7,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2055.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2055.7,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2084.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2084.6,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2113.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2113.5,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2142.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2142.4,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2171.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2171.3,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2200.2,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2200.2,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2024.8,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2024.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2055.7,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2055.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2055.7,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2084.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2084.6,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2113.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2113.5,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2142.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2142.4,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2171.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2171.3,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2200.2,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2200.2,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2229.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2229.1,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2280,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2280,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2310.9,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2310.9,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2310.9,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2339.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2339.8,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2368.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2368.6,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2280,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2280,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2310.9,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2310.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2310.9,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2314.9,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2339.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2339.8,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2343.8,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2368.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2368.6,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2397.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2397.5,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2448.4,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/partner-signin (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,22.8: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,255.8,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,255.8,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,255.8,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,259.8,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,268.3,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,272.2,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,284.2,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,269.8,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,269.8,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,272.3,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,276.8,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,277.8,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,277.8,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,277.8,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,281,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,284.2,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,269.8,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,269.8,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,269.8,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,259.8,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,268.3,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,274.1,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,301.8,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,339.8,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,339.8,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,310.8,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,310.8,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,312.3,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,339.8,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,301.8,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,310.8,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,339.8,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,367.8,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,369.8,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,400.4,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,526,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,566.9,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,588.9,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,588.9,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,602.9,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,622.4,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,672.9,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,713.3,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,757,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,757,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,761,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,762,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,765.2,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,795,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,799,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,800,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,802.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,833,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,837,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,838,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,842.4,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,871,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,875,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,876,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,882,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,911,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,925,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,915,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,971,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,975,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1009,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1013,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1049,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,588.9,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,602.9,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,652,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,652,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,654,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,659.4,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,670.3,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,688.2,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,732,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1109.6,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1109.6,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1109.6,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1147.8,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1147.8,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1159.8,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1161.8,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1159.8,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1169.1,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1194.3,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1203.7,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1207.9,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1159.8,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1161.8,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1186.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1206.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1225.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1225.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1225.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1245,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1285.9,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1297.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1299.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1297.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1307.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1333.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1341.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1346,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1297.9,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1299.9,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1324.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1344.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1363.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1363.9,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1363.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1383.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1383.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1383.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1402.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1443.1,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1455.1,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1457.1,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1455.1,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1464.4,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1490.6,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1499,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1503.2,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1455.1,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1455.1,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1477.1,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1500,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1516.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1536,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1536,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1536,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1555.2,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1596,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1608,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1610,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1608,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1617.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1643.5,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1651.9,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1656.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1608,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1610,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1634.9,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1654.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1674.1,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1674.1,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1674.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1674.1,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1693.3,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1746.1,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1746.1,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1770.4,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1779.4,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1802.3,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1829.9,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1838.9,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1861.8,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1889.4,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1898.4,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1921.3,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1984.8,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2024.8,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2024.8,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2024.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2055.7,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2055.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2055.7,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2084.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2084.6,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2113.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2113.5,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2142.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2142.4,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2171.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2171.3,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2200.2,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2200.2,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2024.8,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2024.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2055.7,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2055.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2055.7,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2084.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2084.6,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2113.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2113.5,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2142.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2142.4,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2171.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2171.3,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2200.2,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2200.2,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2229.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2229.1,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2280,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2280,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2310.9,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2310.9,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2310.9,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2339.8,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2339.8,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2368.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2368.6,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2280,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2280,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2310.9,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2310.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2310.9,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2314.9,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2339.8,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2339.8,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2343.8,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2368.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2368.6,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2397.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2397.5,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2448.4,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+- div.ov @ 0,0,390,844: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.6); display flex; align start
+- div.sheet @ 0,597.3,390,246.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 20px 20px 0px 0px; pad 10px 16px 22px; display block; align start
+- div.grab @ 175,607.3,40,4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(58, 64, 74); radius 4px; margin 0px 159px 12px; display block; align start
+- button.x "×" @ 340,617.3,44,44: font 22px/29.7px w400 ls normal; color rgb(154, 163, 178); pad 1px 6px; margin -6px -10px 0px 0px; display block; align center
+- h3 "Sign in to see who" @ 16,623.3,358,27: font 20px/27px w800 ls -0.2px; color rgb(238, 241, 245); display block; align start
+- p "Enter your email. We send you a code." @ 16,654.3,358,18.9: font 14px/18.9px w400 ls normal; color rgb(154, 163, 178); margin 4px 0px 0px; display block; align start
+- input @ 16,685.2,358,48: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(28, 31, 37); radius 24px; pad 0px 16px; margin 12px 0px 0px; display block; align start
+- button.pri "Send me a code" @ 16,747.2,358,48: font 16px/21.6px w800 ls normal; color rgb(255, 255, 255); radius 24px; pad 1px 6px; margin 14px 0px 0px; display block; align center
+- p.eg "By continuing you accept the terms." @ 16,807.2,358,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 12px 0px 0px; display block; align center
+# Spec: tonight/partner-notlooking (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/partner-ask-sheet (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 254.1,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 250.4,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 285.3,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 281.6,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 316.5,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 312.8,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span.fc.ph @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 347.7,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 344,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "5 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+- div.ov @ 0,0,390,844: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.6); display flex; align start
+- div.sheet @ 0,617.2,390,226.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 20px 20px 0px 0px; pad 10px 16px 22px; display block; align start
+- div.grab @ 175,627.2,40,4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(58, 64, 74); radius 4px; margin 0px 159px 12px; display block; align start
+- button.x "×" @ 340,637.2,44,44: font 22px/29.7px w400 ls normal; color rgb(154, 163, 178); pad 1px 6px; margin -6px -10px 0px 0px; display block; align center
+- h3 "Looking for a partner too?" @ 16,643.2,358,27: font 20px/27px w800 ls -0.2px; color rgb(238, 241, 245); display block; align start
+- p "You see who is looking once you say you are looking too. The" @ 16,674.2,358,37.8: font 14px/18.9px w400 ls normal; color rgb(154, 163, 178); margin 4px 0px 0px; display block; align start
+- button.pri "I’m looking for a partner" @ 16,726,358,48: font 16px/21.6px w800 ls normal; color rgb(255, 255, 255); radius 24px; pad 1px 6px; margin 14px 0px 0px; display block; align center
+- button.sec "Not now" @ 16,778,358,44: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); pad 1px 6px; margin 4px 0px 0px; display block; align center
+# Spec: tonight/partner-one (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- span.fc.ph @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(43, 48, 56); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- svg @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.45
+- circle @ 222.9,674.3,8.5,8.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 219.2,685.1,15.7,13.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "1 dancer in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+# Spec: tonight/seewho-list (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- svg @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 221.3,677.9,11.5,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 218,686.3,18.1,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 225.3,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 222.3,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 221.9,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 252.5,677.9,11.5,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 249.2,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 256.5,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 253.4,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 253.1,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 280.4,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 287.7,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 284.7,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 284.3,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 314.9,677.9,11.5,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 311.6,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 318.9,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 315.9,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 315.5,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 342.8,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 350.1,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 347.1,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 346.7,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "6 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+- div.ov @ 0,0,390,844: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.6); display flex; align start
+- div.sheet @ 0,293.2,390,550.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 20px 20px 0px 0px; pad 10px 16px 22px; display block; align start
+- div.grab @ 175,303.2,40,4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(58, 64, 74); radius 4px; margin 0px 159px 12px; display block; align start
+- button.x "×" @ 340,313.2,44,44: font 22px/29.7px w400 ls normal; color rgb(154, 163, 178); pad 1px 6px; margin -6px -10px 0px 0px; display block; align center
+- h3 "6 dancers in London looking for a partner" @ 16,319.2,358,54: font 20px/27px w800 ls -0.2px; color rgb(238, 241, 245); display block; align start
+- p "Tap a dancer to see more." @ 16,377.2,358,18.9: font 14px/18.9px w400 ls normal; color rgb(154, 163, 178); margin 4px 0px 0px; display block; align start
+- div.who @ 16,406.1,358,389.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; display block; align start
+- div.me @ 16,406.1,358,60: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align start
+- svg @ 16,413.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align start
+- rect @ 16,413.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 27.5,430.1,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 21.5,445.5,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 34.7,437.8,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 29.2,423.5,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 28.5,423.4,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span @ 72,416,302,39.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- b "You" @ 72,416,302,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Looking for a leader for classes" @ 72,437.6,302,17.5: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align start
+- button @ 16,466.1,358,60: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,473.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,473.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 27.5,490.1,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,505.5,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,497.8,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,483.5,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,483.4,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,476,262,39.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Maya" @ 72,476,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a leader for classes" @ 72,497.6,262,17.5: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,481.6,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,526.1,358,69.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,538.4,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,538.4,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,570.3,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,562.6,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,548.3,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,548.2,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,532.1,262,56.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Daniel" @ 72,532.1,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a follower for social dancing and classes" @ 72,553.7,262,35.1: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,546.4,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,595.8,358,69.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,608.1,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,608.1,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 27.5,624.6,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,640,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,632.3,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,618,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,617.9,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,601.8,262,56.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Priya" @ 72,601.8,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a partner for performances and competitions" @ 72,623.4,262,35.1: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,616.1,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,665.5,358,69.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,677.8,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,677.8,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,709.7,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,702,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,687.7,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,687.6,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,671.5,262,56.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Tomás" @ 72,671.5,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a follower for social dancing, classes and performance" @ 72,693.1,262,35.1: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,685.8,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,735.2,358,60: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,742.7,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,742.7,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 27.5,759.2,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,774.6,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,766.9,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,752.6,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,752.4,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,745.1,262,39.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Aisha" @ 72,745.1,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Follower · Traditional" @ 72,766.7,262,17.5: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,750.7,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- p.eg "Example dancers" @ 16,807.2,358,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 12px 0px 0px; display block; align center
+- div.toast "Saved. Dancers looking for a partner can see you now." @ 97.5,747.4,195,74.6: font 13px/17.55px w400 ls normal; color rgb(255, 255, 255); bg rgb(17, 17, 17); border 1px solid rgb(68, 68, 68); radius 10px; pad 10px 14px; display block; align center
+# Spec: tonight/seewho-list-looking (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.L3 @ 0,270.7,390,2253.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); display block; align start
+- header.hdr @ 0,270.7,390,114: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(26, 29, 35); display block; align start
+- div.top @ 0,270.7,390,46: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 10px 0px; display flex; align start
+- button.ic @ 10,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 18.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 22.3,287,13.4,13.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 34.3,299,3.4,3.4: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- svg @ 110,284.7,170,20: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- rect @ 110.5,287.2,21,17: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 112.5,291.7,17,10.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start; opacity 0.12
+- g @ 113,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 113,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 117,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- g @ 121.5,292.7,7,8.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,292.7,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,295.9,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 121.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125.5,299.1,3,2.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 115,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 125,284.7,2,5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- text "Bachata Calendar" @ 137,284.7,144.7,20: font 16.5px/22.275px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- button.ic @ 340,274.7,40,40: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); bg rgb(34, 38, 45); radius 50%; pad 1px 6px; display grid; align center
+- svg @ 348.5,283.2,23,23: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- path @ 352.3,288.9,15.3,11.5: font 16px/21.6px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- nav @ 0,316.7,390,66: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 12px 6px; display flex; align start
+- a @ 12,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Raffles" @ 38.6,354.7,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 103.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Dancers" @ 126.4,354.7,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 195,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- svg @ 228.8,325.7,24,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 230.3,327.2,21.1,21: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- b "Community" @ 209,354.7,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a @ 286.5,316.7,91.5,58: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,325.7,33,24: font 24px/24px w400 ls normal; color rgb(238, 241, 245); display grid; align start
+- b "Profile" @ 314.3,354.7,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.ln @ 0,382.7,390,2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start; opacity 0.55
+- div.hero.hC @ 0,384.7,390,197: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 46px 16px 26px; display block; align center
+- h1 "Tonight" @ 12.8,415.3,364.3,119.1: font 84px/88.2px w400 ls normal; color rgb(255, 199, 154); display block; align center
+- p "Thursday 31 December · London" @ 16,540.9,358,14.8: font 11px/14.85px w700 ls 2.2px; color rgb(154, 163, 178); margin 22px 0px 0px; display block; align center; transform uppercase
+- main.wrap @ 0,581.7,390,1382: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 22px 12px 0px; display block; align start
+- div.duo @ 12,603.7,366,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 0px 0px 20px; gap 12px; display grid; align start
+- section.cb @ 12,603.7,177,500.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- p.eb "Tonight’s meet-up" @ 24,617.7,153,13.5: font 10px/13.5px w800 ls 1.4px; color rgb(255, 127, 31); margin 0px 0px 6px; gap 6px; display flex; align start; transform uppercase
+- h2 "Drinks before? After-party?" @ 24,637.2,153,44.5: font 21px/22.26px w800 ls -0.42px; color rgb(238, 241, 245); display block; align start
+- p.sub "Chat tonight with who’s going out." @ 24,687.7,153,32.4: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 6px 0px 0px; display block; align start
+- p.cnt "3 more and the chat opens" @ 24,728.1,153,33.8: font 13px/16.9px w800 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- ol @ 24,771.9,153,284: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 6px; display grid; align start
+- li.in @ 24,771.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "1" @ 28,775.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,776.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,780.1,49,11.4: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,809.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "2" @ 28,813.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,814.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,817.8,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,847.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "3" @ 28,851.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,852.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 64,857.3,47,11.6: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.in @ 24,885.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "4" @ 28,889.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 255, 255); radius 50%; display grid; align start
+- svg @ 58,890.9,70,22: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- path @ 63,896.9,50,11.1: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- li.me @ 24,925.9,153,52: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 26px; pad 0px 4px; margin 2px 0px; gap 6px; display flex; align start
+- b "5" @ 28,939.9,24,24: font 12px/16.2px w800 ls normal; color rgb(255, 127, 31); bg rgb(30, 33, 39); radius 50%; display grid; align start
+- button.btn "Join the chat" @ 58,929.9,115,44: font 14px/15.4px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 0px 6px; display block; align center
+- li @ 24,985.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "6" @ 28,989.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- li @ 24,1023.9,153,32: font 13px/17.55px w400 ls normal; color rgb(238, 241, 245); bg rgb(30, 33, 39); radius 16px; pad 0px 8px 0px 4px; gap 6px; display flex; align start
+- b "7" @ 28,1027.9,24,24: font 12px/16.2px w800 ls normal; color rgb(154, 163, 178); bg rgb(34, 38, 45); radius 50%; display grid; align start
+- p.tiny "Closes tomorrow 12:00. No phone number shared." @ 24,1063.9,153,28.6: font 11px/14.3px w400 ls normal; color rgb(154, 163, 178); margin 8px 0px 0px; display block; align start
+- section.pb @ 201,603.7,177,199.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 14px 12px 12px; display flex; align start
+- h2 "Find a Dance Partner" @ 213,617.7,153,39.1: font 17px/19.55px w800 ls -0.17px; color rgb(238, 241, 245); display block; align start
+- div.fgrid @ 213,666.8,153,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; gap 3px; display grid; align start
+- svg @ 213,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 215,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 221.3,677.9,11.5,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 218,686.3,18.1,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 225.3,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 222.3,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 221.9,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 244.2,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 246.2,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 252.5,677.9,11.5,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 249.2,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 256.5,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 253.4,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 253.1,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 275.4,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 277.4,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 280.4,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 287.7,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 284.7,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 284.3,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 306.6,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 308.6,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 314.9,677.9,11.5,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 311.6,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 318.9,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 315.9,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 315.5,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- svg @ 337.8,666.8,28.2,28.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); border 2px solid rgb(34, 38, 45); radius 50%; display block; align start
+- rect @ 339.8,668.8,24.2,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 342.8,686.4,18.2,14.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 350.1,682.1,3.6,4.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 347.1,674.3,9.7,9.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 346.7,674.2,10.4,5.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- p.pc "6 dancers in London looking for a partner" @ 213,703,153,33.8: font 13px/16.9px w700 ls normal; color rgb(238, 241, 245); margin 8px 0px 0px; display block; align start
+- button.btn "See who" @ 213,746.8,153,44: font 14px/16.1px w800 ls normal; color rgb(255, 255, 255); radius 22px; pad 6px; margin 10px 0px 0px; display block; align center
+- section @ 12,1124.5,366,610.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- div.evh @ 12,1124.5,366,24.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; gap 10px; display flex; align start
+- h2 "Tonight’s line-up" @ 16,1124.5,358,24.2: font 22px/24.2px w800 ls -0.33px; color rgb(238, 241, 245); display block; align start
+- div.evs @ 12,1162.7,366,572.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 14px 0px 0px; gap 14px; display grid; align start
+- button.ev @ 12,1162.7,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1174.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "18:30" @ 24,1176.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1174.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 319.6,1183.9,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1209.1,54,19.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1218.5,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1222.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1174.7,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.live "On now" @ 90,1176.7,59.1,20.8: font 11px/14.85px w800 ls normal; color rgb(255, 255, 255); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Bachata Basics" @ 90,1201.5,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Studio Twelve, Brixton" @ 90,1221.5,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1240.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1240.7,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "18:30 – 19:30" @ 127.1,1240.7,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.by "Hosted by Paso Uno" @ 90,1259.9,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1300.7,366,143.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1312.7,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "19:30" @ 24,1314.7,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1312.7,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 327.2,1322,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1348.2,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1356.6,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1360.8,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1312.7,212,119.3: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 40min" @ 90,1314.7,101.7,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "Sensual Thursdays" @ 90,1339.6,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "The Loft, Camden" @ 90,1359.6,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.cl @ 90,1378.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); margin 3px 0px 0px; display block; align left
+- b "Class" @ 90,1378.8,33.1,15: font 12px/16.2px w800 ls normal; color rgb(108, 200, 255); margin 0px 4px 0px 0px; display inline; align left
+- span "19:30 – 20:30" @ 127.1,1378.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(108, 200, 255); display inline; align left
+- p.tm.pa @ 90,1397.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1397.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:30 – 00:00" @ 126.2,1397.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Luna Events" @ 90,1417.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev.canc @ 12,1458,366,138.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1470,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "20:00" @ 24,1472,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left; opacity 0.5
+- div.th @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1470,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 334.8,1479.3,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1505.4,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1513.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1518.1,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1470,212,114.9: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- h3 "Rooftop Social" @ 90,1470,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left; opacity 0.8
+- span.cx "CANCELLED" @ 90,1492,93.1,20.8: font 11px/14.85px w900 ls 0.88px; color rgb(255, 255, 255); bg rgb(220, 38, 38); radius 999px; pad 3px 9px; margin 4px 0px 0px; display inline-block; align left
+- p.cxs "Event cancelled by organiser" @ 90,1514.8,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.vn "Sky Garden Bar, Peckham" @ 90,1531.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1550.8,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1550.8,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- span "20:00 – 01:00" @ 126.2,1550.8,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Peckham Bachata" @ 90,1570,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- button.ev @ 12,1610.9,366,124.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 24px; pad 12px; gap 10px; display grid; align left
+- div.lead @ 24,1622.9,56,21: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 2px 0px 0px; gap 6px; display grid; align left
+- span.t0 "21:00" @ 24,1624.9,52.3,19: font 19px/19px w800 ls -0.38px; color rgb(238, 241, 245); display block; align left
+- div.th @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 16px; display block; align left
+- svg @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- rect @ 312,1622.9,54,54: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 342.4,1632.2,15.2,15.2: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 312,1658.3,54,18.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1666.8,25.3,2.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 318.8,1671,15.2,1.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- div.bd @ 90,1622.9,212,100.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- span.bdg.t.soon "Starts in 2hr 10min" @ 90,1624.9,120,20.8: font 11px/14.85px w800 ls normal; color rgb(238, 241, 245); radius 999px; pad 3px 9px; margin 0px 0px 4px; display inline-block; align left
+- h3 "New Year Bachata Ball" @ 90,1649.7,212,18: font 15px/18px w800 ls normal; color rgb(238, 241, 245); display block; align left
+- p.vn "Sala Azul, Shoreditch" @ 90,1669.7,212,16.2: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); margin 2px 0px 0px; display block; align left
+- p.tm.pa @ 90,1688.9,212,16.2: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 3px 0px 0px; display block; align left
+- b "Party" @ 90,1688.9,32.2,15: font 12px/16.2px w800 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left
+- s "20:00 – 02:00" @ 126.2,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); margin 0px 4px 0px 0px; display inline; align left; opacity 0.55
+- span "21:00 – 03:00" @ 211.4,1688.9,81.1,15: font 12px/16.2px w400 ls normal; color rgb(255, 134, 189); display inline; align left
+- p.by "Hosted by Noche Azul" @ 90,1708.1,212,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 3px 0px 0px; display block; align left
+- section.wk @ 12,1760.9,366,202.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 0px 4px; margin 26px 0px 0px; display block; align start
+- h2 "Bachata in London this week" @ 16,1760.9,358,24.3: font 18px/24.3px w800 ls normal; color rgb(238, 241, 245); display block; align start
+- a @ 16,1785.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Friday Bachata Fever" @ 16,1794.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "The Loft, Camden · Friday 1 Jan, 20:00" @ 16,1817.1,219.2,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1844.7,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Saturday Sensual Social" @ 16,1853.7,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Sala Azul, Shoreditch · Saturday 2 Jan, 21:00" @ 16,1876.6,253.5,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- a @ 16,1904.2,358,59.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 9px 0px; display block; align start
+- b "Sunday Practice Class" @ 16,1913.2,358,18.9: font 14px/18.9px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Studio Twelve, Brixton · Sunday 3 Jan, 16:00" @ 16,1936.1,252.1,15: font 12px/16.2px w400 ls normal; color rgb(154, 163, 178); display inline; align start
+- footer.ftr @ 12,1999.7,366,524.8: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 28px 28px 0px 0px; pad 40px 16px 24px; margin 36px 12px 0px; display block; align start
+- nav.g @ 28,2039.7,334,391.6: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); gap 32px 40px; display grid; align start
+- div @ 47.8,2039.7,176.5,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Find events" @ 47.8,2039.7,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2070.6,176.5,163.3: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2070.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Parties" @ 47.8,2070.6,45.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2099.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Bachata classes in London" @ 47.8,2099.5,176.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2128.4,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Festivals" @ 47.8,2128.4,57.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2157.3,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tonight" @ 47.8,2157.3,49.5,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2186.1,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Venues" @ 47.8,2186.1,49.2,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2215,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Beginners" @ 47.8,2215,66.7,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2039.7,77.9,223.1: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "By day" @ 264.3,2039.7,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2070.6,77.9,192.2: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2070.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Monday" @ 264.3,2070.6,53.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2099.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Tuesday" @ 264.3,2099.5,55.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2128.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Wednesday" @ 264.3,2128.4,77.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2157.3,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Thursday" @ 264.3,2157.3,62.4,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2186.1,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Friday" @ 264.3,2186.1,40.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2215,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Saturday" @ 264.3,2215,58.8,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2243.9,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Sunday" @ 264.3,2243.9,49.6,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 47.8,2294.8,176.5,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Organisers" @ 47.8,2294.8,176.5,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 47.8,2325.7,176.5,76.7: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 47.8,2325.7,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "For organisers" @ 47.8,2325.7,95.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2354.6,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Add your events" @ 47.8,2354.6,108,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 47.8,2383.5,176.5,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Organisers" @ 47.8,2383.5,72.1,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div @ 264.3,2294.8,77.9,136.5: font 16px/21.6px w400 ls normal; color rgb(0, 0, 0); display block; align start
+- h2 "Connect" @ 264.3,2294.8,77.9,18.9: font 14px/18.9px w600 ls normal; color rgb(0, 0, 0); display block; align start
+- ul @ 264.3,2325.7,77.9,105.6: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); margin 12px 0px 0px; gap 10px; display grid; align start
+- li @ 264.3,2325.7,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "WhatsApp" @ 264.3,2325.7,77.9,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 334.9,2329.7,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2354.6,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Instagram" @ 264.3,2354.6,75.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- small "↗" @ 332.2,2358.6,7.3,12: font 10px/13.5px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 2px; display inline; align start; opacity 0.6
+- li @ 264.3,2383.5,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Privacy" @ 264.3,2383.5,49,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- li @ 264.3,2412.4,77.9,18.9: font 14px/18.9px w400 ls normal; color rgb(0, 0, 0); display list-item; align start
+- a "Terms" @ 264.3,2412.4,41.3,17: font 14px/18.9px w400 ls normal; color rgba(0, 0, 0, 0.85); display inline; align start
+- div.c "© 2026 Bachata Calendar" @ 28,2463.3,334,37.2: font 12px/16.2px w400 ls normal; color rgba(0, 0, 0, 0.75); border 1px solid rgba(0, 0, 0, 0.15); pad 20px 0px 0px; margin 32px 0px 0px; display block; align center
+- div.ov @ 0,0,390,844: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.6); display flex; align start
+- div.sheet @ 0,293.2,390,550.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(34, 38, 45); radius 20px 20px 0px 0px; pad 10px 16px 22px; display block; align start
+- div.grab @ 175,303.2,40,4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); bg rgb(58, 64, 74); radius 4px; margin 0px 159px 12px; display block; align start
+- button.x "×" @ 340,313.2,44,44: font 22px/29.7px w400 ls normal; color rgb(154, 163, 178); pad 1px 6px; margin -6px -10px 0px 0px; display block; align center
+- h3 "6 dancers in London looking for a partner" @ 16,319.2,358,54: font 20px/27px w800 ls -0.2px; color rgb(238, 241, 245); display block; align start
+- p "Tap a dancer to see more." @ 16,377.2,358,18.9: font 14px/18.9px w400 ls normal; color rgb(154, 163, 178); margin 4px 0px 0px; display block; align start
+- div.who @ 16,406.1,358,389.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); margin 10px 0px 0px; display block; align start
+- div.me @ 16,406.1,358,60: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align start
+- svg @ 16,413.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align start
+- rect @ 16,413.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 27.5,430.1,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- ellipse @ 21.5,445.5,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- rect @ 34.7,437.8,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- circle @ 29.2,423.5,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- path @ 28.5,423.4,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align start
+- span @ 72,416,302,39.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align start
+- b "You" @ 72,416,302,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align start
+- span "Looking for a leader for classes" @ 72,437.6,302,17.5: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align start
+- button @ 16,466.1,358,60: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,473.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,473.6,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 27.5,490.1,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,505.5,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,497.8,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,483.5,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,483.4,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,476,262,39.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Maya" @ 72,476,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a leader for classes" @ 72,497.6,262,17.5: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,481.6,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,526.1,358,69.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,538.4,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,538.4,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,570.3,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,562.6,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,548.3,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,548.2,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,532.1,262,56.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Daniel" @ 72,532.1,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a follower for social dancing and classes" @ 72,553.7,262,35.1: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,546.4,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,595.8,358,69.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,608.1,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,608.1,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 27.5,624.6,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,640,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,632.3,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,618,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,617.9,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,601.8,262,56.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Priya" @ 72,601.8,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a partner for performances and competitions" @ 72,623.4,262,35.1: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,616.1,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,665.5,358,69.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,677.8,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,677.8,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,709.7,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,702,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,687.7,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,687.6,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,671.5,262,56.7: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Tomás" @ 72,671.5,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Wants a follower for social dancing, classes and performance" @ 72,693.1,262,35.1: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,685.8,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- button @ 16,735.2,358,60: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); pad 6px 0px; gap 12px; display flex; align left
+- svg @ 16,742.7,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); radius 50%; display block; align left
+- rect @ 16,742.7,44,44: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 27.5,759.2,20.9,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- ellipse @ 21.5,774.6,33,26.4: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- rect @ 34.7,766.9,6.6,8.8: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- circle @ 29.2,752.6,17.6,17.6: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- path @ 28.5,752.4,18.9,9.5: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display inline; align left
+- span @ 72,745.1,262,39.1: font 16px/21.6px w400 ls normal; color rgb(238, 241, 245); display block; align left
+- b "Aisha" @ 72,745.1,262,21.6: font 16px/21.6px w700 ls normal; color rgb(238, 241, 245); display block; align left
+- span "Follower · Traditional" @ 72,766.7,262,17.5: font 13px/17.55px w400 ls normal; color rgb(154, 163, 178); display block; align left
+- span.ch "›" @ 346,750.7,28,28: font 15px/20.25px w400 ls normal; color rgb(255, 127, 31); radius 50%; display grid; align left
+- p.eg "Example dancers" @ 16,807.2,358,14.8: font 11px/14.85px w400 ls normal; color rgb(154, 163, 178); margin 12px 0px 0px; display block; align center
