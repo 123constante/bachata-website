@@ -1,26 +1,26 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { useGatedCopy } from '../onboarding/gate';
-import { goLiveCheckQueryKey } from '../../shared/goLiveCheck';
-import { invalidatePublicEventCaches } from '../../shared/publicCache';
-import { eventWorkspaceQueryKey } from '../../shared/runCommands';
-import { ORGANISER_HOME_KEY, dateDetailQueryKey, runBulkCommand, seriesWorkspaceQueryKey } from '../../shared/selfServeApi';
-import { commandErrorMessage, isNetworkFailure } from '../../shared/selfServeErrors';
-import { bulkShiftCommand, newIdempotencyKey } from '../../shared/seriesCommands';
-import { signedOutError } from './useWhenDates';
-import { fullDate } from '../../shared/dateWords';
-import type { WorkspaceDate } from '../../shared/seriesModel';
-import { V2 } from './copy';
-import { DATE_TAG_WORD, dateTagOf } from './editorModel';
-import { V2Sheet } from './V2Sheet';
-import { DateTools, type MoveDates } from './DateTools';
-import type { CancelDates } from './useCancelDates';
+import { useGatedCopy } from '@/modules/organiser/p3/onboarding/gate';
+import { goLiveCheckQueryKey } from '@/modules/organiser/shared/goLiveCheck';
+import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
+import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
+import { ORGANISER_HOME_KEY, dateDetailQueryKey, runBulkCommand, seriesWorkspaceQueryKey } from '@/modules/organiser/shared/selfServeApi';
+import { commandErrorMessage, isNetworkFailure } from '@/modules/organiser/shared/selfServeErrors';
+import { bulkShiftCommand, newIdempotencyKey } from '@/modules/organiser/shared/seriesCommands';
+import { signedOutError } from '@/modules/organiser/p3/v2/useWhenDates';
+import { fullDate } from '@/modules/organiser/shared/dateWords';
+import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
+import { V2 } from '@/modules/organiser/p3/v2/copy';
+import { DATE_TAG_WORD, dateTagOf } from '@/modules/organiser/p3/v2/editorModel';
+import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
+import { DateTools, type MoveDates } from '@/modules/organiser/p3/v2/DateTools';
+import type { CancelDates } from '@/modules/organiser/p3/v2/useCancelDates';
 import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
-import { addDateButton } from '../../shared/addDate';
-import type { SeriesWorkspace } from '../../shared/seriesModel';
-import './datesSheet.css';
+import { addDateButton } from '@/modules/organiser/shared/addDate';
+import type { SeriesWorkspace } from '@/modules/organiser/shared/seriesModel';
+import '@/modules/organiser/p3/v2/datesSheet.css';
 
 const DATES_SHEET_ROWS = 12;
 /** admin_bulk_occurrence_command_p5 takes at most this many dates. */
@@ -77,7 +77,9 @@ function DateToolsMoving({ ws, ...rest }: Parameters<typeof DateTools>[0] & { ws
 }
 
 /** Sheet "All dates": the first 12 coming nights (the read holds at most the newest 100). */
-export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, minDate, ws, onAddDate, onCancel, loading, onRetry }: {
+export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, minDate, ws, onAddDate, onCancel, loading, onRetry, onAddClasses, classesBlocked }: {
+  /** NEW (C): a course owner or admin can add classes after the last one. */
+  onAddClasses?: () => void; classesBlocked?: string | null;
   open: boolean; dates: readonly WorkspaceDate[]; seriesStatus: string; onPick: (id: string) => void; onClose: () => void;
   /** Adds one date (series.add_date). Only offered while there are no upcoming dates. */
   onAdd?: (date: string) => Promise<{ ok: boolean; error: string | null }>; minDate?: string;
@@ -108,6 +110,12 @@ export function DatesSheet({ open, dates, seriesStatus, onPick, onClose, onAdd, 
     return (
       <V2Sheet page className="ds-page" open={open} title={V2.allDates} onClose={onClose}>
         {waiting ?? (empty ? <p className="hint" data-testid="dates-empty">{V2.noUpcomingDates}</p> : <p className="hint">{V2.allDatesHint}</p>)}
+        {onAddClasses && (
+          <>
+            <button type="button" className="ds-add" data-testid="dates-more-classes" disabled={!!classesBlocked || !!waiting} onClick={onAddClasses}>+ Add more classes</button>
+            {classesBlocked && <p className="ds-why">{classesBlocked}</p>}
+          </>
+        )}
         {b.show && (
           <>
             <button type="button" className="ds-add" data-testid="dates-add-open" disabled={!!b.blocked || !!waiting} onClick={() => onAddDate?.()}>+ {V2.addADate}</button>
