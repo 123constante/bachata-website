@@ -82,16 +82,6 @@ describe('public buttons', () => {
     expect(link('For organisers').getAttribute('href')).toBe('/for-organisers');
   });
 
-  it.each([
-    [false, /^List your night/, '/organisers'],
-    [true, /^Add your events/, '/add-events'],
-  ])('raffle band, switch %s', async (door, name, to) => {
-    withSwitch(door);
-    const { OrganiserCTA } = await import('@/components/raffles/RaffleInfoBands');
-    draw(<OrganiserCTA />);
-    expect(link(name).getAttribute('href')).toBe(to);
-  });
-
   it.each([false, true])('/for-organisers, switch %s', async (door) => {
     withSwitch(door);
     const { default: Page } = await import('@/pages/ForOrganisers');

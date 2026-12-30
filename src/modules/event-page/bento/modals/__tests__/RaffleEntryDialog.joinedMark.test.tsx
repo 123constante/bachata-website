@@ -13,9 +13,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true, raffleRedesign: true } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(), pollWaVerifyStatus: vi.fn(),
   sendPoolWaConfirm: () => h.send(), pollPoolWaStatus: () => h.poll(),
 }));
 vi.mock('sonner', () => ({ toast: { error: (m: string) => h.toastError(m), success: vi.fn() } }));
@@ -27,7 +26,6 @@ vi.mock('@/components/forms/PhoneInput', () => ({
 }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => ({ data: h.board, isError: false, isLoading: false, refetch: vi.fn() }) }));
 vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }) }));
 vi.mock('@/components/raffles/RaffleWinnersWall', () => ({ RaffleWinnersWall: () => null }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 vi.mock('@/lib/seo', () => ({ buildSeoForRoute: () => ({}), useSeo: () => {} }));
@@ -47,7 +45,7 @@ const reducedMotion = () => {
 const NUMBER = '+447700900123';
 const PAGES = [
   { page: '/raffles', ui: <RaffleRedesignA />, enter: () => screen.queryByTestId('raffles-enter') },
-  { page: 'event tile', ui: <RaffleBlock eventId="e1" box={openBox()} />, enter: () => screen.queryByTestId('raffle-enter') },
+  { page: 'event tile', ui: <RaffleBlock box={openBox()} />, enter: () => screen.queryByTestId('raffle-enter') },
 ];
 const reply = (data: unknown) => h.rpcLoose.mockResolvedValue({ data, error: null });
 

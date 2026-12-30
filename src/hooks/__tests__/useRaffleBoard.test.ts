@@ -22,18 +22,18 @@ describe('fetchRaffleBoard', () => {
   });
 });
 
-describe('flag-off guard', () => {
-  // R3b-2: the tile and /raffles are the only consumers, each behind flags.raffleV2.
+describe('board consumers', () => {
+  // The tile and /raffles are v2 only (the v1 screens are deleted); the festival box still asks flags.raffleV2.
   const CONSUMERS = [
     'src/modules/event-page/bento/blocks/RaffleBlock.tsx',
     // Winner page orchestrator: pool_count once on the share step; unconditional, no flag.
     'src/pages/RaffleWin.tsx',
-    // Redesign part A: mounted by Raffles.tsx only under flags.raffleV2.
+    // Redesign part A: mounted by Raffles.tsx.
     'src/components/raffles/RaffleRedesignA.tsx',
     // Festival box (a reel per free pass): reads the board only under flags.raffleV2, else no box.
     'src/modules/event-page/sections/FestivalRaffleSection.tsx',
   ];
-  it('only the flag-gated raffle screens import the hook', () => {
+  it('only the raffle screens import the hook', () => {
     const hits: string[] = [];
     const walk = (d: string) => {
       for (const f of readdirSync(d)) {
@@ -45,7 +45,7 @@ describe('flag-off guard', () => {
     };
     walk('src');
     expect(hits.sort()).toEqual([...CONSUMERS].sort());
-    for (const f of CONSUMERS.filter((c) => !c.endsWith('RaffleRedesignA.tsx') && !c.endsWith('RaffleWin.tsx'))) expect(readFileSync(f, 'utf8')).toMatch(/flags\.raffleV2/);
-    expect(readFileSync('src/pages/Raffles.tsx', 'utf8')).toMatch(/flags\.raffleV2 \? <RaffleRedesignA/);
+    expect(readFileSync('src/modules/event-page/sections/FestivalRaffleSection.tsx', 'utf8')).toMatch(/flags\.raffleV2/);
+    expect(readFileSync('src/pages/Raffles.tsx', 'utf8')).toMatch(/<RaffleRedesignA/);
   });
 });

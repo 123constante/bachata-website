@@ -16,13 +16,10 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => h.board }));
 // The always-on winners strip (its own tests: RaffleBlock.winnersStrip.test) needs no RPC here.
 vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({
-  useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }),
-}));
 vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: ({ nightName }: { nightName?: string }) => <i data-testid="dialog-night">{nightName}</i> }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
   BLOCK_COLORS: { raffle: 'x' }, BLOCK_TITLES: { raffle: 'Raffle' },
@@ -159,16 +156,6 @@ describe("You're in x key", () => {
     mount();
     expect(screen.queryByTestId('raffle-youre-in')).toBeNull();
     expect(screen.getByRole('button', { name: 'Pull the lever to enter the raffle' })).toBeTruthy();
-  });
-});
-
-describe('flag OFF renders as main', () => {
-  it('no v2 copy (legacy block renders nothing without a config)', () => {
-    h.flag.raffleV2 = false;
-    h.board = { ...h.board, data: parseRaffleBoard(BOARD_SHAPES[1].json), isError: false, isLoading: false };
-    const { container } = mount();
-    expect(container.textContent).toBe('');
-    expect(screen.queryByTestId('raffle-see-who-won')).toBeNull();
   });
 });
 

@@ -10,11 +10,9 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/raffleSession', () => ({ getRaffleSessionId: () => 'sess-1', markRafflePoolJoined: vi.fn() }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(async () => 'skipped'),
-  pollWaVerifyStatus: vi.fn(async () => 'timeout'),
   sendPoolWaConfirm: vi.fn(async () => 'skipped'),
   pollPoolWaStatus: vi.fn(async () => 'timeout'),
 }));
@@ -35,7 +33,7 @@ import { RaffleEntryDialog } from '../RaffleEntryDialog';
 
 async function toDone() {
   const onOpenChange = vi.fn();
-  render(<RaffleEntryDialog open onOpenChange={onOpenChange} eventId="evt-1" consentVersion="v2" onSubmitted={() => {}} redesign />);
+  render(<RaffleEntryDialog open onOpenChange={onOpenChange} consentVersion="v2" onSubmitted={() => {}} redesign />);
   fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
   fireEvent.click(screen.getByRole('button', { name: /Enter the raffle/i }));
   await waitFor(() => expect(screen.getByTestId('raffle-done')).toBeTruthy());

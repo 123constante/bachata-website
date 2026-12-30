@@ -8,11 +8,10 @@ import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true } }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => ({ data: undefined }) }));
 vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: null }) }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({ BLOCK_COLORS: {}, BLOCK_TITLES: {} }));
 vi.mock('@/modules/event-page/bento/BentoTile', () => ({ BentoTile: ({ children }: { children: ReactNode }) => <section>{children}</section> }));
 vi.mock('@/components/forms/PhoneInput', () => ({
