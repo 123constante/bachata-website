@@ -65,30 +65,31 @@ async function fetchAccess(code: string): Promise<Access> {
 function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: DoorList, ws: EventWorkspace, now: Date): TicketLinkState {
   const row = list.rows.find((r) => r.ticketId === ticket.id);
   const festival = ws.series.format === 'festival';
+  const zone = ws.series.timezone;
   const listed = listedNights(ws.dates);
   const nights = festival ? untimedFestivalDoorNight(listed, { startDate: ws.series.default_start_date, program: ws.program }) : listed;
   const ownId = ticket.occurrence_id ?? type.occurrence_id;
   const own = nights.find((n) => n.id === ownId);
   // Only the coming night of a ticket without one; a page that holds the newest 100 dates may not reach back to tonight.
-  const coming = nights.find((n) => n.runs && !isDoorNightOver(n, now));
+  const coming = nights.find((n) => n.runs && !isDoorNightOver(n, now, zone));
   const night = ownId ? own : coming;
   const facts = { eventName: ws.series.name, night: night ? nightWord(night.date) : '', ticketType: type.name ?? '', buyer: row?.firstName ?? null };
   const base = { kind: 'staff' as const, ticket: facts, doorPath: DOOR_PATHS.seat(type.event_series_id) };
 
   // A course ticket and a festival pass are checked in night by night: only tonight's list knows.
   const perNight = type.kind === 'course' || (festival && type.admission_class === 'pass');
-  const at = londonClock(row?.checkedInAt ?? (perNight ? null : ticket.checked_in_at), now);
+  const at = londonClock(row?.checkedInAt ?? (perNight ? null : ticket.checked_in_at), now, zone);
   if (at) return { ...base, already: { at } };
   if (!night) return base;
 
   if (!ownId) {
-    return nightNotOpenYet(nights, { festival, hasMore: ws.hasMore }, now) ? { ...base, notYet: true } : base;
+    return nightNotOpenYet(nights, { festival, hasMore: ws.hasMore, zone }, now) ? { ...base, notYet: true } : base;
   }
-  if (isDoorNotOpenYet(night, now)) {
-    const anotherTonight = !row && nights.some((n) => n.runs && n.id !== night.id && !isDoorNotOpenYet(n, now) && !isDoorNightOver(n, now));
+  if (isDoorNotOpenYet(night, now, zone)) {
+    const anotherTonight = !row && nights.some((n) => n.runs && n.id !== night.id && !isDoorNotOpenYet(n, now, zone) && !isDoorNightOver(n, now, zone));
     return anotherTonight ? { ...base, otherNight: true } : { ...base, notYet: true };
   }
-  const over = list.result === 'wrong_night' || (list.result === 'ok' && !list.truncated && !festival && isDoorNightOver(night, now));
+  const over = list.result === 'wrong_night' || (list.result === 'ok' && !list.truncated && !festival && isDoorNightOver(night, now, zone));
   return !row && over ? { ...base, otherNight: true } : base;
 }
 
@@ -192,7 +193,7 @@ function TicketLink({ raw }: { raw: string }) {
     if (!signedIn || !valid) return publicView;
     if (isSignedOut(access.error) || isSignedOut(list.error)) return { ...publicView, signedIn: false };
     if (result && !(checking && result.result === 'no_signal')) {
-      return { kind: 'result', result: result.result, checkIn: result.checkIn, doorPath: DOOR_PATHS.seat(result.seriesId), canUndo: !!staff, undoing: undo.busy, undoNote: undo.note };
+      return { kind: 'result', result: result.result, checkIn: result.checkIn && { ...result.checkIn, zone: ws.data?.series.timezone }, doorPath: DOOR_PATHS.seat(result.seriesId), canUndo: !!staff, undoing: undo.busy, undoNote: undo.note };
     }
     if (access.isError) return { kind: 'load_error' };
     if (!access.data) return { kind: 'loading' };

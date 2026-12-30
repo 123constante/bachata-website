@@ -8,6 +8,8 @@
  * size, so a good scan lets ONE person in and says how many the order holds.
  * The ticket email (admin ticket-email) prints the bare token as text, one line per ticket.
  */
+import { zonedFormatterFactory } from '@/lib/londonDate';
+import { eventZone } from '@/lib/time/wallClock';
 
 /**
  * What ticket_check_in_v3 / ticket_check_in_by_id_v3 / ticket_check_in_by_code_v3 answer, plus
@@ -29,6 +31,8 @@ export interface CheckIn {
   checked_in_by_first_name: string | null;
   in_count: number | null;
   total_count: number | null;
+  /** Not from the server: the event's timezone, added by the screen for its clock words. None = London. */
+  zone?: string | null;
 }
 
 type Band = 'ok' | 'warn' | 'bad' | 'grey';
@@ -55,19 +59,22 @@ const RSQ = '\u2019';
 
 const ticketsWord = (n: number) => `${n} ticket${n === 1 ? '' : 's'}`;
 
-/** "21:42" in London; "21:42 on 27 October" when it was not today in London. */
-export function londonClock(iso: string | null, now: Date = new Date()): string | null {
+const clockTime = zonedFormatterFactory((timeZone) => new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
+const clockDay = zonedFormatterFactory((timeZone) => new Intl.DateTimeFormat('en-GB', { timeZone, day: 'numeric', month: 'long' }));
+
+/** "21:42" on the event's clock (no zone = London); "21:42 on 27 October" when it was not today there. */
+export function londonClock(iso: string | null, now: Date = new Date(), zone?: string | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return null;
-  const tz = { timeZone: 'Europe/London' } as const;
-  const time = new Intl.DateTimeFormat('en-GB', { ...tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
-  const day = (x: Date) => new Intl.DateTimeFormat('en-GB', { ...tz, day: 'numeric', month: 'long' }).format(x);
+  const tz = eventZone(zone);
+  const time = clockTime(tz).format(d);
+  const day = (x: Date) => clockDay(tz).format(x);
   return day(d) === day(now) ? time : `${time} on ${day(d)}`;
 }
 
 const scannedLine = (c: CheckIn | null) => {
-  const at = londonClock(c?.checked_in_at ?? null);
+  const at = londonClock(c?.checked_in_at ?? null, new Date(), c?.zone);
   const by = c?.checked_in_by_first_name?.trim();
   if (!at) return 'Scanned earlier';
   return `Scanned at ${at}${by ? ` by ${by}` : ''}`;

@@ -27,7 +27,7 @@
 // string is confined to this file -- nothing else may cast a brand to string.
 
 import { format } from 'date-fns';
-import { addDaysToKey, clampRangeEndKey, isRealDateKey, parseUtcIso, zonedFormatterFactory } from '@/lib/londonDate';
+import { addDaysToKey, clampRangeEndKey, isRealDateKey, LONDON_TZ, parseUtcIso, zonedFormatterFactory } from '@/lib/londonDate';
 
 declare const _wallClockBrand: unique symbol;
 declare const _instantBrand: unique symbol;
@@ -292,6 +292,9 @@ export const asEventTimeZone = (raw: unknown): string | null => {
   const tz = typeof raw === 'string' && raw.trim() ? raw.trim() : null;
   return tz === 'UTC' ? null : tz;
 };
+
+/** An event's clock: a missing, blank or 'UTC' zone is London. An unknown one degrades to London in the formatters. */
+export const eventZone = (raw: unknown): string => asEventTimeZone(raw) ?? LONDON_TZ;
 
 // Build a zoned formatter, falling back to Europe/London if `tz` is not a valid
 // IANA zone. new Intl.DateTimeFormat({ timeZone }) throws a RangeError on a
