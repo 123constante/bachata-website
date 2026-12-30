@@ -8,6 +8,7 @@ import type { PeopleRole } from '@/modules/organiser/shared/programmeModel';
 import type { PickerRow } from '@/modules/organiser/dates/peoplePicker';
 import type { AddState, PeoplePickerScreenProps } from './PeoplePickerScreen';
 
+type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
 type Answer = { status: 'added'; profile_id: string; name: string } | { status: 'same_name'; matches: { profile_id: string; name: string }[] };
 
 /** The id a name is sent with IS the new person's id, so a retry (also after the picker was closed) never makes a second person. */
@@ -31,9 +32,9 @@ export function useAddPerson(role: PeopleRole, onAdded: (row: PickerRow) => void
     requestIds.set(key, id);
     setNow((n) => ({ state: 'saving', name, same: n.name === name ? n.same : [] }));
     try {
-      const { data, error } = await supabase.rpc('admin_add_named_person_v1' as never, { p_role: role, p_name: name, p_request_id: id, p_confirm_same_name: confirm } as never);
+      const { data, error } = await (supabase as unknown as UntypedRpc).rpc('admin_add_named_person_v1', { p_role: role, p_name: name, p_request_id: id, p_confirm_same_name: confirm });
       if (error) throw error;
-      const a = data as unknown as Answer | null;
+      const a = data as Answer | null;
       if (a?.status === 'same_name') {
         setNow({ state: 'idle', name, same: a.matches.map((m) => ({ id: m.profile_id, name: m.name, sublabel: '', avatarUrl: null })) });
       } else if (a?.status === 'added') {

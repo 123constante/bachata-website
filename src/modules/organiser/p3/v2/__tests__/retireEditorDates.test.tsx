@@ -50,6 +50,24 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('a flyer sent by the admin app (?pasted=1) on the real editor', () => {
+  const open = () => {
+    const router = createMemoryRouter([{ path: '/e', element: <EditorV2 ws={ws()} /> }], { initialEntries: ['/e?pasted=1'] });
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RouterProvider router={router} /></QueryClientProvider>);
+  };
+  it.each([['owner', false], ['manager', false], [null, true]])('role %s, admin %s: the sheet opens', async (role, admin) => {
+    h.role = role; h.admin = admin;
+    open();
+    expect(await page('Your pasted flyer')).toBeTruthy();
+  });
+  it('a contributor, who may not edit, never sees it', async () => {
+    h.role = 'contributor';
+    open();
+    await screen.findByTestId('ev2-page');
+    expect(screen.queryByRole('dialog', { name: 'Your pasted flyer' })).toBeNull();
+  });
+});
+
 describe('Add more classes', () => {
   const openIt = async (w = ws()) => {
     const router = wrap(<EditorV2 ws={w} />, { datesPage: true });

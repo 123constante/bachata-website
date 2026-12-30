@@ -226,6 +226,7 @@ describe('the flyer pasted in the admin app', () => {
     arrive({ type: 'bc-flyer', file: pic() });
     fireEvent.click(screen.getByText('Use this flyer'));
     await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(h.detail).toHaveBeenCalledWith('d1', 'admin'); // an admin who does not own the event may still read the date
     expect(save.mock.calls[0][0]).toMatchObject([
       { target: 'occurrence', id: 'd1', version: 7, together: true, command: { payload: { cover_image_url: 'https://x/new.jpg' } } },
       { target: 'series', together: true },

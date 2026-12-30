@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { uploadEventPicture } from '@/modules/organiser/events/media';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { FLYER_ACCEPT } from '@/modules/organiser/shared/flyerModel';
@@ -10,6 +11,7 @@ import { dateDetailQueryKey, fetchDateDetail } from '@/modules/organiser/shared/
 import type { WriteStep } from './editorModel';
 import type { OnSave } from './WhenSheet';
 import { V2 } from './copy';
+import { SAVED_TEXT } from './saveNow';
 import { FlyerFromAdmin, type FromAdminStatus } from './FlyerFromAdmin';
 import { holdPasted, PASTED_PARAM, usePastedFlyer } from './pastedFlyer';
 
@@ -38,6 +40,7 @@ export function PastedFlyer({ ws, saveNow }: { ws: EventWorkspace; saveNow: OnSa
   const on = params.get(PASTED_PARAM) === '1';
   const got = usePastedFlyer(on);
   const uid = useAuth().user?.id;
+  const { isAdmin } = useIsAdmin();
   const qc = useQueryClient();
   const [status, setStatus] = useState<FromAdminStatus>('ready');
   const sending = useRef(false);
@@ -62,13 +65,13 @@ export function PastedFlyer({ ws, saveNow }: { ws: EventWorkspace; saveNow: OnSa
       // A one-off keeps its flyer on its date and on the event, as the night page saves it.
       const date = s.format === 'one_off' ? dates.find((d) => d.lifecycle_status !== 'cancelled') : undefined;
       if (date) {
-        const d = await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id, 'organiser') });
+        const d = await qc.fetchQuery({ queryKey: dateDetailQueryKey(date.id, uid), queryFn: () => fetchDateDetail(date.id, isAdmin ? 'admin' : 'organiser') });
         steps.push({ part: V2.flyer, target: 'occurrence', id: date.id, version: date.version, command: { kind: 'occurrence.set_override', payload: { cover_image_url: url } }, order: 1, together: true });
         before.push({ cover_image_url: d.coverImageOverride });
       }
       steps.push({ part: V2.flyer, target: 'series', id: s.id, version: s.version, command: upsertCommand({ name: s.name ?? '', default_cover_image_url: url }), order: date ? 2 : 1, ...(date ? { together: true } : {}) });
       before.push({ name: s.name ?? '', default_cover_image_url: s.default_cover_image_url ?? null });
-      const r = await saveNow(steps, before);
+      const r = await saveNow(steps, before, SAVED_TEXT);
       sending.current = false;
       if (r.ok) { setStatus('ready'); close(); } else setStatus('failed');
     } catch { setStatus('failed'); } finally { sending.current = false; }

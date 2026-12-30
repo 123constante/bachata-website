@@ -38,7 +38,7 @@ import {
 // (k)" button that opens dimmed rows. A course with one block (every blockNo
 // missing/null/1) renders exactly as before: "Week n", no fold.
 
-export type CourseTeacher = {
+type CourseTeacher = {
   id: string;
   name: string;
   avatarUrl: string | null;

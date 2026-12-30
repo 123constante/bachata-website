@@ -18,7 +18,7 @@ export function FlyerFromAdmin({ picture, current, status, onUse, onClose, onPic
       ) : (
         <>
           <p className="fl1-why">{current ? 'It takes the place of the flyer on this event.' : 'This event has no flyer yet.'}</p>
-          <div className="fl1-prev"><img src={picture} alt="The pasted flyer" /></div>
+          <div className="fl1-prev"><img src={picture} alt="The pasted flyer" loading="lazy" /></div>
           {status === 'failed' && <p className="fl1-err" role="alert">Could not save it. Your flyer is still here.</p>}
           <button type="button" className="fl1-btn dark" disabled={status === 'saving'} aria-busy={status === 'saving'} onClick={onUse}>{status === 'saving' ? 'Saving\u2026' : 'Use this flyer'}</button>
           <button type="button" className="fl1-quiet" style={{ marginTop: 10 }} disabled={status === 'saving'} onClick={onClose}>{current ? 'Keep the old one' : 'Not now'}</button>
