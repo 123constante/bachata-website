@@ -74,6 +74,10 @@ const initialFrom = (row: Record<string, unknown> | null): Partial<ProfileValues
 const REFUSALS: readonly string[] = ['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit', 'honesty_required'];
 const refusalKey = (reason: string): PickRefusal | null => (REFUSALS.includes(reason) ? (reason as PickRefusal) : null);
 
+// The tap, kept per link so a reload or a reopened link still shows it (P861). Storage off: the page as before.
+const tappedHere = (token: string | undefined): boolean => { try { return localStorage.getItem(`raffle-kept:${token}`) === '1'; } catch { return false; } };
+const rememberTap = (token: string | undefined) => { try { localStorage.setItem(`raffle-kept:${token}`, '1'); } catch { /* storage off */ } };
+
 export default function RaffleWin() {
   const { token = '' } = useParams();
   const navigate = useNavigate();
@@ -124,7 +128,8 @@ export default function RaffleWin() {
 
   // A link whose win ended with no night picked: one tap back into the draw, signed in or out.
   // Asked before anything else; any answer but "ended" leaves the page as it was.
-  // Ended and not paused is a reload after Keep me in (P861): the win is cancelled, so claiming it would only fail.
+  // Ended, not paused, and this browser did the tap = a reload after Keep me in (P861): the win is cancelled, so
+  // claiming it would only fail. Without the stored tap an old ended link may be someone not in the draw.
   // Kept with its token: an answer for another link never counts for this one.
   const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'failed' | 'kept' } | null>(null);
   const keep = keepFor?.token === token ? keepFor.is : 'checking';
@@ -136,7 +141,7 @@ export default function RaffleWin() {
       try {
         const res = await rpcLoose('raffle_win_keep_in_state_v1', { p_link_token: token });
         const d = res.data as { ok?: unknown; ended?: unknown; paused?: unknown } | null;
-        if (!res.error && d?.ok === true && d.ended === true) is = d.paused === true ? 'ask' : 'kept';
+        if (!res.error && d?.ok === true && d.ended === true) is = d.paused === true ? 'ask' : tappedHere(token) ? 'kept' : 'off';
       } catch { /* the page as it was */ }
       if (live) setKeepFor({ token, is });
     })();
@@ -152,6 +157,7 @@ export default function RaffleWin() {
       ok = !res.error && (res.data as { ok?: unknown } | null)?.ok === true;
     } catch { /* band below */ }
     keeping.current = false;
+    if (ok) rememberTap(token);
     setKeepFor({ token, is: ok ? 'kept' : 'failed' });
   };
 

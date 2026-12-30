@@ -32,7 +32,7 @@ const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const tap = () => fireEvent.click(screen.getByRole('button', { name: 'Keep me in' }));
 
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); h.auth = { user: null, isLoading: false }; });
+beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); localStorage.clear(); h.auth = { user: null, isLoading: false }; });
 
 describe('RaffleWin keep me in', () => {
   it('signed out and paused: the button shows with no sign-in gate', async () => {
@@ -56,6 +56,7 @@ describe('RaffleWin keep me in', () => {
   });
 
   it.each([
+    ['not paused, never tapped here', ok({ ok: true, ended: true, paused: false })],
     ['not ended', ok({ ok: true, ended: false, paused: true })],
     ['unknown token', ok({ ok: false, reason: 'link_not_found' })],
     ['state error', { data: null, error: { message: 'x' } }],
@@ -70,7 +71,10 @@ describe('RaffleWin keep me in', () => {
 
   it.each([false, true])('reload after Keep me in (signed in %s): the kept screen, nothing claimed', async (inn) => {
     if (inn) signIn();
-    setup({ [STATE]: [ok({ ok: true, ended: true, paused: false })] }); go();
+    setup({ [STATE]: [paused, ok({ ok: true, ended: true, paused: false })], [KEEP]: [ok({ ok: true, already_in: false })] });
+    go(); await screen.findByText(GONE); tap();
+    await screen.findByText('You are back in the draw');
+    cleanup(); h.rpc.mockClear(); go();
     expect(await screen.findByText('You are back in the draw')).toBeTruthy();
     expect(calls(CLAIM)).toHaveLength(0);
     expect(calls(KEEP)).toHaveLength(0);

@@ -9,18 +9,10 @@ Brief: `docs/briefs/raffle-j2c-web.md` on `brief/raffle-j2c-web` (sha e65d75c). 
 - Deleted with them, because nothing else imported them: `Raffles.css`, `raffleCountdown.ts`, `src/lib/supabase.ts`
   (a re-export), `raffleEnteredKey`, and the entry-id helpers in `raffleWaVerify.ts` (the pool ones stay).
 
-## Not done: the reload fix (P861), stopped as the brief says
+## Reload fix (P861): done in review
 
-`raffle_win_keep_in_state_v1` answers "ended, not paused" for a person who tapped Keep me in AND for an old ended
-win that was never paused. Counts on production, 2026-12-30: 15 links give that answer. 6 of those people are in the
-draw. The other 9 hold another win (7 waiting to be picked, 2 locked), so they are not in the draw and
-"You are back in the draw" would be false for them. `raffle_ended_wins` has no rows yet, so nobody has tapped so far.
-
-Wording that is true for all of them: title "This free night has ended", line "We will message you if you win again.",
-button "Go to the home page".
-
-Or keep today's words and have the admin repo add a key to the state function that is true only when this win was
-paused and then cleared (`raffle_ended_wins.cleared_at`). The page would show the done state only for that key.
+A reload after Keep me in shows the kept screen when this browser did the tap (localStorage). An old ended link
+with no stored tap behaves as before. Another device still shows the old screen.
 
 ## Left
 
