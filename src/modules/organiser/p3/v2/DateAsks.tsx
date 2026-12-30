@@ -1,15 +1,17 @@
 // What the drawn date pages need: "Add more classes" with its data and save (C), the book-first save (D) and
 // "Which dates?" after a price, time or venue changed on one date (E). The drawn files only show things.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { addDaysToKey } from '@/lib/londonDate';
 import { pounds } from '@/modules/event-page/bento/blocks/courseBooking';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
 import { clock } from '@/modules/organiser/p3/new/course/courseMake';
+import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
+import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
 import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
-import { dateDetailQueryKey, occurrenceProgrammeQueryKey, runSeriesCommand } from '@/modules/organiser/shared/selfServeApi';
+import { dateDetailQueryKey, occurrenceProgrammeQueryKey, runSeriesCommand, seriesWorkspaceQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import { commandErrorMessage, isNetworkFailure } from '@/modules/organiser/shared/selfServeErrors';
 import { addCourseDatesCommand, dryRunOf, envelope, priceForwardCommand, sessionForwardCommand, venueForwardCommand, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import type { WorkspaceDate } from '@/modules/organiser/shared/seriesModel';
@@ -129,10 +131,12 @@ export function AddClasses({ ws, dates, today, saveNow, onSaved, onClose }: {
 type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ error: unknown }> };
 
 /** Book first or just turn up. Setting the same answer twice changes nothing, so a retry is always safe. */
-export async function saveSignupRule(seriesId: string, dropIn: boolean): Promise<{ ok: boolean; error: string | null }> {
+export async function saveSignupRule(qc: QueryClient, uid: string | undefined, seriesId: string, dropIn: boolean): Promise<{ ok: boolean; error: string | null }> {
   try {
     const { error } = await (supabase as unknown as UntypedRpc).rpc('set_series_signup_rule_v1', { p_series_id: seriesId, p_rule: dropIn ? 'drop_in' : 'sign_up_first' });
     if (error) throw error;
+    invalidatePublicEventCaches(qc);
+    for (const queryKey of [eventWorkspaceQueryKey(seriesId), seriesWorkspaceQueryKey(seriesId, uid)]) void qc.invalidateQueries({ queryKey });
     return { ok: true, error: null };
   } catch (e) {
     return { ok: false, error: isNetworkFailure(e) ? null : refusalWords(messageOf(e), commandErrorMessage(e)) };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // More classes on a course (C), book first or just turn up (D), "Which dates?" (E): each save works, is refused, has no signal, is tapped twice.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { EventWorkspace } from '../../../events/eventModel';
@@ -10,7 +10,7 @@ import type { WriteStep } from '../editorModel';
 const h = vi.hoisted(() => ({ send: vi.fn(), dry: vi.fn(), rpc: vi.fn(), role: 'owner' as string | null, admin: false }));
 vi.mock('../../../shared/runCommands', () => ({ eventWorkspaceQueryKey: (id: string) => ['ws', id], useSendOnce: () => h.send }));
 vi.mock('../../../shared/selfServeApi', async (orig) => ({ ...((await orig()) as object), runSeriesCommand: h.dry }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: h.rpc, auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }) } } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => (a[0] === 'set_series_signup_rule_v1' ? h.rpc(...a) : Promise.resolve({ data: null, error: null })), auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }) } } }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ data: [{ id: 'v1', name: 'Bar Salsa' }, { id: 'v2', name: 'The Dance Loft' }] }) }));
 vi.mock('@/modules/organiser/shared/publicCache', () => ({ invalidatePublicEventCaches: () => undefined }));
 vi.mock('../../screens/CancelEventSheet', () => ({ useCancelReasons: () => ({ data: undefined, isError: false, refetch: () => undefined }) }));
@@ -57,6 +57,8 @@ describe('Add more classes', () => {
     await page('Add more classes');
     return router;
   };
+  /** The page's own line; the raffle box under it has alerts too. */
+  const said = async () => within(await page('Add more classes')).findByRole('alert');
   it('counts, skips a date, sends the new dates once, and goes back to the list', async () => {
     await openIt();
     expect(await screen.findByText(/^7 people are booked/)).toBeTruthy();
@@ -77,7 +79,7 @@ describe('Add more classes', () => {
     const box = screen.getByLabelText(/New whole course price/);
     fireEvent.change(box, { target: { value: '75.123' } });
     fireEvent.click(screen.getByTestId('ac-save'));
-    expect(screen.getByRole('alert').textContent).toMatch(/^Type a price from 0 to 999/);
+    expect((await said()).textContent).toMatch(/^Type a price from 0 to 999/);
     expect(h.send).not.toHaveBeenCalled();
     fireEvent.change(box, { target: { value: '75.50' } });
     fireEvent.click(screen.getByTestId('ac-save'));
@@ -89,7 +91,7 @@ describe('Add more classes', () => {
     await openIt();
     fireEvent.click(screen.getByLabelText('One class more'));
     fireEvent.click(screen.getByTestId('ac-save'));
-    expect((await screen.findByRole('alert')).textContent).toBe('Not saved. Your choices are still here. Check your signal and try again.');
+    expect((await said()).textContent).toBe('Not saved. Your choices are still here. Check your signal and try again.');
     expect(screen.getByText('3 more classes')).toBeTruthy();
     fireEvent.click(screen.getByTestId('ac-save'));
     await waitFor(() => expect(h.send).toHaveBeenCalledTimes(2));
@@ -99,7 +101,7 @@ describe('Add more classes', () => {
     h.send.mockRejectedValueOnce(refused('invalid_payload: dates_too_far: The last class must be within 24 months.'));
     await openIt();
     fireEvent.click(screen.getByTestId('ac-save'));
-    expect((await screen.findByRole('alert')).textContent).toBe('The last class must be within 24 months.');
+    expect((await said()).textContent).toBe('The last class must be within 24 months.');
   });
   it('only an owner, manager or admin gets the button; a finished course says why not', async () => {
     for (const [role, admin, there] of [['manager', false, true], [null, true, true], ['contributor', false, false], [null, false, false]] as const) {

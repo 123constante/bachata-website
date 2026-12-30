@@ -21,9 +21,7 @@ import { seriesTree, useDateProgramme } from '@/modules/organiser/p3/data/sessio
 import { setDraftOnScreen } from '@/modules/organiser/p3/v2/copySession';
 import { FirstDateSheet } from '@/modules/organiser/p3/v2/FirstDateSheet';
 import { HowToPaySheet } from '@/modules/organiser/p3/v2/HowToPaySheet';
-import { dateDetailQueryKey, occurrenceProgrammeQueryKey, seriesWorkspaceQueryKey } from '@/modules/organiser/shared/selfServeApi';
-import { eventWorkspaceQueryKey } from '@/modules/organiser/shared/runCommands';
-import { invalidatePublicEventCaches } from '@/modules/organiser/shared/publicCache';
+import { dateDetailQueryKey, occurrenceProgrammeQueryKey } from '@/modules/organiser/shared/selfServeApi';
 import type { OnSave } from '@/modules/organiser/p3/v2/WhenSheet';
 import { CoursePricePage, priceBoxWords } from '@/modules/organiser/p3/v2/CoursePricePage';
 import { coursePriceSave, coursePriceStart, coursePriceView, clearSentDraft, writeCoursePriceDraft, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
@@ -431,15 +429,13 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
               priceSent.current = sig;
             }
             if (ruleChanged) {
-              const rule = await saveSignupRule(ws.series.id, !!v.dropIn);
+              const rule = await saveSignupRule(qc, uid, ws.series.id, !!v.dropIn);
               if (!rule.ok) {
                 const why = rule.error ?? 'Check your connection and try again.';
                 const text = save ? `The price is saved. The booking choice is not. ${why}` : rule.error;
                 if (!priceOpenNow.current) say(text ?? 'The booking choice was not saved. Open Price to try again.', true);
                 return { ok: false, error: text && `${text} What you typed is still here.` };
               }
-              for (const queryKey of [eventWorkspaceQueryKey(ws.series.id), seriesWorkspaceQueryKey(ws.series.id, uid)]) void qc.invalidateQueries({ queryKey });
-              invalidatePublicEventCaches(qc);
               say(saved);
             }
             priceSent.current = null;
