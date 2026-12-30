@@ -7,7 +7,7 @@ import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { supabase } from '@/integrations/supabase/client';
 import { buildSignInHref } from '@/lib/authRouting';
 import { DOOR_PATHS, TICKET_CODE_RE } from '@/lib/doorLink';
-import { isDoorNightOver, isDoorNotOpenYet, listedNights, nightNotOpenYet, nightWord } from '@/lib/doorNight';
+import { isDoorNightOver, isDoorNotOpenYet, listedNights, nightNotOpenYet, nightWord, untimedFestivalDoorNight } from '@/lib/doorNight';
 import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
@@ -63,9 +63,10 @@ async function fetchAccess(code: string): Promise<Access> {
 
 
 function staffState({ ticket, type }: Extract<Access, { kind: 'staff' }>, list: DoorList, ws: EventWorkspace, now: Date): TicketLinkState {
-  const nights = listedNights(ws.dates);
   const row = list.rows.find((r) => r.ticketId === ticket.id);
   const festival = ws.series.format === 'festival';
+  const listed = listedNights(ws.dates);
+  const nights = festival ? untimedFestivalDoorNight(listed, { startDate: ws.series.default_start_date, program: ws.program }) : listed;
   const ownId = ticket.occurrence_id ?? type.occurrence_id;
   const own = nights.find((n) => n.id === ownId);
   // Only the coming night of a ticket without one; a page that holds the newest 100 dates may not reach back to tonight.

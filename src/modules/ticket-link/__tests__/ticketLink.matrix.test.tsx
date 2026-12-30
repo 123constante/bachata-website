@@ -24,7 +24,7 @@ const DATES = [date('n3', '2027-01-05'), date('n2', '2026-12-29'), date('n1', '2
 const row = (o: Any = {}): Any => ({ ticket_id: 't1', first_name: 'Alex', quantity_in_order: 1, ticket_type_name: 'Door and class', checked_in_at: null, ...o });
 const FAIL = { data: null, error: { message: 'Failed to fetch' } };
 
-interface World { ticket?: Any | null | 'fail' | 'out'; type?: Any | null | 'fail'; list?: Any | 'fail'; dates?: Any[]; format?: string; hasMore?: boolean; ws?: 'fail'; seats?: Any[] | 'fail'; check?: Any | 'fail' | Promise<unknown>; undo?: Any | 'fail' }
+interface World { ticket?: Any | null | 'fail' | 'out'; type?: Any | null | 'fail'; list?: Any | 'fail'; dates?: Any[]; format?: string; program?: Any[]; hasMore?: boolean; ws?: 'fail'; seats?: Any[] | 'fail'; check?: Any | 'fail' | Promise<unknown>; undo?: Any | 'fail' }
 let w: World;
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const answer = (r: string): Any => ({ result: r, ticket_type_name: 'Door and class', first_name: 'Alex', quantity: 1, checked_in_at: '2026-12-29T21:14:00Z', checked_in_by_first_name: 'Sam', in_count: 1, total_count: 2 });
@@ -48,7 +48,7 @@ beforeEach(() => {
     const give = (v: unknown) => (v === 'fail' ? FAIL : { data: v, error: null });
     if (fn === 'ticket_door_list_v3') return give(w.list);
     if (fn === 'my_door_seats_v1') return give(w.seats === 'fail' ? 'fail' : { result: 'ok', rows: w.seats });
-    if (fn === 'admin_event_workspace_p5') return w.ws === 'fail' ? FAIL : give({ series: { series: { id: SER, name: 'Tuesday Bachata Social', format: w.format, lifecycle_status: 'active', version: 1 }, program: [], organisers: [] }, occurrences: w.dates, meta: { version: 1, has_more: !!w.hasMore } });
+    if (fn === 'admin_event_workspace_p5') return w.ws === 'fail' ? FAIL : give({ series: { series: { id: SER, name: 'Tuesday Bachata Social', format: w.format, lifecycle_status: 'active', version: 1 }, program: w.program ?? [], organisers: [] }, occurrences: w.dates, meta: { version: 1, has_more: !!w.hasMore } });
     if (fn === 'ticket_check_in_v3') return give(await w.check);
     if (fn === 'ticket_undo_check_in_v1') return give(w.undo);
     throw new Error(`unexpected rpc ${fn}`);
@@ -99,6 +99,17 @@ describe('staff view x ticket shape', () => {
     expect(!!btn('Check in')).toBe(canCheckIn);
     expect(doorLink()).toBe(`/door/${SER}`);
     expect(calls('ticket_check_in_v3')).toHaveLength(0);
+  });
+  it.each([
+    ['untimed festival, third day, no night on the ticket: the night is still named', true],
+    ['untimed festival with no programme days: no guess', false],
+  ])('%s', async (_n, hasDays) => {
+    const day = { ...DATES[1], occurrence_date: '2026-12-27', materialised_start_utc: null };
+    const program = hasDays ? [0, 1, 2].map((o) => ({ day: { date_offset_days: o }, sections: [] })) : [];
+    w = { ...w, format: 'festival', dates: [day], program, ticket: ticket({ occurrence_id: null }) };
+    open();
+    const text = await settle('staff');
+    expect(text.includes('Sun 27 December')).toBe(hasDays);
   });
   it('00:30, the night still on: Check in stays', async () => {
     vi.setSystemTime(new Date('2026-12-30T00:30:00Z'));
