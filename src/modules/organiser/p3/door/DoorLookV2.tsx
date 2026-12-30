@@ -230,7 +230,7 @@ export function ScanFaceV2(p: ScanFaceV2Props) {
 export interface ListFaceV2Props {
   list: { data?: DoorList; isPending: boolean; isError: boolean; refetch: () => unknown; isFetching: boolean };
   shown: ShownV2 | null; cam: CameraState; busy: boolean; codeInput: RefObject<HTMLInputElement>; onCode: (c: TypedCode) => void; act: (a: NextAction) => void; seriesId: string;
-  shortCodes: boolean; pendingId: string | null; onCheckIn: (id: string) => void; notAllowed: boolean; retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; seat: boolean;
+  shortCodes: boolean; pendingId: string | null; onCheckIn: (id: string) => void; notAllowed: boolean; retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; seat: boolean; zone?: string | null;
 }
 
 export function ListFaceV2(p: ListFaceV2Props) {

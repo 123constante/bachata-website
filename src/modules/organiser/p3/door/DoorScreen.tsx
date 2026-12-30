@@ -579,7 +579,7 @@ interface ListProps {
   shown: Shown | null; cam: CameraState; busy: boolean;
   codeInput: React.RefObject<HTMLInputElement>; onCode: (code: TypedCode) => void; act: (a: NextAction) => void; seriesId: string;
   shortCodes: boolean; pendingId: string | null; onCheckIn: (ticketId: string) => void; notAllowed: boolean;
-  retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; r4?: boolean;
+  retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; r4?: boolean; zone?: string | null;
 }
 
 function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, shortCodes, pendingId, onCheckIn, notAllowed, retryCamera, recheck, rechecking, recheckNote, r4 = false, zone }: ListProps) {
@@ -592,7 +592,7 @@ function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, sho
   const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString(), undefined, zone) : null;
   const seat = useContext(SeatOnly);
   if (flags.organiserLookNight) {
-    return <ListFaceV2 list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={onCode} act={act} seriesId={seriesId} shortCodes={shortCodes} pendingId={pendingId} onCheckIn={onCheckIn} notAllowed={notAllowed} retryCamera={retryCamera} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
+    return <ListFaceV2 zone={zone} list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={onCode} act={act} seriesId={seriesId} shortCodes={shortCodes} pendingId={pendingId} onCheckIn={onCheckIn} notAllowed={notAllowed} retryCamera={retryCamera} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
   }
 
   const top = (
