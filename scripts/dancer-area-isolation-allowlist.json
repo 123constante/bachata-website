@@ -540,7 +540,8 @@
     "src/modules/raffle-win/screens/GiveStates.tsx",
     "src/modules/raffle-win/give/giveExtra.tsx",
     "src/components/profile/oldPhotoSheetModel.ts",
-    "src/lib/joinAsk.ts"
+    "src/lib/joinAsk.ts",
+    "src/components/tonight/dancerAppSeam.ts"
   ],
   "seamNotes": {
     "src/components/account/profiles/__tests__/switchSheetV2.test.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
@@ -1032,7 +1033,8 @@
     "src/modules/raffle-win/screens/GiveStates.tsx": "give a free night to a friend (docs/briefs/raffle-give-friend-screens-same): the states and data around the drawn gift screens",
     "src/modules/raffle-win/give/giveExtra.tsx": "give a free night to a friend (docs/briefs/raffle-give-friend-screens-same): what the drawn gift screens cannot take as props",
     "src/components/profile/oldPhotoSheetModel.ts": "give a free night to a friend (docs/briefs/raffle-give-friend): the friend link is one of the private links",
-    "src/lib/joinAsk.ts": "give a free night to a friend (docs/briefs/raffle-give-friend): the friend link is one of the private links"
+    "src/lib/joinAsk.ts": "give a free night to a friend (docs/briefs/raffle-give-friend): the friend link is one of the private links",
+    "src/components/tonight/dancerAppSeam.ts": "Tonight page (build this 2026-12-30): the one file there that reuses the dancer-app party join/leave client, phone Back and the partner step"
   },
   "protected": [
     "src/pages/Account.tsx",
