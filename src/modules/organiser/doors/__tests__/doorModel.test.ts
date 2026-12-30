@@ -32,6 +32,7 @@ const CONTRACT: [string, string | undefined, string, string][] = [
   ['name_invalid', undefined, 'name', 'Add a name.'],
   ['city_not_found', undefined, 'name', TOWN],
   ['city_not_uk', undefined, 'name', TOWN],
+  ['town_needed', undefined, 'venue', 'We could not find the town for that place. Message us on WhatsApp.'],
   ['photo_required', undefined, 'photo', 'Add a logo to continue.'],
   ['event_invalid', 'not_an_object', 'pay', FAIL],
   ['event_invalid', 'name_required', 'event', 'Add a name.'],
@@ -132,7 +133,7 @@ describe('the payload', () => {
   it('a held venue, a ticket link and a price', () => {
     const p = setupPayload({ ...FULL, venue: { id: null, name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', postcode: '', city_name: 'Leeds' }, pay: ['ticket_link', 'cash'], link: ' https://t.example ', price: '8.50' });
     expect(p.venue).toEqual({ name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', city_name: 'Leeds' });
-    expect(p.pay).toEqual({ methods: ['ticket_link', 'cash'], ticket_url: 'https://t.example', price: 8.5, currency: 'GBP' });
+    expect(p.pay).toEqual({ methods: ['ticket_link', 'cash'], ticket_url: 'https://t.example', price: 8.5 });
   });
   it('Free sends no price and no link', () => expect(setupPayload({ ...FULL, pay: ['free'], price: '8', link: 'https://t.example' }).pay).toEqual({ methods: ['free'] }));
   it('Free clears the others and the others clear Free', () => {

@@ -195,7 +195,7 @@ describe('the whole set-up', () => {
     expect(saveCalls()[0].p_setup).toEqual({
       name: 'Ritmo Leeds', city: 'c-leeds', photo_url: 'https://img.example/new.jpg', venue: { id: 'v1' },
       event: { name: 'Bachata Tuesday', date: '2099-01-13', start_time: '19:30', end_time: '23:00', flyer_url: 'https://img.example/new.jpg' },
-      pay: { methods: ['door'], price: 8.5, currency: 'GBP' },
+      pay: { methods: ['door'], price: 8.5 },
     });
     expect(steps()).toEqual(['org_name', 'org_photo', 'org_event', 'org_venue', 'org_flyer', 'org_pay', 'org_live']);
     expect(stored()).toBeNull();
