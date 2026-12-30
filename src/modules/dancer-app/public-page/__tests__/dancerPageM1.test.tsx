@@ -6,6 +6,7 @@ import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfill
 import { buildPublicDancerPage, partnerYearsLine, NO_EXTRAS, type PublicPageExtras } from '../model';
 import { dancerPageFieldsFlag } from '../dancerPageFieldsFlag';
 import { SHAPES, type ShapeKey } from './shapes';
+import { withPartnerAnswers } from './partnerAnswers';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 import { PublicDancerPageV2 } from '../PublicDancerPageV2';
 
@@ -15,7 +16,7 @@ vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: false }));
 const view = (key: ShapeKey, over: Record<string, unknown> = {}, details: Record<string, unknown> = {}) => {
   const rec = SHAPES[key] as Record<string, unknown>;
   const merged = { ...rec, ...over, dancing_role_details: { ...((rec.dancing_role_details as object) ?? {}), ...details } };
-  return mapDancerPublicProfile(merged as never);
+  return withPartnerAnswers(mapDancerPublicProfile(merged as never), merged);
 };
 const mount = (v: ReturnType<typeof view>, extras: PublicPageExtras = NO_EXTRAS, props: { back?: boolean } = {}) =>
   render(

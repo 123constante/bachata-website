@@ -2,10 +2,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 import { type PublicPageExtras, NAMELESS_SHARE_TITLE, NO_EXTRAS, SHARE_MESSAGES, buildPublicDancerPage, joinHref, shareDancerPage, whatsappHref } from '../model';
 import { EXTRAS, SHAPES } from './shapes';
+import { withPartnerAnswers } from './partnerAnswers';
 
 const page = (key: keyof typeof SHAPES, extras = NO_EXTRAS) => {
   const rec = SHAPES[key];
-  return buildPublicDancerPage(mapDancerPublicProfile(rec as never), extras);
+  return buildPublicDancerPage(withPartnerAnswers(mapDancerPublicProfile(rec as never), rec), extras);
 };
 
 // "11 years" is clock-derived: pin Date.

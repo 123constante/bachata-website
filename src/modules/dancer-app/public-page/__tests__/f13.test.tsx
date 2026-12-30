@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
+import { withPartnerAnswers } from './partnerAnswers';
 import { NO_EXTRAS, buildPublicDancerPage, cityOnly, practiceGoalText, type PublicPageExtras } from '../model';
 import { GOING_COPY, nightLine, type GoingNextNight } from '@/modules/going';
 import { PublicDancerPageV2 } from '../PublicDancerPageV2';
@@ -35,7 +36,7 @@ const OVERFULL = rec({
 const LANG5: PublicPageExtras = { bio: 'hidden bio', languages: ['en', 'es', 'it', 'de', 'fr'], whatsapp: null };
 
 const build = (r: ReturnType<typeof rec>, extras: PublicPageExtras = NO_EXTRAS) =>
-  buildPublicDancerPage(mapDancerPublicProfile(r as never), extras);
+  buildPublicDancerPage(withPartnerAnswers(mapDancerPublicProfile(r as never), r), extras);
 
 const show = (m: ReturnType<typeof build>) =>
   render(<MemoryRouter><PublicDancerPageV2 model={m} pathname="/dancers/x" /></MemoryRouter>);
