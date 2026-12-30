@@ -74,6 +74,8 @@ export const canSetUpPayouts = isOwner;
 export const seesMoney = isOwner;
 /** Shown on a refundable order row for anyone but the owner (testid tix-refund-ask-owner). */
 export const NOT_OWNER_REFUND = 'Ask the owner to refund this order.';
+/** Payout setup is the owner's alone too (admin P726), so its `not_authorised` is not NOT_MANAGER. */
+export const NOT_OWNER_PAYOUT = 'Only the owner of this page can set up payouts. Ask them to connect Stripe.';
 /** The counts-only note on a manager's orders view (testid tix-counts-only). */
 export const COUNTS_ONLY_NOTE = 'Ticket counts only. The owner sees sales and refunds.';
 
