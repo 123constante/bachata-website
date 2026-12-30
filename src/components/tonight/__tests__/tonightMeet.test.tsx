@@ -2,6 +2,7 @@
 /** Tonight's two boxes: every state, one send per tap, and the tap remembered across sign-in. */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { writeMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -389,6 +390,21 @@ describe('partner box and See who', () => {
       fireEvent.click(await screen.findByTestId('add-my-photo'));
       expect(where()).toBe('/app/me/photo');
       expect(new URLSearchParams(query()!).get('return')).toBe(LINK);
+    });
+    it('photo added elsewhere: coming back does not ask for it again', async () => {
+      h.user = me;
+      h.meet = meet({ viewer_needs_photo: true, partner: looking() });
+      h.seekers = { allowed: false, rows: [], viewer_needs_photo: true };
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const first = render(tree(client, LINK));
+      await waitFor(() => expect(screen.getByTestId('see-who-panel').textContent).toContain('Add your photo'));
+      first.unmount();
+      writeMyDancerEdit(client, me.id, {} as never);
+      h.meet = meet({ partner: looking() });
+      h.seekers = { allowed: true, rows };
+      render(tree(client, LINK));
+      const panel = await screen.findByTestId('see-who-panel');
+      expect(panel.textContent).not.toContain('Add your photo');
     });
     it('a failed read waits: Try again then opens it', async () => {
       h.user = me;
