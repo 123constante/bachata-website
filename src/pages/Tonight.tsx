@@ -325,7 +325,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
       </div>
 
       {serverTodayKey !== undefined && city.isLondon ? (
-        <div className="px-4 mb-8">
+        <div className="tn-wk mb-8">
           <LiveEventsSection
             id="this-week"
             heading="Bachata in London this week"
