@@ -45,7 +45,7 @@ const reducedMotion = () => {
 const NUMBER = '+447700900123';
 const PAGES = [
   { page: '/raffles', ui: <RaffleRedesignA />, enter: () => screen.queryByTestId('raffles-enter') },
-  { page: 'event tile', ui: <RaffleBlock box={openBox()} />, enter: () => screen.queryByTestId('raffle-enter') },
+  { page: 'event tile', ui: <RaffleBlock eventId={null} box={openBox()} />, enter: () => screen.queryByTestId('raffle-enter') },
 ];
 const reply = (data: unknown) => h.rpcLoose.mockResolvedValue({ data, error: null });
 
