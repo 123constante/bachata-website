@@ -1,0 +1,933 @@
+# Spec: tonight/edit-row-looking (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,67.4: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.ED @ 0,300.4,390,1309.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.ed-h @ 0,300.4,390,52: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- button.site @ 14,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,313.9,22,22: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,318.5,16.5,14.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,316.6,16.5,6.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,317.4,15,15: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,321.8,6.3,6.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.r @ 273.7,302.9,106.3,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- span.ty "Dancer" @ 273.7,302.9,58.3,44: font 13px/17.55px w800 ls normal; color rgb(21, 19, 17); pad 0px 6px; display flex; align start
+- button.sw @ 336,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display grid; align center
+- svg @ 342,308.9,32,32: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align center
+- rect @ 344,310.9,28,28: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 351.4,321.4,13.3,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- ellipse @ 347.5,331.2,21,16.8: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 355.9,326.3,4.2,5.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 352.4,317.2,11.2,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 352,317.1,12,6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.ed-c @ 0,352.4,390,1257.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 12px 106px; display block; align start
+- main.ed @ 12,364.4,366,1139.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display grid; align start
+- div.head @ 12,364.4,366,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- button.bk @ 12,364.4,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align center
+- svg @ 22,374.4,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 30,379.4,7,14: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- h1 "Edit my profile" @ 60,370.3,186.6,32.2: font 28px/32.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.card @ 12,420.4,366,994.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 16px; gap 14px; display grid; align start
+- div.pho @ 31,439.4,328,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display flex; align start
+- svg @ 31,439.5,64,64: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align start
+- rect @ 33,441.5,60,60: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 48.8,464,28.5,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- ellipse @ 40.5,485,45,36: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 58.5,474.5,9,12: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 51,455,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 50.1,454.9,25.8,12.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- div @ 107,439.4,97.2,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p "Sam Okafor" @ 107,439.4,97.2,20.3: font 15px/20.25px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.ta @ 107,459.6,97.2,44: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display inline-flex; align center
+- u "Change photo" @ 107,472.2,97.2,18.9: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display block; align center
+- div.fld @ 31,517.6,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Display name (shown on your page)" @ 31,517.6,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,539.2,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,601.2,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "First name" @ 31,601.2,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,622.7,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,684.7,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Surname (optional)" @ 31,684.7,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,706.3,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.hs @ 31,768.3,328,95: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 10px; display block; align start
+- div.rw @ 43,780.3,304,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- span "Hide my surname from the public" @ 43,794.2,193.7,16.2: font 12px/16.2px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button @ 275,780.3,72,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 999px; display block; align center
+- i @ 278,783.3,38,38: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(21, 19, 17); radius 50%; display block; align center
+- p "Anyone viewing your profile or a line-up sees your first nam" @ 43,824.3,304,27: font 10px/13.5px w400 ls normal; color rgb(107, 98, 87); display block; align start
+- div.fld @ 31,877.3,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "City" @ 31,877.3,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,898.8,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "London" @ 45,912,56.9,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,914.8,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,917.5,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.city "City not in the list?" @ 31,950.8,328,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button "Message us to add your city" @ 156.9,950.8,187,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display inline-flex; align center
+- div.fld @ 31,1008.8,328,65.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "I dance as" @ 31,1008.8,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.chips @ 31,1030.4,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- button.chip "Leader" @ 31,1030.4,75,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.chip "Follower" @ 114,1030.4,109.2,44: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- svg @ 128,1044.4,16,16: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display block; align center
+- path @ 131.3,1049,9.3,6.7: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display inline; align center
+- button.chip "Both" @ 231.1,1030.4,59.3,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- div.fld @ 31,1088.4,328,92.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Dance partner" @ 31,1088.4,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick.go @ 31,1109.9,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 8px 12px; gap 8px; display flex; align left
+- span.v "Looking for a leader for classes" @ 45,1123.1,237.9,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 325,1123.9,20,20: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- path @ 332.5,1128.1,5.8,11.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.nt "Dancers looking for a partner can see you." @ 31,1161.9,328,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 98, 87); display block; align start
+- div.fld @ 31,1194.8,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Where are your roots?" @ 31,1194.8,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,1216.3,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "Nigeria" @ 45,1229.5,54.1,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,1232.3,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,1235,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- div.fld @ 31,1278.3,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Languages" @ 31,1278.3,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.lg @ 31,1299.9,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- span @ 31,1299.9,113.4,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "English" @ 31,1299.9,77.4,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 108.4,1299.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 116.4,1307.9,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- span @ 152.4,1299.9,118.5,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "Spanish" @ 152.4,1299.9,82.5,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 234.9,1299.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 242.9,1307.9,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- input.in @ 31,1347.9,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.sv @ 12,1426.9,366,76.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 6px; display grid; align start
+- p.rs "Nothing has changed yet. Edit a field above to save." @ 12,1426.9,366,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 98, 87); display block; align start
+- button.gh "Back to Me" @ 12,1451.8,366,52: font 16px/21.6px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 0px 20px; display flex; align center
+- div.ed-bbw @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- nav.ed-bb @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); pad 14px 10px 24px; display flex; align start
+- button "Home" @ 10,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Nights" @ 101,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Me" @ 190.9,768.5,99.3,51: font 22px/29.7px w800 ls -0.77px; color rgb(226, 58, 36); bg rgba(226, 58, 36, 0.06); border 3px solid rgb(226, 58, 36); radius 6px; pad 0px 4px; display grid; align center
+- button "Options" @ 289,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+# Spec: tonight/edit-row-no (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,67.4: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.ED @ 0,300.4,390,1286.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.ed-h @ 0,300.4,390,52: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- button.site @ 14,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,313.9,22,22: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,318.5,16.5,14.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,316.6,16.5,6.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,317.4,15,15: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,321.8,6.3,6.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.r @ 273.7,302.9,106.3,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- span.ty "Dancer" @ 273.7,302.9,58.3,44: font 13px/17.55px w800 ls normal; color rgb(21, 19, 17); pad 0px 6px; display flex; align start
+- button.sw @ 336,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display grid; align center
+- svg @ 342,308.9,32,32: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align center
+- rect @ 344,310.9,28,28: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 351.4,321.4,13.3,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- ellipse @ 347.5,331.2,21,16.8: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 355.9,326.3,4.2,5.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 352.4,317.2,11.2,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 352,317.1,12,6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.ed-c @ 0,352.4,390,1234.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 12px 106px; display block; align start
+- main.ed @ 12,364.4,366,1116.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display grid; align start
+- div.head @ 12,364.4,366,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- button.bk @ 12,364.4,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align center
+- svg @ 22,374.4,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 30,379.4,7,14: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- h1 "Edit my profile" @ 60,370.3,186.6,32.2: font 28px/32.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.card @ 12,420.4,366,971.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 16px; gap 14px; display grid; align start
+- div.pho @ 31,439.4,328,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display flex; align start
+- svg @ 31,439.5,64,64: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align start
+- rect @ 33,441.5,60,60: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 48.8,464,28.5,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- ellipse @ 40.5,485,45,36: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 58.5,474.5,9,12: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 51,455,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 50.1,454.9,25.8,12.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- div @ 107,439.4,97.2,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p "Sam Okafor" @ 107,439.4,97.2,20.3: font 15px/20.25px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.ta @ 107,459.6,97.2,44: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display inline-flex; align center
+- u "Change photo" @ 107,472.2,97.2,18.9: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display block; align center
+- div.fld @ 31,517.6,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Display name (shown on your page)" @ 31,517.6,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,539.2,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,601.2,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "First name" @ 31,601.2,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,622.7,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,684.7,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Surname (optional)" @ 31,684.7,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,706.3,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.hs @ 31,768.3,328,95: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 10px; display block; align start
+- div.rw @ 43,780.3,304,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- span "Hide my surname from the public" @ 43,794.2,193.7,16.2: font 12px/16.2px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button @ 275,780.3,72,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 999px; display block; align center
+- i @ 278,783.3,38,38: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(21, 19, 17); radius 50%; display block; align center
+- p "Anyone viewing your profile or a line-up sees your first nam" @ 43,824.3,304,27: font 10px/13.5px w400 ls normal; color rgb(107, 98, 87); display block; align start
+- div.fld @ 31,877.3,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "City" @ 31,877.3,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,898.8,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "London" @ 45,912,56.9,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,914.8,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,917.5,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.city "City not in the list?" @ 31,950.8,328,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button "Message us to add your city" @ 156.9,950.8,187,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display inline-flex; align center
+- div.fld @ 31,1008.8,328,65.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "I dance as" @ 31,1008.8,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.chips @ 31,1030.4,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- button.chip "Leader" @ 31,1030.4,75,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.chip "Follower" @ 114,1030.4,109.2,44: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- svg @ 128,1044.4,16,16: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display block; align center
+- path @ 131.3,1049,9.3,6.7: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display inline; align center
+- button.chip "Both" @ 231.1,1030.4,59.3,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- div.fld @ 31,1088.4,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Dance partner" @ 31,1088.4,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick.go @ 31,1109.9,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 8px 12px; gap 8px; display flex; align left
+- span.v "Not looking" @ 45,1123.1,86.4,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 325,1123.9,20,20: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- path @ 332.5,1128.1,5.8,11.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- div.fld @ 31,1171.9,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Where are your roots?" @ 31,1171.9,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,1193.5,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "Nigeria" @ 45,1206.7,54.1,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,1209.5,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,1212.1,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- div.fld @ 31,1255.5,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Languages" @ 31,1255.5,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.lg @ 31,1277,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- span @ 31,1277,113.4,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "English" @ 31,1277,77.4,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 108.4,1277,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 116.4,1285,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- span @ 152.4,1277,118.5,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "Spanish" @ 152.4,1277,82.5,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 234.9,1277,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 242.9,1285,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- input.in @ 31,1325,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.sv @ 12,1404,366,76.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 6px; display grid; align start
+- p.rs "Nothing has changed yet. Edit a field above to save." @ 12,1404,366,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 98, 87); display block; align start
+- button.gh "Back to Me" @ 12,1428.9,366,52: font 16px/21.6px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 0px 20px; display flex; align center
+- div.ed-bbw @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- nav.ed-bb @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); pad 14px 10px 24px; display flex; align start
+- button "Home" @ 10,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Nights" @ 101,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Me" @ 190.9,768.5,99.3,51: font 22px/29.7px w800 ls -0.77px; color rgb(226, 58, 36); bg rgba(226, 58, 36, 0.06); border 3px solid rgb(226, 58, 36); radius 6px; pad 0px 4px; display grid; align center
+- button "Options" @ 289,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+# Spec: tonight/edit-row-bare (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,67.4: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.ED @ 0,300.4,390,1309.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.ed-h @ 0,300.4,390,52: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- button.site @ 14,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,313.9,22,22: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,318.5,16.5,14.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,316.6,16.5,6.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,317.4,15,15: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,321.8,6.3,6.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.r @ 273.7,302.9,106.3,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- span.ty "Dancer" @ 273.7,302.9,58.3,44: font 13px/17.55px w800 ls normal; color rgb(21, 19, 17); pad 0px 6px; display flex; align start
+- button.sw @ 336,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display grid; align center
+- svg @ 342,308.9,32,32: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align center
+- rect @ 344,310.9,28,28: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 351.4,321.4,13.3,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- ellipse @ 347.5,331.2,21,16.8: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 355.9,326.3,4.2,5.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 352.4,317.2,11.2,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 352,317.1,12,6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.ed-c @ 0,352.4,390,1257.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 12px 106px; display block; align start
+- main.ed @ 12,364.4,366,1139.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display grid; align start
+- div.head @ 12,364.4,366,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- button.bk @ 12,364.4,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align center
+- svg @ 22,374.4,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 30,379.4,7,14: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- h1 "Edit my profile" @ 60,370.3,186.6,32.2: font 28px/32.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.card @ 12,420.4,366,994.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 16px; gap 14px; display grid; align start
+- div.pho @ 31,439.4,328,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display flex; align start
+- svg @ 31,439.5,64,64: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align start
+- rect @ 33,441.5,60,60: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 48.8,464,28.5,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- ellipse @ 40.5,485,45,36: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 58.5,474.5,9,12: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 51,455,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 50.1,454.9,25.8,12.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- div @ 107,439.4,97.2,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p "Sam Okafor" @ 107,439.4,97.2,20.3: font 15px/20.25px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.ta @ 107,459.6,97.2,44: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display inline-flex; align center
+- u "Change photo" @ 107,472.2,97.2,18.9: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display block; align center
+- div.fld @ 31,517.6,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Display name (shown on your page)" @ 31,517.6,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,539.2,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,601.2,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "First name" @ 31,601.2,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,622.7,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,684.7,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Surname (optional)" @ 31,684.7,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,706.3,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.hs @ 31,768.3,328,95: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 10px; display block; align start
+- div.rw @ 43,780.3,304,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- span "Hide my surname from the public" @ 43,794.2,193.7,16.2: font 12px/16.2px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button @ 275,780.3,72,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 999px; display block; align center
+- i @ 278,783.3,38,38: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(21, 19, 17); radius 50%; display block; align center
+- p "Anyone viewing your profile or a line-up sees your first nam" @ 43,824.3,304,27: font 10px/13.5px w400 ls normal; color rgb(107, 98, 87); display block; align start
+- div.fld @ 31,877.3,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "City" @ 31,877.3,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,898.8,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "London" @ 45,912,56.9,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,914.8,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,917.5,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.city "City not in the list?" @ 31,950.8,328,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button "Message us to add your city" @ 156.9,950.8,187,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display inline-flex; align center
+- div.fld @ 31,1008.8,328,65.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "I dance as" @ 31,1008.8,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.chips @ 31,1030.4,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- button.chip "Leader" @ 31,1030.4,75,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.chip "Follower" @ 114,1030.4,109.2,44: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- svg @ 128,1044.4,16,16: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display block; align center
+- path @ 131.3,1049,9.3,6.7: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display inline; align center
+- button.chip "Both" @ 231.1,1030.4,59.3,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- div.fld @ 31,1088.4,328,92.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Dance partner" @ 31,1088.4,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick.go @ 31,1109.9,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 8px 12px; gap 8px; display flex; align left
+- span.v "Looking for a partner" @ 45,1123.1,159,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 325,1123.9,20,20: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- path @ 332.5,1128.1,5.8,11.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.nt "Dancers looking for a partner can see you." @ 31,1161.9,328,18.9: font 14px/18.9px w400 ls normal; color rgb(107, 98, 87); display block; align start
+- div.fld @ 31,1194.8,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Where are your roots?" @ 31,1194.8,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,1216.3,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "Nigeria" @ 45,1229.5,54.1,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,1232.3,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,1235,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- div.fld @ 31,1278.3,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Languages" @ 31,1278.3,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.lg @ 31,1299.9,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- span @ 31,1299.9,113.4,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "English" @ 31,1299.9,77.4,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 108.4,1299.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 116.4,1307.9,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- span @ 152.4,1299.9,118.5,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "Spanish" @ 152.4,1299.9,82.5,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 234.9,1299.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 242.9,1307.9,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- input.in @ 31,1347.9,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.sv @ 12,1426.9,366,76.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 6px; display grid; align start
+- p.rs "Nothing has changed yet. Edit a field above to save." @ 12,1426.9,366,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 98, 87); display block; align start
+- button.gh "Back to Me" @ 12,1451.8,366,52: font 16px/21.6px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 0px 20px; display flex; align center
+- div.ed-bbw @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- nav.ed-bb @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); pad 14px 10px 24px; display flex; align start
+- button "Home" @ 10,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Nights" @ 101,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Me" @ 190.9,768.5,99.3,51: font 22px/29.7px w800 ls -0.77px; color rgb(226, 58, 36); bg rgba(226, 58, 36, 0.06); border 3px solid rgb(226, 58, 36); radius 6px; pad 0px 4px; display grid; align center
+- button "Options" @ 289,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+# Spec: tonight/edit-row-never (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,67.4: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.ED @ 0,300.4,390,1286.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- header.ed-h @ 0,300.4,390,52: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 0px 10px 0px 14px; gap 4px; display flex; align start
+- button.site @ 14,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align center
+- svg @ 15.5,313.9,22,22: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- rect @ 18.3,318.5,16.5,14.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 18.3,316.6,16.5,6.4: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- svg @ 41.5,317.4,15,15: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 45.9,321.8,6.3,6.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.r @ 273.7,302.9,106.3,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- span.ty "Dancer" @ 273.7,302.9,58.3,44: font 13px/17.55px w800 ls normal; color rgb(21, 19, 17); pad 0px 6px; display flex; align start
+- button.sw @ 336,302.9,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display grid; align center
+- svg @ 342,308.9,32,32: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align center
+- rect @ 344,310.9,28,28: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 351.4,321.4,13.3,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- ellipse @ 347.5,331.2,21,16.8: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- rect @ 355.9,326.3,4.2,5.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- circle @ 352.4,317.2,11.2,11.2: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- path @ 352,317.1,12,6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- div.ed-c @ 0,352.4,390,1234.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 12px 106px; display block; align start
+- main.ed @ 12,364.4,366,1116.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display grid; align start
+- div.head @ 12,364.4,366,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display flex; align start
+- button.bk @ 12,364.4,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align center
+- svg @ 22,374.4,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align center
+- path @ 30,379.4,7,14: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align center
+- h1 "Edit my profile" @ 60,370.3,186.6,32.2: font 28px/32.2px w800 ls -0.84px; color rgb(21, 19, 17); display block; align start
+- div.card @ 12,420.4,366,971.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 3px solid rgb(21, 19, 17); radius 4px; pad 16px; gap 14px; display grid; align start
+- div.pho @ 31,439.4,328,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 12px; display flex; align start
+- svg @ 31,439.5,64,64: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 50%; display block; align start
+- rect @ 33,441.5,60,60: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 48.8,464,28.5,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- ellipse @ 40.5,485,45,36: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- rect @ 58.5,474.5,9,12: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- circle @ 51,455,24,24: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- path @ 50.1,454.9,25.8,12.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align start
+- div @ 107,439.4,97.2,64.3: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p "Sam Okafor" @ 107,439.4,97.2,20.3: font 15px/20.25px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.ta @ 107,459.6,97.2,44: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display inline-flex; align center
+- u "Change photo" @ 107,472.2,97.2,18.9: font 14px/18.9px w800 ls normal; color rgb(179, 38, 30); display block; align center
+- div.fld @ 31,517.6,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Display name (shown on your page)" @ 31,517.6,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,539.2,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,601.2,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "First name" @ 31,601.2,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,622.7,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.fld @ 31,684.7,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Surname (optional)" @ 31,684.7,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- input.in @ 31,706.3,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.hs @ 31,768.3,328,95: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 10px; display block; align start
+- div.rw @ 43,780.3,304,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- span "Hide my surname from the public" @ 43,794.2,193.7,16.2: font 12px/16.2px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button @ 275,780.3,72,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 999px; display block; align center
+- i @ 278,783.3,38,38: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(21, 19, 17); radius 50%; display block; align center
+- p "Anyone viewing your profile or a line-up sees your first nam" @ 43,824.3,304,27: font 10px/13.5px w400 ls normal; color rgb(107, 98, 87); display block; align start
+- div.fld @ 31,877.3,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "City" @ 31,877.3,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,898.8,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "London" @ 45,912,56.9,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,914.8,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,917.5,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.city "City not in the list?" @ 31,950.8,328,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button "Message us to add your city" @ 156.9,950.8,187,44: font 14px/18.9px w400 ls normal; color rgb(21, 19, 17); display inline-flex; align center
+- div.fld @ 31,1008.8,328,65.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "I dance as" @ 31,1008.8,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.chips @ 31,1030.4,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- button.chip "Leader" @ 31,1030.4,75,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.chip "Follower" @ 114,1030.4,109.2,44: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); bg rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- svg @ 128,1044.4,16,16: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display block; align center
+- path @ 131.3,1049,9.3,6.7: font 14px/18.9px w800 ls normal; color rgb(255, 250, 240); display inline; align center
+- button.chip "Both" @ 231.1,1030.4,59.3,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- div.fld @ 31,1088.4,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Dance partner" @ 31,1088.4,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick.go @ 31,1109.9,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 8px 12px; gap 8px; display flex; align left
+- span.v.no "Pick an answer" @ 45,1123.1,114.5,21.6: font 16px/21.6px w400 ls normal; color rgb(107, 98, 87); display block; align left
+- svg @ 325,1123.9,20,20: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- path @ 332.5,1128.1,5.8,11.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- div.fld @ 31,1171.9,328,69.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Where are your roots?" @ 31,1171.9,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- button.pick @ 31,1193.5,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 8px; display flex; align left
+- span.v "Nigeria" @ 45,1206.7,54.1,21.6: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- svg @ 329,1209.5,16,16: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.5
+- path @ 333.7,1212.1,6.7,10.7: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display inline; align left
+- div.fld @ 31,1255.5,328,117.5: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 4px; display grid; align start
+- span.lb "Languages" @ 31,1255.5,328,17.5: font 13px/17.55px w700 ls normal; color rgb(21, 19, 17); display block; align start
+- div.lg @ 31,1277,328,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- span @ 31,1277,113.4,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "English" @ 31,1277,77.4,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 108.4,1277,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 116.4,1285,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- span @ 152.4,1277,118.5,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display flex; align start
+- button.chip "Spanish" @ 152.4,1277,82.5,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; gap 6px; display flex; align center
+- button.rm @ 234.9,1277,44,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); margin 0px -8px 0px 0px; display flex; align center
+- b "×" @ 242.9,1285,28,28: font 14px/14px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; display flex; align center
+- input.in @ 31,1325,328,48: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 2px solid rgb(21, 19, 17); radius 4px; pad 0px 12px; display block; align start
+- div.sv @ 12,1404,366,76.9: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 6px; display grid; align start
+- p.rs "Nothing has changed yet. Edit a field above to save." @ 12,1404,366,18.9: font 14px/18.9px w600 ls normal; color rgb(107, 98, 87); display block; align start
+- button.gh "Back to Me" @ 12,1428.9,366,52: font 16px/21.6px w800 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 24px; pad 0px 20px; display flex; align center
+- div.ed-bbw @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- nav.ed-bb @ 0,754,390,90: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); pad 14px 10px 24px; display flex; align start
+- button "Home" @ 10,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Nights" @ 101,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+- button "Me" @ 190.9,768.5,99.3,51: font 22px/29.7px w800 ls -0.77px; color rgb(226, 58, 36); bg rgba(226, 58, 36, 0.06); border 3px solid rgb(226, 58, 36); radius 6px; pad 0px 4px; display grid; align center
+- button "Options" @ 289,768,91,52: font 22px/29.7px w800 ls -0.77px; color rgb(107, 98, 87); pad 0px 4px; display grid; align center
+# Spec: tonight/edit-question (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,52.5: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,285.5,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- main.ps @ 0,285.5,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 18px 16px; display flex; align start
+- div.top @ 16,297.5,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to my profile" @ 246.4,297.5,125.6,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 230.438px; display block; align center
+- h1 "Looking for a dance partner?" @ 16,361.5,356,66: font 30px/33px w800 ls normal; color rgb(21, 19, 17); margin 20px 0px 8px; display block; align start
+- p.ln "Say yes and we show you to dancers who want a partner." @ 16,435.5,356,43.2: font 16px/21.6px w400 ls normal; color rgb(107, 100, 91); margin 0px 0px 18px; display block; align start
+- div @ 16,496.7,356,132: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button.o "Yes, I am" @ 16,496.7,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- button.o "No, just social dancing" @ 16,562.7,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- div.foot @ 16,875.5,356,92: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 246.812px 0px 0px; display block; align start
+- button.go "Continue" @ 16,889.5,356,54: font 17px/22.95px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; display block; align center
+- p.why @ 16,949.5,356,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align start
+# Spec: tonight/edit-question-no (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,52.5: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,285.5,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- main.ps @ 0,285.5,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 18px 16px; display flex; align start
+- div.top @ 16,297.5,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to my profile" @ 246.4,297.5,125.6,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 230.438px; display block; align center
+- h1 "Looking for a dance partner?" @ 16,361.5,356,66: font 30px/33px w800 ls normal; color rgb(21, 19, 17); margin 20px 0px 8px; display block; align start
+- p.ln "Say yes and we show you to dancers who want a partner." @ 16,435.5,356,43.2: font 16px/21.6px w400 ls normal; color rgb(107, 100, 91); margin 0px 0px 18px; display block; align start
+- div @ 16,496.7,356,132: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button.o "Yes, I am" @ 16,496.7,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- button.o "No, just social dancing" @ 16,562.7,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- div.foot @ 16,875.5,356,92: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 246.812px 0px 0px; display block; align start
+- button.go "Save" @ 16,889.5,356,54: font 17px/22.95px w800 ls normal; color rgb(107, 100, 91); bg rgb(216, 208, 193); border 2px solid rgb(185, 176, 160); radius 999px; pad 1px 6px; display block; align center
+- p.why "You are not looking now. Nothing to save." @ 16,949.5,356,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align start
+# Spec: tonight/edit-question-never (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,52.5: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,285.5,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- main.ps @ 0,285.5,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 18px 16px; display flex; align start
+- div.top @ 16,297.5,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to my profile" @ 246.4,297.5,125.6,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 230.438px; display block; align center
+- h1 "Looking for a dance partner?" @ 16,361.5,356,66: font 30px/33px w800 ls normal; color rgb(21, 19, 17); margin 20px 0px 8px; display block; align start
+- p.ln "Say yes and we show you to dancers who want a partner." @ 16,435.5,356,43.2: font 16px/21.6px w400 ls normal; color rgb(107, 100, 91); margin 0px 0px 18px; display block; align start
+- div @ 16,496.7,356,132: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button.o "Yes, I am" @ 16,496.7,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- button.o "No, just social dancing" @ 16,562.7,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- div.foot @ 16,875.5,356,92: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 246.812px 0px 0px; display block; align start
+- button.go "Save" @ 16,889.5,356,54: font 17px/22.95px w800 ls normal; color rgb(107, 100, 91); bg rgb(216, 208, 193); border 2px solid rgb(185, 176, 160); radius 999px; pad 1px 6px; display block; align center
+- p.why "Pick an answer to save." @ 16,949.5,356,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align start
+# Spec: tonight/edit-question-fail (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,67.4: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,300.4,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); display block; align start
+- main.ps @ 0,300.4,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 18px 16px; display flex; align start
+- div.top @ 16,312.4,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to my profile" @ 246.4,312.4,125.6,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 230.438px; display block; align center
+- h1 "Looking for a dance partner?" @ 16,376.4,356,66: font 30px/33px w800 ls normal; color rgb(21, 19, 17); margin 20px 0px 8px; display block; align start
+- p.ln "Say yes and we show you to dancers who want a partner." @ 16,450.4,356,43.2: font 16px/21.6px w400 ls normal; color rgb(107, 100, 91); margin 0px 0px 18px; display block; align start
+- div @ 16,511.6,356,132: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- button.o "Yes, I am" @ 16,511.6,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- button.o "No, just social dancing" @ 16,577.6,356,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 14px; pad 8px 16px; margin 0px 0px 10px; display block; align left
+- p.perr "Couldn’t save. Try again." @ 16,647.6,356,18.9: font 14px/18.9px w600 ls normal; color rgb(179, 32, 15); margin 4px 0px; display block; align start
+- div.foot @ 16,890.4,356,92: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 219.922px 0px 0px; display block; align start
+- button.go "Try again" @ 16,904.4,356,54: font 17px/22.95px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; display block; align center
+- p.why @ 16,964.4,356,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align start
+# Spec: tonight/edit-step-saved (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,52.5: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,285.5,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- main.ps @ 0,285.5,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 0px 16px; display flex; align start
+- div.top @ 16,297.5,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to my profile" @ 246.4,297.5,125.6,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 230.438px; display block; align center
+- div.pt @ 0,345.5,390,640: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 22px 22px 0px 0px; pad 10px 18px 18px; margin 4px -18px 0px -16px; display flex; align start
+- button.cl "Close ✕" @ 307.1,357.5,64.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; display block; align center
+- h2 "Your ideal partner" @ 18,399.5,354,29.7: font 22px/29.7px w700 ls normal; color rgb(21, 19, 17); margin 4px 0px; display block; align start
+- h3 "What kind" @ 18,445.2,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,472.1,354,102: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Social dancing" @ 18,472.1,156.4,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Classes" @ 184.4,472.1,100.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Performance" @ 18,528.1,142.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Competition" @ 170.8,528.1,136.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Their role" @ 18,586.1,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,613,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Leader" @ 18,613,93,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Follower" @ 121,613,105.6,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Either" @ 236.6,613,84,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Years dancing" @ 18,671,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,697.9,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "0-2" @ 18,697.9,65.3,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "2-5" @ 93.3,697.9,64.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "5+" @ 168.2,697.9,57.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Any" @ 236.1,697.9,68.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Message" @ 18,755.9,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- input.f @ 18,782.8,354,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; display block; align left
+- div.foot @ 18,867.5,354,100: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 28.75px 0px 0px; display block; align start
+- button.go "Save" @ 18,889.5,354,54: font 17px/22.95px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; margin 8px 0px 0px; display block; align center
+- p.why @ 18,949.5,354,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align center
+# Spec: tonight/edit-step-fail (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,67.4: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,300.4,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- main.ps @ 0,300.4,390,750.1: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 0px 16px; display flex; align start
+- div.top @ 16,312.4,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to my profile" @ 246.4,312.4,125.6,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 230.438px; display block; align center
+- div.pt @ 0,360.4,390,690.1: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 22px 22px 0px 0px; pad 10px 18px 18px; margin 4px -18px 0px -16px; display flex; align start
+- button.cl "Close ✕" @ 307.1,372.4,64.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; display block; align center
+- h2 "Your ideal partner" @ 18,414.4,354,29.7: font 22px/29.7px w700 ls normal; color rgb(21, 19, 17); margin 4px 0px; display block; align start
+- h3 "What kind" @ 18,460.1,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,487,354,102: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Social dancing" @ 18,487,156.4,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Classes" @ 184.4,487,100.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Performance" @ 18,543,142.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Competition" @ 170.8,543,136.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Their role" @ 18,601,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,627.8,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Leader" @ 18,627.8,93,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Follower" @ 121,627.8,105.6,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Either" @ 236.6,627.8,84,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Years dancing" @ 18,685.8,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,712.7,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "0-2" @ 18,712.7,65.3,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "2-5" @ 93.3,712.7,64.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "5+" @ 168.2,712.7,57.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Any" @ 236.1,712.7,68.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Message" @ 18,770.7,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- input.f @ 18,797.6,354,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; display block; align left
+- p.err "Couldn’t save. Try again." @ 18,867.6,354,18.9: font 14px/18.9px w600 ls normal; color rgb(179, 32, 15); margin 14px 0px 4px; display block; align start
+- button.q "Message us on WhatsApp" @ 102.5,894.5,184.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; margin 4px 84.5312px 0px; display block; align center
+- div.foot @ 18,932.5,354,100: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; display block; align start
+- button.go "Try again" @ 18,954.5,354,54: font 17px/22.95px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; margin 8px 0px 0px; display block; align center
+- p.why @ 18,1014.5,354,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align center
+# Spec: tonight/partner-step (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,270.7,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- main.ps @ 0,270.7,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 0px 16px; display flex; align start
+- div.top @ 16,282.7,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to Tonight" @ 263,282.7,109,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 247.047px; display block; align center
+- div.pt @ 0,330.7,390,640: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 22px 22px 0px 0px; pad 10px 18px 18px; margin 4px -18px 0px -16px; display flex; align start
+- button.cl "Close ✕" @ 307.1,342.7,64.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; display block; align center
+- h2 "Your ideal partner" @ 18,384.7,354,29.7: font 22px/29.7px w700 ls normal; color rgb(21, 19, 17); margin 4px 0px; display block; align start
+- h3 "What kind" @ 18,430.4,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,457.3,354,102: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Social dancing" @ 18,457.3,156.4,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Classes" @ 184.4,457.3,100.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Performance" @ 18,513.3,142.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Competition" @ 170.8,513.3,136.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Their role" @ 18,571.3,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,598.2,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Leader" @ 18,598.2,93,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Follower" @ 121,598.2,105.6,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Either" @ 236.6,598.2,84,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Years dancing" @ 18,656.2,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,683,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "0-2" @ 18,683,65.3,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "2-5" @ 93.3,683,64.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "5+" @ 168.2,683,57.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Any" @ 236.1,683,68.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Message" @ 18,741,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- input.f @ 18,767.9,354,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; display block; align left
+- div.foot @ 18,852.7,354,100: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 28.75px 0px 0px; display block; align start
+- button.go "Save" @ 18,874.7,354,54: font 17px/22.95px w800 ls normal; color rgb(107, 100, 91); bg rgb(216, 208, 193); border 2px solid rgb(185, 176, 160); radius 999px; pad 1px 6px; margin 8px 0px 0px; display block; align center
+- p.why "Pick a kind, their role and years dancing to save." @ 18,934.7,354,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align center
+# Spec: tonight/partner-step-filled (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,270.7,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- main.ps @ 0,270.7,390,700: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 0px 16px; display flex; align start
+- div.top @ 16,282.7,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to Tonight" @ 263,282.7,109,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 247.047px; display block; align center
+- div.pt @ 0,330.7,390,640: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 22px 22px 0px 0px; pad 10px 18px 18px; margin 4px -18px 0px -16px; display flex; align start
+- button.cl "Close ✕" @ 307.1,342.7,64.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; display block; align center
+- h2 "Your ideal partner" @ 18,384.7,354,29.7: font 22px/29.7px w700 ls normal; color rgb(21, 19, 17); margin 4px 0px; display block; align start
+- h3 "What kind" @ 18,430.4,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,457.3,354,102: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Social dancing" @ 18,457.3,156.4,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Classes" @ 184.4,457.3,100.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Performance" @ 18,513.3,142.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Competition" @ 170.8,513.3,136.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Their role" @ 18,571.3,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,598.2,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Leader" @ 18,598.2,93,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Follower" @ 121,598.2,105.6,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Either" @ 236.6,598.2,84,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Years dancing" @ 18,656.2,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,683,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "0-2" @ 18,683,65.3,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "2-5" @ 93.3,683,64.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "5+" @ 168.2,683,57.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Any" @ 236.1,683,68.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Message" @ 18,741,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- input.f @ 18,767.9,354,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; display block; align left
+- div.foot @ 18,852.7,354,100: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; margin 28.75px 0px 0px; display block; align start
+- button.go "Save" @ 18,874.7,354,54: font 17px/22.95px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; margin 8px 0px 0px; display block; align center
+- p.why @ 18,934.7,354,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align center
+# Spec: tonight/partner-step-fail (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,233: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(43, 47, 54); pad 5px 6px 6px; display block; align start
+- div.r @ 6,5,378,221: font 16px/21.6px w400 ls normal; color rgb(255, 255, 255); pad 2px 0px; gap 5px; display flex; align start
+- button "Some joined" @ 6,7,98.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "First to join" @ 109.3,7,91,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Chat open" @ 205.3,7,86.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "You joined" @ 296.7,7,87.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet for partners" @ 6,44,125.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, has profile" @ 136.5,44,121.4,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet, signed out" @ 262.8,44,121.2,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "One looking" @ 6,81,99,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Signed out" @ 110,81,92,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Not looking" @ 207,81,96,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Looking" @ 308,81,76,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Save fails" @ 6,118,84.4,32: font 12px/16.2px w600 ls normal; color rgb(21, 24, 29); bg rgb(231, 233, 238); border 1px solid rgb(231, 233, 238); radius 7px; pad 0px 10px; display block; align center
+- button "Quiet night" @ 95.4,118,92.5,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Profile step" @ 192.9,118,94.8,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit profile" @ 292.7,118,91.3,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, not looking" @ 6,155,124,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, save fails" @ 135,155,114,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, never asked" @ 253.9,155,130.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, looking, no answers" @ 6,192,210.1,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- button "Edit, name typed" @ 221.1,192,162.9,32: font 12px/16.2px w600 ls normal; color rgb(231, 233, 238); bg rgb(58, 63, 72); border 1px solid rgb(90, 97, 109); radius 7px; pad 0px 10px; display block; align center
+- div "Example page. People and events are made up. Viewer: signed " @ 0,233,390,37.7: font 11px/14.85px w400 ls normal; color rgb(170, 177, 189); bg rgb(27, 30, 36); pad 4px 8px; display block; align center
+- div.PS @ 0,270.7,390,844: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- main.ps @ 0,270.7,390,750.1: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 12px 18px 0px 16px; display flex; align start
+- div.top @ 16,282.7,356,44: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.out "Back to Tonight" @ 263,282.7,109,44: font 14px/18.9px w600 ls normal; color rgb(21, 19, 17); pad 0px 2px; margin 0px 0px 0px 247.047px; display block; align center
+- div.pt @ 0,330.7,390,690.1: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 22px 22px 0px 0px; pad 10px 18px 18px; margin 4px -18px 0px -16px; display flex; align start
+- button.cl "Close ✕" @ 307.1,342.7,64.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; display block; align center
+- h2 "Your ideal partner" @ 18,384.7,354,29.7: font 22px/29.7px w700 ls normal; color rgb(21, 19, 17); margin 4px 0px; display block; align start
+- h3 "What kind" @ 18,430.4,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,457.3,354,102: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Social dancing" @ 18,457.3,156.4,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Classes" @ 184.4,457.3,100.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Performance" @ 18,513.3,142.8,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Competition" @ 170.8,513.3,136.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Their role" @ 18,571.3,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,598.2,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "Leader" @ 18,598.2,93,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "Follower" @ 121,598.2,105.6,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Either" @ 236.6,598.2,84,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Years dancing" @ 18,656.2,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- div.chips @ 18,683,354,46: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.o "0-2" @ 18,683,65.3,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "2-5" @ 93.3,683,64.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(253, 227, 221); border 2px solid rgb(226, 58, 36); radius 999px; pad 8px 16px; display block; align left
+- button.o "5+" @ 168.2,683,57.9,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- button.o "Any" @ 236.1,683,68.5,46: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display block; align left
+- h3 "Message" @ 18,741,354,18.9: font 14px/18.9px w700 ls normal; color rgb(21, 19, 17); margin 12px 0px 8px; display block; align start
+- input.f @ 18,767.9,354,56: font 17px/22.95px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 14px; pad 8px 16px; display block; align left
+- p.err "Couldn’t save. Try again." @ 18,837.9,354,18.9: font 14px/18.9px w600 ls normal; color rgb(179, 32, 15); margin 14px 0px 4px; display block; align start
+- button.q "Message us on WhatsApp" @ 102.5,864.8,184.9,38: font 14px/18.9px w400 ls normal; color rgb(107, 100, 91); pad 1px 6px; margin 4px 84.5312px 0px; display block; align center
+- div.foot @ 18,902.8,354,100: font 16px/21.6px w400 ls normal; color rgb(21, 19, 17); pad 14px 0px 0px; display block; align start
+- button.go "Try again" @ 18,924.8,354,54: font 17px/22.95px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 6px; margin 8px 0px 0px; display block; align center
+- p.why @ 18,984.8,354,18: font 13px/17.55px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align center
