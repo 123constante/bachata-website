@@ -197,7 +197,9 @@ it('Back or a reload keeps the tab and the typed name; another city starts fresh
 });
 
 describe('invite', () => {
-  const share = (fn: unknown) => Object.defineProperty(navigator, 'share', { value: fn, configurable: true });
+  const share = (fn: unknown) => {
+    Object.defineProperty(navigator, 'share', { value: fn, configurable: true });
+  };
   afterEach(() => share(undefined));
   it('a phone opens its share sheet with a working sign-up link', async () => {
     const fn = vi.fn(async () => undefined);
