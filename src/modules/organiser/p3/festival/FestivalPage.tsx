@@ -50,7 +50,6 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
         : <p className="p3-note">14 days is the most a festival can be.</p>)}
       <h2 className="p3-h2">Tickets and pictures</h2>
       <ul className="p3-card p3-tight p3-list">
-        <FestivalRow title="Passes" sub={passes.length ? `${passes.length} ${passes.length === 1 ? 'pass' : 'passes'} \u00B7 ${passes[0].name}` : 'No passes yet'} onOpen={onPasses} />
         <FestivalRow title="Ticket link" sub={link || 'No ticket link yet'} onOpen={readOnly ? undefined : () => onSheet({ kind: 'link' })} />
         <FestivalRow title="Pictures" sub={photos ? n(photos, 'picture') : 'No pictures yet'} onOpen={onPictures} />
       </ul>

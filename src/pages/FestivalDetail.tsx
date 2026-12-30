@@ -97,7 +97,6 @@ import { festivalInSiteTicketing, festivalJsonLdOffers, festivalNightId, festiva
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { FestivalPhoto } from '@/components/festival/FestivalPhoto';
 import { serialiseJsonLd } from "@/lib/serialiseJsonLd";
-import { formatPassAmount } from "@/modules/event-page/formatPassAmount";
 import { NationalityFlag, TILE_FLAG_SIZE } from "@/components/people/NationalityFlag";
 import { FestivalHeadliners, showHeadlinersBlock } from "@/components/festival/FestivalHeadliners";
 
@@ -3833,61 +3832,10 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
           finished" in the record card above and then rendering a priced pass
           grid with a Get Tickets button below is worse than a stale invitation,
           which is why the ended share copy was gated shut until this landed. */}
-      {!isEnded && (ticketUrl || passes.length > 0 || ticketCta === "ours") && (
+      {!isEnded && (ticketUrl || ticketCta === "ours") && (
         <section className="tickets">
           <div className="lab">Now Booking</div>
-          <h2>Reserve Your Pass.</h2>
-          {passes.length > 0 && (
-            <div className="ticket-grid">
-              {passes.map((pass) => {
-                const amount = pass.earlyBirdPrice ?? pass.price;
-                const shown = formatPassAmount(amount, pass.currency);
-                const was =
-                  pass.earlyBirdPrice != null && pass.price != null && pass.price > pass.earlyBirdPrice
-                    ? formatPassAmount(pass.price, pass.currency)
-                    : null;
-                const sub = pass.description ?? pass.tier;
-                const body = (
-                  <>
-                    <div className="n">{pass.name}</div>
-                    <div className="p">
-                      {shown.symbol && <span className="cur">{shown.symbol}</span>}
-                      {shown.value}
-                    </div>
-                    {was && <div className="was">{was.symbol}{was.value}</div>}
-                    {sub && <div className="d">{sub}</div>}
-                  </>
-                );
-                // Live: a pass card opens our tickets page, never her link.
-                if (ticketCta === "ours") {
-                  return (
-                    <button key={pass.id} type="button" onClick={openTickets} className="tix" data-testid="festival-pass-ours">
-                      {body}
-                    </button>
-                  );
-                }
-                // Probe in flight: the card shows its price but links nowhere yet.
-                if (ticketCta === "pending") {
-                  return (
-                    <div key={pass.id} className="tix" data-testid="festival-pass-pending">
-                      {body}
-                    </div>
-                  );
-                }
-                return (
-                  <a
-                    key={pass.id}
-                    href={ticketUrl ?? undefined}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="tix"
-                  >
-                    {body}
-                  </a>
-                );
-              })}
-            </div>
-          )}
+          <h2>Tickets.</h2>
           {ticketCta === "ours" ? (
             <div className="end-cta">
               <button type="button" onClick={openTickets} className="btn btn-primary" data-testid="festival-buy-end">
