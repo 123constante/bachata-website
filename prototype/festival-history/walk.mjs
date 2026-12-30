@@ -35,7 +35,7 @@ await page.getByTestId("fe-readonly").waitFor({ state: "detached" });
 await page.waitForTimeout(600);
 await page.screenshot({ path: path.join(out, "3-back.png"), fullPage: true });
 await page.getByTestId("mock-swap").click();
-await page.getByTestId("festival-grid-cancelled").waitFor();
+await page.getByTestId("festival-grid-cancelled").waitFor({ timeout: 10000 }).catch(async (e) => { console.log(JSON.stringify({ errors, text: (await page.locator("body").innerText()).slice(0, 800) })); throw e; });
 await page.waitForTimeout(800);
 await page.screenshot({ path: path.join(out, "4-list.png") });
 console.log(JSON.stringify({ wide: await page.evaluate(() => document.documentElement.scrollWidth), errors }));
