@@ -15,7 +15,7 @@ import type { EventWorkspace } from '../../events/eventModel';
 import { currencyChoices, newPriceRow, nextCurrency, priceLabel, priceRows, pricesCommand, pricesLock } from '../../events/seriesExtras';
 import { VenueFix, VenueFlow } from '../VenueFlow';
 import { currencyOfCountry, currencyTyped } from '../currencies';
-import { whereOf } from '../towns';
+import { typedAbroad, whereOf } from '../towns';
 import { pickTown } from '../venueAdd';
 import { cardFromMap, editFact, newVenueDraft, venuePayload, type OwnVenue } from '../venueLookup';
 
@@ -116,6 +116,23 @@ it('an edit refused with town_needed: its own words, the typing kept, and the re
   fireEvent.click(screen.getByText('Done')); fireEvent.click(screen.getByTestId('venue-add-save'));
   await waitFor(() => expect(onClose).toHaveBeenCalled());
   expect(saveCalls()[1].facts).toEqual({ phone: '0123', city_name: 'geo:1275339' });
+});
+
+describe('the country of a typed town', () => {
+  const towns = (...rows: [string, string][]) => h.rpc.mockResolvedValue({ data: rows.map(([town_name, country_code], i) => ({ town_key: `geo:${i}`, town_name, country_code })), error: null });
+  it('abroad is named, so London does not pull the pin', async () => {
+    towns(['Mumbai', 'IN']);
+    expect(await typedAbroad('mumbai')).toEqual({ city: 'mumbai', code: 'IN' });
+  });
+  it('a UK town of that name stays in the UK', async () => {
+    towns(['Cambridge', 'US'], ['Cambridge', 'GB']);
+    expect(await typedAbroad('Cambridge')).toBeUndefined();
+  });
+  it('no town typed, or the town list failing, changes nothing', async () => {
+    h.rpc.mockResolvedValue({ data: null, error: { message: 'x' } });
+    expect(await typedAbroad('')).toBeUndefined();
+    expect(await typedAbroad('Mumbai')).toBeUndefined();
+  });
 });
 
 describe('price lists in any currency', () => {

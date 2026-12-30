@@ -24,6 +24,17 @@ async function searchTowns(query: string): Promise<Town[]> {
 }
 export const isTownLimited = (e: unknown): boolean => e instanceof Error && e.message === TOWN_LIMITED;
 
+/** The country of a typed town, so the map search for it is not pulled to London. Undefined = a UK town, or not known. */
+export async function typedAbroad(city: string): Promise<{ city: string; code: string } | undefined> {
+  if (city.length < 2) return undefined;
+  const found = await searchTowns(city).catch((): Town[] => []);
+  const same = found.filter((t) => t.name.toLowerCase() === city.toLowerCase());
+  // A UK town of that name wins: Cambridge typed here is not the one in the United States.
+  if (same.some((t) => t.code === 'GB')) return undefined;
+  const code = (same[0] ?? found[0])?.code;
+  return code && code !== 'GB' ? { city, code } : undefined;
+}
+
 /** Typing settles for a moment before a search goes out. */
 export function useSettled(value: string, ms = 300): string {
   const [v, setV] = useState(value);

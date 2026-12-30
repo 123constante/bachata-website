@@ -4,7 +4,7 @@ import { Sheet } from '../p3/screens/Sheet';
 import { V2Sheet } from '../p3/v2/V2Sheet';
 import { LookupCredit, VenueFactsCard, VenueTime, cityCountry, underCity, useAboveKeyboard, type VenueWhere } from './VenueEditSheet';
 import { TownNeeded } from './TownNeeded';
-import { whereOf, type Town } from './towns';
+import { typedAbroad, whereOf, type Town } from './towns';
 import { FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import { PHOTO_TIMEOUT_MS, lookupErrorCopy, lookupPostcode, lookupSearch, nearbyAddress, classifyVenueInput, setVenueSaveInFlight, venueSaveInFlight, withTimeout, type NearbyVenue, type PickedVenue } from './venueAdd';
@@ -238,7 +238,8 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew: pi
     const where = [v('street'), v('city'), v('postcode')].filter(Boolean).join(', ');
     if (!where) { setError('Add the street, city or postcode, so we can place it on the map.'); return; }
     const byCode = classifyVenueInput(v('postcode')) === 'postcode' ? await lookupPostcode(v('postcode')) : null;
-    const wider = byCode?.ok ? null : await lookupSearch(where);
+    const abroad = byCode?.ok ? undefined : await typedAbroad(v('city'));
+    const wider = byCode?.ok ? null : await lookupSearch(where, abroad);
     if (gone.current) return;
     const at = byCode?.ok ? byCode.value : wider?.ok ? wider.value[0] : null;
     if (at && at.lat !== null && at.lng !== null) { const next = { ...c, pin: { lat: at.lat, lng: at.lng } }; setCard(next); setPlaced(true); void look(next); return; }
