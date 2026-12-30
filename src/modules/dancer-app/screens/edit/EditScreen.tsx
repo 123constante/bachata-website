@@ -428,10 +428,10 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
     closePartner();
     toast({
       title: looking
-        ? 'Saved. Dancers looking for a partner can see you now.'
+        ? 'Dancers looking for a partner can see you now.'
         : profile.looking_for_partner
-          ? 'Saved. Dancers no longer see you as looking.'
-          : 'Saved. You are not looking.',
+          ? 'Dancers no longer see you as looking.'
+          : 'You are not looking.',
     });
   };
 

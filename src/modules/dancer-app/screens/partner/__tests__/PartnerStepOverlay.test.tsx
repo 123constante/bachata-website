@@ -250,7 +250,7 @@ describe('Edit profile: the Dance partner row', () => {
     await waitFor(() => expect(screen.queryByTestId('partner-step')).toBeNull());
     expect(saves(backend)).toEqual([{ looking_for_partner: false }]);
     expect((await row()).textContent).toBe('Not looking');
-    expect(toast).toHaveBeenCalledWith({ title: 'Saved. Dancers no longer see you as looking.' });
+    expect(toast).toHaveBeenCalledWith({ title: 'Dancers no longer see you as looking.' });
     expect(nameBox().value).toBe('Zed');
     expect((screen.getByTestId('edit-save') as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByTestId('edit-save'));
