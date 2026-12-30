@@ -22,7 +22,7 @@ import { AdminBar } from '../v2/AdminBar';
 import { AdminOnly } from '../v2/AdminOnly';
 import { V2Toast } from '../v2/V2Toast';
 import { useSaveNow } from '../v2/saveNow';
-import { PastedFlyer } from '../v2/PastedFlyer';
+import { PastedFlyer } from '../v2/PastedFlyerSheet';
 import type { OnSave } from '../v2/WhenSheet';
 import { FestivalDay } from './FestivalDay';
 import { FestivalPictures } from './FestivalExtras';

@@ -32,7 +32,7 @@ import { flags } from '@/lib/featureFlags';
 import { fullDate } from '../../shared/dateWords';
 import { useKeptFlyer } from './flyerStore';
 import { useTakePasted } from '../v2/pastedFlyer';
-import { PastedForCreate } from '../v2/PastedFlyer';
+import { PastedForCreate } from '../v2/PastedFlyerSheet';
 import { ForContext, useSaySending } from './forStore';
 import { ForLine, WhoIsItFor, type WhoState } from './WhoIsItFor';
 import { adminPickerKey, fetchPickerRows, pickedOrganiser, stillForLine, whoPages } from './adminPicker';

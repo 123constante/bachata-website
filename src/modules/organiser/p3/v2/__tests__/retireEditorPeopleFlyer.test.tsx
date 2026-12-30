@@ -20,7 +20,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   return { ...m, flags: new Proxy(m.flags, { get: (t, k) => (['organiserPeoplePicker', 'organiserP3', 'organiserMatchEventPage'].includes(k as string) ? true : t[k as string]) }) };
 });
 import { PeopleGroup } from '../PeopleGroup';
-import { PastedFlyer, PastedForCreate } from '../PastedFlyer';
+import { PastedFlyer, PastedForCreate } from '../PastedFlyerSheet';
 import { PASTED_MAX_BYTES, PASTED_WAIT_MS, flyerFileOf, useTakePasted } from '../pastedFlyer';
 import { PersonChip } from '@/modules/event-page/bento/blocks/schedule/PersonChip';
 

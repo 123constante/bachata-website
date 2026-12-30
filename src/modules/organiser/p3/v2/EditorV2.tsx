@@ -45,7 +45,7 @@ import { addDateButton } from '@/modules/organiser/shared/addDate';
 import { RemoveExtraProvider, removeExtraFor, nextComingAfter } from '@/modules/organiser/p3/v2/RemoveExtra';
 import { EventShell } from '@/modules/organiser/p3/v2/EventShell';
 import { AdminBar } from './AdminBar';
-import { PastedFlyer } from './PastedFlyer';
+import { PastedFlyer } from './PastedFlyerSheet';
 import { AdminOnly } from './AdminOnly';
 import { RaffleBox } from '@/modules/organiser/p3/events/raffle/RaffleBox';
 import { StripeStrip } from '@/modules/organiser/p3/v2/StripeStrip';
