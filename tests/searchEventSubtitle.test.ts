@@ -6,8 +6,14 @@
  * chunks into every page's first load.) Rows below are prod-shaped
  * search_public_v6 / v4 event rows (2026-10-08, read-only); v4-v6 return NO venue.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cityFromSlug, eventResultSubtitle } from '@/lib/searchEventSubtitle';
+import { fetchFestivalCardData } from '../app/lib/ogCardRender';
+
+const festivalDetail = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { rpc: async () => ({ data: festivalDetail.value, error: null }) },
+}));
 
 const DOT = ' \u00b7 ';
 const ROWS = {
@@ -24,6 +30,36 @@ const ROWS = {
   // no city, no date
   bare: { id: 'b', name: 'Bare', poster_url: null, city_slug: null, event_type: 'party', start_time: null },
 } as const;
+
+// search_public_v8 untimed festival: start_time null, occurrence_date only on these rows.
+describe('untimedSubtitleDay', () => {
+  const fest = { start_time: null, city_slug: 'london-gb', event_type: 'festival', is_ended: false };
+  it.each([
+    ['date, no time', { ...fest, occurrence_date: '2027-02-05' }, `Fri 5 Feb${DOT}London`],
+    ['older server, no occurrence_date', fest, 'London'],
+    ['ended', { ...fest, is_ended: true, occurrence_date: '2027-02-05' }, `No longer running${DOT}London`],
+    ['not a festival', { ...fest, event_type: 'party', occurrence_date: '2027-02-05' }, 'London'],
+    ['timed festival unchanged', { ...fest, start_time: '2027-02-05T20:00:00+00:00', occurrence_date: '2027-02-06' }, `Fri 5 Feb, 8 PM${DOT}London`],
+  ])('%s', (_n, row, text) => {
+    expect(eventResultSubtitle(row)).toBe(text);
+  });
+});
+
+// get_public_festival_detail_v2 sends date-only local_start/local_end. The card keeps the first
+// day only: its one meta line holds date and venue, so a range would push the venue out.
+describe('untimedFestivalCard', () => {
+  it('dates the share card with the first day and no time', async () => {
+    festivalDetail.value = {
+      event_id: 'f',
+      identity: { name: 'Fest' },
+      dates: { local_start: '2027-02-05', local_end: '2027-02-07', timezone: 'Europe/London' },
+      location: { primary_venue: { id: 'v', name: 'Hall' } },
+    };
+    const card = await fetchFestivalCardData('f');
+    expect(card?.dateLine).toMatch(/^Friday,? 5 February 2027$/);
+    expect(`${card?.dateLine} ${card?.venueLine}`).not.toMatch(/\d{1,2}:\d{2}|\b[AP]M\b/i);
+  });
+});
 
 describe('eventResultSubtitle', () => {
   it.each([
