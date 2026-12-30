@@ -110,9 +110,9 @@ const timeRows = (e: TonightEvent): TimeRow[] => {
   return [{ tone: 'pa', label: 'Party', time, was: null }];
 };
 
-type EventRowProps = { event: TonightEvent; now: Date; todayKey: string; eager: boolean; trackRef: (el: Element | null) => void };
+type EventRowProps = { event: TonightEvent; now: Date; todayKey: string; index: number; trackRef: (el: Element | null) => void };
 
-const EventRow = ({ event, now, todayKey, eager, trackRef }: EventRowProps) => {
+const EventRow = ({ event, now, todayKey, index, trackRef }: EventRowProps) => {
   // Suppressed when cancelled: "On now" would be a lie.
   const countdown = event.isCancelled ? null : computeCountdown(nightWindow(event), now);
   const starts = [event.classStart, event.partyStart].filter((t): t is string => Boolean(t)).sort();
@@ -140,7 +140,7 @@ const EventRow = ({ event, now, todayKey, eager, trackRef }: EventRowProps) => {
         ))}
         {event.primaryOrganiserName && <p className="by">Hosted by {event.primaryOrganiserName}</p>}
       </div>
-      <img className="th" src={event.image} alt="" width={54} height={54} loading={eager ? 'eager' : 'lazy'} />
+      <img src={event.image} className="th" alt="" width={54} height={54} loading={index < 2 ? 'eager' : 'lazy'} />
     </Link>
   );
 };
@@ -291,7 +291,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
               {events.length > 0 ? (
                 <div className="evs">
                   {events.map((event, index) => (
-                    <EventRow key={nightKey(event)} event={event} now={now} todayKey={todayKey} eager={index < 2} trackRef={trackImpression(event.id)} />
+                    <EventRow key={nightKey(event)} event={event} now={now} todayKey={todayKey} index={index} trackRef={trackImpression(event.id)} />
                   ))}
                 </div>
               ) : offline || isError ? (

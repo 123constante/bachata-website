@@ -1,5 +1,5 @@
-/* A file in public/, not inlined: the CSP font-src refuses data: fonts. */
-@font-face{font-family:"Tonight Script";font-style:normal;font-weight:400;font-display:block;src:url(/fonts/tonight-script.woff2) format("woff2")}
+/* no-inline: the CSP font-src refuses data: fonts. */
+@font-face{font-family:"Tonight Script";font-style:normal;font-weight:400;font-display:block;src:url(./tonight-script.woff2?no-inline) format("woff2")}
 /* Tonight: dark soft list. Values from the frozen mockup (docs/design/party-tonight, 2026-12-30). px on purpose. */
 .tn{--g:#22262d;--hi:rgba(255,255,255,.055);--lo:rgba(0,0,0,.6);--tx:#eef1f5;--mu:#9aa3b2;--or:#ff7f1f;
  --up:-6px -6px 14px var(--hi),8px 8px 18px var(--lo);
