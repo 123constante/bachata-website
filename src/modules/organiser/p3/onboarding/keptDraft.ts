@@ -6,7 +6,8 @@ import type { RepeatDraft } from '../model/repeat';
 import type { DetailsDraft } from '../data/details';
 import type { PricesDraft } from '../data/prices';
 import { PAYMENT_METHODS, type PaymentMethod } from '../../events/paymentModel';
-import { CURRENCIES, type Currency, type PriceRow } from '../../events/seriesExtras';
+import { isCurrency } from '../../shared/currencies';
+import type { PriceRow } from '../../events/seriesExtras';
 import { P3_BASE } from '../shell/paths';
 import { gateGoFrom } from './returnTo';
 
@@ -88,9 +89,9 @@ function pricesDraftFrom(raw: unknown): PricesDraft | null {
   const rows: PriceRow[] = [];
   for (const x of r.rows as unknown[]) {
     const e = (x ?? {}) as Record<string, unknown>;
-    if (!isStr(e.id) || !isStr(e.name) || !isStr(e.price) || !CURRENCIES.includes(e.currency as Currency)) return null;
+    if (!isStr(e.id) || !isStr(e.name) || !isStr(e.price) || !isCurrency(e.currency)) return null;
     if (e.description !== undefined && !isStr(e.description)) return null;
-    rows.push({ id: e.id, name: e.name, price: e.price, currency: e.currency as Currency, ...(isStr(e.description) ? { description: e.description } : {}) });
+    rows.push({ id: e.id, name: e.name, price: e.price, currency: e.currency, ...(isStr(e.description) ? { description: e.description } : {}) });
   }
   return { methods: methods as PaymentMethod[], rows };
 }

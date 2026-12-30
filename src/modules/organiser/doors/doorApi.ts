@@ -4,22 +4,13 @@ import { signUploadMessage, uploadToR2 } from '@/lib/uploadToR2';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer } from '../shared/flyerModel';
 import { reencodePhoto } from '../edit-in-place/organiserPhotoModel';
-import { isSignedOutAnswer, parseNearVenues, parseSetupAnswer, parseSetupError, type NearVenue, type SetupAnswer, type Town } from './doorModel';
+import { isSignedOutAnswer, parseNearVenues, parseSetupAnswer, parseSetupError, type NearVenue, type SetupAnswer } from './doorModel';
 
 type UntypedRpc = { rpc(fn: string, args?: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null; status?: number }> };
 const rpc = (fn: string, args?: Record<string, unknown>) => (supabase as unknown as UntypedRpc).rpc(fn, args);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** UK towns only: search_cities_any_v1 answers towns of any country. Throws when the search itself fails. */
-export async function searchTowns(query: string): Promise<Town[]> {
-  const { data, error } = await rpc('search_cities_any_v1', { p_query: query.trim(), p_limit: 10 });
-  if (error) throw new Error('town_search_failed');
-  return (Array.isArray(data) ? (data as Record<string, unknown>[]) : [])
-    .filter((r) => r?.country_name === 'United Kingdom' && str(r.city_id) && str(r.city_name))
-    .map((r) => ({ id: str(r.city_id), name: str(r.city_name) }));
-}
-
-export interface CheckVenue { id: string; name: string; postcode: string | null; city_name: string | null }
+export interface CheckVenue { id: string; name: string; postcode: string | null; city_name: string | null; country: string | null; district: string | null; in_town: boolean }
 /** Thrown when the person is signed out: the door goes back to the email step with every answer kept. */
 export class SignedOutError extends Error {
   constructor() { super('signed_out'); this.name = 'SignedOutError'; }
@@ -31,7 +22,7 @@ export async function venueCheck(args: { city?: string | null; query?: string; l
   if (isSignedOutAnswer(status, error?.code) || d?.reason === 'not_authenticated') throw new SignedOutError();
   if (error || d?.ok !== true) throw new Error('venue_check_failed');
   const venues = (Array.isArray(d.venues) ? (d.venues as Record<string, unknown>[]) : []).filter((v) => str(v?.id) && str(v?.name))
-    .map((v) => ({ id: str(v.id), name: str(v.name), postcode: str(v.postcode) || null, city_name: str(v.city_name) || null }));
+    .map((v) => ({ id: str(v.id), name: str(v.name), postcode: str(v.postcode) || null, city_name: str(v.city_name) || null, country: str(v.country) || null, district: str(v.district) || null, in_town: v.in_town === true }));
   return { venues, nearby: parseNearVenues(d.nearby) };
 }
 

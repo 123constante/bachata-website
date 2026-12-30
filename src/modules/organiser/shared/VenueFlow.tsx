@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../p3/screens/Sheet';
 import { V2Sheet } from '../p3/v2/V2Sheet';
 import { LookupCredit, VenueFactsCard, VenueTime, cityCountry, underCity, useAboveKeyboard, type VenueWhere } from './VenueEditSheet';
+import { TownNeeded } from './TownNeeded';
+import { whereOf, type Town } from './towns';
 import { FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import { PHOTO_TIMEOUT_MS, lookupErrorCopy, lookupPostcode, lookupSearch, nearbyAddress, classifyVenueInput, setVenueSaveInFlight, venueSaveInFlight, withTimeout, type NearbyVenue, type PickedVenue } from './venueAdd';
@@ -107,6 +109,7 @@ function usePhoto() {
   };
   return { enc, url, problem, busy, pick, clear };
 }
+const cardWhere = (c: VenueCard) => whereOf({ city: c.facts.city.value, code: c.country, pin: c.pin });
 const withPhoto = (c: VenueCard, url: string): VenueCard['facts'] => (url ? { ...c.facts, photo: { value: url } } : c.facts);
 const SAVING_LAST = 'Saving your last venue\u2026 Try again in a moment.';
 const PHOTO_FAILED = 'The photo didn\u2019t upload. Try again.';
@@ -116,9 +119,11 @@ interface FlowProps {
   onPickListed: (v: VenueOption) => void | Promise<unknown>; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void;
   /** "Start again" leaves for the caller's own first step; without it, back to the empty box. */
   onRestart?: () => void;
+  /** The event's venue is outside the UK: no postcode wording in the box. */
+  abroad?: boolean;
 }
 /** Find box, "Which one?", "Is this it?" or "Type it in", then "Is it X?": the one way a new venue is added (venue_save_v3). */
-export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, onPickNearby, onClose, onRestart }: FlowProps) {
+export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew: pickedNew, onPickNearby, onClose, onRestart, abroad }: FlowProps) {
   const qc = useQueryClient();
   const [draftKey] = useState(newVenueDraft);
   const [draft] = useState(() => readDraft<FlowDraft>(draftKey));
@@ -139,6 +144,10 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<SavedVenue | null>(null);
+  const [townRefused, setTownRefused] = useState(false);
+  // Saved with no listed town near its pin: its town is asked for before it is handed back.
+  const [townFor, setTownFor] = useState<SavedVenue | null>(null);
+  const onPickNew = (v: SavedVenue) => { if (v.town_needed) { setSaved(null); setTownFor(v); } else pickedNew(v); };
   const photo = usePhoto();
   const req = useRef(draft?.requestId || newRequestId());
   const sent = useRef(draft?.sent);
@@ -169,7 +178,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
     // Another place is another save: a retry id never carries over to it.
     req.current = newRequestId(); sent.current = undefined;
     seq.current++; aSeq.current++;
-    setMode(m); setCard(c); setError(null); setAround({ busy: false, postcodes: [], note: null, slow: false });
+    setMode(m); setCard(c); setError(null); setTownRefused(false); setAround({ busy: false, postcodes: [], note: null, slow: false });
     if (c.pin && c.ask) void look(c);
   };
   const typeIn = () => {
@@ -267,7 +276,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
         return;
       }
       if (gone.current) { keep(); return; }
-      if (r.kind === 'nearby' && r.venues?.length) setDup(r.venues); else { setError(r.message ?? null); if (r.kind !== 'error') setError('Couldn\u2019t save the venue. What you typed is kept. Try again.'); }
+      if (r.kind === 'nearby' && r.venues?.length) setDup(r.venues); else if (r.kind === 'town') { setDup(null); setTownRefused(true); setError(r.message ?? null); } else { setError(r.message ?? null); if (r.kind !== 'error') setError('Couldn\u2019t save the venue. What you typed is kept. Try again.'); }
     } finally { lock.current = false; if (flagged) setVenueSaveInFlight(false); if (!gone.current && !finished.current) setSaving(false); }
   };
   const retryPhoto = async () => {
@@ -283,6 +292,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
     onRestart?.();
   };
 
+  if (townFor) return <TownNeeded venue={townFor} typed={card?.facts.city.value} country={card?.country} onDone={pickedNew} />;
   if (saved) {
     return (
       <Sheet title="Add a venue" onClose={() => onPickNew(saved)}>
@@ -294,20 +304,20 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
       </Sheet>
     );
   }
-  if (dup) return <VenueDuplicate matches={dup} busy={saving} error={error} photoNote={!!photo.enc} onUse={(v) => { drop(); onPickNearby(v); }} onDifferent={() => void save(true)} onClose={() => { setDup(null); setError(null); }} />;
+  if (dup) return <VenueDuplicate matches={dup} where={card ? cardWhere(card) : undefined} busy={saving} error={error} photoNote={!!photo.enc} onUse={(v) => { drop(); onPickNearby(v); }} onDifferent={() => void save(true)} onClose={() => { setDup(null); setError(null); }} />;
   if (card) {
-    const edit = (k: FactKey, value: string) => {
+    const edit = (k: FactKey, value: string, town?: Town) => {
       if (k === 'photo') photo.clear();
-      const c = editFact(card, k, value);
+      const c = editFact(card, k, value, town);
       // A spot worked out from the old address no longer fits.
       // A link's own pin stays; a postcode's pin only follows the postcode.
       const from = classifyVenueInput(text);
-      const stale = mode === 'typed' && !card.pinHand && from !== 'link' && (from === 'postcode' ? ['postcode'] : ['street', 'city', 'postcode']).includes(k);
+      const stale = mode === 'typed' && !townRefused && !card.pinHand && from !== 'link' && (from === 'postcode' ? ['postcode'] : ['street', 'city', 'postcode']).includes(k);
       setCard(stale ? { ...c, pin: null } : c);
       if (stale) { aSeq.current++; setPlaced(false); setAround({ busy: false, postcodes: [], note: null, slow: false }); }
     };
     return (
-      <VenueFactsCard mode={mode} facts={withPhoto(card, photo.url)} onEdit={edit} pin={card.pin}
+      <VenueFactsCard mode={mode} where={cardWhere(card)} townRefused={townRefused} facts={withPhoto(card, photo.url)} onEdit={edit} pin={card.pin}
         onPin={(lat, lng) => { const c = { ...card, pin: { lat, lng }, pinHand: true }; setCard(c); void look(c); }}
         pinNote={around.note ?? (mode === 'typed' && card.pin ? 'Drag the pin if it\u2019s in the wrong spot' : null)} postcodes={card.facts.postcode.value ? [] : around.postcodes} checking={around.busy} checkText={around.slow ? lookupErrorCopy('slow_down') : null}
         onPhoto={(f) => void photo.pick(f)} photoProblem={photo.problem} photoBusy={photo.busy}
@@ -315,10 +325,10 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew, on
     );
   }
   const shown: FinderRow[] = found.map(({ key, venueId, closed, card: c }) => ({
-    id: key, name: c.facts.name.value, address: [[c.facts.street.value, c.facts.postcode.value].filter(Boolean).join(', ') || c.facts.city.value, closed ? 'may have closed' : ''].filter(Boolean).join(' \u00b7 '), photo: c.facts.photo.value, ours: !!venueId,
+    id: key, name: c.facts.name.value, address: [[c.facts.street.value, c.facts.postcode.value].filter(Boolean).join(', ') || c.facts.city.value, closed ? 'may have closed' : ''].filter(Boolean).join(' \u00b7 '), photo: c.facts.photo.value, ours: !!venueId, where: cardWhere(c),
   }));
   return (
-    <VenueFinder phase={phase} text={text} problem={problem} hint={hint} rows={shown} wider={wide === 'done'} widerBusy={wide === 'busy'} busy={saving} paste={paste && canPaste()}
+    <VenueFinder phase={phase} text={text} problem={problem} hint={hint} rows={shown} wider={wide === 'done'} widerBusy={wide === 'busy'} busy={saving} paste={paste && canPaste()} abroad={abroad}
       onText={(t) => { seq.current++; setText(t); setHint(null); setPhase('idle'); setWide('no'); }}
       onGo={() => void find()} onPaste={() => void pasteLink()} onRow={(id) => void pickRow(id)} onNone={typeIn} onType={typeIn} onWider={() => void searchWider()} onClose={onClose} />
   );
@@ -333,7 +343,8 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
   const [draft] = useState(() => readDraft<FixDraft>(key));
   const [from, setFrom] = useState(venue);
   const [card, setCard] = useState<VenueCard>(() => (draft ? rebase(draft.card, venue) : venue.card));
-  const [state, setState] = useState<{ saving?: boolean; stale?: boolean; shared?: boolean; error?: string | null }>({});
+  const [state, setState] = useState<{ saving?: boolean; stale?: boolean; shared?: boolean; town?: boolean; error?: string | null }>({});
+  const [townFor, setTownFor] = useState<SavedVenue | null>(null);
   const photo = usePhoto();
   const req = useRef(draft?.requestId || newRequestId());
   const sent = useRef(draft?.sent);
@@ -366,8 +377,9 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
       if (r.kind === 'ok') {
         finished.current = true; keepDraft(key, null);
         [venueOptionsQueryKey, ownVenueKey(from.id), ['event-page-snapshot']].forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
-        if (!gone.current) onClose();
-      } else if (r.kind === 'stale') next = { stale: true };
+        if (!gone.current) { if (r.venue?.town_needed) setTownFor(r.venue); else onClose(); }
+      } else if (r.kind === 'town') next = { town: true, error: r.message ?? null };
+      else if (r.kind === 'stale') next = { stale: true };
       else if (r.kind === 'shared') {
         // The server names the lock: put the locked facts back, keep the rest as typed.
         setCard((c) => ({ ...c, pin: from.card.pin, pinHand: false, facts: { ...c.facts, ...Object.fromEntries(LOCKED.map((k) => [k, from.card.facts[k]])) } }));
@@ -386,9 +398,10 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
       setState((s) => ({ shared: s.shared }));
     } catch { setState((s) => ({ ...s, saving: false, stale: true })); }
   };
+  if (townFor) return <TownNeeded venue={townFor} typed={card.facts.city.value} country={card.country} onDone={onClose} />;
   return (
-    <VenueFactsCard mode="fix" facts={withPhoto(card, photo.url)} pin={card.pin} shared={state.shared} saving={state.saving} changed={state.stale} saveFailed={!!state.error} saveError={state.error}
-      onEdit={(k, value) => { if (k === 'photo') photo.clear(); setCard((c) => editFact(c, k, value)); }} onPin={(lat, lng) => setCard((c) => ({ ...c, pin: { lat, lng }, pinHand: true }))}
+    <VenueFactsCard mode="fix" where={cardWhere(card)} townRefused={state.town} facts={withPhoto(card, photo.url)} pin={card.pin} shared={state.shared} saving={state.saving} changed={state.stale} saveFailed={!!state.error} saveError={state.error}
+      onEdit={(k, value, town) => { if (k === 'photo') photo.clear(); setCard((c) => editFact(c, k, value, town)); }} onPin={(lat, lng) => setCard((c) => ({ ...c, pin: { lat, lng }, pinHand: true }))}
       onPhoto={(f) => void photo.pick(f)} photoProblem={photo.problem} photoBusy={photo.busy} onSave={() => void save()} onReload={() => void reload()} onClose={onClose} />
   );
 }

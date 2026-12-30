@@ -1,5 +1,7 @@
 // Organiser front door: pure logic only (no React, no network). The server's shape is docs/briefs/organiser-doors-build-contract.md.
 import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
+import { currencyOfCountry, isCurrency, priceCap } from '../shared/currencies';
+import { TOWN_LIMITED_LINE, isAbroad, type Town } from '../shared/towns';
 import { SECOND_EMAIL, isSignedOutAnswer } from './accessWords';
 
 export { isSignedOutAnswer };
@@ -40,17 +42,19 @@ export const PAY_CHIPS: readonly (readonly [string, PayMethod])[] = [['Pay at th
 export const togglePay = (pay: PayMethod[], k: PayMethod): PayMethod[] =>
   pay.includes(k) ? pay.filter((x) => x !== k) : k === 'free' ? ['free'] : [...pay.filter((x) => x !== 'free'), k];
 
-export interface Town { id: string; name: string }
-/** A listed venue (id), or a new place held on the phone until the final save (id null). */
+export type { Town };
+/** A listed venue (id), or a new place held on the phone until the final save (id null). `country`: its ISO code, when known. */
 export type DoorVenue =
-  | { id: string; name: string }
-  | { id: null; name: string; lat: number; lng: number; address: string; postcode: string; city_name: string; confirm_new?: boolean };
-export interface NearVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; distance_m: number }
+  | { id: string; name: string; country?: string; city?: string }
+  | { id: null; name: string; lat: number; lng: number; address: string; postcode: string; city_name: string; /** The listed town picked for it, sent in place of city_name. */ town_key?: string; country?: string; confirm_new?: boolean };
+export interface NearVenue { id: string; name: string; address: string | null; postcode: string | null; city_name: string | null; country?: string; distance_m: number }
 
 export interface Answers {
   email: string; name: string; townText: string; town: Town | null; photoUrl: string;
   event: string; date: string; starts: string; ends: string; venueText: string; venue: DoorVenue | null; flyerUrl: string;
   pay: PayMethod[]; link: string; price: string;
+  /** The currency the person chose; '' = the venue country's. */
+  currency?: string;
   /** "Who are you?": a few words for the person who answers the request. */
   who: string;
 }
@@ -70,26 +74,36 @@ export const venueLine = (v: { postcode?: string | null; city_name?: string | nu
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HTTPS_RE = /^https:\/\/\S+$/i;
-/** null = no price typed; NaN = not a price; else the number (0 to 10000, at most 2 decimals). A leading pound sign is fine. */
-export function parsePrice(text: string): number | null {
-  const t = text.trim().replace(/^\u00a3\s*/, '');
+/** null = no price typed; NaN = not a price; else the number (0 to the currency's cap, at most 2 decimals). A typed currency sign is fine. */
+export function parsePrice(text: string, currency = 'GBP'): number | null {
+  const t = text.trim().replace(/^\p{Sc}\s*|\s*\p{Sc}$/u, '');
   if (!t) return null;
-  if (!/^\d{1,5}(\.\d{1,2})?$/.test(t)) return NaN;
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return NaN;
   const n = Number(t);
-  return n <= 10000 ? n : NaN;
+  return n <= priceCap(currency) ? n : NaN;
+}
+/** The price's currency: the one chosen, else the venue country's (else the picked town's, for a new place abroad). Null = nobody knows yet, so none is shown and the server decides. */
+export function priceCurrency(a: Pick<Answers, 'currency' | 'venue' | 'town'>): string | null {
+  if (a.currency) return a.currency;
+  const v = a.venue;
+  if (!v) return currencyOfCountry(a.town?.code);
+  if (v.country) return currencyOfCountry(v.country);
+  if (!('lat' in v)) return null;
+  const away = isAbroad(null, v);
+  return away === isAbroad(a.town?.code) ? currencyOfCountry(a.town?.code ?? 'GB') : away ? null : 'GBP';
 }
 
 export interface Refusal { reason: string; detail?: string }
 /**
  * The server's own checks, run on the phone when Next is tapped (same reasons, so the same words).
- * `noTownHits`: the town search answered and found no UK town for the typed text. `townsFailed` / `venuesFailed`: the search
+ * `noTownHits`: the town search answered and found no town for the typed text. `townsFailed` / `venuesFailed`: the search
  * itself failed (no signal), so there is no list to choose from and no line may ask for a choice.
  */
-export function checkStep(step: SetupStep, a: Answers, opts: { today?: string; noTownHits?: boolean; townsFailed?: boolean; venuesFailed?: boolean } = {}): Refusal[] {
+export function checkStep(step: SetupStep, a: Answers, opts: { today?: string; noTownHits?: boolean; townsFailed?: boolean; townsLimited?: boolean; venuesFailed?: boolean } = {}): Refusal[] {
   const out: Refusal[] = [];
   if (step === 'name') {
     if (!a.name.trim()) out.push({ reason: 'name_or_city_missing', detail: 'name' });
-    if (!a.town) out.push(opts.townsFailed ? { reason: 'town_search_failed' } : opts.noTownHits && a.townText.trim() ? { reason: 'city_not_found' } : { reason: 'name_or_city_missing', detail: 'city' });
+    if (!a.town) out.push(opts.townsFailed ? { reason: opts.townsLimited ? 'town_search_limited' : 'town_search_failed' } : opts.noTownHits && a.townText.trim() ? { reason: 'city_not_found' } : { reason: 'name_or_city_missing', detail: 'city' });
   } else if (step === 'photo') {
     if (!HTTPS_RE.test(a.photoUrl)) out.push({ reason: 'photo_required' });
   } else if (step === 'event') {
@@ -105,7 +119,7 @@ export function checkStep(step: SetupStep, a: Answers, opts: { today?: string; n
   } else {
     if (!a.pay.length) out.push({ reason: 'pay_invalid' });
     if (a.pay.includes('ticket_link') && !HTTPS_RE.test(a.link.trim())) out.push({ reason: 'ticket_url_invalid' });
-    if (!a.pay.includes('free') && Number.isNaN(parsePrice(a.price))) out.push({ reason: 'price_invalid' });
+    if (!a.pay.includes('free') && Number.isNaN(parsePrice(a.price, priceCurrency(a) ?? ''))) out.push({ reason: 'price_invalid' });
   }
   return out;
 }
@@ -121,7 +135,8 @@ export function firstProblem(a: Answers, today?: string): { step: SetupStep; pro
 /** p_setup for organiser_setup_v1. No social, no description, no timezone (contract). */
 export function setupPayload(a: Answers): Record<string, unknown> {
   const v = a.venue;
-  const price = a.pay.includes('free') ? null : parsePrice(a.price);
+  const currency = priceCurrency(a);
+  const price = a.pay.includes('free') ? null : parsePrice(a.price, currency ?? '');
   return {
     name: a.name.trim(),
     city: a.town?.id ?? '',
@@ -129,15 +144,15 @@ export function setupPayload(a: Answers): Record<string, unknown> {
     // Narrow on 'lat': strict mode is off, so a test on `id` does not narrow the union. Only a new place carries lat.
     venue: !v ? null : 'lat' in v ? {
       name: v.name, lat: v.lat, lng: v.lng,
-      ...(v.address ? { address: v.address } : {}), ...(v.postcode ? { postcode: v.postcode } : {}), ...(v.city_name ? { city_name: v.city_name } : {}),
+      ...(v.address ? { address: v.address } : {}), ...(v.postcode ? { postcode: v.postcode } : {}), ...(v.town_key || v.city_name ? { city_name: v.town_key || v.city_name } : {}),
       ...(v.confirm_new ? { confirm_new: true } : {}),
     } : { id: v.id },
     event: { name: a.event.trim(), date: a.date, start_time: a.starts, end_time: a.ends, flyer_url: a.flyerUrl },
     pay: {
       methods: a.pay,
       ...(a.pay.includes('ticket_link') ? { ticket_url: a.link.trim() } : {}),
-      // No currency: the server picks it (the venue country's; GBP in the UK).
-      ...(price !== null && !Number.isNaN(price) ? { price } : {}),
+      // The currency on the screen is the one sent. The UK's own is left out: the server picks it, as it does when none could be shown.
+      ...(price !== null && !Number.isNaN(price) ? { price, ...(currency && (a.currency || currency !== 'GBP') ? { currency } : {}) } : {}),
     },
   };
 }
@@ -186,7 +201,9 @@ const REFUSALS: Readonly<Record<string, RefusalRow>> = {
   venue_invalid: { step: 'venue', line: CHOOSE_VENUE },
   venue_not_found: { step: 'venue', line: CHOOSE_VENUE },
   venue_not_uk: { step: 'venue', line: 'That place is outside the UK. Message us on WhatsApp.' },
-  town_needed: { step: 'venue', line: 'We could not find the town for that place. Message us on WhatsApp.' },
+  /** A new place: the pay step asks for its town ("Add the town"). A listed venue: refused as town_needed:listed. */
+  town_needed: { step: 'pay', line: 'Which town is it in? Your event cannot go public without it.' },
+  'town_needed:listed': { step: 'venue', line: 'We do not know which town that venue is in. Choose another, or add it as a new venue.' },
   venue_nearby: { step: 'pay', line: WORDS.nearby },
   limit_reached: { step: 'pay', line: 'That is the limit for today. Try again tomorrow, or message us on WhatsApp.' },
   flag_off: { step: 'pay', line: CLOSED },
@@ -199,6 +216,7 @@ const REFUSALS: Readonly<Record<string, RefusalRow>> = {
   setup_invalid: NOT_MADE,
   // Found on the phone only (never sent by the set-up call).
   town_search_failed: { step: 'name', slot: 'town', line: WORDS.fail },
+  town_search_limited: { step: 'name', slot: 'town', line: TOWN_LIMITED_LINE },
   venue_list_failed: { step: 'venue', line: WORDS.fail },
   email_invalid: { step: 'email', line: 'Enter a valid email, like name@example.com.' },
   upload_too_big: { step: 'photo', line: WORDS.tooBig },
@@ -231,7 +249,7 @@ export function parseNearVenues(raw: unknown): NearVenue[] {
   if (!Array.isArray(raw)) return [];
   return (raw as Record<string, unknown>[]).filter((v) => v && typeof v === 'object' && str(v.id) && str(v.name)).map((v) => ({
     id: str(v.id), name: str(v.name), address: str(v.address) || null, postcode: str(v.postcode) || null, city_name: str(v.city_name) || null,
-    distance_m: typeof v.distance_m === 'number' ? v.distance_m : 0,
+    ...(str(v.country) ? { country: str(v.country) } : {}), distance_m: typeof v.distance_m === 'number' ? v.distance_m : 0,
   }));
 }
 /** A replayed answer (the same key, sent again) is the first answer: success, never an error. */
@@ -292,12 +310,13 @@ function cleanAnswers(r: Record<string, unknown>): Answers {
   const t = r.town as Record<string, unknown> | null;
   const v = r.venue as Record<string, unknown> | null;
   const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
+  const some = (from: Record<string, unknown>, ...keys: string[]) => Object.fromEntries(keys.filter((k) => str(from[k])).map((k) => [k, str(from[k])]));
   return {
-    email: str(r.email), name: str(r.name), townText: str(r.townText), town: t && str(t.id) && str(t.name) ? { id: str(t.id), name: str(t.name) } : null,
+    email: str(r.email), name: str(r.name), townText: str(r.townText), town: t && str(t.id) && str(t.name) ? { id: str(t.id), name: str(t.name), ...some(t, 'code', 'country', 'city', 'cityId') } : null,
     photoUrl: str(r.photoUrl), event: str(r.event), date: str(r.date), starts: str(r.starts), ends: str(r.ends), venueText: str(r.venueText), flyerUrl: str(r.flyerUrl),
-    venue: !v || !str(v.name) ? null : str(v.id) ? { id: str(v.id), name: str(v.name) } : num(v.lat) && num(v.lng)
-      ? { id: null, name: str(v.name), lat: v.lat, lng: v.lng, address: str(v.address), postcode: str(v.postcode), city_name: str(v.city_name), ...(v.confirm_new === true ? { confirm_new: true } : {}) } : null,
-    pay: PAY_CHIPS.map(([, k]) => k).filter((k) => Array.isArray(r.pay) && r.pay.includes(k)), link: str(r.link), price: str(r.price), who: str(r.who),
+    venue: !v || !str(v.name) ? null : str(v.id) ? { id: str(v.id), name: str(v.name), ...some(v, 'country', 'city') } : num(v.lat) && num(v.lng)
+      ? { id: null, name: str(v.name), lat: v.lat, lng: v.lng, address: str(v.address), postcode: str(v.postcode), city_name: str(v.city_name), ...some(v, 'town_key', 'country'), ...(v.confirm_new === true ? { confirm_new: true } : {}) } : null,
+    pay: PAY_CHIPS.map(([, k]) => k).filter((k) => Array.isArray(r.pay) && r.pay.includes(k)), link: str(r.link), price: str(r.price), ...(isCurrency(r.currency) ? { currency: r.currency } : {}), who: str(r.who),
   };
 }
 export function readStored(store: Storage | null): Stored | null {

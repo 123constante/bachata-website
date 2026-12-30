@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DOOR_STORE_KEY, EMPTY_ANSWERS, PAY_CHIPS, SETUP_STEPS, WORDS, checkStep, dateWords, firstProblem, freshStored, isSignedOutAnswer, isUnknownRefusal,
-  newSetupKey, openStored, parsePrice, parseSetupAnswer, parseSetupError, percentOf, proveAgain, readStored, refusalRow, setupPayload, togglePay, writeStored,
+  newSetupKey, openStored, parsePrice, parseSetupAnswer, parseSetupError, percentOf, priceCurrency, proveAgain, readStored, refusalRow, setupPayload, togglePay, writeStored,
   type Answers, type DoorStep,
 } from '../doorModel';
 
@@ -32,7 +32,8 @@ const CONTRACT: [string, string | undefined, string, string][] = [
   ['name_invalid', undefined, 'name', 'Add a name.'],
   ['city_not_found', undefined, 'name', TOWN],
   ['city_not_uk', undefined, 'name', TOWN],
-  ['town_needed', undefined, 'venue', 'We could not find the town for that place. Message us on WhatsApp.'],
+  ['town_needed', undefined, 'pay', 'Which town is it in? Your event cannot go public without it.'],
+  ['town_needed', 'listed', 'venue', 'We do not know which town that venue is in. Choose another, or add it as a new venue.'],
   ['photo_required', undefined, 'photo', 'Add a logo to continue.'],
   ['event_invalid', 'not_an_object', 'pay', FAIL],
   ['event_invalid', 'name_required', 'event', 'Add a name.'],
@@ -134,6 +135,30 @@ describe('the payload', () => {
     const p = setupPayload({ ...FULL, venue: { id: null, name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', postcode: '', city_name: 'Leeds' }, pay: ['ticket_link', 'cash'], link: ' https://t.example ', price: '8.50' });
     expect(p.venue).toEqual({ name: 'New Hall', lat: 53.8, lng: -1.5, address: '1 High St', city_name: 'Leeds' });
     expect(p.pay).toEqual({ methods: ['ticket_link', 'cash'], ticket_url: 'https://t.example', price: 8.5 });
+  });
+  // Venues in any country: the picked town and the currency on the screen are what is sent, and never a pound by default.
+  const held = { id: null, address: '', postcode: '' } as const;
+  const MUMBAI = { id: 'geo:1275339', name: 'Mumbai', code: 'IN', country: 'India' };
+  const inMumbai = { ...held, name: 'Kite Hall', lat: 19.118, lng: 72.906, city_name: 'Mumbai' };
+  const pay = (a: Partial<Answers>) => setupPayload({ ...FULL, price: '500', ...a }).pay;
+  it('a Mumbai pin: town_key and rupees', () => {
+    const p = setupPayload({ ...FULL, town: MUMBAI, price: '20000', venue: { ...inMumbai, country: 'IN' } });
+    expect(p.city).toBe('geo:1275339');
+    expect(p.pay).toEqual({ methods: ['door'], price: 20000, currency: 'INR' });
+    expect(JSON.stringify(p)).not.toContain('GBP');
+  });
+  it('a New York pin with an unnamed country follows the picked town', () => expect(pay({ town: { id: 'geo:5128581', name: 'New York', code: 'US' }, venue: { ...held, name: 'Loft', lat: 40.75, lng: -73.99, city_name: '' } })).toEqual({ methods: ['door'], price: 500, currency: 'USD' }));
+  it('a listed Madrid venue: euros', () => expect(pay({ price: '\u20ac12', venue: { id: 'v9', name: 'Sala', country: 'ES' } })).toEqual({ methods: ['door'], price: 12, currency: 'EUR' }));
+  it('a UK organiser with a pin abroad nobody named: no currency is claimed, the server picks', () => {
+    expect(priceCurrency({ ...FULL, town: { ...FULL.town!, code: 'GB' }, venue: inMumbai })).toBeNull();
+    expect(pay({ town: { ...FULL.town!, code: 'GB' }, venue: inMumbai })).toEqual({ methods: ['door'], price: 500 });
+  });
+  it('the currency a person chose wins, pounds too', () => expect(pay({ currency: 'GBP', venue: { id: 'v9', name: 'Sala', country: 'ES' } })).toEqual({ methods: ['door'], price: 500, currency: 'GBP' }));
+  it('the town picked after town_needed goes as venue.city_name', () => expect(setupPayload({ ...FULL, venue: { ...inMumbai, city_name: 'Powai', town_key: 'geo:1275339' } }).venue).toMatchObject({ city_name: 'geo:1275339' }));
+  it.each([['20000', 'INR', 20000], ['20000', 'EUR', NaN], ['999999', 'INR', 999999], ['\u20b9500', 'INR', 500], ['12 \u20ac', 'EUR', 12]])('cap and sign: %s %s', (t, c, want) => expect(parsePrice(t as string, c as string)).toEqual(want));
+  it('a reload keeps the picked town, the venue country and the currency', () => {
+    const m = memory(); const a: Answers = { ...FULL, town: { ...MUMBAI, city: 'Mumbai', cityId: 'c9' }, venue: { ...inMumbai, country: 'IN', town_key: 'geo:1' }, currency: 'INR' };
+    writeStored(m, { ...freshStored('u1'), a }); expect(readStored(m)?.a).toEqual(a);
   });
   it('Free sends no price and no link', () => expect(setupPayload({ ...FULL, pay: ['free'], price: '8', link: 'https://t.example' }).pay).toEqual({ methods: ['free'] }));
   it('Free clears the others and the others clear Free', () => {

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { VenueFix, VenueFlow } from '@/modules/organiser/shared/VenueFlow';
 import { fetchOwnVenue, ownVenueKey, type OwnVenue } from '@/modules/organiser/shared/venueLookup';
 import { useVenueOptions, type VenueOption } from '@/modules/organiser/shared/publicVenues';
+import { isAbroad, useVenueCountry } from '@/modules/organiser/shared/towns';
 import { VenueAddSheet } from '@/modules/organiser/shared/VenueAddSheet';
 import { lookupErrorCopy, lookupLink, lookupPostcode, lookupSearch, venueAddEnabled, venueSaveInFlight, type MapResult } from '@/modules/organiser/shared/venueAdd';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
@@ -45,6 +46,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
 }) {
   const [fixing, setFixing] = useState<OwnVenue | null>(null);
   const venues = useVenueOptions();
+  const abroad = isAbroad(useVenueCountry(current));
   const [how, setHow] = useState<How | null>(null);
   // One text per way, kept across Back and errors.
   const [texts, setTexts] = useState<Record<How, string>>({ name: '', postcode: '', link: '' });
@@ -92,7 +94,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
       closeAdd(); setRows(null);
     };
     return (
-      <VenueAddSheet initialQuery={adding} onClose={closeAdd}
+      <VenueAddSheet abroad={abroad} initialQuery={adding} onClose={closeAdd}
         onPickListed={(v) => { void pickListed(v); }} onPickNew={(v) => { void pickNew(v); }} onPickNearby={(v) => { void pickNew(v); }} />
     );
   }
@@ -100,7 +102,7 @@ export function VenueFind({ current, currentName, mode, dateWords, changed, extr
   // The one-box finder and its card. "Venue name", "Postcode" and "Google Maps link" all open the same box.
   if (look && addOn && how) {
     const take = async (v: { id: string; name: string; city_name: string | null }) => { await save(v.id, { city_name: v.city_name, name: v.name }); setHow(null); };
-    return <VenueFlow paste={how === 'link'} onPickListed={(v) => take(v)} onPickNew={(v) => { void take(v); }} onPickNearby={(v) => { void take(v); }} onRestart={() => setHow(null)} onClose={onClose} />;
+    return <VenueFlow abroad={abroad} paste={how === 'link'} onPickListed={(v) => take(v)} onPickNew={(v) => { void take(v); }} onPickNearby={(v) => { void take(v); }} onRestart={() => setHow(null)} onClose={onClose} />;
   }
 
   const find = async (given?: string) => {

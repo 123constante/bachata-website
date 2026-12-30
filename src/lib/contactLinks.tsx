@@ -195,6 +195,10 @@ export function FooterLinks({ label = 'Footer' }: { label?: string }) {
         <div className="text-xs text-primary-foreground/75" suppressHydrationWarning>
           &copy; {new Date().getFullYear()} Bachata Calendar
         </div>
+        {/* CC BY 4.0: the credit must stay while town names come from there. */}
+        <div className="mt-1 text-xs text-primary-foreground/75">
+          Town data from <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">GeoNames</a>
+        </div>
       </div>
     </>
   );

@@ -5,6 +5,8 @@ import { Sheet } from '../p3/screens/Sheet';
 import { cleanWebsite } from './venueAdd';
 import { FLYER_ACCEPT } from './flyerModel';
 import type { FactKey, FactSet, Pin } from './venueLookup';
+import { TownPicks } from './TownPicks';
+import type { Town } from './towns';
 import './venueAddMatch.css';
 
 const VenueMiniMap = lazyWithRetry(() => import('./VenueMiniMap'));
@@ -17,7 +19,7 @@ const WHEELCHAIR = ['Step-free', 'Some steps', 'Stairs only'];
 const BOX_TITLE: Record<Box, string> = { photo: 'Photo', name: 'Name', street: 'Number and street', postcode: 'Postcode', city: 'City', station: 'Nearest station', parking: 'Parking', wheelchair: 'Wheelchair access', web: 'Website and phone' };
 const CARD_TITLE = { isit: 'Is this it?', typed: 'Type it in', fix: 'Fix venue details' };
 /** Where a venue is. London venues are handed none, so they look as before. `country` and `abroad`: a venue outside the UK; `district`: the part of `city` it is in. `city` '': no town found. */
-export interface VenueWhere { city: string; country?: string; district?: string; abroad?: boolean }
+export interface VenueWhere { city: string; country?: string; /** The country's ISO code. */ code?: string; district?: string; abroad?: boolean }
 export const cityCountry = (w: VenueWhere) => [w.city, w.country].filter(Boolean).join(', ');
 export const underCity = (w: VenueWhere) => (w.district && w.city ? `${w.district}, under ${w.city}` : '');
 /** The one quiet line on a venue card abroad. */
@@ -51,7 +53,7 @@ export interface VenueFactsCardProps {
   /** isit: found by search. typed: typed by hand. fix: a saved venue, opened by the person who created it. */
   mode: 'isit' | 'typed' | 'fix';
   /** The parent holds the values, so closing a box, a failed save or a reload never loses what was typed. */
-  facts: FactSet; onEdit: (k: FactKey, value: string) => void;
+  facts: FactSet; onEdit: (k: FactKey, value: string, /** The listed town tapped, for `city`. */ town?: Town) => void;
   /** null (typing it in, not placed yet): no map. */
   pin: Pin | null; onPin: (lat: number, lng: number) => void;
   /** One line about the pin, under the map. */
@@ -71,10 +73,12 @@ export interface VenueFactsCardProps {
   onSave: () => void; onClose: () => void; onReload?: () => void; onRetry?: () => void; onRestart?: () => void;
   /** Absent: a London venue, as before. */
   where?: VenueWhere | null;
+  /** The save found no listed town near the pin: ask for it, whatever the City row says. */
+  townRefused?: boolean;
 }
 
 /** The live "Is this it?" card with every fact as a row. No inputs on the card: a row opens a small box above the keyboard. */
-export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinNote, onPhoto, photoProblem, photoBusy = false, postcodes = [], shared = false, checkFailed: noAnswer = false, saveFailed = false, saving = false, changed = false, checking = false, checkText, saveError, open, onSave, onClose, onReload, onRetry, onRestart, where }: VenueFactsCardProps) {
+export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinNote, onPhoto, photoProblem, photoBusy = false, postcodes = [], shared = false, checkFailed: noAnswer = false, saveFailed = false, saving = false, changed = false, checking = false, checkText, saveError, open, onSave, onClose, onReload, onRetry, onRestart, where, townRefused = false }: VenueFactsCardProps) {
   const [at, setAt] = useState<FactKey | null>(open ?? null);
   const file = useRef<HTMLInputElement>(null);
   const root = useAboveKeyboard();
@@ -87,7 +91,7 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
   const box = at && boxOf(at);
   const abroad = !!where?.abroad;
   // Not while the lookup may still fill it, and never for a locked (shared) venue.
-  const askTown = !!where && !shared && !checking && !v('city');
+  const askTown = !shared && !checking && ((!!where && !v('city')) || (townRefused && !now.city.town));
   const postWord = abroad ? 'Postal code' : 'Postcode';
   const boxTitle = (b: Box) => (b === 'postcode' ? postWord : b === 'city' && askTown ? 'Which town is it in?' : BOX_TITLE[b]);
 
@@ -102,7 +106,7 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
   const boxes: Record<Box, () => ReactNode> = {
     name: () => <>{fld('name', 'Name', {}, true)}{!v('name') && <p className="vam-red" role="alert">Add the venue name to save.</p>}</>,
     street: () => fld('street', 'Number and street', {}, true),
-    city: () => fld('city', 'City', {}, true),
+    city: () => <>{fld('city', 'City', {}, true)}{!now.city.town && (askTown || (abroad && now.city.hand)) && <TownPicks text={now.city.value} first={where?.code} onPick={(t) => set('city', t.name, t)} />}</>,
     parking: () => fld('parking', 'Parking', { placeholder: 'Street parking after 6.30pm' }, true),
     postcode: () => (
       <>

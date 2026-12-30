@@ -4,12 +4,15 @@ import { Sheet } from '../p3/screens/Sheet';
 import { useVenueOptions, venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import {
   FLOORS, WATER_FREE, WATER_NONE, addProblem, classifyVenueInput, clearDraft, createVenue, lookupErrorCopy, nearbyAddress, loadDraft, lookupLink, lookupPostcode,
-  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, editAddress, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
+  lookupSearch, lookupDetails, fillFromDetails, type AddressKey, cleanWebsite, saveDraft, setVenueSaveInFlight, withTimeout, PHOTO_TIMEOUT_MS, editAddress, pickTown, placeKey, setName, setPin, floorLabel, type Details, type Extras, type Facts, type MapResult, type NearbyVenue, type Place, type PickedVenue,
 } from './venueAdd';
 import { FLYER_ACCEPT, FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { setVenuePhoto, uploadVenuePhoto } from './venuePhotoApi';
 import { flags } from '@/lib/featureFlags';
 import { VenueFlow } from './VenueFlow';
+import { TownNeeded } from './TownNeeded';
+import { TownPicks } from './TownPicks';
+import { whereOf } from './towns';
 import { AskTown, VenueTime, cityCountry, underCity, type VenueWhere } from './VenueEditSheet';
 import './venueAddMatch.css';
 
@@ -21,10 +24,10 @@ const norm = (s: string) => s.toLowerCase();
 /** Hold mode (the organiser set-up, S19): the place is checked for a venue already nearby and handed back through onPickNew. Nothing is saved here. */
 interface VenueHold { nearby: (lat: number, lng: number) => Promise<NearbyVenue[]> }
 /** What onPickNew hands back in hold mode: the place itself (id ''), for the caller's own final save. `confirm_new`: the person said it is not one of the venues nearby. */
-export interface HeldVenue extends PickedVenue { lat: number; lng: number; address: string; postcode: string; confirm_new?: boolean }
+export interface HeldVenue extends PickedVenue { lat: number; lng: number; address: string; postcode: string; /** The listed town picked for it. */ town_key?: string; /** ISO code, when known. */ country?: string; confirm_new?: boolean }
 export const isHeldVenue = (v: PickedVenue): v is HeldVenue => typeof (v as HeldVenue).lat === 'number' && typeof (v as HeldVenue).lng === 'number';
 
-interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match';
+interface Props { /** Signed in: the event's venue is outside the UK, so the finder has no postcode wording. */ abroad?: boolean; onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedVenue) => void; onPickNearby: (v: NearbyVenue) => void; onClose: () => void; initialQuery?: string; look?: 'match';
   /** Off by default: without it the sheet creates the venue exactly as before. */
   hold?: VenueHold;
   /** Match look: a place the organiser already picked on the "Which one is it?" list. Opens straight on "Is this it?" (draft ignored). */
@@ -34,7 +37,9 @@ interface Props { onPickListed: (v: VenueOption) => void; onPickNew: (v: PickedV
   /** Hold mode: where the venue is, when it is not a plain London one. */
   where?: VenueWhere;
   /** Match look: open on the form rather than "Is this it?". */
-  openDetails?: boolean }
+  openDetails?: boolean;
+  /** Hold mode: the save found no listed town near the pin, so the town is asked for whatever is in the box. `townSeed`: towns offered while it is empty. */
+  townRefused?: boolean; townSeed?: string }
 
 /** One box -> check card -> save. Every path ends at the check card; typed input survives every error. */
 const WEB_BAD = 'That website doesn\u2019t look right';
@@ -43,16 +48,13 @@ const STILL_FAILED = 'Still didn\u2019t upload. Try again later or skip.';
 /** Where the event page look is on, adding a venue is the new finder and card (VenueFlow). Sign-up (`hold`) keeps its own card: nothing is saved there. */
 export function VenueAddSheet(props: Props) {
   if (flags.organiserMatchEventPage && !props.hold && !props.look) {
-    return <VenueFlow initialText={props.initialQuery} onPickListed={props.onPickListed} onPickNew={props.onPickNew} onPickNearby={props.onPickNearby} onClose={props.onClose} onRestart={props.onRestart} />;
+    return <VenueFlow initialText={props.initialQuery} onPickListed={props.onPickListed} onPickNew={props.onPickNew} onPickNearby={props.onPickNearby} onClose={props.onClose} onRestart={props.onRestart} abroad={props.abroad} />;
   }
   return <PlaceSheet {...props} />;
 }
 
-function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold, where, openDetails }: Props) {
-  const match = look === 'match';
-  const abroad = !!where?.abroad;
-  const postWord = abroad ? 'Postal code' : 'Postcode';
-  // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
+function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQuery, look, initialPlace, onRestart, hold, where: given, openDetails, townRefused, townSeed }: Props) {
+  const match = look === 'match';  // Match look: no focus ring while the sheet opens; the first key press (keyboard use) brings the ring back.
   const [fresh, setFresh] = useState(true);
   useEffect(() => {
     if (!match) return;
@@ -73,6 +75,15 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const [place, setPlace] = useState<Place | null>(draft?.place ?? initialPlace ?? null);
   const [hint, setHint] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The place itself says where it is (its country, else its pin); before one is picked, what the caller knows. A London place gets none.
+  const placed = place && place.lat !== null ? whereOf({ city: place.city, code: place.country, pin: place }) : undefined;
+  const where: VenueWhere | undefined = !place || place.lat === null ? given
+    : !placed ? (given?.abroad ? undefined : given)
+      : !place.country && given?.abroad ? { ...given, city: place.city.trim(), ...(place.city.trim() === given.city ? {} : { district: undefined }) } : { ...placed, ...(given?.abroad && given.city === placed.city && given.district ? { district: given.district } : {}) };
+  const abroad = !!where?.abroad;
+  const postWord = abroad ? 'Postal code' : 'Postcode';
+  // Saved, but not public until it has a town.
+  const [townFor, setTownFor] = useState<PickedVenue | null>(null);
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<MapResult[] | null>(null);
   const [nearby, setNearby] = useState<NearbyVenue[] | null>(null);
@@ -137,12 +148,12 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
     if (kind !== 'search' || place) return;
     const mine = ++seq.current;
     const t = setTimeout(async () => {
-      const r = await lookupSearch(q.trim());
+      const r = await lookupSearch(q.trim(), ...(given?.abroad ? [{ city: given.city, code: given.code }] : []));
       if (mine !== seq.current) return;
       if (r.ok) { setResults(r.value); setError(null); } else { setResults([]); setError(lookupErrorCopy(r.reason)); }
     }, 400);
     return () => { clearTimeout(t); seq.current++; };
-  }, [q, kind, place]);
+  }, [q, kind, place, given?.abroad, given?.city, given?.code]);
 
   const listed = kind === 'search' ? (venues.data ?? []).filter((v) => norm(v.name).includes(norm(q.trim()))).slice(0, 5) : [];
 
@@ -155,7 +166,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
     if (!r.ok) { setError(lookupErrorCopy(r.reason)); return; }
     setPlace(r.value); setTypeThis(kind === 'postcode');
   }
-  const fromResult = (r: MapResult) => { seq.current++; setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng, ...(r.osm ? { osm: r.osm } : {}) }); setTypeThis(false); setError(null); };
+  const fromResult = (r: MapResult) => { seq.current++; setPlace({ name: r.name, street: r.street, city: r.city, postcode: r.postcode, lat: r.lat, lng: r.lng, ...(r.osm ? { osm: r.osm } : {}), ...(r.country ? { country: r.country } : {}) }); setTypeThis(false); setError(null); };
   const focusBox = (text: string) => { setHint(text); box.current?.focus(); };
   const setFact = (patch: Facts) => setPlace((p) => (p ? { ...p, facts: { ...p.facts, ...patch } } : p));
   const setExtra = (patch: Partial<Extras>, key: 'website' | 'phone' | 'step') => setPlace((p) => (p ? { ...p, extras: { ...p.extras, ...patch, touched: [...new Set([...(p.extras?.touched ?? []), key])] } } : p));
@@ -179,7 +190,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const inFlight = useRef(new Map<string, Promise<string>>());
   useEffect(() => { closed.current = false; return () => { closed.current = true; }; }, []);
   // Once only: Skip, a good retry and closing the sheet all end here, so the venue is never handed back twice.
-  const finish = (v: PickedVenue) => { if (done.current) return; done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
+  const finish = (v: PickedVenue) => { if (done.current) return; if (v.town_needed && !closed.current) { clearDraft(); setSavedVenue(null); setTownFor(v); return; } done.current = true; clearDraft(); void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); onPickNew(v); };
   // After the venue is saved, closing the sheet any way is the same as Skip photo.
   const closeSheet = () => { if (savedVenue) finish(savedVenue); else { closed.current = true; onClose(); } };
   /** Sheet already closed and the upload timed out: nobody is left to tap Try again, so attach the photo if the same upload lands later. Best effort, no state. */
@@ -215,7 +226,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
     if (hold) {
       // Hold mode never creates: a read-only nearby check, then the place goes back to the caller as it stands.
       if (place.lat === null || place.lng === null) return;
-      const held: HeldVenue = { id: '', name: place.name.trim(), city_name: place.city.trim() || null, lat: place.lat, lng: place.lng, address: place.street.trim(), postcode: place.postcode.trim(), ...(wantConfirmNew ? { confirm_new: true } : {}) };
+      const held: HeldVenue = { id: '', name: place.name.trim(), city_name: place.city.trim() || null, lat: place.lat, lng: place.lng, address: place.street.trim(), postcode: place.postcode.trim(), ...(place.cityKey ? { town_key: place.cityKey } : {}), ...(place.country ? { country: place.country } : {}), ...(wantConfirmNew ? { confirm_new: true } : {}) };
       setError(null); setBusy(true);
       try {
         const near = wantConfirmNew ? [] : await hold.nearby(place.lat, place.lng);
@@ -261,7 +272,9 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
   const addr = place ? [place.street, place.postcode, place.city].filter(Boolean).join(', ') : '';
   const factsSet = Object.values(place?.facts ?? {}).filter((v) => v !== undefined).length + (ex.step ? 1 : 0);
   // Not while the lookup may still fill it.
-  const askTown = !!where && !!place && !loadingDetails && !place.city.trim();
+  const askTown = !!place && !loadingDetails && ((!!where && !place.city.trim()) || (!!townRefused && !place.cityKey && place.city === (initialPlace?.city ?? '')));
+  // Listed towns under the City box: once the person types there, or when the save asked for the town.
+  const townPicks = place && !place.cityKey && (townRefused || askTown || (abroad && place.edited?.includes('city'))) ? <TownPicks text={place.city} seed={townSeed} first={place.country} onPick={(t) => setPlace((p) => (p ? pickTown(p, t) : p))} /> : null;
   const inCountry = (city: string) => (abroad && city ? cityCountry({ city, country: where?.country }) : city);
   const web = ex.website ?? details?.website ?? '';
   const phone = ex.phone ?? details?.phone ?? '';
@@ -347,6 +360,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
       <span className="vam-chev" aria-hidden="true">&rsaquo;</span>
     </button>
   );
+  if (townFor) return <TownNeeded venue={townFor} typed={place?.city} country={place?.country} onDone={(v) => finish({ id: v.id, name: v.name, city_name: v.city_name })} />;
   const word = failed ? 'not checked' : 'not found';
   const webLack = webBad ? WEB_BAD : checking || (web && phone) ? '' : !web && !phone ? `Website and phone ${word}` : !web ? `Website ${word}` : `Phone ${word}`;
 
@@ -469,6 +483,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
                 {fld('va-city', 'City', place.city, 80, (v) => edit({ city: v }), 'venue-add-city', stat(place.city.trim(), osmAddr('city'), 'venue-add-mark-city'))}
                 {fld('va-post', postWord, place.postcode, 10, (v) => edit({ postcode: v }), 'venue-add-postcode', stat(place.postcode.trim(), osmAddr('postcode'), 'venue-add-mark-postcode'), { autoCapitalize: 'characters' })}
               </div>
+              {townPicks}
               {abroad && place.city.trim() && <p className="vam-why">{[inCountry(place.city.trim()), where && underCity(where)].filter(Boolean).join(' \u00b7 ')}</p>}
               <VenueTime where={where} />
               {postPick}
@@ -590,7 +605,7 @@ function PlaceSheet({ onPickListed, onPickNew, onPickNearby, onClose, initialQue
                   <li><strong className="p3-row-s">Map results</strong></li>
                   {results.map((r, i) => (
                     <li key={i}><button type="button" className="p3-new-row" style={TAP} onClick={() => fromResult(r)}>
-                      <span className="p3-row-t">{r.name || r.street}</span> <span className="p3-row-s">{[r.street, r.postcode, inCountry(r.city)].filter(Boolean).join(', ')}</span>
+                      <span className="p3-row-t">{r.name || r.street}</span> <span className="p3-row-s">{[r.street, r.postcode, r.country ? cityCountry(whereOf({ city: r.city, code: r.country }) ?? { city: r.city }) : inCountry(r.city)].filter(Boolean).join(', ')}</span>
                     </button></li>
                   ))}
                 </ul>

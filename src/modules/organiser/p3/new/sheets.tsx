@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { VenueFind } from '@/modules/organiser/p3/v2/VenueFind';
 import { LEVEL_KEYS, LEVEL_LABEL, SESSION_TYPES, TYPE_LABEL, levelsApplyTo } from '@/modules/organiser/shared/programmeModel';
 import { useVenueOptions } from '@/modules/organiser/shared/publicVenues';
-import { MAX_PASSES, newPriceRow, type PriceRow } from '@/modules/organiser/events/seriesExtras';
+import { useVenueCountry } from '@/modules/organiser/shared/towns';
+import { currencyOfCountry } from '@/modules/organiser/shared/currencies';
+import { MAX_PASSES, newPriceRow, nextCurrency, type PriceRow } from '@/modules/organiser/events/seriesExtras';
 import { PAYMENT_LABEL, PAYMENT_METHODS } from '@/modules/organiser/events/paymentModel';
 import { emptyForm, type SessForm } from '@/modules/organiser/p3/data/sessions';
 import { repeatProblem, repeatSentence, type RepeatDraft } from '@/modules/organiser/p3/model/repeat';
@@ -147,6 +149,7 @@ export function PriceSheet({ d, today, onChange, onClose, stripe }: { d: CreateD
   const methods = first ? PAYMENT_METHODS.filter((m) => m !== 'ticket_link') : PAYMENT_METHODS;
   const showTicket = first ? ownSite && !free : d.pay.includes('ticket_link');
   const problem = rowProblems(d, today).price;
+  const local = currencyOfCountry(useVenueCountry(d.venue?.id));
   const setRow = (i: number, r: PriceRow) => onChange({ prices: d.prices.map((x, j) => (j === i ? r : x)) });
   const full = d.prices.length >= MAX_PASSES;
   return (
@@ -173,10 +176,10 @@ export function PriceSheet({ d, today, onChange, onClose, stripe }: { d: CreateD
       {!free && (
         <div className="p3-stack-s" data-testid="p3-new-prices">
           {d.prices.map((r, i) => (
-            <PriceCard key={r.id} row={r} i={i} off={false} onChange={(x) => setRow(i, x)} onRemove={() => onChange({ prices: d.prices.filter((_, j) => j !== i) })} />
+            <PriceCard key={r.id} row={r} i={i} off={false} local={local} onChange={(x) => setRow(i, x)} onRemove={() => onChange({ prices: d.prices.filter((_, j) => j !== i) })} />
           ))}
           <button type="button" className="p3-btn p3-btn-line" disabled={full} aria-describedby={full ? 'p3-new-price-full' : undefined}
-            onClick={() => onChange({ prices: [...d.prices, newPriceRow()] })} data-testid="p3-new-price-add">Add a price</button>
+            onClick={() => onChange({ prices: [...d.prices, newPriceRow(nextCurrency(d.prices, local))] })} data-testid="p3-new-price-add">Add a price</button>
           {full && <p className="p3-note" id="p3-new-price-full">Up to {MAX_PASSES} prices. Remove one to add another.</p>}
         </div>
       )}
