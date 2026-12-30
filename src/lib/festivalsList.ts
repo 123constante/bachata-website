@@ -35,6 +35,7 @@ export type FestivalListItem = {
   poster_url: string | null;
   /** Last programme day (v2 RPC). null: one day, no programme days, or v1 fallback. */
   end_date?: string | null;
+  cancelled?: boolean;
 };
 
 type FestivalsListRow = {
@@ -45,6 +46,7 @@ type FestivalsListRow = {
   starts_at: string | null;
   poster_url: string | null;
   end_date: string | null;
+  is_cancelled?: boolean | null;
 };
 
 // Short-lived module cache. The search overlay calls this fetcher on every
@@ -81,6 +83,7 @@ async function fetchFestivalsListUncached(): Promise<FestivalListItem[]> {
     start_time: row.starts_at,
     poster_url: row.poster_url,
     end_date: row.end_date ?? null,
+    cancelled: row.is_cancelled === true,
   }));
 }
 

@@ -13,6 +13,10 @@ import { FestivalAdminPage } from '@/modules/organiser/p3/festival/FestivalAdmin
 import { R4Shell } from '@/modules/organiser/p3/r4/R4Shell';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { store } from './fakes';
+import { AppChrome } from '@/components/AppChrome';
+import { FESTIVALS_LIST_QUERY_KEY } from '@/lib/festivalsList';
+import FestivalHub from '@/pages/FestivalHub';
+import { festivalNightQueryKey } from '@/pages/festivalHubNights';
 
 const made = (cancelled: boolean) => ({
   series: {
@@ -32,14 +36,40 @@ function Drawing() {
   return <FestivalAdminPage ws={made(cancelled)} />;
 }
 
+const LIST = [
+  { id: 'fest', name: 'London Spring Bachata Festival', city: 'London', date: '2027-03-05', start_time: null, poster_url: null, end_date: '2027-03-07', cancelled: true },
+  { id: 'two', name: 'Sensual Weekend', city: 'Manchester', date: '2027-04-09', start_time: null, poster_url: null, end_date: '2027-04-11' },
+  { id: 'three', name: 'Coast Bachata Congress', city: 'Brighton', date: '2027-05-14', start_time: null, poster_url: null, end_date: '2027-05-16' },
+];
+
+function ListDrawing() {
+  const qc = useQueryClient();
+  useState(() => {
+    qc.setQueryData(FESTIVALS_LIST_QUERY_KEY, LIST);
+    LIST.forEach((f) => qc.setQueryData(festivalNightQueryKey(f.id), null));
+  });
+  return <AppChrome><FestivalHub serverTodayKey="2026-12-30" /></AppChrome>;
+}
+
+// Mockup only: the small button at the top swaps between the admin page and what dancers see.
+function Views() {
+  const [list, setList] = useState(false);
+  return (
+    <>
+      <button type="button" data-testid="mock-swap" onClick={() => setList((v) => !v)} style={{ position: 'fixed', top: 2, left: '50%', transform: 'translateX(-50%)', zIndex: 99999, background: '#ffd400', color: '#000', borderRadius: 20, padding: '3px 10px', fontSize: 12 }}>
+        {list ? 'Back to admin page' : 'See the Festivals page'}
+      </button>
+      {list ? <ListDrawing /> : (
+        <CityProvider><SearchProvider><Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:id`} element={<Drawing />} /></Route></Routes></SearchProvider></CityProvider>
+      )}
+    </>
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <AppProviders>
     <MemoryRouter initialEntries={[`${P3_PATHS.events}/fest`]}>
-      <CityProvider>
-        <SearchProvider>
-          <Routes><Route element={<R4Shell />}><Route path={`${P3_PATHS.events}/:id`} element={<Drawing />} /></Route></Routes>
-        </SearchProvider>
-      </CityProvider>
+      <Views />
     </MemoryRouter>
   </AppProviders>,
 );
