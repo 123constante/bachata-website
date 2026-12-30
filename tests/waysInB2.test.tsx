@@ -78,12 +78,14 @@ describe('draft with no way to pay', () => {
 
 describe('night page price link', () => {
   const body = (onOpenTickets: () => void) => wrap(<NightBody ws={ws({ lifecycle_status: 'live' })} date={ws().dates[0]} onBack={vi.fn()} onSave={vi.fn(async () => ({ ok: true, error: null }))} onCancelNight={vi.fn()} onBringBack={vi.fn()} onOpenTickets={onOpenTickets} />);
-  it('no on-sale ticket for the night: calls onOpenTickets', () => {
+  it('no on-sale ticket for the night: the door price box, with a link to Tickets', async () => {
     h.types = [{ status: 'on_sale', pricePence: 500, occurrenceId: 'other' }];
     const open = vi.fn(); body(open);
     fireEvent.click(screen.getByTestId('nb-price'));
+    expect((await screen.findByTestId('price-sheet')).getAttribute('data-state')).toBe('door');
+    expect(open).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('price-usual-link'));
     expect(open).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('v2-sheet')).toBeNull();
   });
   it('on-sale ticket for the night: opens the night price sheet, not onOpenTickets', async () => {
     h.types = [{ status: 'on_sale', pricePence: 500, occurrenceId: 'o1' }];
