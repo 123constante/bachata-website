@@ -1,14 +1,14 @@
-// The festival page for an ADMIN: the real festival top, then days, passes, pictures, ticket link and copy.
+// The festival page for an ADMIN: the real festival top, then days, ticket link, pictures and copy.
 // This file only shows things. It moves into the app unchanged.
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { StateCard } from '@/modules/organiser/p3/screens/parts';
-import { addDays, dayWord, type Day, type Pass, type Sheet } from './festivalModel';
+import { addDays, dayWord, type Day, type Sheet } from './festivalModel';
 import './festival.css';
 
 const n = (x: number, word: string) => `${x} ${x === 1 ? word : `${word}s`}`;
 const live = (d: Day) => d.sessions.filter((s) => !s.removed).length;
 
-export function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpen?: () => void }) {
+function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpen?: () => void }) {
   return (
     <li className="p3-row p3-row-btn">
       <button type="button" className="p3-date-btn" onClick={onOpen} disabled={!onOpen}>
@@ -19,9 +19,9 @@ export function FestivalRow({ title, sub, onOpen }: { title: string; sub: string
   );
 }
 
-export function FestivalPage({ days, passes, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPasses, onPictures, onAddDay, onMove, onCopy, onLink, onLive }: {
-  days: Day[]; passes: Pass[]; photos: number; link: string; draft: boolean; readOnly: boolean;
-  sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPasses: () => void; onPictures: () => void;
+export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive }: {
+  days: Day[]; photos: number; link: string; draft: boolean; readOnly: boolean;
+  sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPictures: () => void;
   onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void;
   today: string; busy: boolean; canAdd: boolean; onOpenCopy: () => void;
   /** Why it cannot go live yet (the button is off), and why the last try did not. */ liveWhy: string | null; liveFailed: string | null;
@@ -72,7 +72,7 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
             <input id="fe-move" type="date" className="p3-in" min={today} disabled={busy} value={sheet.to} onChange={(e) => onSheet({ ...sheet, to: e.target.value })} />
             {tooEarly(sheet.to) && sheet.to !== days[0].date && <p className="p3-note">The first day cannot be in the past.</p>}
             {sheet.failed && <p className="p3-note p3-danger-t" role="alert">{sheet.failed}</p>}
-            {sheet.to !== days[0].date && sheet.to && <p className="p3-row-s">All {n(days.length, 'day')}, their sessions and the passes move together. New days: {dayWord(sheet.to)} to {dayWord(addDays(sheet.to, days[days.length - 1].offset))}.</p>}
+            {sheet.to !== days[0].date && sheet.to && <p className="p3-row-s">All {n(days.length, 'day')} and their sessions move together. New days: {dayWord(sheet.to)} to {dayWord(addDays(sheet.to, days[days.length - 1].offset))}.</p>}
             <button type="button" className="as-go" disabled={!sheet.to || sheet.to === days[0].date || tooEarly(sheet.to) || sheet.busy || busy} onClick={() => onMove(sheet.to)}>{sheet.busy ? 'Saving\u2026' : 'Move it'}</button>
           </div>
         )}
@@ -84,7 +84,7 @@ export function FestivalPage({ days, passes, photos, link, draft, readOnly, shee
             <div className="p3-theme fe-stack">
               <label className="p3-field" htmlFor="fe-copy">First day of the new festival</label>
               <input id="fe-copy" type="date" className="p3-in" min={today} disabled={sheet.busy || sheet.locked} value={sheet.to} onChange={(e) => onSheet({ ...sheet, to: e.target.value })} />
-              <p className="p3-row-s">Copies the programme, passes, pictures and ticket link. Headliners are not copied.</p>
+              <p className="p3-row-s">Copies the programme, pictures and ticket link. Headliners are not copied.</p>
               {tooEarly(sheet.to) && <p className="p3-note">The first day cannot be in the past.</p>}
               {sheet.failed && <p className="p3-note p3-danger-t" role="alert">{sheet.failed}</p>}
               <button type="button" className="as-go" disabled={!sheet.to || tooEarly(sheet.to) || sheet.busy} onClick={() => onCopy(sheet.to)}>{sheet.busy ? 'Copying\u2026' : sheet.failed ? 'Try again' : 'Make the copy'}</button>

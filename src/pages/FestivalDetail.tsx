@@ -653,23 +653,6 @@ const CINEMATIC_CSS = `
 
 .cinematic-festival .tickets h2{font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,4.8vw,56px);letter-spacing:-0.01em;line-height:1;margin-bottom:24px;font-weight:400}
 
-.cinematic-festival .ticket-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1px;max-width:1100px;margin:0 auto;background:rgba(251,146,60,0.3)}
-
-.cinematic-festival .tix{background:#0a0a0a;padding:24px 14px;text-align:center;transition:all .2s;cursor:pointer}
-
-.cinematic-festival button.tix{display:block;width:100%;border:0;color:inherit;font:inherit}
-.cinematic-festival .tix:hover{background:#000;transform:translateY(-2px)}
-
-.cinematic-festival .tix .n{font-family:'Bebas Neue',sans-serif;letter-spacing:4px;color:rgba(255,255,255,0.6);font-size:12px;text-transform:uppercase}
-
-.cinematic-festival .tix .p{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;color:#fff;letter-spacing:-0.02em;margin:10px 0 4px}
-
-.cinematic-festival .tix .p .cur{color:#fb923c;font-size:0.6em;margin-right:2px}
-
-.cinematic-festival .tix .was{font-size:12px;color:rgba(255,255,255,0.4);text-decoration:line-through;margin-bottom:4px}
-
-.cinematic-festival .tix .d{font-size:11px;color:rgba(255,255,255,0.4);letter-spacing:0.05em}
-
 .cinematic-festival .end-cta{margin-top:32px}
 
 .cinematic-festival .end-cta .btn{font-size:14px;padding:16px 48px}
@@ -798,18 +781,6 @@ const CINEMATIC_CSS = `
   .cinematic-festival .o-stat::after{display:none}
 
   .cinematic-festival .tickets{padding:36px 16px}
-
-  .cinematic-festival .ticket-grid{grid-template-columns:1fr 1fr;gap:1px}
-
-  .cinematic-festival .ticket-grid > .tix:last-child:nth-child(odd){grid-column:1 / -1}
-
-  .cinematic-festival .tix{padding:16px 10px}
-
-  .cinematic-festival .tix .p{font-size:36px;margin:6px 0 2px}
-
-  .cinematic-festival .tix .n{font-size:11px;letter-spacing:3px}
-
-  .cinematic-festival .tix .d{font-size:10px}
 
 }
 
@@ -2610,18 +2581,6 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
 
   const shareSubtitle = useMemo(() => formatKeyRange(startKey, endKey, "short"), [startKey, endKey]);
 
-  // Paid passes, ordered by the day they cover then by price. Free (£0) passes
-  // are excluded from the "Reserve Your Pass" grid — there's nothing to book.
-  const passes = (festivalDetail?.passes ?? [])
-    .map((p) => ({ pass: p, amount: p.earlyBirdPrice ?? p.price }))
-    .filter(({ amount }) => amount > 0)
-    .sort(
-      (a, b) =>
-        (a.pass.coversDays[0] ?? "").localeCompare(b.pass.coversDays[0] ?? "") ||
-        a.amount - b.amount,
-    )
-    .map(({ pass }) => pass);
-
   const musicStyles = festivalDetail?.identity.musicStyles ?? [];
 
   const posterUrl = festivalDetail?.identity.posterUrl ?? festival?.poster_url ?? null;
@@ -2923,9 +2882,9 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
             type: "Person" as const,
           })),
         ],
-        // Live: our page's live ticket types at their own prices (what our checkout sells),
-        // also when the festival has no passes. Not live: her passes with her link.
-        offers: festivalJsonLdOffers(ticketingLive, festivalPageUrl, ticketUrl, passes, ticketingLiveFor.offers),
+        // Live: our page's live ticket types at their own prices (what our checkout sells).
+        // Not live: no priced offers, only the link-only offer from ticketLink.
+        offers: festivalJsonLdOffers(ticketingLive, festivalPageUrl, ticketingLiveFor.offers),
         ticketLink: ticketingLive ? null : ticketUrl,
       });
 
@@ -3829,8 +3788,8 @@ const FestivalDetailInner = ({ snapshot: propSnapshot, serverTodayKey, subdomain
       {!isEnded && <FestivalRaffleSection eventId={festivalId} />}
 
       {/* TICKETS — the section W14 exists for. Promising "this festival has
-          finished" in the record card above and then rendering a priced pass
-          grid with a Get Tickets button below is worse than a stale invitation,
+          finished" in the record card above and then rendering a
+          Get Tickets button below is worse than a stale invitation,
           which is why the ended share copy was gated shut until this landed. */}
       {!isEnded && (ticketUrl || ticketCta === "ours") && (
         <section className="tickets">

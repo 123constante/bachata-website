@@ -1,6 +1,6 @@
 // The admin festival screens' shapes and edits. Pure: no React, no client.
-// The programme and the passes are kept exactly as the workspace read returned them; an edit changes only the
-// keys it is about, because series.set_program deletes whatever a save leaves out and passes are stored whole.
+// The programme is kept exactly as the workspace read returned it; an edit changes only the keys it is about,
+// because series.set_program deletes whatever a save leaves out. Stored passes are never written from here.
 import { ROLLOVER_HOUR } from '@/lib/programDayRollover';
 import { addDaysToKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
@@ -15,11 +15,10 @@ export const dayWord = shortLabel;
 export type FestSession = DraftSession & { section: string };
 /** `offset` = the stored date_offset_days: what names a day in every edit. */
 export type Day = { date: string; sessions: FestSession[]; offset: number };
-export type Pass = { id: string; name: string; price: string; currency: string; note: string; days: string[] };
 export type PlaceRow = { id: string; name: string; where: string | null };
 export type NewState = { name: string; who: string; first: string; last: string; place: string; placeId?: string; link: string; flyer: boolean; busy?: boolean; failed?: string };
 export type Sheet =
-  | { kind: 'closed' } | { kind: 'pass'; id: string | null; failed?: string } | { kind: 'move'; to: string; busy?: boolean; failed?: string }
+  | { kind: 'closed' } | { kind: 'move'; to: string; busy?: boolean; failed?: string }
   | { kind: 'copy'; to: string; busy?: boolean; done?: boolean; failed?: string; locked?: boolean } | { kind: 'link'; failed?: string }
   | { kind: 'addDay'; failed?: string } | { kind: 'dropDay'; date: string; failed?: string };
 
@@ -137,33 +136,3 @@ export const blankDays = (n: number): unknown[] => programDays(Array.from({ leng
 /** The festival's first day, as the server reads it: the stored start, else its one date. */
 export const firstDayOf = (ws: Pick<EventWorkspace, 'series' | 'dates'>): string | null =>
   ws.series.default_start_date?.slice(0, 10) ?? ws.dates.map((d) => d.occurrence_date).sort()[0] ?? null;
-
-// ---- passes ----
-
-const passId = (raw: Raw, i: number) => str(raw.id) || `row-${i}`;
-const passView = (raw: Raw, i: number): Pass => ({
-  id: passId(raw, i), name: str(raw.name), price: raw.price == null ? '' : String(raw.price), currency: str(raw.currency) || 'GBP', note: str(raw.description),
-  days: arr(raw.covers_days).filter((d): d is string => typeof d === 'string'),
-});
-export const passesOf = (raw: unknown): Pass[] => arr(raw).map((p, i) => passView(obj(p), i));
-/** Passes whose days were all taken off: the server leaves covers_days []. (A pass that never named days has no such key.) */
-export const droppedPasses = (raw: unknown): string[] => arr(raw).map(obj).filter((p) => Array.isArray(p.covers_days) && p.covers_days.length === 0).map((p) => str(p.name));
-
-/** The stored list with one pass added or changed: only the keys that differ are written, every other key stays. */
-export function putPass(raw: unknown, p: Pass, newId: string): Raw[] {
-  const list = arr(raw).map(obj);
-  const id = p.id === 'new' ? newId : p.id;
-  const at = list.findIndex((x, i) => passId(x, i) === id);
-  if (at < 0) {
-    return [...list, { id, name: p.name.trim(), price: Number(p.price), currency: p.currency, ...(p.note.trim() ? { description: p.note.trim() } : {}), covers_days: p.days }];
-  }
-  const was = passView(list[at], at);
-  const out: Raw = { ...list[at] };
-  if (p.name.trim() !== was.name.trim()) out.name = p.name.trim();
-  if (p.price !== was.price) out.price = Number(p.price);
-  if (p.currency !== was.currency) out.currency = p.currency;
-  if (p.note.trim() !== was.note.trim()) out.description = p.note.trim() || null;
-  if (p.days.join() !== was.days.join()) out.covers_days = p.days;
-  return list.map((x, i) => (i === at ? out : x));
-}
-export const dropPass = (raw: unknown, id: string): Raw[] => arr(raw).map(obj).filter((x, i) => passId(x, i) !== id);
