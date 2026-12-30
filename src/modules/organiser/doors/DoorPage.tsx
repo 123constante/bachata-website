@@ -8,32 +8,28 @@ import { flags } from '@/lib/featureFlags';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { acceptTerms } from '@/lib/termsConsent';
 import { claimOrganisersAtSignIn, stashClaimNotice } from '@/lib/claimMyOrganisers';
-import { londonTodayKey } from '@/lib/londonDate';
+import { dateKeyInTz, londonTodayKey } from '@/lib/londonDate';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { isPlausibleEmail } from '../shared/emailShape';
 import { claimOrganiser, fetchClaimHints, fetchMyAccessRequests, fetchNameMatches, fetchOrganiserHome, organiserHomeQueryKey, requestOrganiserAccess } from '../shared/selfServeApi';
 import { isMailboxProvenToken } from '../shared/sessionProof';
 import { useVenueOptions } from '../shared/publicVenues';
+import { currencyOfCountry, currencyTyped } from '../shared/currencies';
+import { isTownLimited, useSettled, useTowns, whereOf, whereOfTown } from '../shared/towns';
 import { P3_PATHS } from '../p3/shell/paths';
 import { getPaidStartPath } from '../p3/tickets/paths';
 import { shareText } from '../p3/dash/shareLinks';
 import './look.css';
 import { Screen, type P } from './screens';
-import { SignedOutError, reportDoorProblem, saveSetup, searchTowns, uploadPicture, venueCheck } from './doorApi';
+import { SignedOutError, reportDoorProblem, saveSetup, uploadPicture, venueCheck } from './doorApi';
 import { NOTE_MIN, accessLine, accessTurn, raisedReason, type AskedFrom } from './accessWords';
 import {
-  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, justProven, matchScreen, mustProveAgain, notMeKey, openStored, proveAgain, readStored, refusalRow, setupPayload, venueLine, withOpenRequests, writeStored,
-  type Answers, type DoorStep, type KeptStep, type NearVenue, type Refusal, type RefusalRow, type SetupStep, type Stored,
+  SETUP_STEPS, WORDS, checkStep, clearStored, doorStorage, firstProblem, isSetupStep, isUnknownRefusal, justProven, matchScreen, mustProveAgain, notMeKey, openStored, priceCurrency, proveAgain, readStored, refusalRow, setupPayload, venueLine, withOpenRequests, writeStored,
+  type Answers, type DoorStep, type DoorVenue, type KeptStep, type NearVenue, type Refusal, type RefusalRow, type SetupStep, type Stored,
 } from './doorModel';
 
 const BACK: Partial<Record<DoorStep, DoorStep>> = { wa: 'door', email: 'door', code: 'email', name: 'door', match: 'name', managed: 'name', who: 'match', photo: 'name', event: 'photo', venue: 'event', flyer: 'venue', pay: 'flyer' };
-/** Typing settles for a moment before a search goes out. */
-function useSettled(value: string, ms = 300): string {
-  const [v, setV] = useState(value);
-  useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
-  return v;
-}
 
 /** The match check must never hold a new organiser up: past this it counts as failed, and they carry on. */
 const MATCH_WAIT_MS = 8000;
@@ -54,13 +50,17 @@ export default function DoorPage() {
   const [busy, setBusy] = useState(false);
   const [near, setNear] = useState<NearVenue[]>([]);
   const [adding, setAdding] = useState(false);
+  /** The add-venue sheet is open to give the held venue its town (the save answered town_needed). */
+  const [townAsk, setTownAsk] = useState(false);
+  const [moneyOpen, setMoneyOpen] = useState(false);
   /** After the save: the live screen, then the "later" screen. The stored answers are gone by then. */
   const [done, setDone] = useState<{ at: 'live' | 'later'; organiserId: string; slug: string; name: string } | null>(null);
   const [shareWord, setShareWord] = useState('Share');
   const saving = useRef(false);
   /** Funnel steps counted in this sitting (`fired` in the stored answers covers a reload). */
   const counted = useRef(new Set<string>());
-  const today = londonTodayKey();
+  // West of London it is still yesterday for a while: the phone's own day counts there. The server checks the day where the venue is.
+  const today = [londonTodayKey(), dateKeyInTz(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)].sort()[0];
 
   // Open with what this phone holds, for whoever is signed in now (another account starts clean). Runs again when a sign-in lands.
   const authReady = authStatus !== 'resolving';
@@ -103,7 +103,7 @@ export default function DoorPage() {
   useEffect(() => { latest.current = st; if (st && !done) writeStored(store.current, st); }, [st, done]);
   /** Signed out, or the email is not proven: the email step, then back to `resume` with every answer kept. */
   const toEmail = (resume: KeptStep) => {
-    setDir('back'); setProblems([]); setNear([]); setAdding(false);
+    setDir('back'); setProblems([]); setNear([]); setAdding(false); setTownAsk(false);
     setSt((s) => (s ? proveAgain(s, resume, email, uid ? (user?.last_sign_in_at ?? '') : null) : s));
   };
 
@@ -128,9 +128,10 @@ export default function DoorPage() {
   const a = st?.a;
   const step: DoorStep = st?.step ?? 'door';
   const townQ = useSettled(a?.townText.trim() ?? '');
-  const towns = useQuery({ queryKey: ['door-towns', townQ], queryFn: () => searchTowns(townQ), enabled: step === 'name' && townQ.length >= 2, staleTime: 5 * 60 * 1000, retry: 1, networkMode: 'always' });
+  const towns = useTowns(townQ, step === 'name');
   /** No list at all because the search failed: the standard line, and Next searches again. */
   const townsFailed = step === 'name' && !a?.town && townQ.length >= 2 && towns.isError;
+  const townsLimited = townsFailed && isTownLimited(towns.error);
   const noTownHits = step === 'name' && townQ.length >= 2 && townQ === a?.townText.trim() && towns.isSuccess && towns.data.length === 0;
   /** The read-only venue check. Signed out: back to the email step, then back to the venues. */
   const checkVenues = (args: Parameters<typeof venueCheck>[0]) => venueCheck(args).catch((e: unknown) => { if (e instanceof SignedOutError) toEmail('venue'); throw e; });
@@ -139,6 +140,14 @@ export default function DoorPage() {
   const venues = useQuery({ queryKey: ['door-venues', a?.town?.id ?? null, settledVenueQ], queryFn: () => checkVenues({ city: a?.town?.id, query: settledVenueQ }), enabled: step === 'venue' && !!uid, staleTime: 60 * 1000, retry: (n, e) => !(e instanceof SignedOutError) && n < 1, networkMode: 'always' });
   const venuesFailed = step === 'venue' && !a?.venue && venues.isError && !(venues.error instanceof SignedOutError);
   const options = useVenueOptions();
+  // A listed venue kept or picked without its country: read it, so the price shows the right currency.
+  const listedVenue = a?.venue && !('lat' in a.venue) && !a.venue.country ? a.venue : null;
+  const place = useQuery({ queryKey: ['door-venue-place', listedVenue?.id ?? null], queryFn: async () => (await checkVenues({ query: listedVenue?.name })).venues.find((v) => v.id === listedVenue?.id) ?? null, enabled: !!listedVenue && !!uid && (step === 'venue' || step === 'pay'), staleTime: 10 * 60 * 1000, retry: false, networkMode: 'always' });
+  const found = place.data;
+  // Set during render, like the open requests above: once the country is in, listedVenue is null again.
+  if (found?.country && listedVenue?.id === found.id) {
+    setSt((s) => (s?.a.venue?.id === found.id ? { ...s, a: { ...s.a, venue: { id: found.id, name: s.a.venue.name, country: found.country ?? undefined, city: found.city_name ?? undefined } } } : s));
+  }
 
   if (!st || !a || !authReady || (!!uid && !done && (claimedFor !== uid || home.isPending || hasPage || requestsFor !== uid))) return <div className="org-door"><Screen id="wait" p={WAIT} /></div>;
 
@@ -150,14 +159,18 @@ export default function DoorPage() {
   };
   const go = (to: DoorStep, back = false, patch: Partial<Stored> = {}) => {
     setDir(back ? 'back' : 'fwd');
-    setProblems([]); setNear([]);
+    setProblems([]); setNear([]); setTownAsk(false); setMoneyOpen(false);
     setSt((s) => (s ? { ...s, ...patch, step: to } : s));
   };
-  const set = (patch: Partial<Answers>) => {
+  const set = (given: Partial<Answers>) => {
+    // A currency sign typed in the price box is the person choosing it.
+    const typed = given.price ? currencyTyped(given.price, priceCurrency(a)) : null;
+    // Once a currency is chosen the box holds the number alone: a sign left in it would contradict the button beside it.
+    const patch = typed || given.currency !== undefined ? { ...given, ...(typed ? { currency: typed } : {}), price: (given.price ?? a.price).replace(/\p{Sc}/gu, '').trim() } : given;
     const next = { ...a, ...patch };
     setSt((s) => (s ? { ...s, a: { ...s.a, ...patch } } : s));
     // A line stays only while its mistake does: after an edit the phone's own check decides again.
-    if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits, townsFailed, venuesFailed }) : problems.filter((r) => r.reason === 'note_short' && next.who.trim().length < NOTE_MIN));
+    if (problems.length) setProblems(isSetupStep(step) ? checkStep(step, next, { today, noTownHits, townsFailed, townsLimited, venuesFailed }) : problems.filter((r) => r.reason === 'note_short' && next.who.trim().length < NOTE_MIN));
     setNear([]);
   };
   // The page list was read before this page existed. It is dropped, not marked stale: the organiser home would act on
@@ -175,7 +188,7 @@ export default function DoorPage() {
     let to: ReturnType<typeof matchScreen> | 'photo' | 'email' = 'photo';
     let match: Stored['match'] = null;
     try {
-      const found = (await inTime(fetchNameMatches(a.name.trim(), a.town.id))).find((m) => !st.notMe.includes(notMeKey(a.name, m.id)));
+      const found = (await inTime(fetchNameMatches(a.name.trim(), a.town.cityId ?? a.town.id))).find((m) => !st.notMe.includes(notMeKey(a.name, m.id)));
       if (found) {
         match = { id: found.id, name: found.name, city: found.city || a.town.name };
         const hint = await inTime(fetchClaimHints([found.id])).then((h) => h.get(found.id), (e: unknown) => { if (raisedReason(e) === 'signed_out') throw e; return null; });
@@ -216,7 +229,8 @@ export default function DoorPage() {
   };
 
   /** Where a refusal leads: its step, with every answer kept. */
-  const land = (r: Refusal, answers: Answers) => {
+  const land = (given: Refusal, answers: Answers) => {
+    const r = given.reason === 'town_needed' && !(answers.venue && 'lat' in answers.venue) ? { ...given, detail: 'listed' } : given;
     const row = refusalRow(r, answers);
     if (row.step === 'home') { clearStored(store.current); navigate(P3_PATHS.home, { replace: true }); return; }
     if (row.step === 'email') { toEmail('pay'); return; }
@@ -258,8 +272,8 @@ export default function DoorPage() {
     if (step === 'pay') { void save(a); return; }
     if (townsFailed) void towns.refetch();
     if (venuesFailed) void venues.refetch();
-    const found = checkStep(step, a, { today, noTownHits, townsFailed, venuesFailed });
-    if (found.length) { setProblems(found); return; }
+    const wrong = checkStep(step, a, { today, noTownHits, townsFailed, townsLimited, venuesFailed });
+    if (wrong.length) { setProblems(wrong); return; }
     fire(`org_${step}`);
     if (step === 'name') { void findMatch(); return; }
     go(SETUP_STEPS[SETUP_STEPS.indexOf(step) + 1]);
@@ -276,13 +290,28 @@ export default function DoorPage() {
 
   // The lines of this step, each through the one table. The name step also keeps the "taken" line until the name is edited.
   const asking = step === 'who' || step === 'managed' || step === 'mine';
-  const rows: RefusalRow[] = problems.map((r) => (asking ? { step: 'name', line: accessLine(r.reason) } : refusalRow(r, a)));
+  // The pay step draws the town question itself, with its way to answer.
+  const townNeeded = step === 'pay' && problems.some((r) => r.reason === 'town_needed');
+  const rows: RefusalRow[] = problems.filter((r) => !(townNeeded && r.reason === 'town_needed')).map((r) => (asking ? { step: 'name', line: accessLine(r.reason) } : refusalRow(r, a)));
   if (step === 'name' && st.taken && st.taken === a.name.trim() && !rows.some((r) => r.line === WORDS.nameTaken)) rows.unshift({ step: 'name', slot: 'name', line: WORDS.nameTaken });
   if (noTownHits && !a.town && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: 'city_not_found' }, a));
-  if (townsFailed && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: 'town_search_failed' }));
+  if (townsFailed && !rows.some((r) => r.slot === 'town')) rows.push(refusalRow({ reason: townsLimited ? 'town_search_limited' : 'town_search_failed' }));
   if (venuesFailed && !rows.length) rows.push(refusalRow({ reason: 'venue_list_failed' }));
   const hood = new Map((options.data ?? []).map((v) => [v.id, v.neighbourhood]));
-  const list = (venues.data?.venues ?? []).map((v) => ({ id: v.id, name: v.name, line: venueLine(v, hood.get(v.id)) }));
+  const townWhere = whereOfTown(a.town);
+  // Abroad, the server's list goes on to every other country's venues: until something is typed, only the town's own are shown.
+  const shown = (venues.data?.venues ?? []).filter((v) => !townWhere?.abroad || !!settledVenueQ || v.in_town);
+  const list = shown.map((v) => ({ id: v.id, name: v.name, line: venueLine(v, hood.get(v.id)), where: whereOf({ city: v.city_name, code: v.country, district: v.district }) }));
+  const v = a.venue;
+  const held = v && 'lat' in v ? v : null;
+  const venueWhere = !v ? townWhere : held ? whereOf({ city: held.city_name, code: held.country, pin: held }) : whereOf({ city: (v as { city?: string }).city, code: v.country });
+  const money = priceCurrency(a);
+  const pickVenue = (x: DoorVenue) => {
+    const row = 'lat' in x ? null : venues.data?.venues.find((r) => r.id === x.id);
+    // Another venue may be in another country: its own currency again. The same place back from the town question keeps the one chosen.
+    set({ venue: row?.country ? { id: row.id, name: row.name, country: row.country, ...(row.city_name ? { city: row.city_name } : {}) } : x, ...(!townAsk && (a.currency || /\p{Sc}/u.test(a.price)) ? { currency: '' } : {}) });
+    if (townAsk) { setTownAsk(false); setAdding(false); go('pay'); }
+  };
   const pageUrl = done ? `/organisers/${done.slug}` : '';
 
   const p: P = {
@@ -292,7 +321,7 @@ export default function DoorPage() {
     whatsapp: () => { window.open(WHATSAPP_GET_LISTED_URL, '_blank', 'noopener,noreferrer'); if (step !== 'waiting') go('wa'); },
     match: {
       page: st.match,
-      notMe: () => { if (!busy) go('name', true, { notMe: st.match ? [...st.notMe, notMeKey(a.name, st.match.id)] : st.notMe }); },
+      notMe: () => { if (!busy) go('name', true, { notMe: st.match ? [...st.notMe, notMeKey(a.name, st.match.id)] : st.notMe }); }, country: townWhere?.abroad ? townWhere.country : undefined,
       helps: asking && problems.some((r) => r.reason === 'already_member'), home: goHome,
     },
     signIn: () => go(uid ? 'name' : 'email'),
@@ -310,17 +339,26 @@ export default function DoorPage() {
         if (claimedFor === uid) void claimFor(uid);
       },
     },
+    worldwide: true,
+    townUnlisted: !townsFailed && ((noTownHits && !a.town) || problems.some((r) => r.reason === 'city_not_found' || r.reason === 'city_not_uk')),
+    currency: money ? { code: money, local: priceCurrency({ ...a, currency: '' }) ?? currencyOfCountry(a.town?.code), open: moneyOpen, toggle: () => setMoneyOpen((o) => !o), pick: (currency) => { set({ currency }); setMoneyOpen(false); } } : undefined,
+    askTown: townNeeded && held ? () => { go('venue', true); setTownAsk(true); setAdding(true); } : undefined,
     towns: a.townText.trim().length >= 2 ? (towns.data ?? []) : [],
     pickTown: (t) => set({ town: t, townText: t.name }),
     pickPicture: (f) => void pickPicture(f),
     venue: {
-      q: venueQ, setQ: (venueText) => set({ venueText }), list, noMatch: !!settledVenueQ && settledVenueQ === venueQ.trim() && venues.isSuccess && list.length === 0, adding, setAdding,
-      pick: (v) => set({ venue: v }),
+      q: venueQ, setQ: (venueText) => set({ venueText }), list, noMatch: !!settledVenueQ && settledVenueQ === venueQ.trim() && venues.isSuccess && list.length === 0, adding,
+      setAdding: (on) => { setAdding(on); if (!on) setTownAsk(false); },
+      where: venueWhere, waiting: !venues.isSuccess || settledVenueQ !== venueQ.trim(),
+      sheet: townAsk && held
+        ? { where: venueWhere ?? { city: held.city_name }, townRefused: true, townSeed: a.town?.city ?? a.town?.name, openDetails: true, initialPlace: { name: held.name, street: held.address, city: held.city_name, postcode: held.postcode, lat: held.lat, lng: held.lng, ...(held.country ? { country: held.country } : {}) } }
+        : { where: townWhere },
+      pick: pickVenue,
       nearby: async (lat, lng) => (await checkVenues({ city: a.town?.id, lat, lng })).nearby,
     },
     near,
-    useNear: (v) => { const nextA = { ...a, venue: { id: v.id, name: v.name } }; set({ venue: nextA.venue }); void save(nextA); },
-    addMine: () => { if (!a.venue || a.venue.id !== null) return; const nextA = { ...a, venue: { ...a.venue, confirm_new: true } }; set({ venue: nextA.venue }); void save(nextA); },
+    useNear: (v) => { const nextA = { ...a, venue: { id: v.id, name: v.name, ...(v.country ? { country: v.country } : {}), ...(v.city_name ? { city: v.city_name } : {}) } }; set({ venue: nextA.venue }); void save(nextA); },
+    addMine: () => { if (!held) return; const nextA = { ...a, venue: { ...held, confirm_new: true } }; set({ venue: nextA.venue }); void save(nextA); },
     changeName: () => go('name', true),
     live: {
       shareWord,

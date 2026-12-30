@@ -41,7 +41,7 @@ describe('lookupSearch with VITE_ENABLE_VENUE_SEARCH_BROWSER on', () => {
     f.mockReturnValue(ok(DRAYTON));
     const r = await lookupSearch('Drayton Court');
     expect(r.ok).toBe(true);
-    expect(r.value[2]).toEqual({ name: 'The Drayton Court', street: '2 The Avenue', postcode: 'W13 8PH', city: 'London', lat: 51.51, lng: -0.31, osm: 'W123' });
+    expect(r.value[2]).toMatchObject({ name: 'The Drayton Court', street: '2 The Avenue', postcode: 'W13 8PH', city: 'London', lat: 51.51, lng: -0.31, osm: 'W123' });
   });
 
   it.each([['X', 5], ['W', 'abc'], ['W', 1234567890123456], [undefined, 5]])('drops a bad osm ref (%s, %s)', async (t, id) => {

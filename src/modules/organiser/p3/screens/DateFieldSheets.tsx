@@ -1,7 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { MAX_GALLERY, type EventWorkspace } from '../../events/eventModel';
 import { uploadEventPicture } from '../../events/media';
-import { newPriceRow, type PriceRow } from '../../events/seriesExtras';
+import { useVenueCountry } from '../../shared/towns';
+import { currencyOfCountry } from '../../shared/currencies';
+import { newPriceRow, nextCurrency, type PriceRow } from '../../events/seriesExtras';
 import { FLYER_ACCEPT } from '../../shared/flyerModel';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
 import type { OverridePatch } from '../../shared/seriesCommands';
@@ -192,16 +194,17 @@ function PhotosSheet(p: FieldProps & KeptProps) {
 function PriceSheet(p: FieldProps & KeptProps) {
   const base = datePriceRows(p.ws, p.detail);
   const [rows, setRows] = useState<PriceRow[]>(base);
+  const local = currencyOfCountry(useVenueCountry(p.detail?.venueOverride ?? p.ws.series.default_venue_id));
   return (
     <FieldSheet title={L.datePrice} base={base} draft={rows} setDraft={setRows} patch={datePricesPatch(p.ws, p.detail, rows)}
       problem={datePricesProblem(rows)} {...p}>
       <p className="p3-note">{L.datePricesHint}</p>
       {rows.length === 0 && <p className="p3-note" data-testid="p3-prices-empty">{L.datePricesEmpty}</p>}
       {rows.map((r, i) => (
-        <PriceCard key={r.id} row={r} i={i} off={p.busy} onChange={(x) => setRows(rows.map((y, j) => (j === i ? x : y)))}
+        <PriceCard key={r.id} row={r} i={i} off={p.busy} local={local} onChange={(x) => setRows(rows.map((y, j) => (j === i ? x : y)))}
           onRemove={() => setRows(rows.filter((_, j) => j !== i))} />
       ))}
-      <button type="button" className="p3-btn p3-btn-line" disabled={p.busy} onClick={() => setRows([...rows, newPriceRow()])} data-testid="p3-price-add">{L.pricesAdd}</button>
+      <button type="button" className="p3-btn p3-btn-line" disabled={p.busy} onClick={() => setRows([...rows, newPriceRow(nextCurrency(rows, local))])} data-testid="p3-price-add">{L.pricesAdd}</button>
     </FieldSheet>
   );
 }

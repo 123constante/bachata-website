@@ -55,6 +55,8 @@ export function seedVenue(qc: QueryClient, c: VenueCase, ctx: AboutCtx) {
   qc.setQueryData<EventWorkspace>(eventWorkspaceQueryKey(ctx.BF), parseEventWorkspace(raw));
   qc.setQueryData(venueOptionsQueryKey, VENUES);
   qc.setQueryData(['p3-venue-rooms', VAULTS_ID], []);
+  // The venue finder reads the country of the venue the event has now, and may save the new one.
+  [VAULTS_ID, NEW_ID, ...VENUES.map((v) => v.id)].forEach((id) => qc.setQueryData(['venue-country', id], 'GB'));
   // The venue the night changes to in ev-v-venue-saved: its rooms are read once it is the night's venue.
   qc.setQueryData(['p3-venue-rooms', NEW_ID], []);
 }

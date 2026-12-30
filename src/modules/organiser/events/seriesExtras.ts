@@ -6,6 +6,7 @@
 
 import { upsertCommand, type CoursePassKind, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { TEAM } from '@/modules/organiser/shared/eventState';
+import { decimalPoint, isCurrency, withSign } from '@/modules/organiser/shared/currencies';
 import type { EventWorkspace } from './eventModel';
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -34,9 +35,10 @@ export const countLabel = (n: number, one: string, many: string) => (n ? `${n} $
 /** The keys an organiser may write on a price (prod _owner_passes_problem_p5). Quantity is admin-only. */
 const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description', 'kind'] as const;
 export const MAX_PASSES = 10;
-export type Currency = 'GBP' | 'EUR' | 'USD';
-export const CURRENCIES: Currency[] = ['GBP', 'EUR', 'USD'];
-const SIGN: Record<Currency, string> = { GBP: '\u00a3', EUR: '\u20ac', USD: '$' };
+/** Any ISO currency the database knows (isCurrency). */
+export type Currency = string;
+/** What a price editor offers: the price's own, the venue country's, then the usual three. */
+export const currencyChoices = (own: Currency, local?: Currency | null): Currency[] => [...new Set([own, ...(local ? [local] : []), 'GBP', 'EUR', 'USD'])];
 
 export interface PriceRow { id: string; name: string; price: string; currency: Currency; description?: string; /** A course price (Price and joining); kept as stored. */ kind?: CoursePassKind }
 
@@ -59,7 +61,7 @@ export function pricesLock(ws: EventWorkspace): string | null {
     return Object.keys(e).every((k) => (OWNER_PASS_KEYS as readonly string[]).includes(k))
       && typeof e.id === 'string' && UUID.test(e.id) && typeof e.name === 'string'
       && (e.price === null || typeof e.price === 'number')
-      && (e.currency === undefined || CURRENCIES.includes(e.currency as Currency));
+      && (e.currency === undefined || isCurrency(e.currency));
   });
   return ok ? null : `This price list was set up by ${TEAM}, so it can't be changed here. Ask ${TEAM}.`;
 }
@@ -72,14 +74,14 @@ export function priceRows(ws: EventWorkspace): PriceRow[] {
     const e = p as Record<string, unknown>;
     return {
       id: String(e.id), name: String(e.name ?? ''), price: typeof e.price === 'number' ? String(e.price) : '',
-      currency: (CURRENCIES.includes(e.currency as Currency) ? e.currency : 'GBP') as Currency,
+      currency: isCurrency(e.currency) ? e.currency : 'GBP',
       ...(typeof e.description === 'string' ? { description: e.description } : {}),
       ...(e.kind === 'course' || e.kind === 'one_class' ? { kind: e.kind } : {}),
     };
   });
 }
 
-export const priceLabel = (r: Pick<PriceRow, 'price' | 'currency'>) => (r.price.trim() ? `${SIGN[r.currency]}${r.price.trim()}` : 'No price');
+export const priceLabel = (r: Pick<PriceRow, 'price' | 'currency'>) => (r.price.trim() ? withSign(r.currency, r.price.trim()) : 'No price');
 
 /** Why the rows cannot be saved; null when they can. */
 export function pricesProblem(rows: PriceRow[]): string | null {
@@ -87,14 +89,14 @@ export function pricesProblem(rows: PriceRow[]): string | null {
   for (const r of rows) {
     if (!r.name.trim()) return 'Give every price a name';
     if (r.name.trim().length > 120) return 'Keep each name under 120 characters';
-    if (r.price.trim() && !PRICE.test(r.price.trim())) return 'Use a price like 12 or 12.50';
+    if (r.price.trim() && !PRICE.test(decimalPoint(r.price.trim()))) return 'Use a price like 12 or 12.50';
   }
   return null;
 }
 
 /** A row as sent (trimmed, the price a number); P3 W3a compares drafts with it. */
 export const toPass = (r: PriceRow) => ({
-  id: r.id, name: r.name.trim(), price: r.price.trim() ? Number(r.price.trim()) : null, currency: r.currency,
+  id: r.id, name: r.name.trim(), price: r.price.trim() ? Number(decimalPoint(r.price.trim())) : null, currency: r.currency,
   ...(r.description?.trim() ? { description: r.description.trim() } : {}),
   // The server refuses a kind without a price, so an emptied one goes back to a plain entry.
   ...(r.kind && r.price.trim() ? { kind: r.kind } : {}),
@@ -109,5 +111,7 @@ export function pricesCommand(ws: EventWorkspace, rows: PriceRow[]): OwnerComman
   return upsertCommand({ name: ws.series.name, default_passes: next });
 }
 
+/** The currency a new price starts with: the list's own, else the venue country's. */
+export const nextCurrency = (rows: readonly PriceRow[], local?: Currency | null): Currency => rows[rows.length - 1]?.currency ?? local ?? 'GBP';
 /** A new empty price; the id is a uuid (the server requires one, unique). */
 export const newPriceRow = (currency: Currency = 'GBP'): PriceRow => ({ id: crypto.randomUUID(), name: '', price: '', currency });

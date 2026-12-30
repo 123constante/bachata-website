@@ -98,9 +98,9 @@ beforeEach(() => {
     if (fn === 'claim_organiser_v1') return claimReply();
     if (fn === 'request_organiser_access_v1') return askReply();
     if (fn === 'claim_my_organisers_v1') { if (claimed.length) owned = [{ id: claimed[0].organiser_id }]; return ok({ status: 'ok', claimed }); }
-    if (fn === 'search_cities_any_v1') {
-      const all = [['c-leeds', 'Leeds', 'United Kingdom'], ['c-lee-us', 'Leesburg', 'United States'], ['c-leem', 'Leeming', 'United Kingdom']];
-      return ok(all.filter(([, n]) => n.toLowerCase().startsWith(String(args.p_query).toLowerCase())).map(([city_id, city_name, country_name]) => ({ city_id, city_name, country_name })));
+    if (fn === 'search_towns_v1') {
+      const all = [['c-leeds', 'Leeds', 'GB', 'United Kingdom'], ['geo:4', 'Leesburg', 'US', 'United States'], ['geo:5', 'Leeming', 'GB', 'United Kingdom'], ['geo:1275339', 'Mumbai', 'IN', 'India'], ['geo:2651817', 'Croydon', 'GB', 'United Kingdom', 'London']];
+      return ok(all.filter(([, n]) => n.toLowerCase().startsWith(String(args.p_query).toLowerCase())).map(([town_key, town_name, country_code, country_name, big_city = null]) => ({ town_key, town_name, country_code, country_name, big_city, city_id: null, city_slug: null })));
     }
     if (fn === 'organiser_setup_venue_check_v1') return venueReply();
     if (fn === 'organiser_setup_v1') { const next = saves.length > 1 ? saves.shift()! : saves[0]; return typeof next === 'function' ? next() : next; }
@@ -175,7 +175,7 @@ describe('the whole set-up', () => {
     open(); await title('Name your page');
     tap('Next'); expect(screen.getAllByRole('alert').map((e) => e.textContent)).toEqual(['Add a name.', 'Choose your town from the list.']);
     type('Name', 'Ritmo Leeds'); type('Town or city', 'lee');
-    fireEvent.click(await screen.findByRole('button', { name: 'Leeds' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leeds, United Kingdom' }));
     tap('Next'); await title('Your logo or photo');
     tap('Next'); expect(screen.getByRole('alert').textContent).toBe('Add a logo to continue.');
     file(); await screen.findByRole('button', { name: 'Change picture' });
@@ -204,15 +204,26 @@ describe('the whole set-up', () => {
     expect(staleHome()).toEqual([]);
     tap(/Add a few words/); expect(screen.getByTestId('landed').textContent).toMatch(/^\/account\/p3/);
   });
-  it('towns: UK rows only; an unknown town gets the WhatsApp line', async () => {
+  it('towns of any country, each with its country; a part of a city names it; an unlisted town gets its own note', async () => {
     open(); await title('Name your page');
     type('Town or city', 'lee');
-    await screen.findByRole('button', { name: 'Leeds' });
-    expect(screen.getByRole('button', { name: 'Leeming' })).toBeTruthy();
-    expect(screen.queryByText('Leesburg')).toBeNull();
+    await screen.findByRole('button', { name: 'Leeds, United Kingdom' });
+    expect(screen.getByRole('button', { name: 'Leesburg, United States' })).toBeTruthy();
+    type('Town or city', 'Croy');
+    expect((await screen.findByRole('button', { name: /Croydon/ })).textContent).toBe('Croydon, under LondonLondon, United Kingdom');
     type('Town or city', 'Atlantis');
-    expect((await screen.findByRole('alert')).textContent).toBe('No town called \u201cAtlantis\u201d. Message us on WhatsApp.');
+    expect(await screen.findByText(/We don.t have that town in our list yet/)).toBeTruthy();
+    expect(screen.queryByText(/No town called/)).toBeNull();
+    tap('Next'); await title('Name your page');
     expect(box('Town or city')).toBe('Atlantis');
+  });
+  it('too many town searches: its own words, the typing kept', async () => {
+    const base = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation((f: string, args: never) => (f === 'search_towns_v1' ? Promise.resolve({ data: null, error: { code: '54000', message: 'rate_limited' }, status: 400 }) : base(f, args)));
+    seed('name', { town: null, townText: 'Mumb' }); open(); await title('Name your page');
+    expect((await screen.findByRole('alert')).textContent).toBe('Too many town searches. Wait a minute, then try again.');
+    tap('Next'); expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(box('Town or city')).toBe('Mumb');
   });
 });
 
@@ -276,7 +287,8 @@ describe('the final save', () => {
   });
   it.each([
     ['photo_required', {}, 'photo', 'Add a logo to continue.'], ['event_invalid', { detail: 'times_invalid' }, 'event', 'Add a start and end time.'],
-    ['venue_not_uk', {}, 'venue', 'That place is outside the UK. Message us on WhatsApp.'], ['city_not_uk', {}, 'name', 'No town called \u201cLeeds\u201d. Message us on WhatsApp.'],
+    // city_not_found and city_not_uk: the note below, not a line (venue_not_uk is never returned now).
+    ['town_needed', {}, 'venue', 'We do not know which town that venue is in. Choose another, or add it as a new venue.'],
     ['limit_reached', {}, 'pay', 'That is the limit for today. Try again tomorrow, or message us on WhatsApp.'], ['brand_new', {}, 'pay', FAIL],
   ])('%s opens its step with every answer kept', async (reason, more, step, line) => {
     saves = [refuse(reason, more)]; seed('pay'); open(); await title('How do dancers pay?');
@@ -284,6 +296,46 @@ describe('the final save', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(line);
     await title(TITLES[step]);
     expect(stored()?.a).toEqual(FULL);
+  });
+  it.each(['city_not_found', 'city_not_uk'])('%s: back at the town, and the screen says why', async (reason) => {
+    saves = [refuse(reason)]; seed('pay'); open(); await title('How do dancers pay?');
+    tap('Make my page live'); await title('Name your page');
+    expect(screen.getByText(/We don.t have that town in our list yet/)).toBeTruthy();
+    expect(stored()?.a).toEqual(FULL);
+  });
+  it('town_needed: asks for the town, keeps every answer, and the second save carries the town picked', async () => {
+    const FAR = { id: null, name: 'Far Barn', lat: 19.9, lng: 72.1, address: '1 Track', postcode: '', city_name: '' } as const;
+    saves = [refuse('town_needed'), ok(LIVE)];
+    seed('pay', { venue: FAR, town: { id: 'geo:1275339', name: 'Mumbai', code: 'IN', country: 'India' }, townText: 'Mumbai', price: '500' }); open(); await title('How do dancers pay?');
+    fireEvent.click(screen.getByRole('button', { name: /Currency INR/ })); tap(/Dollar/);
+    tap('Make my page live');
+    await screen.findByText('Which town is it in? Your event cannot go public without it.');
+    expect(screen.queryByText(FAIL)).toBeNull();
+    tap('Add the town'); await screen.findByTestId('venue-add-city');
+    expect((screen.getByTestId('venue-add-name') as HTMLInputElement).value).toBe('Far Barn');
+    expect((screen.getByTestId('venue-add-street') as HTMLInputElement).value).toBe('1 Track');
+    const picks = await screen.findByTestId('town-picks', {}, { timeout: 3000 });
+    fireEvent.click(picks.querySelector('button')!);
+    await waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+    fireEvent.click(screen.getByTestId('venue-add-save'));
+    await title('How do dancers pay?'); tap('Make my page live'); await title(/live/);
+    expect(saveCalls()[0].p_setup.pay).toEqual({ methods: ['door'], price: 500, currency: 'USD' });
+    // The town question does not undo the currency chosen.
+    expect(saveCalls()[1].p_setup.pay).toEqual(saveCalls()[0].p_setup.pay);
+    expect(saveCalls()[1].p_setup.venue).toEqual({ name: 'Far Barn', lat: 19.9, lng: 72.1, address: '1 Track', city_name: 'geo:1275339' });
+    expect(saveCalls()[1].p_setup_key).toBe(saveCalls()[0].p_setup_key);
+  });
+  it('a listed Madrid venue: the price is in euros, a tap offers others, a typed sign chooses', async () => {
+    seed('pay', { venue: { id: 'v9', name: 'Sala Azul' }, price: '12' });
+    venueReply = () => ok({ ok: true, nearby: [], venues: [{ id: 'v9', name: 'Sala Azul', postcode: '28012', city_name: 'Madrid', country: 'ES' }] });
+    open(); await title('How do dancers pay?');
+    fireEvent.click(await screen.findByRole('button', { name: 'Currency EUR, change' }));
+    tap(/Dollar/); expect(screen.getByRole('button', { name: 'Currency USD, change' })).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Price' }), { target: { value: '\u20ac12' } });
+    expect(screen.getByRole('button', { name: 'Currency EUR, change' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Price' }) as HTMLInputElement).value).toBe('12');
+    tap('Make my page live'); await title(/live/);
+    expect(saveCalls()[0].p_setup.pay).toEqual({ methods: ['door'], price: 12, currency: 'EUR' });
   });
   it('already_owns_page opens the organiser home', async () => {
     saves = [refuse('already_owns_page', { organiser_id: 'o9' })]; seed('pay'); open(); await title('How do dancers pay?');
@@ -441,14 +493,14 @@ describe('uploads and resume', () => {
   });
   const failing = (fn: string) => { const base = h.rpc.getMockImplementation()!; let down = true; h.rpc.mockImplementation((f: string, args: never) => (f === fn && down ? Promise.resolve({ data: null, error: { message: 'down' }, status: 500 }) : base(f, args))); return () => { down = false; }; };
   it('a town search with no signal: the standard line, the answers kept, Next searches again', async () => {
-    const back = failing('search_cities_any_v1');
+    const back = failing('search_towns_v1');
     seed('name', { town: null, townText: 'Lee' }); open(); await title('Name your page');
     expect((await screen.findByRole('alert')).textContent).toBe(FAIL);
     tap('Next');
     expect(screen.getAllByRole('alert').map((e) => e.textContent)).toEqual([FAIL]);
     expect([box('Name'), box('Town or city')]).toEqual(['Ritmo Leeds', 'Lee']);
     back(); tap('Next');
-    fireEvent.click(await screen.findByRole('button', { name: 'Leeds' }, { timeout: 3000 }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leeds, United Kingdom' }, { timeout: 3000 }));
     expect(screen.queryByRole('alert')).toBeNull();
   });
   it('a venue list with no signal: the standard line, the typed words kept, Next tries again', async () => {

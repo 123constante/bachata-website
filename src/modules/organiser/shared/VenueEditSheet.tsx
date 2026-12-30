@@ -5,6 +5,8 @@ import { Sheet } from '../p3/screens/Sheet';
 import { cleanWebsite } from './venueAdd';
 import { FLYER_ACCEPT } from './flyerModel';
 import type { FactKey, FactSet, Pin } from './venueLookup';
+import { TownPicks } from './TownPicks';
+import type { Town } from './towns';
 import './venueAddMatch.css';
 
 const VenueMiniMap = lazyWithRetry(() => import('./VenueMiniMap'));
@@ -16,6 +18,17 @@ const STATION_TYPES = ['Underground', 'Rail', 'DLR', 'Overground', 'Tram', 'Bus'
 const WHEELCHAIR = ['Step-free', 'Some steps', 'Stairs only'];
 const BOX_TITLE: Record<Box, string> = { photo: 'Photo', name: 'Name', street: 'Number and street', postcode: 'Postcode', city: 'City', station: 'Nearest station', parking: 'Parking', wheelchair: 'Wheelchair access', web: 'Website and phone' };
 const CARD_TITLE = { isit: 'Is this it?', typed: 'Type it in', fix: 'Fix venue details' };
+/** Where a venue is. London venues are handed none, so they look as before. `country` and `abroad`: a venue outside the UK; `district`: the part of `city` it is in. `city` '': no town found. */
+export interface VenueWhere { city: string; country?: string; /** The country's ISO code. */ code?: string; district?: string; abroad?: boolean }
+export const cityCountry = (w: VenueWhere) => [w.city, w.country].filter(Boolean).join(', ');
+export const underCity = (w: VenueWhere) => (w.district && w.city ? `${w.district}, under ${w.city}` : '');
+/** The one quiet line on a venue card abroad. */
+export const VenueTime = ({ where }: { where?: VenueWhere | null }) => (where?.abroad && where.city ? <p className="vam-why" data-testid="venue-time">Event times are {where.city} time</p> : null);
+/** No town found: the venue still saves; the event cannot go public without one. Never filled with London. */
+export const AskTown = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" className="vam-ask" onClick={onClick} data-testid="venue-ask-town"><b>Which town is it in?</b><span>The event cannot go public without it.</span></button>
+);
+
 const boxOf = (k: FactKey): Box => (k === 'website' || k === 'phone' ? 'web' : k === 'stationType' || k === 'walk' ? 'station' : k);
 const fieldId = (k: FactKey) => `vf-fact-${k}`;
 
@@ -31,16 +44,16 @@ export function useAboveKeyboard() {
   return ref;
 }
 
-/** Who the lookup's data comes from (docs/plans/venue-ref-data.md): shown wherever its results are shown. */
-export const LookupCredit = () => (
-  <p className="vam-credit">Places: Overture Maps Foundation. Stations: Powered by TfL Open Data. Car parks and access: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, ODbL. Postcodes: contains OS data, Royal Mail data and National Statistics data &copy; Crown copyright and database right.</p>
+/** Who the lookup's data comes from (docs/plans/venue-ref-data.md): shown wherever its results are shown. `abroad`: no UK station or postcode data is used. */
+export const LookupCredit = ({ abroad = false }: { abroad?: boolean }) => (
+  <p className="vam-credit">Places: Overture Maps Foundation. {!abroad && <>Stations: Powered by TfL Open Data. </>}Car parks and access: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>, ODbL.{!abroad && <> Postcodes: contains OS data, Royal Mail data and National Statistics data &copy; Crown copyright and database right.</>}</p>
 );
 
 export interface VenueFactsCardProps {
   /** isit: found by search. typed: typed by hand. fix: a saved venue, opened by the person who created it. */
   mode: 'isit' | 'typed' | 'fix';
   /** The parent holds the values, so closing a box, a failed save or a reload never loses what was typed. */
-  facts: FactSet; onEdit: (k: FactKey, value: string) => void;
+  facts: FactSet; onEdit: (k: FactKey, value: string, /** The listed town tapped, for `city`. */ town?: Town) => void;
   /** null (typing it in, not placed yet): no map. */
   pin: Pin | null; onPin: (lat: number, lng: number) => void;
   /** One line about the pin, under the map. */
@@ -58,10 +71,14 @@ export interface VenueFactsCardProps {
   /** Open on this fact's small box. */
   open?: FactKey;
   onSave: () => void; onClose: () => void; onReload?: () => void; onRetry?: () => void; onRestart?: () => void;
+  /** Absent: a London venue, as before. */
+  where?: VenueWhere | null;
+  /** The save found no listed town near the pin: ask for it, whatever the City row says. */
+  townRefused?: boolean;
 }
 
 /** The live "Is this it?" card with every fact as a row. No inputs on the card: a row opens a small box above the keyboard. */
-export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinNote, onPhoto, photoProblem, photoBusy = false, postcodes = [], shared = false, checkFailed: noAnswer = false, saveFailed = false, saving = false, changed = false, checking = false, checkText, saveError, open, onSave, onClose, onReload, onRetry, onRestart }: VenueFactsCardProps) {
+export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinNote, onPhoto, photoProblem, photoBusy = false, postcodes = [], shared = false, checkFailed: noAnswer = false, saveFailed = false, saving = false, changed = false, checking = false, checkText, saveError, open, onSave, onClose, onReload, onRetry, onRestart, where, townRefused = false }: VenueFactsCardProps) {
   const [at, setAt] = useState<FactKey | null>(open ?? null);
   const file = useRef<HTMLInputElement>(null);
   const root = useAboveKeyboard();
@@ -72,6 +89,11 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
   const checkFailed = noAnswer || Object.values(now).some((f) => f.failed && !f.value);
   const back = () => setAt(null);
   const box = at && boxOf(at);
+  const abroad = !!where?.abroad;
+  // Not while the lookup may still fill it, and never for a locked (shared) venue.
+  const askTown = !shared && !checking && ((!!where && !v('city')) || (townRefused && !now.city.town));
+  const postWord = abroad ? 'Postal code' : 'Postcode';
+  const boxTitle = (b: Box) => (b === 'postcode' ? postWord : b === 'city' && askTown ? 'Which town is it in?' : BOX_TITLE[b]);
 
   // `alone`: the only field in its box, so the box title is its label.
   const fld = (k: FactKey, label: string, more?: InputHTMLAttributes<HTMLInputElement>, alone = false) => (
@@ -84,12 +106,12 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
   const boxes: Record<Box, () => ReactNode> = {
     name: () => <>{fld('name', 'Name', {}, true)}{!v('name') && <p className="vam-red" role="alert">Add the venue name to save.</p>}</>,
     street: () => fld('street', 'Number and street', {}, true),
-    city: () => fld('city', 'City', {}, true),
+    city: () => <>{fld('city', 'City', {}, true)}{!now.city.town && (askTown || (abroad && now.city.hand)) && <TownPicks text={now.city.value} first={where?.code} onPick={(t) => set('city', t.name, t)} />}</>,
     parking: () => fld('parking', 'Parking', { placeholder: 'Street parking after 6.30pm' }, true),
     postcode: () => (
       <>
-        {fld('postcode', 'Postcode', { maxLength: 10, autoCapitalize: 'characters' }, true)}
-        {postcodes.length > 0 && (
+        {fld('postcode', postWord, { maxLength: 10, autoCapitalize: 'characters' }, true)}
+        {!abroad && postcodes.length > 0 && (
           <div className="vam-posts" role="group" aria-label="Postcodes near the pin">
             <p className="vam-why">Postcodes near the pin. Tap one only if you&rsquo;re sure it&rsquo;s right.</p>
             <div className="vam-chips">{postcodes.map((c) => <button key={c} type="button" className="vam-chip" onClick={() => set('postcode', c)}>{c}</button>)}</div>
@@ -135,7 +157,7 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
   };
   if (box) {
     return (
-      <Sheet title={BOX_TITLE[box]} onClose={back}>
+      <Sheet title={boxTitle(box)} onClose={back}>
         <span className="vam-fresh" aria-hidden="true" />
         <div ref={root} className="vam vam-stack vam-box" data-testid="venue-fact-box">
           {boxes[box]()}
@@ -158,7 +180,8 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
   const walk = v('walk') && `${v('walk')} min walk`;
   const more = [v('stationType'), walk].filter(Boolean).join(', ');
   const station = v('station') && <>{v('station')}{more && <small>{more}</small>}</>;
-  const lacking = [v('street'), v('city'), v('postcode'), station, v('parking'), v('wheelchair'), v('website'), v('phone'), v('photo')].filter((x) => !x).length;
+  // Abroad there is no station lookup; a missing town has its own question.
+  const lacking = [v('street'), askTown || v('city'), v('postcode'), abroad || station, v('parking'), v('wheelchair'), v('website'), v('phone'), v('photo')].filter((x) => !x).length;
   const them = lacking === 1 ? 'it' : 'them';
   const line = mode === 'fix' ? (shared ? 'Another organiser uses this venue too, so its name, address and pin are locked.' : null)
     : checkFailed || checking ? null : lacking ? `${lacking} not found. Add ${them} now if you know ${them}.` : 'Check these details are right, then save.';
@@ -172,11 +195,13 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
             <div className="vam-it">
               <b>{v('name')}</b>
               {line && <p className="vam-why">{line}</p>}
+              <VenueTime where={where} />
             </div>
             {/* Above the rows: below them (as today) it would sit under the first screen, now the card is longer. */}
             {checkFailed && <div className="vam-failed" role="status"><span>{checkText ?? 'Could not check'}</span><button type="button" className="vam-link" onClick={onRetry}>Try again</button></div>}
           </>
         )}
+        {askTown && <AskTown onClick={() => setAt('city')} />}
         {pin && (
           <div className="vam-mapbox vam-mapbox-it">
             <Suspense fallback={<div className="vam-map" aria-hidden="true" />}>
@@ -188,10 +213,10 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
         <div className="vam-rows">
           {mode === 'typed' && row('Name', 'name', v('name'))}
           {row('Street', 'street', v('street'), { lock: shared })}
-          {row('City', 'city', v('city'), { lock: shared })}
-          {row('Postcode', 'postcode', v('postcode'), { lock: shared })}
+          {row('City', 'city', where && v('city') ? <>{abroad ? cityCountry({ ...where, city: v('city') }) : v('city')}{underCity(where) && <small>{underCity(where)}</small>}</> : v('city'), { lock: shared })}
+          {row(postWord, 'postcode', v('postcode'), { lock: shared })}
           <p className="vam-cap">Getting there</p>
-          {row('Station', 'station', station, { part: !v('stationType') || !walk, check: !!(now.station.check || now.walk.check) })}
+          {!abroad && row('Station', 'station', station, { part: !v('stationType') || !walk, check: !!(now.station.check || now.walk.check) })}
           {row('Parking', 'parking', v('parking'))}
           {row('Step-free', 'wheelchair', v('wheelchair') === WHEELCHAIR[0] ? 'Yes' : v('wheelchair'))}
           <p className="vam-cap">Contact for dancers</p>
@@ -201,7 +226,7 @@ export function VenueFactsCard({ mode, facts: now, onEdit: set, pin, onPin, pinN
           {row('Photo', 'photo', v('photo') && <img className="vam-pic" src={v('photo')} alt="The venue" loading="lazy" />)}
         </div>
         {mode === 'isit' && Object.values(now).some((f) => f.check) && <p className="vam-legend"><span className="vam-chk">Check</span> Found in map data, not confirmed by the venue.</p>}
-        {mode === 'isit' && <LookupCredit />}
+        {mode === 'isit' && <LookupCredit abroad={abroad} />}
         {webBad && <p className="vam-red">That website doesn&rsquo;t look right</p>}
         {!v('name') && <p className="vam-red" data-testid="venue-add-reason">Add the venue name to save.</p>}
         {saveFailed && <p className="vam-red" role="alert" data-testid="venue-add-error">{saveError ?? <>Couldn&rsquo;t save the venue. What you typed is kept. Try again.</>}</p>}
