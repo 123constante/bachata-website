@@ -4,6 +4,7 @@ import { useRef, type InputHTMLAttributes, type ReactNode } from 'react';
 import { ObShell } from '@/modules/organiser/p3/onboarding/ObShell';
 import { EmailCodeProof } from '@/modules/organiser/shared/components/EmailCodeProof';
 import { VenueAddSheet, isHeldVenue } from '@/modules/organiser/shared/VenueAddSheet';
+import { cityCountry, underCity, type VenueWhere } from '@/modules/organiser/shared/VenueEditSheet';
 import { FLYER_ACCEPT } from '@/modules/organiser/shared/flyerModel';
 import { DoorPanel } from '@/components/auth/DoorPanel';
 import { flags } from '@/lib/featureFlags';
@@ -11,9 +12,14 @@ import { ConsentLine } from '@/components/auth/ConsentLine';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
 import { DOOR_CODE_LOOK } from './accessWords';
-import { PAY_CHIPS, WORDS, dateWords, percentOf, togglePay, venueLine, type Answers, type DoorStep, type DoorVenue, type Match, type NearVenue, type RefusalRow, type Slot, type Town } from './doorModel';
+import { PAY_CHIPS, WORDS, dateWords, percentOf, refusalRow, togglePay, venueLine, type Answers, type DoorStep, type DoorVenue, type Match, type NearVenue, type RefusalRow, type Slot, type Town } from './doorModel';
 
-interface VenueRow { id: string; name: string; line: string }
+interface VenueRow { id: string; name: string; line: string; where?: VenueWhere }
+/** A town pick. `country`: the row reads "City, Country"; `city`: the town is a part of that city. */
+type TownPick = Town & { country?: string; city?: string };
+const CURRENCY_CHOICES = [['GBP', '\u00a3', 'Pound'], ['EUR', '\u20ac', 'Euro'], ['INR', '\u20b9', 'Rupee'], ['USD', '$', 'Dollar']] as const;
+/** The two lines a venue anywhere in the world does not get (they are doorModel's, which the drawing leaves alone). */
+const gone = (line: string) => line === refusalRow({ reason: 'venue_not_uk' }).line || line.startsWith(WORDS.noTown.split('{town}')[0]);
 export interface P {
   dir: 'fwd' | 'back';
   a: Answers;
@@ -31,15 +37,27 @@ export interface P {
   whatsapp: () => void;
   signIn: () => void;
   /** The page the name step found. `helps`: the person already helps run it, so the way in is offered. */
-  match: { page: Match | null; notMe: () => void; helps: boolean; home: () => void };
+  match: { page: Match | null; notMe: () => void; helps: boolean; home: () => void; country?: string };
   code: { autoSend: boolean; sent: boolean; onAutoSent: () => void; onSend: (failed: boolean) => void; onProven: () => void };
-  towns: Town[];
+  towns: TownPick[];
   pickTown: (t: Town) => void;
+  /** Any country (the app passes none of the next four yet). */
+  worldwide?: boolean;
+  /** The town typed is not in the list. */
+  townUnlisted?: boolean;
+  /** The price's currency, from the venue's country; the organiser can change it. */
+  currency?: { code: (typeof CURRENCY_CHOICES)[number][0]; open: boolean; toggle: () => void; pick: (code: (typeof CURRENCY_CHOICES)[number][0]) => void };
+  /** "Make my page live" was refused because the venue has no town: opens the venue to add it. */
+  askTown?: () => void;
   /** A picture was chosen in the phone's own picker (photo and flyer steps). */
   pickPicture: (file: File | undefined) => void;
   venue: {
     q: string; setQ: (q: string) => void; list: VenueRow[]; noMatch: boolean; adding: boolean; setAdding: (on: boolean) => void;
     pick: (v: DoorVenue) => void; nearby: (lat: number, lng: number) => Promise<NearVenue[]>;
+    /** The town picked, when it is not London. */
+    where?: VenueWhere;
+    /** Handed to the add-venue sheet as it is. */
+    sheet?: Pick<Parameters<typeof VenueAddSheet>[0], 'where' | 'initialPlace' | 'openDetails'>;
   };
   /** The save answered venue_nearby: the venues it named. */
   near: NearVenue[];
@@ -92,6 +110,21 @@ function PictureFoot({ p, has, choose, change }: { p: P; has: boolean; choose: s
   );
 }
 
+/** The price box with its currency in front; a tap on it offers the others. */
+function Price({ value, onChange, currency }: { value: string; onChange: (v: string) => void; currency: NonNullable<P['currency']> }) {
+  const [code, sign] = CURRENCY_CHOICES.find(([c]) => c === currency.code) ?? CURRENCY_CHOICES[0];
+  return (
+    <>
+      <label className="d-lab">Price</label>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" className="d-inp" style={{ width: 'auto', flex: 'none', fontWeight: 700 }} aria-label={`Currency ${code}, change`} aria-expanded={currency.open} onClick={currency.toggle}>{sign} {code} &#9662;</button>
+        <input className="d-inp" style={{ flex: 1, minWidth: 0 }} aria-label="Price" value={value} inputMode="decimal" onChange={(e) => onChange(e.target.value)} />
+      </div>
+      {currency.open && <div className="d-chips" role="group" aria-label="Currency">{CURRENCY_CHOICES.map(([c, s, word]) => <button key={c} type="button" aria-pressed={c === currency.code} onClick={() => currency.pick(c)}>{s} {word}</button>)}</div>}
+    </>
+  );
+}
+
 // Every screen uses this one frame: back arrow top left, title, content, buttons pinned at the bottom.
 export function Frame({ p, id, back, foot, children }: { p: Pick<P, 'dir' | 'back'> & { venue?: { adding: boolean } }; id: string; back?: boolean; foot?: ReactNode; children: ReactNode }) {
   const n = percentOf(id as DoorStep);
@@ -124,7 +157,7 @@ export function CodeStep({ p, id, email, code, returnTo, createUser = true, err 
 /** `wait`: the shell alone, nothing to tap (the door does not know yet who is here). */
 export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
   const { a, set, rows } = p;
-  const lines = (slot?: Slot) => rows.filter((r) => r.slot === slot && r.line !== WORDS.nearby).map((r) => <Err key={r.line}>{r.line}</Err>);
+  const lines = (slot?: Slot) => rows.filter((r) => r.slot === slot && r.line !== WORDS.nearby && !(p.worldwide && gone(r.line))).map((r) => <Err key={r.line}>{r.line}</Err>);
   const has = (k: (typeof a.pay)[number]) => a.pay.includes(k);
   switch (id) {
     case 'wait':
@@ -164,7 +197,12 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
           <Field label="Name" value={a.name} maxLength={80} onChange={(name) => set({ name })} />
           {lines('name')}
           <Field label="Town or city" value={a.townText} autoComplete="off" onChange={(townText) => set({ townText, town: a.town && a.town.name === townText ? a.town : null })} />
-          {p.towns.map((t) => <button key={t.id} type="button" className="d-pick" aria-pressed={a.town?.id === t.id} onClick={() => p.pickTown(t)}><b>{t.name}</b></button>)}
+          {p.towns.map((t) => (
+            <button key={t.id} type="button" className="d-pick" aria-pressed={a.town?.id === t.id} onClick={() => p.pickTown(t)}>
+              <b>{t.city ? underCity({ city: t.city, district: t.name }) : cityCountry({ city: t.name, country: t.country })}</b>{t.city && <small>{cityCountry({ city: t.city, country: t.country })}</small>}
+            </button>
+          ))}
+          {p.townUnlisted && <p className="d-note">We don&rsquo;t have that town in our list yet. Check the spelling, or pick the nearest big city.</p>}
           {lines('town')}
         </Frame>
       );
@@ -174,7 +212,7 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
         <Frame p={p} id={id} back foot={<><Main busy={p.busy} onClick={p.next}>{id === 'match' ? 'Yes, this is me' : 'Ask to join'}</Main><Line busy={p.busy} onClick={p.match.notMe}>No, mine is different</Line></>}>
           <T>Is this you?</T>
           <M>{id === 'match' ? 'We already have a page with this name.' : 'Someone already manages this page. Ask to join and they can add you.'}</M>
-          <div className="d-card"><b>{p.match.page?.name}</b><span className="d-mut">{p.match.page?.city}</span></div>
+          <div className="d-card"><b>{p.match.page?.name}</b><span className="d-mut">{[p.match.page?.city, p.match.country].filter(Boolean).join(', ')}</span></div>
           {lines()}
           {p.match.helps && <Lnk onClick={p.match.home}>Go to my page</Lnk>}
         </Frame>
@@ -228,17 +266,27 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
         <Frame p={p} id={id} back foot={<Main onClick={p.next}>Next</Main>}>
           <T>Venue</T>
           <Field label="Find it by name or area" value={v.q} onChange={v.setQ} placeholder="Name or area" />
-          {a.venue && !v.list.some((x) => x.id === a.venue?.id) && <button type="button" className="d-pick" aria-pressed="true"><b>{a.venue.name}</b></button>}
+          {a.venue && !v.list.some((x) => x.id === a.venue?.id) && (
+            <button type="button" className="d-pick" aria-pressed="true">
+              <b>{a.venue.name}</b>
+              {v.where?.abroad && v.where.city && <><small>{cityCountry(v.where)}</small><small>Event times are {v.where.city} time</small></>}
+            </button>
+          )}
           {v.list.map((x) => (
-            <button key={x.id} type="button" className="d-pick" aria-pressed={a.venue?.id === x.id} onClick={() => pick({ id: x.id, name: x.name })}><b>{x.name}</b><small>{x.line}</small></button>
+            <button key={x.id} type="button" className="d-pick" aria-pressed={a.venue?.id === x.id} onClick={() => pick({ id: x.id, name: x.name })}>
+              <b>{x.name}</b><small>{[x.line, x.where?.abroad && x.where.country].filter(Boolean).join(', ')}</small>
+              {x.where && underCity(x.where) && <small>{underCity(x.where)}</small>}
+              {x.where?.abroad && x.where.city && a.venue?.id === x.id && <small>Event times are {x.where.city} time</small>}
+            </button>
           ))}
           {v.noMatch && <Err>{`No venue called ${v.q.trim()}.`}</Err>}
+          {v.where?.abroad && v.where.city && !v.noMatch && !a.venue && v.list.length === 0 && <p className="d-note">No venues in {cityCountry(v.where)} yet. Add yours below.</p>}
           <button type="button" className="d-add" onClick={() => v.setAdding(true)}>+ Add a venue</button>
           {lines()}
           {v.adding && (
             <div className="p3-theme" data-theme="light">
               <VenueAddSheet
-                look="match" hold={{ nearby: v.nearby }} initialQuery={v.q} onClose={() => v.setAdding(false)}
+                look="match" hold={{ nearby: v.nearby }} initialQuery={v.q} {...v.sheet} onClose={() => v.setAdding(false)}
                 onPickListed={(x) => pickFromSheet({ id: x.id, name: x.name })} onPickNearby={(x) => pickFromSheet({ id: x.id, name: x.name })}
                 onPickNew={(x) => { if (isHeldVenue(x)) pickFromSheet({ id: null, name: x.name, lat: x.lat, lng: x.lng, address: x.address, postcode: x.postcode, city_name: x.city_name ?? '', ...(x.confirm_new ? { confirm_new: true } : {}) }); }}
               />
@@ -263,8 +311,10 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
           <M>Pick every way that works. You can sell tickets here later.</M>
           <div className="d-chips">{PAY_CHIPS.map(([words, k]) => <button key={k} type="button" aria-pressed={has(k)} onClick={() => set({ pay: togglePay(a.pay, k) })}>{words}</button>)}</div>
           {has('ticket_link') && <Field label="Ticket link" value={a.link} onChange={(link) => set({ link })} placeholder="https://" inputMode="url" autoCapitalize="none" />}
-          {!has('free') && <Field label="Price" value={a.price} onChange={(price) => set({ price })} inputMode="decimal" />}
+          {!has('free') && !p.currency && <Field label="Price" value={a.price} onChange={(price) => set({ price })} inputMode="decimal" />}
+          {!has('free') && p.currency && <Price value={a.price} onChange={(price) => set({ price })} currency={p.currency} />}
           {lines()}
+          {p.askTown && <><Err>Which town is it in? Your event cannot go public without it.</Err><Lnk onClick={p.askTown}>Add the town</Lnk></>}
           {rows.some((r) => r.line === WORDS.nameTaken) && <Lnk onClick={p.changeName}>Change the name</Lnk>}
           {p.near.length > 0 && (
             <>

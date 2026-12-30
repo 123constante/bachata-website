@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Sheet } from '../p3/screens/Sheet';
 import { V2Sheet } from '../p3/v2/V2Sheet';
-import { LookupCredit, VenueFactsCard, useAboveKeyboard } from './VenueEditSheet';
+import { LookupCredit, VenueFactsCard, VenueTime, cityCountry, underCity, useAboveKeyboard, type VenueWhere } from './VenueEditSheet';
 import { FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import { PHOTO_TIMEOUT_MS, lookupErrorCopy, lookupPostcode, lookupSearch, nearbyAddress, classifyVenueInput, setVenueSaveInFlight, venueSaveInFlight, withTimeout, type NearbyVenue, type PickedVenue } from './venueAdd';
@@ -14,7 +14,7 @@ import {
 import '../p3/v2/venueFind.css';
 
 type Phase = 'idle' | 'loading' | 'slow' | 'error' | 'none' | 'list';
-interface FinderRow { id: string; name: string; address: string; photo?: string; ours?: boolean }
+interface FinderRow { id: string; name: string; address: string; photo?: string; ours?: boolean; where?: VenueWhere }
 const NO_PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44"><path fill="#f7f4f1" d="M0 0h44v44H0z"/><path fill="none" stroke="#b9ada2" stroke-width="2" d="M12 15h20v15H12zM12 27l6-5 5 4 4-3 5 4"/></svg>')}`;
 const canPaste = () => typeof navigator !== 'undefined' && typeof navigator.clipboard?.readText === 'function';
 
@@ -24,20 +24,22 @@ export interface VenueFinderProps {
   problem?: string | null; hint?: string | null;
   /** Opened from "Google Maps link": one tap reads the copied link. */
   paste?: boolean;
+  /** Searching outside the UK: no postcode wording. */
+  abroad?: boolean;
   onGo?: () => void; onPaste?: () => void; onRow?: (id: string) => void; onNone?: () => void; onWider?: () => void; onType?: () => void; onClose: () => void;
 }
 /** One box for a name, a postcode or a link, then "Which one?". Nothing is picked without a tap. */
-export function VenueFinder({ phase, text, onText, rows = [], wider, widerBusy, busy: off, problem, hint, paste, onGo, onPaste, onRow, onNone, onWider, onType, onClose }: VenueFinderProps) {
+export function VenueFinder({ phase, text, onText, rows = [], wider, widerBusy, busy: off, problem, hint, paste, abroad, onGo, onPaste, onRow, onNone, onWider, onType, onClose }: VenueFinderProps) {
   const root = useAboveKeyboard();
   const busy = phase === 'loading' || phase === 'slow';
   const pasteFirst = !!paste && !text.trim();
   return (
     <V2Sheet open title={phase === 'list' ? 'Which one?' : 'Find the venue'} closeWord="Close" onClose={onClose} className="vf-sheet vf-look">
       <div ref={root} className="vf-kb" data-testid="venue-find">
-        <input className="vf-in vf-in-link" data-testid="vf-input" aria-label="Venue name, postcode or Google Maps link" placeholder="Name, postcode or Google Maps link" autoComplete="off" maxLength={2000} value={text} onChange={(e) => onText(e.target.value)} />
+        <input className="vf-in vf-in-link" data-testid="vf-input" aria-label={abroad ? 'Venue name or Google Maps link' : 'Venue name, postcode or Google Maps link'} placeholder={abroad ? 'Name or Google Maps link' : 'Name, postcode or Google Maps link'} autoComplete="off" maxLength={2000} value={text} onChange={(e) => onText(e.target.value)} />
         {hint && <p className="vf-red" role="alert" data-testid="vf-type-first">{hint}</p>}
         {phase === 'error' && <p className="vf-red" role="alert" data-testid="vf-error">{problem ?? 'Could not check'}</p>}
-        {phase === 'none' && <p className="vf-red" role="alert" data-testid="vf-error">Nothing found. Try the postcode or a Google Maps link.</p>}
+        {phase === 'none' && <p className="vf-red" role="alert" data-testid="vf-error">{abroad ? 'Nothing found. Try a Google Maps link.' : 'Nothing found. Try the postcode or a Google Maps link.'}</p>}
         {phase !== 'list' && <button type="button" className="vf-main" data-testid="vf-go" disabled={busy} onClick={pasteFirst ? onPaste : onGo}>{busy ? 'Looking\u2026' : phase === 'error' ? 'Try again' : pasteFirst ? 'Paste link' : 'Find it'}</button>}
         {phase === 'idle' && <p className="vf-why">In Google Maps, tap Share, then Copy link, and paste it here.</p>}
         {phase === 'slow' && <p className="vf-why" role="status">This is taking longer than usual. Keep waiting, or type the venue in.</p>}
@@ -48,7 +50,7 @@ export function VenueFinder({ phase, text, onText, rows = [], wider, widerBusy, 
               {rows.map((r) => (
                 <button key={r.id} type="button" data-testid="vf-row" disabled={off} onClick={() => onRow?.(r.id)}>
                   <img src={r.photo || NO_PHOTO} alt="" width={44} height={44} style={{ flex: 'none', width: 44, height: 44, objectFit: 'cover', borderRadius: 10 }} loading="lazy" />
-                  <span>{r.name}<small>{r.address}{r.ours && ' \u00b7 already on Bachata Calendar'}</small></span><i aria-hidden="true">&rsaquo;</i>
+                  <span>{r.name}<small>{r.address}{r.ours && ' \u00b7 already on Bachata Calendar'}</small>{r.where?.abroad && <small>{cityCountry(r.where)}</small>}{r.where && underCity(r.where) && <small>{underCity(r.where)}</small>}</span><i aria-hidden="true">&rsaquo;</i>
                 </button>
               ))}
             </div>
@@ -56,20 +58,22 @@ export function VenueFinder({ phase, text, onText, rows = [], wider, widerBusy, 
           </>
         )}
         {(phase === 'list' || (phase === 'none' && onWider)) && !wider && <button type="button" className="vf-link" data-testid="vf-wider" disabled={off || widerBusy} onClick={onWider}>{widerBusy ? 'Looking\u2026' : 'Search wider'}</button>}
-        {phase === 'list' && <LookupCredit />}
+        {phase === 'list' && <LookupCredit abroad={abroad} />}
       </div>
     </V2Sheet>
   );
 }
 
 /** "Is it X?": the save found a venue already there. */
-export function VenueDuplicate({ matches, busy, error, photoNote, onUse, onDifferent, onClose }: { matches: NearbyVenue[]; busy?: boolean; error?: string | null; photoNote?: boolean; onUse?: (v: NearbyVenue) => void; onDifferent?: () => void; onClose: () => void }) {
+export function VenueDuplicate({ matches, busy, error, photoNote, where, onUse, onDifferent, onClose }: { matches: NearbyVenue[]; busy?: boolean; error?: string | null; photoNote?: boolean; where?: VenueWhere; onUse?: (v: NearbyVenue) => void; onDifferent?: () => void; onClose: () => void }) {
   const one = matches.length === 1;
   return (
     <Sheet title="Add a venue" onClose={onClose}>
       <span className="vam-fresh" aria-hidden="true" />
       <div className="vam vam-stack" role="alert" data-testid="venue-add-nearby">
         <strong>{one ? `Is it ${matches[0].name}?` : 'Is it one of these?'}</strong>
+        {where?.abroad && <p className="vam-why">{[cityCountry(where), underCity(where)].filter(Boolean).join(' \u00b7 ')}</p>}
+        <VenueTime where={where} />
         {photoNote && <p className="vam-why">Your photo is only added to a new venue.</p>}
         {matches.map((m) => (
           <div key={m.id} className="p3-stack-s">
