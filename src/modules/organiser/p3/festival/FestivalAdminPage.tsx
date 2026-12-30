@@ -13,7 +13,7 @@ import { linkProblem } from '../../shared/linkRules';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { isServerRefusal } from '../../shared/selfServeErrors';
-import { lifecycleCommand, newIdempotencyKey, setProgramCommand } from '../../shared/seriesCommands';
+import { lifecycleCommand, setProgramCommand } from '../../shared/seriesCommands';
 import type { Photos } from '../model/photoOrder';
 import { R4FestivalTop } from '../r4/R4FestivalTop';
 import { P3_PATHS } from '../shell/paths';
@@ -22,12 +22,12 @@ import { V2Toast } from '../v2/V2Toast';
 import { useSaveNow } from '../v2/saveNow';
 import type { OnSave } from '../v2/WhenSheet';
 import { FestivalDay } from './FestivalDay';
-import { FestivalPasses, FestivalPictures } from './FestivalExtras';
+import { FestivalPictures } from './FestivalExtras';
 import { FestivalPage } from './FestivalPage';
 import { moveBlock, moveCommand, newCopyRun, notSaved, runCopy, upsertFor, useFestivalSave, type CopyRun } from './festivalApi';
 import {
-  addDay, canAddDay, daysOf, dropDay, dropPass, dropSession, droppedPasses, firstDayOf, passesOf, programDays, putPass, putSession, treeOf,
-  type FestSession, type Pass, type Sheet, type Tree,
+  addDay, canAddDay, daysOf, dropDay, dropSession, firstDayOf, programDays, putSession, treeOf,
+  type FestSession, type Sheet, type Tree,
 } from './festivalModel';
 import '../v2/adminBar.css';
 import '../v2/v2.css';
@@ -79,7 +79,6 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   const [photoFailed, setPhotoFailed] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  const passKey = useRef('');
   const copy = useRef<CopyRun | null>(null);
   const copying = useRef(false);
 
@@ -89,8 +88,6 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   const first = firstDayOf(ws) ?? today;
   const tree = treeOf(ws.program);
   const days = daysOf(tree, first);
-  const passes = passesOf(s.passes);
-  const dropped = s.lifecycle_status === 'ended' ? [] : droppedPasses(s.passes);
   const photos: Photos = photoDraft ?? { cover: s.default_cover_image_url ?? '', gallery: ws.gallery };
   const check = useGoLiveCheck(id, draft);
   const moveWhy = moveBlock(ws, today);
@@ -125,28 +122,9 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
         onAskDrop={(yes) => (yes ? setSheet({ kind: 'dropDay', date: day.date }) : close())}
         onDrop={async () => {
           const out = await program(`drop-${day.offset}`, (t) => dropDay(t, day.offset));
-          if (out.ok) {
-            const now = qc.getQueryData<EventWorkspace>(eventWorkspaceQueryKey(id));
-            go(droppedPasses(now?.series.passes).length > dropped.length ? 'passes' : '');
-          } else if (!out.busy) setSheet({ kind: 'dropDay', date: day.date, failed: notSaved(out.error) });
+          if (out.ok) go('');
+          else if (!out.busy) setSheet({ kind: 'dropDay', date: day.date, failed: notSaved(out.error) });
         }} />
-    );
-  }
-
-  if (part === 'passes') {
-    const openPass = sheet.kind === 'pass' ? sheet.id : null;
-    const sendPasses = async (typedAs: string, change: (raw: unknown) => unknown[]) => {
-      const out = await save(typedAs, (w) => {
-        const next = change(w.series.passes);
-        return JSON.stringify(next) === JSON.stringify(w.series.passes ?? []) ? null : upsertFor(w, { default_passes: next });
-      });
-      if (out.ok) setSheet({ kind: 'closed' }); else if (!out.busy) setSheet({ kind: 'pass', id: openPass, failed: notSaved(out.error) });
-    };
-    return (
-      <FestivalPasses passes={passes} days={days.map((d) => d.date)} dropped={dropped} readOnly={readOnly} sheet={sheet} busy={busy} onBack={() => go('')}
-        onSheet={(next) => { if (busy) return; if (next.kind === 'pass') passKey.current = newIdempotencyKey(); setSheet(next); }}
-        onSave={(p: Pass) => void sendPasses(JSON.stringify(['pass', p, passKey.current]), (raw) => putPass(raw, p, passKey.current))}
-        onDelete={(pid) => void sendPasses(`pass-off-${pid}`, (raw) => dropPass(raw, pid))} />
     );
   }
 
@@ -225,9 +203,9 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
           <p className="p3-row-s">Check its days and pictures, and add what is missing here.</p>
         </div>
       )}
-      <FestivalPage moveWhy={moveWhy} days={days} passes={passes} photos={(photos.cover ? 1 : 0) + photos.gallery.length} link={s.default_ticket_url ?? ''} draft={draft} readOnly={readOnly}
+      <FestivalPage moveWhy={moveWhy} days={days} photos={(photos.cover ? 1 : 0) + photos.gallery.length} link={s.default_ticket_url ?? ''} draft={draft} readOnly={readOnly}
         today={today} busy={busy} canAdd={canAddDay(tree)} liveWhy={liveBlock(check.data, check.isError || check.fetchStatus === 'paused')} liveFailed={liveFailed}
-        sheet={sheet} onSheet={onSheet} onDay={(i) => go(`day-${days[i].offset}`)} onPasses={() => go('passes')} onPictures={() => go('pictures')}
+        sheet={sheet} onSheet={onSheet} onDay={(i) => go(`day-${days[i].offset}`)} onPictures={() => go('pictures')}
         onOpenCopy={() => { const to = copy.current?.id; copy.current = null; setSheet({ kind: 'closed' }); if (to) navigate(P3_PATHS.event(to)); }}
         onAddDay={async () => {
           const out = await program(`add-${days.length}`, addDay);
