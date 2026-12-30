@@ -131,7 +131,10 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   const [, redraw] = useState(0);
   useKeptFlyer({ seriesId: live.seriesId, cover, off: !!boot.open, setCover: (f) => { setHeldCover(f, live.seriesId); redraw((x) => x + 1); } });
   const flyerOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
-  const [handoff] = useState(() => (flyerOn && !boot.open ? flyerHandoffFor(boot.draft.seriesId) : null));
+  const [handoff] = useState(() => {
+    const h = boot.open ? null : flyerHandoffFor(boot.draft.seriesId);
+    return flyerOn || h?.notes.some((n) => n.code === 'from_link') ? h : null; // a link needs no flyer reader
+  });
   // NEW (F): the same form, filled from a link, says "link" and not "flyer".
   const fromLink = !!handoff?.notes.some((n) => n.code === 'from_link');
   const liveRef = useRef(live);

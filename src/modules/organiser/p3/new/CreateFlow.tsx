@@ -643,15 +643,20 @@ function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading
   const organiser = pickedOrganiser(rows.data!.find((r) => r.id === page.id)!, mine);
   const at = parseAt(params.get('at'));
   const kind = at === 'kind' ? null : buildableKind(params.get('kind'));
+  // The course screens say "For X" themselves. Each course is kept under its organiser, so Change would only leave it behind.
+  if (params.get('at') === 'course' || (params.get('kind') === 'course' && flyerCourse())) {
+    return <Suspense fallback={<KitLoading layout="form" testId="p3-new-loading" />}><CourseNew key={page.id} organiser={organiser} many /></Suspense>;
+  }
+  const lineError = error ?? (claimed && !kind ? NO_PAGE_DRAFT : null);
   const line = (
     <ForLine forPage={{
-      name: page.name, changeOff: sending, error: error ?? (claimed && !kind ? NO_PAGE_DRAFT : null),
+      name: page.name, changeOff: sending, error: lineError,
       onChange: () => navigate(P3_PATHS.create, { state: { from: location.search } }),
     }} />
   );
   return (
     <ForContext.Provider value={{ name: page.name, line, from: location.search, own: page.mine, nameOf: (id) => pages.find((p) => p.id === id)?.name ?? null, setSending }}>
-      {kind ? formFor(kind, organiser, 1) : <HowOftenStep key={page.id} organiserId={page.id} pageCount={1} />}
+      {kind ? formFor(kind, organiser, 1) : <HowOftenStep key={page.id} organiserId={page.id} pageCount={1} picked={organiser} lineError={lineError} />}
     </ForContext.Provider>
   );
 }
