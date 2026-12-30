@@ -1,6 +1,6 @@
 // Private lessons in the teacher area (/account/t/lessons, flags.teacherDancer): the same picker as the sign-up journey
 // (LessonStep). Every screen saves when it is left; a failed save keeps everything typed, also after a reload.
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -50,7 +50,8 @@ function Picker({ uid }: { uid: string }) {
   const acting = useRef(false);
   // The phone's Back is not blocked while a save runs: an answer that lands late never moves the person again.
   const at = useRef<string | null>(null);
-  useEffect(() => { at.current = pathname + search; return () => { at.current = null; }; }, [pathname, search]);
+  // Layout effect (P864): a quick tap must never meet the step before this one and be dropped.
+  useLayoutEffect(() => { at.current = pathname + search; return () => { at.current = null; }; }, [pathname, search]);
   const left = () => at.current !== pathname + search;
 
   const details = role.data?.details;
