@@ -16,7 +16,7 @@ import { CARDS, CITIES, DANCERS, OTHERS } from './data';
 
 type Case = { id: string; group: string; label: string } & Partial<DancersScreenProps> & { viewer?: 'out' | 'unfinished' | 'listed' | 'teacher' };
 const PAGE = 'The page';
-const FILTER = 'Filters';
+const TABS = 'Tabs and name search';
 const GATE = 'Signed out taps';
 const STATES = 'Loading, errors, few people';
 const CASES: Case[] = [
@@ -24,13 +24,13 @@ const CASES: Case[] = [
   { id: 'unfinished', group: PAGE, label: 'Signed in, profile not finished', viewer: 'unfinished' },
   { id: 'listed', group: PAGE, label: 'Signed in, on the page', viewer: 'listed' },
   { id: 'teacher', group: PAGE, label: 'Signed in teacher or DJ', viewer: 'teacher' },
-  { id: 'role-sheet', group: FILTER, label: 'Lead or follow', viewer: 'listed', start: { sheet: 'role' } },
-  { id: 'style-sheet', group: FILTER, label: 'Style', viewer: 'listed', start: { sheet: 'style' } },
-  { id: 'more-sheet', group: FILTER, label: 'Language (More)', viewer: 'listed', start: { sheet: 'more' } },
-  { id: 'two-on', group: FILTER, label: 'Follow + Sensual', viewer: 'listed', start: { role: 'Follow', style: 'Sensual' } },
-  { id: 'tonight', group: FILTER, label: 'Out tonight on', viewer: 'listed', start: { tonight: true } },
-  { id: 'fest', group: FILTER, label: 'Festival on', viewer: 'listed', start: { fest: true } },
-  { id: 'no-match', group: FILTER, label: 'Nobody matches', viewer: 'listed', start: { query: 'zzz' } },
+  { id: 'style', group: TABS, label: 'By style', viewer: 'listed', start: { group: 'style' } },
+  { id: 'language', group: TABS, label: 'By language', viewer: 'listed', start: { group: 'language' } },
+  { id: 'plans', group: TABS, label: 'By plans', viewer: 'listed', start: { group: 'plans' } },
+  { id: 'plans-out', group: TABS, label: 'By plans, visitor', start: { group: 'plans' } },
+  { id: 'plans-few', group: TABS, label: 'By plans, too few going', viewer: 'listed', start: { group: 'plans' }, dancers: DANCERS.map((d) => ({ ...d, tonight: false, festival: false })) },
+  { id: 'name', group: TABS, label: 'Name search', viewer: 'listed', start: { query: 'ma' } },
+  { id: 'no-match', group: TABS, label: 'No name matches', viewer: 'listed', start: { query: 'zzz' } },
   { id: 'gate-tonight', group: GATE, label: 'Out tonight', start: { sheet: 'invite-tonight' } },
   { id: 'gate-fest', group: GATE, label: 'Festival', start: { sheet: 'invite-fest' } },
   { id: 'gate-partner', group: GATE, label: 'Find a dance partner', start: { sheet: 'invite-partner' } },
@@ -47,7 +47,6 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 
 function App() {
   const [id, setId] = useState(params.get('case') ?? CASES[0].id);
-  const [layout, setLayout] = useState<'more' | 'all'>(params.get('layout') === 'all' ? 'all' : 'more');
   const at = Math.max(0, CASES.findIndex((k) => k.id === id));
   const c = CASES[at];
   const viewer = c.viewer ?? 'out';
@@ -60,14 +59,13 @@ function App() {
       {!SHOT && (
         // Drawing controls, not part of the page.
         <div style={{ position: 'fixed', top: 'calc(50% - 20px)', right: 0, zIndex: 9999, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
-          <button type="button" style={{ ...button, background: '#fff', color: '#000', fontWeight: 800 }} onClick={() => setLayout(layout === 'more' ? 'all' : 'more')}>Layout {layout === 'more' ? 'A' : 'B'}</button>
           <select aria-label="Case" value={c.id} onChange={(e) => setId(e.target.value)} style={{ ...button, width: 92 }}>
             {[...new Set(CASES.map((k) => k.group))].map((g) => <optgroup key={g} label={g}>{CASES.filter((k) => k.group === g).map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</optgroup>)}
           </select>
         </div>
       )}
       <DancersScreen
-        key={c.id + layout}
+        key={c.id}
         state={c.state ?? 'ok'}
         city={c.city ?? 'London'}
         cities={CITIES}
@@ -80,8 +78,8 @@ function App() {
         joinHref="/join"
         partnerHref="/tonight?see=who"
         inviteUrl="https://bachatacalendar.co.uk/join"
-        layout={layout}
-        start={c.start?.sheet === 'more' && layout === 'all' ? { sheet: 'language' } : c.start}
+        counts={{ tonight: DANCERS.filter((d) => d.tonight).length, festival: DANCERS.filter((d) => d.festival).length }}
+        start={c.start}
         onPickCity={() => {}}
         onRetry={() => {}}
       />

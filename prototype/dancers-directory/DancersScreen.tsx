@@ -1,6 +1,6 @@
 // Public Dancers list: the screen only. Everything it shows arrives as props; its state is what the
 // visitor has typed, picked or opened. Look comes from community.css + teachers.css, extras in dancers.css.
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
@@ -19,34 +19,41 @@ export type OtherDancer = { key: string; name: string; photo: string | null; cit
 export type DancersScreenProps = {
   state: 'loading' | 'failed' | 'ok' | 'empty';
   city: string;
-  cities: Array<{ slug: string; name: string }>;
+  /** count = dancers listed there. */
+  cities: Array<{ slug: string; name: string; count: number }>;
   /** Newest first. Teachers and DJs are already left out. */
   dancers: Dancer[];
   others: OtherDancer[];
   /** The next festival somebody listed is going to. */
   festival: string | null;
   signedIn: boolean;
+  /** Signed out: how many are going, as numbers only. No names, photos or ids. */
+  counts: { tonight: number; festival: number };
   /** "Not on this page yet" card or "You are on this page" line; none for teachers and DJs. */
   mine?: ReactNode;
   cards: Array<{ id: string; title: string; href: string }>;
   joinHref: string;
   partnerHref: string;
   inviteUrl: string;
-  /** Filter layout on trial: one is picked before the build. */
-  layout: 'more' | 'all';
-  /** Drawing only: what is already tapped. */
-  start?: { role?: Role; style?: string; language?: string; tonight?: boolean; fest?: boolean; query?: string; sheet?: SheetName };
+  /** Drawing only: which tab, sheet or name search is already on. */
+  start?: { group?: Group; query?: string; sheet?: SheetName };
   onPickCity: (slug: string) => void;
   onRetry: () => void;
 };
 
-export type SheetName = 'city' | 'role' | 'style' | 'language' | 'more' | 'invite-tonight' | 'invite-fest' | 'invite-partner';
+export type Group = 'role' | 'style' | 'language' | 'plans';
+export type SheetName = 'city' | 'invite-tonight' | 'invite-fest' | 'invite-partner';
+
+type Shelf = { title: string; list: Dancer[]; locked?: { count: number; sheet: SheetName } };
+const GROUPS: Array<[Group, string]> = [['role', 'Role'], ['style', 'Style'], ['language', 'Language'], ['plans', 'Plans']];
+/** A night or festival gets its own row only from this many people. */
+const MIN_GOING = 3;
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const onScreenLayer = (children: ReactNode) => createPortal(<div className="tcd cm-page tc-layer">{children}</div>, document.body);
 const uniq = (a: string[]) => [...new Set(a)].sort();
 
-function Cell({ name, photo, city, href }: { name: string; photo: string | null; city?: string; href: string }) {
+function Cell({ name, photo, city, isNew, href }: { name: string; photo: string | null; city?: string; isNew?: boolean; href: string }) {
   const [broken, setBroken] = useState(false);
   return (
     <Link to={href} className="cm-card is-visible">
@@ -54,77 +61,83 @@ function Cell({ name, photo, city, href }: { name: string; photo: string | null;
         {photo && !broken ? <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : name.charAt(0).toUpperCase()}
       </span>
       <span className="cm-nm">{name}</span>
+      {isNew && <span className="dn-new">New</span>}
       {city && <span className="cm-rl">{city}</span>}
     </Link>
   );
 }
 
-function Choice({ options, value, all, onPick }: { options: string[]; value: string | null; all: string; onPick: (v: string | null) => void }) {
-  return (
-    <div className="tc-two">
-      {[null, ...options].map((o) => (
-        <button key={o ?? ''} type="button" aria-pressed={value === o} className={value === o ? 'tc-chip on' : 'tc-chip'} onClick={() => onPick(o)}>{o ?? all}</button>
-      ))}
-    </div>
-  );
-}
-
 export function DancersScreen(p: DancersScreenProps) {
-  const [role, setRole] = useState<Role | null>(p.start?.role ?? null);
-  const [style, setStyle] = useState<string | null>(p.start?.style ?? null);
-  const [language, setLanguage] = useState<string | null>(p.start?.language ?? null);
-  const [tonight, setTonight] = useState(p.start?.tonight ?? false);
-  const [fest, setFest] = useState(p.start?.fest ?? false);
+  const [group, setGroup] = useState<Group>(p.start?.group ?? 'role');
   const [query, setQuery] = useState(p.start?.query ?? '');
   const [typing, setTyping] = useState(false);
   const [sheet, setSheet] = useState<SheetName | null>(p.start?.sheet ?? null);
   const [copied, setCopied] = useState(false);
 
   const listed = p.state === 'ok';
-  const clear = () => { setRole(null); setStyle(null); setLanguage(null); setTonight(false); setFest(false); setQuery(''); };
-  const filtered = !!(role || style || language || tonight || fest || query);
-  // "Both" answers either side.
-  const shown = p.dancers.filter((d) => (!query || fold(d.name).includes(fold(query.trim())))
-    && (!role || d.role === role || d.role === 'Both')
-    && (!style || d.styles.includes(style))
-    && (!language || d.languages.includes(language))
-    && (!tonight || d.tonight) && (!fest || d.festival));
-  const styles = uniq(p.dancers.flatMap((d) => d.styles));
-  const languages = uniq(p.dancers.flatMap((d) => d.languages));
-  const newest = p.dancers.filter((d) => d.isNew).slice(0, 12);
-  // Signed out nobody is told who is going, so the two chips always show and lead to the invite.
-  const showTonight = !p.signedIn || p.dancers.some((d) => d.tonight);
-  const showFest = !!p.festival && (!p.signedIn || p.dancers.some((d) => d.festival));
-  const others = filtered && !query ? [] : p.others.filter((d) => !query || fold(d.name).includes(fold(query.trim())));
-
-  const chip = (label: string, on: boolean, onClick: () => void, caret = false) => (
-    <button key={label} type="button" className={on ? 'tc-chip on' : 'tc-chip'} aria-pressed={caret ? undefined : on} aria-haspopup={caret ? 'dialog' : undefined} onClick={onClick}>
-      {label}{caret && <i aria-hidden="true"> &#9662;</i>}
-    </button>
-  );
-  const tonightChip = showTonight && chip('Out tonight', tonight, () => (p.signedIn ? setTonight(!tonight) : setSheet('invite-tonight')));
-  const festChip = showFest && chip(`Going to ${p.festival}`, fest, () => (p.signedIn ? setFest(!fest) : setSheet('invite-fest')));
-  const roleChip = chip(role ?? 'Lead or follow', !!role, () => setSheet('role'), true);
-  const styleChip = chip(style ?? 'Style', !!style, () => setSheet('style'), true);
-  const langChip = languages.length > 0 && chip(language ?? 'Language', !!language, () => setSheet('language'), true);
-
-  const filters = (
-    <div className={p.layout === 'all' ? 'dn-filters dn-all' : 'dn-filters'} role="group" aria-label="Filter the dancers">
-      {tonightChip}{festChip}{p.layout === 'all' ? <>{roleChip}{styleChip}{langChip}</> : (
-        <>{roleChip}{styleChip}{chip(language ? `More: ${language}` : 'More', !!language, () => setSheet('more'), true)}</>
-      )}
-    </div>
-  );
-
-  const grid = (list: Dancer[]) => {
-    const cells: ReactNode[] = list.map((d) => <Cell key={d.key} name={d.name} photo={d.photo} href={d.href} />);
-    if (!p.signedIn && !filtered) cells.splice(Math.min(3, cells.length), 0, (
-      <Link key="you" to={p.joinHref} className="cm-card is-visible s1-you">
-        <span className="cm-ph" aria-hidden="true">+</span><span className="cm-nm">You?</span><span className="cm-rl">Join free</span>
-      </Link>
-    ));
-    return <div className="cm-grid">{cells}</div>;
+  const named = (n: string) => !query || fold(n).includes(fold(query.trim()));
+  const base = p.dancers.filter((d) => named(d.name));
+  const others = p.others.filter((d) => named(d.name));
+  // Nothing is filtered out: each tab only sorts the same people into rows.
+  const by = (title: string, test: (d: Dancer) => boolean): Shelf => ({ title, list: base.filter(test) });
+  const plans = (): Shelf[] => {
+    const rows: Shelf[] = [];
+    const own: Array<(d: Dancer) => boolean> = [];
+    const row = (title: string, test: (d: Dancer) => boolean, count: number, gate: SheetName) => {
+      if (p.signedIn) {
+        const going = by(title, test);
+        if (going.list.length >= MIN_GOING) { rows.push(going); own.push(test); }
+      } else if (count >= MIN_GOING && !query) {
+        rows.push({ title, list: [], locked: { count, sheet: gate } });
+      }
+    };
+    row('Out tonight', (d) => d.tonight, p.counts.tonight, 'invite-tonight');
+    if (p.festival) row(`Going to ${p.festival}`, (d) => d.festival, p.counts.festival, 'invite-fest');
+    rows.push(by(own.length ? 'Everyone else' : 'All dancers', (d) => !own.some((test) => test(d))));
+    return rows;
   };
+  const shelves: Shelf[] = (group === 'role'
+    ? [by('Leads', (d) => d.role === 'Lead'), by('Follows', (d) => d.role === 'Follow'), by('Lead and follow', (d) => d.role === 'Both')]
+    : group === 'style'
+      ? [...uniq(p.dancers.flatMap((d) => d.styles)).map((x) => by(x, (d) => d.styles.includes(x))), by('Style not said yet', (d) => !d.styles.length)]
+      : group === 'language'
+        ? [...uniq(p.dancers.flatMap((d) => d.languages)).map((x) => by(x, (d) => d.languages.includes(x))), by('Language not said yet', (d) => !d.languages.length)]
+        : plans()
+  ).filter((x) => x.locked || x.list.length);
+
+  const join = !p.signedIn && !query && (
+    <Link to={p.joinHref} className="cm-card is-visible s1-you">
+      <span className="cm-ph" aria-hidden="true">+</span><span className="cm-nm">You?</span><span className="cm-rl">Join free</span>
+    </Link>
+  );
+  const partnerInner = (
+    <><span><b>Find a dance partner</b><small>See who is looking</small></span><em aria-hidden="true">&rsaquo;</em></>
+  );
+  const partner = !query && (p.signedIn
+    ? <Link className="dn-partner" to={p.partnerHref}>{partnerInner}</Link>
+    : <button type="button" className="dn-partner" onClick={() => setSheet('invite-partner')}>{partnerInner}</button>);
+
+  const shelf = (x: Shelf, first: boolean) => (
+    <section className="dn-shelf" aria-label={x.title}>
+      <div className="tc-hrow"><h2 className="tc-h2"><b>{x.title}</b> &middot; {x.locked ? x.locked.count : x.list.length}</h2></div>
+      {x.locked ? (
+        <div className="dn-lock">
+          <div className="dn-blank" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} />)}</div>
+          <button type="button" className="cm-btn cm-btn-or" onClick={() => setSheet(x.locked!.sheet)}>Make a free profile to see</button>
+        </div>
+      ) : (
+        <div className="tc-strip">
+          {x.list.map((d, i) => (
+            <Fragment key={d.key}>
+              {first && i === 3 && join}
+              <Cell name={d.name} photo={d.photo} isNew={d.isNew} href={d.href} />
+            </Fragment>
+          ))}
+          {first && x.list.length <= 3 && join}
+        </div>
+      )}
+    </section>
+  );
 
   const otherCities = others.length > 0 && (
     <>
@@ -155,32 +168,25 @@ export function DancersScreen(p: DancersScreenProps) {
           <p>No dancers listed in {p.city} yet. Be the first.</p>
           <Link className="cm-btn cm-btn-or" to={p.joinHref}>Create your free profile</Link>
         </div>
-        <button type="button" className="tc-chip dn-mid" onClick={() => setSheet('city')}>See another city</button>
         {otherCities}
       </>
     );
   } else {
     body = (
       <>
-        {!filtered && newest.length >= 3 && (
-          <>
-            <div className="tc-hrow"><h2 className="tc-h2">New this week</h2></div>
-            <div className="tc-strip">{newest.map((d) => <Cell key={d.key} name={d.name} photo={d.photo} href={d.href} />)}</div>
-            <div className="tc-sep" />
-          </>
-        )}
-        {filters}
-        {(tonight || fest) && (
-          <p className="tc-note">
-            {tonight && <>Going out in {p.city} tonight. <Link className="dn-go" to="/tonight">See tonight&rsquo;s nights &rsaquo;</Link></>}
-            {!tonight && fest && <>Dancers going to {p.festival}.</>}
-          </p>
-        )}
-        {grid(shown)}
-        {!shown.length && (
+        <div className="dn-tabs" role="group" aria-label="Sort the dancers by">
+          {GROUPS.map(([g, label]) => <button key={g} type="button" className={group === g ? 'on' : ''} aria-pressed={group === g} onClick={() => setGroup(g)}>{label}</button>)}
+        </div>
+        {shelves.map((x, i) => (
+          <Fragment key={group + x.title}>
+            {shelf(x, i === 0)}
+            {i === Math.min(1, shelves.length - 1) && partner}
+          </Fragment>
+        ))}
+        {!base.length && (
           <div className="cm-empty">
-            <p>{query ? <>No dancers match &ldquo;{query}&rdquo;.</> : <>No dancers match.</>}</p>
-            <button type="button" className="cm-btn cm-btn-or" onClick={clear}>Clear filters</button>
+            <p>No dancers in {p.city} match &ldquo;{query}&rdquo;.</p>
+            <button type="button" className="cm-btn cm-btn-or" onClick={() => setQuery('')}>Show everyone</button>
           </div>
         )}
         {otherCities}
@@ -213,8 +219,6 @@ export function DancersScreen(p: DancersScreenProps) {
     'invite-fest': [`See who is going to ${p.festival}`, 'Make a free profile to see which dancers are going.'],
     'invite-partner': ['Find a dance partner', 'Make a free profile with a photo to see who is looking.'],
   };
-  const pick = <T,>(set: (v: T) => void) => (v: T) => { set(v); setSheet(null); };
-  const lang = <Choice options={languages} value={language} all="Any language" onPick={pick(setLanguage)} />;
 
   return (
     <GlobalLayout showSubheader={false} gradientPalette="dj" breadcrumbs={buildBreadcrumbs('dancers')}>
@@ -223,28 +227,20 @@ export function DancersScreen(p: DancersScreenProps) {
           <div className="cm-hero enter">
             <div className="cm-ballwrap"><span className="dn-emoji" aria-hidden="true">&#128131;</span></div>
             <h1 className="cm-h1">Meet<br /><b>Dancers</b></h1>
-            <button type="button" className="s5-in" aria-label={`Dancers in ${p.city}. Change city`} onClick={() => setSheet('city')}>
-              <span>in {p.city}</span>
-              <i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></i>
+            <button type="button" className="dn-city" aria-label={`Dancers in ${p.city}. Change city`} onClick={() => setSheet('city')}>
+              <span>{p.city}</span><em>Change</em>
             </button>
-            <p className="cm-subt">See who dances bachata near you.</p>
-          </div>
-
-          <div className="tc-promo first">
-            {p.state !== 'failed' && (
-              <div className="s2">
-                <nav className="s2-strip" aria-label="Other directories">
-                  {p.cards.map((c) => <Link key={c.id} to={c.href} aria-label={`Open the ${c.title} directory`}>{c.title} <em aria-hidden="true">&rsaquo;</em></Link>)}
-                </nav>
-              </div>
-            )}
           </div>
           {p.mine}
-          {listed && (p.signedIn
-            ? <Link className="dn-partner" to={p.partnerHref}>Find a dance partner <em aria-hidden="true">&rsaquo;</em></Link>
-            : <button type="button" className="dn-partner" onClick={() => setSheet('invite-partner')}>Find a dance partner <em aria-hidden="true">&rsaquo;</em></button>)}
           {body}
           {listed && invite}
+          {p.state !== 'failed' && (
+            <div className="s2 dn-dirs">
+              <nav className="s2-strip" aria-label="Other directories">
+                {p.cards.map((c) => <Link key={c.id} to={c.href} aria-label={`Open the ${c.title} directory`}>{c.title} <em aria-hidden="true">&rsaquo;</em></Link>)}
+              </nav>
+            </div>
+          )}
 
           {qa.length > 0 && (
             <section className="s6" aria-label="Questions and answers">
@@ -277,16 +273,12 @@ export function DancersScreen(p: DancersScreenProps) {
                 <>
                   <h3>Choose a city</h3>
                   {p.cities.map((c) => (
-                    <button key={c.slug} type="button" className={c.name === p.city ? 'tc-row on' : 'tc-row'} onClick={() => { clear(); setSheet(null); p.onPickCity(c.slug); }}>
-                      {c.name === p.city && <>&#10003;&nbsp; </>}{c.name}
+                    <button key={c.slug} type="button" className={c.name === p.city ? 'tc-row dn-row on' : 'tc-row dn-row'} onClick={() => { setQuery(''); setSheet(null); p.onPickCity(c.slug); }}>
+                      <span>{c.name === p.city && <>&#10003;&nbsp; </>}{c.name}</span><span>{c.count}</span>
                     </button>
                   ))}
                 </>
               )}
-              {sheet === 'role' && <><h3>Lead or follow?</h3><Choice options={['Lead', 'Follow']} value={role} all="Everyone" onPick={(v) => { setRole(v as Role | null); setSheet(null); }} /></>}
-              {sheet === 'style' && <><h3>Which style?</h3><Choice options={styles} value={style} all="All styles" onPick={pick(setStyle)} /></>}
-              {sheet === 'language' && <><h3>Which language?</h3>{lang}</>}
-              {sheet === 'more' && <><h3>Language</h3>{lang}</>}
               {inviteWords[sheet] && (
                 <>
                   <h3>{inviteWords[sheet]![0]}</h3>

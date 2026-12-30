@@ -13,14 +13,14 @@ for (const width of [390, 320]) {
   await page.goto(`${url}?shot`);
   const cases = await page.evaluate(() => window.__cases);
   for (const c of cases) {
-    await page.goto(`${url}?shot&case=${c}&layout=${process.env.LAYOUT ?? 'more'}`);
+    await page.goto(`${url}?shot&case=${c}`);
     await page.waitForTimeout(1500);
     // Anything wider than the screen, or poking out of it, is a spill.
     const size = await page.evaluate(() => {
       const w = document.documentElement.clientWidth;
       const out = [...document.querySelectorAll('#root *')].filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.right > w + 1 && !el.closest('.tc-strip, .dn-filters, .s2-strip') && getComputedStyle(el).position !== 'fixed';
+        return r.width > 0 && r.right > w + 1 && !el.closest('.tc-strip, .s2-strip') && getComputedStyle(el).position !== 'fixed';
       }).length;
       return { wide: document.documentElement.scrollWidth, tall: document.documentElement.scrollHeight, out };
     });
