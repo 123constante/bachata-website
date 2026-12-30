@@ -69,7 +69,7 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
 
       {sheet.kind === 'cancel' && (
         <OneOffCancelSheet dateLong="" soldCount={sold} busy={busy} onKeep={close} onSeeBuyers={onSeeBuyers} onCancel={onCancel}
-          night={{ title: 'Cancel the festival?', body: 'Dancers will see this festival is cancelled. Ticket buyers are emailed. No refunds are made.', yes: 'Yes, cancel it', booked: false }} />
+          night={{ title: 'Cancel the festival?', body: 'Dancers will see this festival is cancelled.', yes: 'Yes, cancel it', booked: false, soldNote: 'Ticket buyers are emailed. No refunds are made.' }} />
       )}
       <V2Sheet open={sheet.kind === 'back'} title="Bring it back" onClose={close}>
         {sheet.kind === 'back' && (
