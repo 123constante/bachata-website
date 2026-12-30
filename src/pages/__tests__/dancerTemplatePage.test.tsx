@@ -92,11 +92,12 @@ describe('DancerProfile behind flags.personTemplate', () => {
     expect(screen.queryByText(/could not load|error/i)).toBeNull();
   });
 
-  it('ON, looking for a partner with no years: partner title only', async () => {
+  it('ON, looking for a partner: no partner title, even when the row says so', async () => {
     setFlag(true);
     h.row = rowOf({ looking_for_partner: true, partner_search_role: 'leader' });
     mount();
-    await screen.findByText('Looking for a partner');
+    await screen.findByTestId('pt-dancer-card');
+    expect(screen.queryByText('Looking for a partner')).toBeNull();
     expect(document.body.textContent).not.toContain('Partner experience');
   });
 
