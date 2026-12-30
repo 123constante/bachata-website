@@ -1,21 +1,137 @@
 // Give a free night to a friend. These only show things; the data is handed in.
 import { useEffect, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 import '@/components/raffles/raffleTimeline.css';
 import '@/modules/dancer-app/screens/home/raffleNightCards.css';
+import { daysLeftLabel, winExpiryOn } from '../model';
+import { ProfileStep } from '../profile/ProfileStep';
+import { Ticket } from './GateScreen';
+import { DaysLeftPill } from './StatusScreen';
 
-const Page = ({ title, lead, band, children }: { title: string; lead: string; band?: string; children?: ReactNode }) => {
+const RETRY = 'That did not work. Try again.';
+
+/** `card`: a block on the dashboard (edge to edge, as the pick-again card) instead of a whole page. */
+const Page = ({ title, lead, band, card, children }: { title: string; lead?: string; band?: string; card?: boolean; children?: ReactNode }) => {
   useEffect(() => { loadGigPosterFonts(); }, []);
+  const Tag = card ? 'section' : 'main';
   return (
-    <main className="rtl-d rtl-cc">
-      <div className="in"><h1>{title}</h1><p className="lead">{lead}</p></div>
-      {band && <div role="alert" className="band">{band}</div>}
+    <Tag className={card ? 'rtl-d rtl-pa' : 'rtl-d rtl-cc'} style={card ? { margin: '-12px -12px 16px' } : undefined}>
+      <div className="in"><h1>{title}</h1>{lead && <p className="lead">{lead}</p>}</div>
+      {band && <div role="alert" className="band" style={{ overflowWrap: 'anywhere' }}>{band}</div>}
       {children}
-    </main>
+    </Tag>
   );
 };
-const Go = (p: { onClick: () => void; children: ReactNode }) => <button type="button" className="go arr" onClick={p.onClick}>{p.children}</button>;
+const Go = (p: { onClick: () => void; disabled?: boolean; children: ReactNode }) => <button type="button" className="go arr" disabled={p.disabled} onClick={p.onClick}>{p.children}</button>;
+const Quiet = (p: { onClick: () => void; disabled?: boolean; children: ReactNode }) => <button type="button" className="quiet arr" disabled={p.disabled} onClick={p.onClick}>{p.children}</button>;
+
+/** Winner: send the link. `byHand`: the link was made but this phone would not copy it. */
+export const GiveSend = (p: { night?: string; failed?: boolean; byHand?: string | null; busy?: boolean; onWhatsApp: () => void; onCopy: () => void; onBack: () => void }) => (
+  <Page title="Give it to a friend" lead={`Send your friend a link. The first person to accept gets your free night. Until then, ${p.night ?? 'it'} is still yours.`}
+    band={p.failed ? `We could not make the link. ${p.night ? 'Your ticket still works. ' : ''}Try again.` : p.byHand ? `Copy this link: ${p.byHand}` : undefined}>
+    <Go onClick={p.onWhatsApp} disabled={p.busy}>Send on WhatsApp</Go>
+    <Quiet onClick={p.onCopy} disabled={p.busy}>Copy the link</Quiet>
+    <Quiet onClick={p.onBack}>Keep my night</Quiet>
+  </Page>
+);
+
+/** "I can't come" with the friend choice inside it. No onBack: this win was given back once already, so only a friend can have it. */
+export const CantComeWithFriend = (p: { night: string; title: string; failed?: boolean | 'unsure'; busy?: boolean; onGive: () => void; onBack?: () => void; onKeep: () => void }) => (
+  <Page title={`Can't make ${p.night}?`} lead={`Your free night for ${p.title} does not have to go to waste.`}
+    band={p.failed ? (p.failed === 'unsure' ? 'We could not check if that saved. Try again.' : 'That did not save. Your ticket still works. Try again.') : undefined}>
+    <Go onClick={p.onGive} disabled={p.busy}>Give it to a friend</Go>
+    {p.onBack && <Quiet onClick={p.onBack} disabled={p.busy}>Pick another event for me</Quiet>}
+    <Quiet onClick={p.onKeep} disabled={p.busy}>Keep my event</Quiet>
+  </Page>
+);
+
+/** Winner: the link is out and nobody has accepted it. Sits above the ticket. */
+export const GiveWaiting = (p: { busy?: boolean; failed?: boolean; onAgain: () => void; onCancel: () => void }) => (
+  <section className="rtl-d" style={{ minHeight: 0 }} data-testid="give-waiting">
+    <div className="band" style={{ animation: 'none' }}>
+      Waiting for your friend. Your ticket works until they accept.
+      <button type="button" onClick={p.onAgain} disabled={p.busy}>Send the link again</button>
+      <button type="button" onClick={p.onCancel} disabled={p.busy}>Cancel and keep my night</button>
+      {p.failed && <p role="alert" style={{ margin: '10px 0 0' }}>{RETRY}</p>}
+    </div>
+  </section>
+);
+
+/** No night was picked: there is no ticket to speak of, so no second line. */
+export const GiveGone = (p: { friend: string; night: string; card?: boolean; onHome: () => void }) => (
+  <Page card={p.card} title={`${p.friend} has your free night`} lead={p.night ? `Your ticket for ${p.night} has stopped working.` : undefined}><Go onClick={p.onHome}>Go to my dashboard</Go></Page>
+);
+
+/** Friend: opens the link. */
+export const FriendOffer = (p: { from: string; signedOut?: boolean; failed?: boolean; busy?: boolean; onAccept: () => void; onNo: () => void }) => (
+  <Page title={`${p.from} gave you a free night`} lead="Free entry to one bachata event. You pick the date." band={p.failed ? RETRY : undefined}>
+    {p.signedOut && <ol className="lead" style={{ paddingLeft: 36, listStyle: 'decimal' }}><li>Sign in, so the door knows you</li><li>Add your WhatsApp number</li><li>Pick a night, get your code</li></ol>}
+    <Go onClick={p.onAccept} disabled={p.busy}>Get my free night</Go>
+    <Quiet onClick={p.onNo}>No thanks</Quiet>
+  </Page>
+);
+
+const DEAD = {
+  used: ['Someone else got it first', 'Only the first friend to accept gets the free night.'],
+  cancelled: ['This link was cancelled', 'Your friend kept their free night.'],
+  expired: ['This link has ended', 'The night it was for has passed.'],
+  has: ['You already have a free night', 'You can hold one at a time, so this one stays with your friend.'],
+  none: ['No free nights for you here', 'You have been to these events before. Your friend keeps their free night.'],
+  own: ['This is your own link', 'Send it to a friend. Your ticket still works.'],
+} as const;
+export type DeadKind = keyof typeof DEAD;
+export const GiveDead = (p: { kind: DeadKind; onHome: () => void }) => (
+  <Page title={DEAD[p.kind][0]} lead={DEAD[p.kind][1]}><Go onClick={p.onHome}>Go to the home page</Go></Page>
+);
+
+const DARK = 'flex min-h-[100dvh] flex-col justify-center gap-4 bg-[#150a1c] px-5 py-6 text-[#f7ecd9]';
+const MAIN = 'flex h-[56px] w-full items-center justify-center rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white';
+const SECOND = 'flex min-h-[52px] w-full items-center justify-center rounded-[18px] border-2 border-[#f7ecd9]/60 text-[16px] font-bold';
+
+const Steps = (p: { list: string[] }) => (
+  <ol className="m-0 flex list-none flex-col gap-2 p-0 text-[16px]">
+    {p.list.map((t, i) => <li key={t}><b>{i + 1}.</b> {t}</li>)}
+  </ol>
+);
+
+/** Winner's first screen, signed out: the steps, then claim or give away. The pick-by date is not known before sign-in. */
+export const GateWithFriend = (p: { signInHref: string; onSignIn: () => void; onGive: () => void }) => (
+  <main className={DARK} data-testid="win-gate">
+    <Ticket heading kicker={false} title="You won a free night" stub={<span>Sealed. Sign in to open it.</span>} />
+    <Steps list={['Sign in, so the door knows you', 'Pick your night', 'Show your code at the door']} />
+    <Link to={p.signInHref} onClick={p.onSignIn} className={MAIN}>Claim my free night</Link>
+    <p className="m-0 text-center text-[15px]">Can&rsquo;t go? A friend can have it.</p>
+    <button type="button" onClick={p.onGive} className={SECOND}>Give it to a friend</button>
+  </main>
+);
+
+/** Claim link, "You won!": give away before picking a date. */
+export const WonWithFriend = (p: { daysLeft: number | null; onChoose: () => void; onGive: () => void }) => (
+  <main className={DARK} data-testid="win-won">
+    <h1 className="text-[46px] leading-[1.02] font-extrabold">You won!</h1>
+    {p.daysLeft !== null && winExpiryOn() && <DaysLeftPill {...daysLeftLabel(p.daysLeft, true)} />}
+    <Ticket title="Free entry to a bachata night. Pick which one." kicker={false} />
+    <button type="button" onClick={p.onChoose} className={MAIN}>Choose my night</button>
+    <button type="button" onClick={p.onGive} className={SECOND}>Can&rsquo;t go? Give it to a friend</button>
+    <p className="text-[12px] text-[#f7ecd9]/60">Your photo is how the venue recognises you at the door. Your photo and first name are also shown on the site.</p>
+  </main>
+);
+
+/** Above the pick list, as drawn. */
+export const PickGiveLink = (p: { onGive: () => void }) => (
+  <button type="button" onClick={p.onGive} style={{ minHeight: 48, width: '100%', background: 'none', border: 0, color: '#f7ecd9', fontWeight: 700, textDecoration: 'underline' }}>Can&rsquo;t use it? Give it to a friend</button>
+);
+
+/** Friend: WhatsApp number, asked once, before picking a night. No tick box (owner 2026-12-29). The page keeps the typed number. */
+export const FriendNumber = (p: { phone: string; onPhone: (v: string) => void; problem?: 'failed' | 'bad_phone' | null; busy?: boolean; onContinue: () => void; onBack: () => void }) => (
+  <ProfileStep chrome={{ index: 0, total: 1, intro: null, night: null, onBack: p.onBack, onBackToPick: p.onBack }} heading="Your WhatsApp number" canContinue={p.phone.trim() !== '' && !p.busy} onContinue={p.onContinue}>
+    <p className="m-0 text-[13.5px] leading-[1.3] text-[rgba(247,236,217,.68)]">We only message you about your free night. Other dancers never see it.</p>
+    <input type="tel" autoComplete="tel" placeholder="07700 900123" aria-label="Phone number" aria-invalid={p.problem === 'bad_phone'} value={p.phone} onChange={(e) => p.onPhone(e.target.value)} className="h-[60px] w-full flex-none rounded-[18px] border-[1.5px] border-[rgba(247,236,217,.16)] bg-[rgba(247,236,217,.08)] px-[18px] text-[22px] font-bold text-[#f7ecd9] outline-none focus:border-[#ff5470]" />
+    {p.problem && <p role="alert" className="m-0 text-[15px] font-semibold text-[#ffc27a]">{p.problem === 'bad_phone' ? 'That number does not look right. Check it and try again.' : RETRY}</p>}
+  </ProfileStep>
+);
 
 export const KeepMeIn = (p: { kept?: boolean; failed?: boolean; onKeep: () => void; onHome: () => void }) => (p.kept
   ? <Page title="You are back in the draw" lead="We will message you if you win again."><Go onClick={p.onHome}>Go to the home page</Go></Page>
-  : <Page title="This free night has gone to someone else" lead="No night was picked in 14 days, so we have paused you from the draw. Want to stay in?" band={p.failed ? 'That did not work. Try again.' : undefined}><Go onClick={p.onKeep}>Keep me in</Go></Page>);
+  : <Page title="This free night has gone to someone else" lead="No night was picked in 14 days, so we have paused you from the draw. Want to stay in?" band={p.failed ? RETRY : undefined}><Go onClick={p.onKeep}>Keep me in</Go></Page>);

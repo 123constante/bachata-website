@@ -14,7 +14,7 @@ export type RaffleWinCard = {
   attended: boolean;
   /** null = the night is not known: "Your night is locked." */
   night: { title: string; dateLine: string; venue: string | null; posterUrl: string | null; timeLine: string; dateKey: string; seriesName: string | null; facts: NightFactsData | null } & CourseFact | null;
-  /** Set only when the server says this win may be given back ("I can't come"): the two ids the page needs. */
+  /** Set only when "I can't come" has something to offer (another night, or a friend) and no friend link is out: the two ids the page needs. */
   giveBack?: { winId: string; occurrenceId: string };
 };
 
@@ -98,7 +98,10 @@ export function longDate(key: string): string {
 /** A real raffle_my_wins_v1 reply: {wins: [...]} or the bare list. Anything else is a failed read, not "no win". */
 export const isWinsReply = (data: unknown): boolean => Array.isArray(data) || (isObj(data) && Array.isArray(data.wins));
 
-const rowsOf = (data: unknown): Record<string, unknown>[] => {
+/** This win may be passed on to a friend: the server says so, and it was not itself a gift. */
+export const canGiveAway = (win: Record<string, unknown>): boolean => win.can_give === true && win.gifted !== true;
+
+export const rowsOf = (data: unknown): Record<string, unknown>[] => {
   const rows = Array.isArray(data) ? data : isObj(data) && Array.isArray(data.wins) ? data.wins : [];
   return rows.filter(isObj).map((r) => (isObj(r.win) ? { ...r, ...r.win } : r));
 };
@@ -161,7 +164,7 @@ export function parseMyWins(data: unknown, fix = false, todayKey = ''): RaffleWi
     if (fix && attended) { fallback ??= { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win) }; continue; }
     const winId = str(win.id);
     const occurrenceId = str(win.occurrence_id) ?? (isObj(win.night) ? str(win.night.occurrence_id) : null);
-    const giveBack = !attended && win.can_give_back === true && win.night_started !== true && winId && occurrenceId ? { giveBack: { winId, occurrenceId } } : {};
+    const giveBack = !attended && (win.can_give_back === true || canGiveAway(win)) && !str(win.give_token) && win.night_started !== true && winId && occurrenceId ? { giveBack: { winId, occurrenceId } } : {};
     return { qrToken, attended, night: parseNight(isObj(win.night) ? win.night : win), ...giveBack };
   }
   return fallback;
