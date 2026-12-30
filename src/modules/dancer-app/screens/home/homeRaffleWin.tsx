@@ -220,17 +220,17 @@ const GoldenWin = ({ card, fresh, onRetry, onShare, onReload }: { card: RaffleWi
   );
 };
 
-/** Above the ticket: a friend has the free night (until tapped away or the night is over), or their link is still out. */
-const GiveNews = ({ data, onChanged }: { data: unknown; onChanged: () => void }) => {
-  const [note, setNote] = useState(() => (takeCopiedNote() ? 'Link copied' : ''));
+/** 'gone' sits above the ticket: a friend has the free night (until tapped away or the night is over). 'waiting' sits under it: their link is still out. */
+const GiveNews = ({ part, data, onChanged }: { part: 'gone' | 'waiting'; data: unknown; onChanged: () => void }) => {
+  const [note, setNote] = useState(() => (part === 'waiting' && takeCopiedNote() ? 'Link copied' : ''));
   const [away, setAway] = useState<string[]>([]);
   const gives = readGives(data);
   const today = londonTodayKey();
-  const gone = gives.filter((g) => g.givenTo && !away.includes(g.winId) && !goneSeen(g.winId) && !(g.nightKey && g.nightKey < today));
-  const waiting = gives.filter((g) => g.waiting && !away.includes(g.winId));
+  const gone = gives.filter((g) => part === 'gone' && g.givenTo && !away.includes(g.winId) && !goneSeen(g.winId) && !(g.nightKey && g.nightKey < today));
+  const waiting = gives.filter((g) => part === 'waiting' && g.waiting && !away.includes(g.winId));
   if (gone.length === 0 && waiting.length === 0 && !note) return null;
   return (
-    <div data-testid="give-news" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, marginBottom: 12 }}>
+    <div data-testid="give-news" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, ...(part === 'gone' ? { marginBottom: 12 } : { marginTop: 12 }) }}>
       {gone.map((g) => <GiveGone key={g.winId} card friend={g.givenTo ?? ''} night={g.night} onHome={() => { markGoneSeen(g.winId); setAway((a) => [...a, g.winId]); }} />)}
       {waiting.map((g) => (
         <GiveWaitingBox key={g.winId} give={g} onChanged={(how) => {
@@ -274,11 +274,12 @@ const HomeRaffleWin = ({ onShare }: { onShare?: () => void }) => {
     );
   }
   if (wins.kind !== 'ready') return null;
-  const news = <GiveNews data={wins.data} onChanged={wins.retry} />;
-  if (!card) return <>{news}{pick ? <PickWin pick={pick} /> : null}</>;
+  const gone = <GiveNews part="gone" data={wins.data} onChanged={wins.retry} />;
+  const waiting = <GiveNews part="waiting" data={wins.data} onChanged={wins.retry} />;
+  if (!card) return <>{gone}{pick ? <PickWin pick={pick} /> : null}{waiting}</>;
   const current = flags.homeGoldenLook ? parseCurrentWins(wins.data) : [];
-  if (current.some(isKnown)) return <>{news}<CurrentWins cards={current} fresh={fresh} onRetry={wins.retry} onShare={onShare} /></>;
-  return <>{news}<GoldenWin card={card} fresh={fresh} onRetry={wins.retry} onShare={onShare} onReload={wins.retry} /></>;
+  if (current.some(isKnown)) return <>{gone}<CurrentWins cards={current} fresh={fresh} onRetry={wins.retry} onShare={onShare} />{waiting}</>;
+  return <>{gone}<GoldenWin card={card} fresh={fresh} onRetry={wins.retry} onShare={onShare} onReload={wins.retry} />{waiting}</>;
 };
 
 export default HomeRaffleWin;
