@@ -1,7 +1,12 @@
 // MOCKUP ONLY. A made-up, unexpired signed-in organiser session, stored
 // where the app's client looks for it (https://mockup.invalid).
 // Imported first in main.tsx: the client reads the store when it is created.
+import { onRpc } from './rpc';
 const KEY = 'sb-mockup-auth-token';
+
+// A finished dancer profile, so the site's "profile is missing" banner stays off every picture.
+onRpc('_my_dancer_profile_id_v1', () => '00000000-0000-4000-8000-000000000003');
+onRpc('profile_complete_v1', () => true);
 const part = (v: unknown) => btoa(JSON.stringify(v)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 
 export function seedSession(): void {
