@@ -395,7 +395,7 @@ export function EditorV2({ ws }: { ws: EventWorkspace }) {
         <CoursePricePage
           value={coursePriceStart(ws.series.id, coursePricing)} saved={coursePricing.saved} classDates={coursePricing.classDates} nextClass={coursePricing.nextClass}
           link={coursePricing.link} dropIn={coursePricing.dropIn} locked={coursePricing.locked}
-          onDraft={(v) => writeCoursePriceDraft(ws.series.id, v)}
+          onDraft={(v) => writeCoursePriceDraft(ws.series.id, v, coursePricing.saved)}
           onSave={async (v) => {
             const save = coursePriceSave(ws, coursePricing, v, newPassIds);
             if (save) {
