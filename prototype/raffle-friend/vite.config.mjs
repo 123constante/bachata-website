@@ -1,0 +1,23 @@
+// Mockup build only: one self-contained file. The live build never looks in prototype/.
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import path from 'node:path';
+
+const here = import.meta.dirname;
+const root = path.resolve(here, '../..');
+// The switches that are on for everyone on the live site, so the header and the bell match it.
+const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'ORGANISER_SELF_SERVE', 'DASHBOARD_SWITCH_R4', 'SWITCH_PILL_V2', 'SWITCH_SHEET_V2', 'DANCER_LAYOUT_C', 'DANCER_BELL', 'SIGNIN_HINT', 'GIG_POSTER', 'HOME_GOLDEN_LOOK', 'RAFFLE_WIN_EXPIRY'];
+export default defineConfig({
+  root: here,
+  envDir: here,
+  publicDir: false,
+  plugins: [react()],
+  resolve: { alias: [{ find: /^@\/hooks\/useAuth$/, replacement: path.join(here, 'mockAuth.tsx') }, { find: '@', replacement: path.join(root, 'src') }] },
+  css: { postcss: root },
+  define: {
+    ...Object.fromEntries(on.map((k) => [`import.meta.env.VITE_ENABLE_${k}`, '"true"'])),
+    'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
+    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': '"mockup"',
+  },
+  build: { outDir: process.env.OUT, emptyOutDir: true, modulePreload: false, cssCodeSplit: false, assetsInlineLimit: 1e8, rollupOptions: { output: { inlineDynamicImports: true } } },
+});

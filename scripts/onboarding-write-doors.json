@@ -242,6 +242,7 @@
       "name": "submit_organiser_profile_v1",
       "reason": "Submits the organiser page for review."
     },
+    { "name": "raffle_give_link_cancel_v1", "reason": "A raffle winner takes back the link that offers their free night to a friend; their own win, not an event edit." },
     {
       "name": "raffle_set_entry_role_v1",
       "reason": "A raffle entrant records leader or follower on their own entry; public entry data, not an event edit."
