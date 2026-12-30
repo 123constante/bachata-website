@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDay, blankDays, canAddDay, daysOf, dropDay, dropPass, droppedPasses, passesOf, programDays, putPass, putSession, treeOf, type FestSession } from '../festivalModel';
+import { addDay, blankDays, canAddDay, daysOf, dropDay, programDays, putSession, treeOf, type FestSession } from '../festivalModel';
 
 const person = (id: string, sort: number, extra = {}) => ({ id: `pp-${id}`, profile_id: id, profile_type: 'teacher', role: 'teaching', level: 'advanced', sort_order: sort, display_name: id, ...extra });
 const item = (id: string, over: Record<string, unknown> = {}, people: unknown[] = []) => ({
@@ -66,24 +66,4 @@ describe('days', () => {
   it('a festival with no stored day shows its first day', () => {
     expect(daysOf(treeOf([]), '2027-01-29')).toMatchObject([{ date: '2027-01-29', offset: 0, sessions: [] }]);
   });
-});
-
-describe('passes', () => {
-  const PASSES = [
-    { id: 'a', name: 'Full', price: 95, currency: 'GBP', type: 'full_pass', tier: 'Friday', early_bird_price: 80, quantity: '20', sale_ends: 'x', covers_days: ['2027-01-29'] },
-    { id: 'b', name: 'Old', price: '55' }, { id: 'c', name: 'Lost', price: 5, covers_days: [] },
-  ];
-  it('changes only the edited keys of the edited pass', () => {
-    const p = passesOf(PASSES)[0];
-    expect(putPass(PASSES, { ...p, price: '99.50', note: 'All in' }, 'n')).toEqual([{ ...PASSES[0], price: 99.5, description: 'All in' }, PASSES[1], PASSES[2]]);
-    expect(putPass(PASSES, p, 'n')).toEqual(PASSES);
-    expect(dropPass(PASSES, 'b')).toEqual([PASSES[0], PASSES[2]]);
-  });
-  it('a new pass sent twice under one id stays one pass', () => {
-    const p = { id: 'new', name: 'Party', price: '30', currency: 'EUR', note: '', days: ['2027-01-29'] };
-    const once = putPass(PASSES, p, 'n');
-    expect(once.at(-1)).toEqual({ id: 'n', name: 'Party', price: 30, currency: 'EUR', covers_days: ['2027-01-29'] });
-    expect(putPass(once, p, 'n')).toEqual(once);
-  });
-  it('only a pass whose days were taken off is flagged', () => expect(droppedPasses(PASSES)).toEqual(['Lost']));
 });

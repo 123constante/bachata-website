@@ -39,7 +39,7 @@ import { GuestListBlock } from '@/modules/event-page/bento/blocks/GuestListBlock
 import { RaffleBlock } from '@/modules/event-page/bento/blocks/RaffleBlock';
 import { DatesBlock } from '@/modules/event-page/bento/blocks/DatesBlock';
 import { CourseCard } from '@/modules/event-page/bento/blocks/CourseCard';
-import { BOOK_FIRST, JOIN_CLOSED, courseBookingOf, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
+import { BOOK_FIRST, JOIN_CLOSED, courseBookingOf, runClassCount, typedPrice } from '@/modules/event-page/bento/blocks/courseBooking';
 import { ErrorScreen } from '@/modules/event-page/bento/blocks/ErrorScreen';
 import { AddToCalendarChooser } from '@/modules/event-page/bento/modals/AddToCalendarChooser';
 import { EventStickyActionBar } from '@/modules/event-page/bento/EventStickyActionBar';
@@ -55,9 +55,7 @@ import { buildEventShareDescription } from '@/modules/event-page/endedShareDescr
 import { formatWallClockLocalIntl, instantToDate, type Instant, type WallClock, wallClockDateKey, wallClockTimeKey, wallClockToInstant } from '@/lib/time/wallClock';
 import type { CalendarEventInput } from '@/modules/event-page/bento/utils/ics';
 import { isPast } from '@/modules/event-page/bento/utils/pastEvent';
-import { useEventRaffleConfig } from '@/hooks/useEventRaffleConfig';
 import { raffleBoxShows, useRaffleEventBox } from '@/hooks/useRaffleEventBox';
-import { getRaffleSessionId } from '@/lib/raffleSession';
 import { buildEventJsonLd } from '@/lib/buildEventJsonLd';
 import { buildJsonLdOffers } from './utils/ticketOfferUrl';
 import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
@@ -217,14 +215,6 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
   const { snapshot, pageModel } = useEventPage(eventId, occurrenceId);
   // Flag organiserExtraDate: a link to a removed extra date says so (screen) instead of silently showing the next night.
   const removed = useRemovedExtraDate(occurrenceId, snapshot);
-
-  // Phase 6D -- drives whether the bento grid reserves a slot for the raffle
-  // tile. When the event has no raffle (config.enabled === false), 'raffle' is
-  // added to hiddenBlocks below so the packer skips it entirely. RaffleBlock
-  // also fetches this internally, but keeping it here is the single source of
-  // truth for grid layout.
-  const raffleSessionId = typeof window !== 'undefined' ? getRaffleSessionId() : null;
-  const { config: raffleConfig } = useEventRaffleConfig(flags.raffleV2 ? null : (eventId ?? null), raffleSessionId);
 
   // Guest list fetched once at page level. React Query dedupes by key
   // so GuestListBlock (which self-fetches) hits the same cache. The
@@ -479,16 +469,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     // decision: every event should have one, so this is a defensive guard.
     if (!snapshot || snapshot.organisers.length === 0) hidden.add('organiser-card');
 
-    // Phase 6D -- raffle tile hides when no raffle configured on this event.
-    // While raffleConfig is still loading we keep the slot in (renders a
-    // shimmer); once the answer arrives, an absent or disabled raffle hides
-    // the tile so no empty cell or "Prize pool unlocking soon" placeholder
-    // appears in the grid.
-    if (!flags.raffleV2 && raffleConfig && !raffleConfig.enabled) hidden.add('raffle');
-
-    // Off, not answered yet, or failed: no raffle box. V2 also needs something to show on this date
-    // (a past date without a winner has none); the old tile shows its own winner.
-    if (!(flags.raffleV2 ? raffleBoxShows(raffleBox) : raffleBox?.on)) hidden.add('raffle');
+    // Off, not answered yet, or failed: no raffle box. It also needs something to show on this date
+    // (a past date without a winner has none).
+    if (!raffleBoxShows(raffleBox)) hidden.add('raffle');
 
     // Raffle also hides on a cancelled occurrence — a cancelled date must not
     // advertise a prize draw or show a past winner (raffle audit #1).
@@ -521,7 +504,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
     if (!eventVideo) hidden.add('video');
 
     return hidden;
-  }, [isLoading, past, isEnded, over, noDate, pageModel, guestList, raffleConfig, raffleBox, snapshot, eventVideo, isMultiDateType]);
+  }, [isLoading, past, isEnded, over, noDate, pageModel, guestList, raffleBox, snapshot, eventVideo, isMultiDateType]);
 
   if (state === 'ready' && removed.removedKey) {
     return (
@@ -980,7 +963,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
         {isMultiDateType && !!snapshot?.course?.classes.length && (
           <p className="mb-2 text-center text-[12px] font-extrabold uppercase tracking-[0.08em]" style={{ color: 'hsl(var(--bento-accent))' }}>
-            Course &middot; {snapshot.course.classes.length} classes
+            Course &middot; {runClassCount(snapshot)} classes
           </p>
         )}
         <EventTopBoxes

@@ -7,10 +7,8 @@ const h = vi.hoisted(() => ({ rpcLoose: vi.fn(), toastError: vi.fn() }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(async () => 'skipped'),
-  pollWaVerifyStatus: vi.fn(async () => 'timeout'),
   sendPoolWaConfirm: vi.fn(async () => 'skipped'),
   pollPoolWaStatus: vi.fn(async () => 'timeout'),
 }));
@@ -25,7 +23,7 @@ vi.mock('../RafflePhoneInput', () => ({
 import { RaffleEntryDialog } from '../RaffleEntryDialog';
 
 async function open() {
-  render(<RaffleEntryDialog open onOpenChange={() => {}} eventId="e" consentVersion="v2" onSubmitted={vi.fn()} />);
+  render(<RaffleEntryDialog open onOpenChange={() => {}} consentVersion="v2" onSubmitted={vi.fn()} />);
   return screen.findByTestId('phone');
 }
 async function enter() {

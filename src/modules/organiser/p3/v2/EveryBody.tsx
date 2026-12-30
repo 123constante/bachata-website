@@ -30,9 +30,10 @@ import { AboutSheet } from '@/modules/organiser/p3/v2/AboutSheet';
 import { FlyerSheet } from '@/modules/organiser/p3/v2/FlyerSheet';
 import { VideoSheet } from '@/modules/organiser/p3/v2/VideoSheet';
 import { NameSheet } from '@/modules/organiser/p3/v2/NameSheet';
+import { renameSteps } from '@/modules/organiser/p3/v2/renameSteps';
 import { MusicSheet } from '@/modules/organiser/p3/v2/MusicSheet';
 import { OrgSheet } from '@/modules/organiser/p3/v2/OrgSheet';
-import { RepeatSheetV2 } from '@/modules/organiser/p3/v2/RepeatSheetV2';
+import { RepeatSheetV2, type RepeatPattern } from '@/modules/organiser/p3/v2/RepeatSheetV2';
 import { repeatCommand } from '@/modules/organiser/p3/v2/useRepeatDryRun';
 import { WEEKDAY_NAMES } from '@/modules/organiser/shared/dateWords';
 import type { OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
@@ -98,6 +99,17 @@ function FixParamOpener({ open }: { open: (t: string) => void }) {
   return null;
 }
 
+/** Opens one date's own tab, where "Cancel this date" is (Router only). */
+export function OpenNight({ id, onOpened }: { id: string; onOpened: () => void }) {
+  const [, setParams] = useSearchParams();
+  useEffect(() => {
+    setParams((p) => { const n = new URLSearchParams(p); n.set('night', id); n.delete('tab'); return n; });
+    onOpened();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+  return null;
+}
+
 /** The old settings screen's ways out: add a date, details and prices (not for a weekly event), all dates, history. */
 export function EventLinks({ seriesId, onAddDate, settings }: { seriesId: string; onAddDate?: () => void; settings?: boolean }) {
   const navigate = useNavigate();
@@ -121,6 +133,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
   const progBusy = useRef(false);
   const [progProblem, setProgProblem] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
+  const [toNight, setToNight] = useState<string | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const venues = useVenueOptions();
   const orgIds = ws.organiserIds ?? [];
@@ -244,20 +257,34 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     return send(V2.venue, { default_venue_id: id, ...(city ? { default_city_id: city } : {}) }, { default_venue_id: s.default_venue_id, ...(city ? { default_city_id: oldCity } : {}) }, flags.organiserMatchEventPage || !!picked);
   };
   const saveAbout = async (value: string | null) => { await send(V2.nightAbout, { default_description: value }, { default_description: s.default_description ?? null }); };
-  const saveName = (v: string) => send(E.name, { name: v }, {}, true);
-  const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
-  const saveOrgs = async (command: OwnerCommand, _ids: string[]) => {
-    const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
-    const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, { showFail: true });
+  const saveName = async (v: string) => {
+    const plan = renameSteps(ws, v, E.name);
+    const r = await saveNow(plan.steps, plan.before, label); // the name sheet shows a failed save itself
     if (r.ok) setSheet(null);
+    return r;
+  };
+  const saveMusic = async (styles: string[]) => { await send(E.music, { default_music_styles: styles }, { default_music_styles: ws.musicStyles ?? [] }); };
+  // Organisers is not closed mid-save (its answer has to be seen), and a second tap sends nothing.
+  const savingOrgs = useRef(false);
+  const saveOrgs = async (command: OwnerCommand, _ids: string[], ownLine = false) => {
+    if (savingOrgs.current) return;
+    savingOrgs.current = true;
+    try {
+      const step: WriteStep = { part: E.organisers, target: 'series', id: s.id, version: s.version, command, order: 1 };
+      const r = await saveNow([step], [organisersPayload(ws.organiserIds)], label, ownLine ? { ranNothing: (raw) => !raw.network } : { showFail: true });
+      if (r.ok) setSheet(null);
+      return r;
+    } finally { savingOrgs.current = false; }
   };
   const ruleDay = seriesRuleDay(s, day);
-  const saveRepeat = async (wd: number, end: string | null) => {
-    const command = repeatCommand(s.recurrence_rule, { day: wd, end });
+  const saveRepeat = async (wd: number, end: string | null, pattern?: RepeatPattern) => {
+    const command = repeatCommand(s.recurrence_rule, { ...pattern, day: wd, end });
     const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
     const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
-    const r = await saveNow([step], [old], 'Saved', { showFail: true });
+    // with a pattern the sheet shows a failed save itself
+    const r = await saveNow([step], [old], 'Saved', pattern ? { ranNothing: (raw) => !raw.network } : { showFail: true });
     if (r.ok) setSheet(null);
+    return r;
   };
   const progTree = seriesTree(ws);
   const progRows = seriesRows(progTree);
@@ -401,7 +428,7 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
     if (last && weekdayOfKey(last) !== ruleDay) { const w = V2.lastDateWeekday(WEEKDAY_NAMES[ruleDay]); setStatusError(w); return { ok: false, error: w }; }
     const first = (ws.dates ?? []).map((x) => x.occurrence_date).filter((d) => d >= t).sort()[0];
     if (last && first && last >= first) {
-      const command = repeatCommand(s.recurrence_rule, { day: ruleDay, end: last });
+      const command = repeatCommand(s.recurrence_rule, { day: ruleDay, end: last, often: 'keep' });
       const step: WriteStep = { part: E.repeats, target: 'series', id: s.id, version: s.version, command, order: 1 };
       const old = s.recurrence_rule && typeof s.recurrence_rule === 'object' ? { ...(s.recurrence_rule as Record<string, unknown>) } : {};
       const r = await saveNow([step], [old], E.toastEndsAfter(fullDate(last, t)));
@@ -516,13 +543,14 @@ export function EveryBody({ ws, day, oneOff = false, saveNow, busy, onOpenTicket
         facts={{ name, day, venue: venue?.name, music: ws.musicStyles ?? [], sessions: sortedRows.map((r) => [r.title || r.type, [r.start.slice(0, 5), r.end.slice(0, 5)].filter(Boolean).join('-')].filter(Boolean).join(' ')) }} />}
       {sheet === 'name' && <NameSheet current={name} day={oneOff ? '' : day} onSave={saveName} onClose={() => setSheet(null)} />}
       {sheet === 'music' && <MusicSheet current={ws.musicStyles ?? []} onSave={saveMusic} onClose={() => setSheet(null)} />}
-      {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => setSheet(null)} />}
+      {sheet === 'orgs' && <OrgSheet stored={orgIds} names={Object.fromEntries((pages.data ?? []).map((p) => [p.id, p.name]))} seriesId={s.id} lifecycle={s.lifecycle_status ?? ''} onSave={saveOrgs} onClose={() => { if (!savingOrgs.current) setSheet(null); }} />}
       {sheet === 'repeats' && s.format === 'course' && (
         <V2Sheet open title={E.repeats} closeWord="Close" onClose={() => setSheet(null)}>
           <p className="txt" data-testid="course-repeats-why">A course runs a set number of classes, so its pattern can&rsquo;t change here. Open a date to change it, or add a date.</p>
         </V2Sheet>
       )}
-      {sheet === 'repeats' && s.format !== 'course' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onClose={() => setSheet(null)} />}
+      {sheet === 'repeats' && s.format !== 'course' && <RepeatSheetV2 ws={ws} day={ruleDay} endedOn={ws.endedOn ?? null} startDate={s.default_start_date ?? s.created_at?.slice(0, 10) ?? londonTodayKey()} today={londonTodayKey()} onSave={saveRepeat} onCancelDate={(date, id) => { setSheet(null); setToNight(id ?? ws.dates.find((x) => x.occurrence_date === date)?.id ?? null); }} onClose={() => setSheet(null)} />}
+      {toNight && inRouter && <OpenNight id={toNight} onOpened={() => setToNight(null)} />}
       {sheet === 'video' && newStatus && <VideoSheet mode={mode} dateWords={day} gallery={ws.gallery ?? []} onGallery={saveGallery} onClose={() => setSheet(null)} />}
       {flyerProblem && <p className="nb-why" role="alert" data-testid="every-flyer-problem">{flyerProblem}</p>}
       {venueChange.node}

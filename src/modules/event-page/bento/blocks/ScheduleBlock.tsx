@@ -1,4 +1,4 @@
-﻿import { Fragment, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { flags } from '@/lib/featureFlags';
 import { usePeopleBadges, linkFor, nameFor, type PersonBadge } from '@/modules/person-page/badges';
 import { Link } from 'react-router-dom';
@@ -14,7 +14,7 @@ import {
   type ScheduleSession,
   type SessionLevel,
 } from '@/modules/event-page/sections/EventScheduleGrid';
-import { PeopleStack } from '@/modules/event-page/bento/blocks/schedule/PeopleStack';
+import { PersonChip } from '@/modules/event-page/bento/blocks/schedule/PersonChip';
 import { TeachThisButton } from '@/modules/event-page/bento/blocks/schedule/TeachThisButton';
 import { emptyScheduleView } from '@/modules/event-page/bento/blocks/schedule/emptyScheduleView';
 import { isRealDateKey, londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
@@ -70,11 +70,6 @@ export const levelPhraseFor = (levels: SessionLevel[]): string | null => {
   return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 };
 
-// Source label for the level the ORGANISER declared on the session. The
-// dancer-rated level is series-wide and rendered by DerivedLevelBadge with its
-// own "Dancers rate:" label, so each source is always named.
-export const ORGANISER_LEVEL_LABEL = 'Organiser says:';
-
 // Schedule text colours. The shared brass (--bento-accent, 4.66:1 on the tile)
 // and muted (--bento-fg-muted, 4.93:1) tokens drop below 4.5:1 on the
 // multi-room stripe (raised + 8% white): 3.65:1 and 3.86:1. These are the same
@@ -82,24 +77,6 @@ export const ORGANISER_LEVEL_LABEL = 'Organiser says:';
 // background -- proved in __tests__/scheduleLevelLabels.test.tsx.
 export const SCHEDULE_TEXT_ACCENT = 'hsl(38 50% 66%)';
 export const SCHEDULE_TEXT_MUTED = 'hsl(41 22% 70%)';
-
-// "Organiser says: Improver to Intermediate" -- 12px, sentence case so the
-// spelled-out range stays readable inside a ~95px multi-room card.
-const OrganiserLevelLine = ({ session, align }: { session: ScheduleSession; align: 'left' | 'center' }) => {
-  const phrase = levelPhraseFor(session.levels);
-  if (!phrase) return null;
-  return (
-    <div
-      data-testid={`schedule-organiser-level-${session.id}`}
-      className="mt-[2px] leading-[1.25]"
-      style={{ fontSize: '12px', textAlign: align, wordBreak: 'break-word' }}
-      title={`Level set by the organiser: ${phrase}`}
-    >
-      <span style={{ color: SCHEDULE_TEXT_MUTED }}>{ORGANISER_LEVEL_LABEL}</span>{' '}
-      <span style={{ color: SCHEDULE_TEXT_ACCENT, fontWeight: 700 }}>{phrase}</span>
-    </div>
-  );
-};
 
 // One "Special tonight" chip per date block (not per row): shown when any
 // live (non-cancelled) session visible for the active date was added for that
@@ -242,25 +219,12 @@ const MASTERCLASS_TOOLTIP = 'Masterclass - premium session with a master instruc
 // once per time row.
 
 const SectionHeader = ({ label }: { label: string }) => (
-  <div className="my-[4px] flex items-center gap-[10px]">
-    <span
-      className="block h-px flex-1"
-      style={{ background: 'hsl(var(--bento-accent) / 0.30)' }}
-    />
-    <span
-      className="font-mono text-[10px] font-semibold uppercase"
-      style={{
-        letterSpacing: '0.18em',
-        color: 'hsl(var(--bento-accent))',
-      }}
-    >
-      {label}
-    </span>
-    <span
-      className="block h-px flex-1"
-      style={{ background: 'hsl(var(--bento-accent) / 0.30)' }}
-    />
-  </div>
+  <span
+    className="absolute left-[14px] top-[-11px] max-w-[calc(100%-28px)] truncate rounded-full px-[12px] py-[3px] text-[11px] font-bold uppercase leading-[14px]"
+    style={{ letterSpacing: '0.18em', background: '#d9a441', color: '#111' }}
+  >
+    {label}
+  </span>
 );
 
 // ─── Rank card — used for every class / masterclass session ──────────────────
@@ -278,242 +242,6 @@ const SectionHeader = ({ label }: { label: string }) => (
 // hairline) which gives parallel cards the visual delineation they need to
 // read as separate options. Solo cards (`inGrid=false`) drop the card and
 // sit flat against the tile body, matching the Party section's treatment.
-
-const RankCard = ({
-  session,
-  inGrid,
-  isMultiRoom,
-  roomAccent,
-  eventId,
-}: {
-  session: ScheduleSession;
-  inGrid: boolean;
-  isMultiRoom: boolean;
-  /** Per-room accent color. Drives left-edge stripe + tints rank chip. */
-  roomAccent?: string;
-  /** Forwarded to PeopleStack → PersonChip → emitProfileView for click
-   *  attribution. */
-  eventId: string | null;
-}) => {
-  const isMaster = session.type === 'masterclass';
-  const hasLevels = session.levels.length > 0;
-  const showTitle = !isDefaultClassTitle(session.title) && session.title.trim().length > 0;
-  const titleText = showTitle ? session.title : null;
-  // F.2.e — `useRoomAsHeading` (always false post-Phase-C) and
-  // `useTitleAsHeading` (computed but never read) deleted. Multi-room cards
-  // are identified by the column header above; the rank/title decision is
-  // made directly inline below with rank.muted + titleText checks.
-
-  return (
-    <div
-      className={
-        inGrid
-          ? 'min-w-0 rounded-[10px] px-[6px] pb-[5px] pt-[6px] text-center'
-          : 'min-w-0 px-1 pt-[2px] text-center'
-      }
-      style={session.cancelled ? { opacity: 0.5 } : undefined}
-    >
-{/* Masterclass tag on top; the organiser's level line renders BELOW the
-           title so titles in adjacent room columns stay aligned. Everything
-           wraps inside a ~81px multi-room card. */}
-      {isMaster && (
-        <div
-          className="leading-tight tracking-[0.02em]"
-          style={{
-            fontSize: '12px',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            color: roomAccent ?? SCHEDULE_TEXT_ACCENT,
-            overflowWrap: 'anywhere',
-          }}
-          title={MASTERCLASS_TOOLTIP}
-        >
-          Masterclass
-        </div>
-      )}
-      {!isMaster && !hasLevels && !titleText && (
-        <div
-          className="leading-tight tracking-[0.08em]"
-          style={{
-            fontSize: '12px',
-            fontWeight: 700,
-            textTransform: 'uppercase',
-            color: SCHEDULE_TEXT_MUTED,
-          }}
-        >
-          Class
-        </div>
-      )}
-
-      {/* Arc 13 / Premium D — "Cancelled" chip + card dimming when a session
-           has been individually cancelled for this occurrence and the event's
-           show_cancelled_publicly flag is on. The flag arrives via
-           get_occurrence_program_v1.cancelled (Arc 13, 2026-05-11). */}
-      {session.cancelled && (
-        <div
-          data-testid={`schedule-cancelled-chip-${session.id}`}
-          className="mt-[4px] inline-flex items-center justify-center px-1.5 py-0.5 rounded-full"
-          style={{
-            fontSize: '12px',
-            fontWeight: 700,
-            letterSpacing: '0.02em',
-            maxWidth: '100%',
-            overflowWrap: 'anywhere',
-            textTransform: 'uppercase',
-            color: SCHEDULE_TEXT_MUTED,
-            background: 'hsl(var(--bento-fg-muted) / 0.10)',
-            border: '1px solid hsl(var(--bento-fg-muted) / 0.30)',
-            textDecoration: 'line-through',
-          }}
-          title="This session has been cancelled for this date"
-        >
-          Cancelled
-        </div>
-      )}
-
-      {/* Teacher names — primary content. Larger, serif, prominent. */}
-      {titleText && (
-        <div
-          className="mt-[4px] leading-[1.2]"
-          style={{
-            fontFamily: '"Fraunces", Georgia, serif',
-            fontSize: '14px',
-            fontWeight: 500,
-            color: 'hsl(var(--bento-fg))',
-          }}
-        >
-          {titleText}
-        </div>
-      )}
-
-      <OrganiserLevelLine session={session} align="center" />
-
-      {/* "Special tonight" is shown once per date block by ScheduleBlock
-           (SpecialTonightChip), not on each session card. */}
-
-      {(() => {
-        // Per-level teacher rows when the session has 2+ declared levels and
-        // at least one person carries a per-person level binding (Phase C —
-        // e.g. May Day's Cuban Room 9pm: Beginner=Carlton, Improver=Damarys).
-        // Otherwise fall back to a flat avatar wrap. Both branches now go
-        // through PeopleStack so the layout is centrally maintained.
-        const hasLevelBinding = session.people.some((p) => p.level != null);
-        const useLeveled = hasLevelBinding && session.levels.length >= 2;
-        return (
-          <PeopleStack
-            people={session.people}
-            variant={useLeveled ? 'wrap-leveled' : 'wrap-row'}
-            sessionLevels={session.levels}
-            context="schedule:multi-room"
-            eventId={eventId}
-          />
-        );
-      })()}
-    </div>
-  );
-};
-
-// ─── Party DJ row — horizontal: avatar | name + role tag ────────────────────
-//
-// Used inside PartyCard. Each performer renders as an avatar on the left
-// with their name and role label (DJ / DANCER / PERFORMER) stacked on the
-// right. Profile-card feel; works for solo DJs and stacks nicely for nights
-// with multiple performers.
-
-// ─── Party card — used for party-type sessions ───────────────────────────────
-//
-// Parties don't have ranks, so they get their own treatment: title in serif
-// (when distinctive — generic "Party" / "Social" suppressed), then the
-// performer list (rendered by PeopleStack vertical-feature variant).
-
-const PartyCard = ({
-  session,
-  isMultiRoom,
-  roomAccent,
-  eventId,
-}: {
-  session: ScheduleSession;
-  isMultiRoom: boolean;
-  /** Per-room accent color. Drives left-edge stripe + tints note tag. */
-  roomAccent?: string;
-  /** Forwarded to PeopleStack → PersonChip → emitProfileView. */
-  eventId: string | null;
-}) => {
-  const isPerformance = session.type === 'performance' || session.type === 'show';
-  // End time is in the TimeSection's "10:00 PM – 5:00 AM" header above, so
-  // the card itself doesn't repeat it. Room is identified by the column
-  // header strip at the top of the schedule (when multi-room), so we never
-  // use it as the card heading. When the title is a generic default
-  // ("Party", "Social"), the card heading is suppressed — the PARTY section
-  // header above already labels the section. Per-DJ rows below carry their
-  // own role tag, so no shared roleLabel here.
-  const trimmedTitle = (session.title ?? '').trim();
-  const showTitleAsHeading =
-    trimmedTitle.length > 0 &&
-    !isDefaultPartyTitle(trimmedTitle) &&
-    !(isMultiRoom && session.room && trimmedTitle.toLowerCase() === session.room.toLowerCase());
-  const headingText = showTitleAsHeading ? trimmedTitle : null;
-
-  return (
-    <div className="min-w-0 px-1">
-{isPerformance && (
-        <div
-          className="mb-[4px] inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[12px] font-bold uppercase tracking-[0.1em]"
-          style={{
-            background: roomAccent ? `${roomAccent}33` : 'transparent',
-            color: roomAccent ?? SCHEDULE_TEXT_ACCENT,
-            border: `1px solid ${roomAccent ? `${roomAccent}66` : SCHEDULE_TEXT_ACCENT}`,
-          }}
-        >
-          &#10022; Show
-        </div>
-      )}
-      {headingText && (() => {
-        // Split title on " · " so a trailing note (e.g. "Dance shows 11:30pm")
-        // renders below the main DJ names instead of bloating the heading.
-        const parts = headingText.split(' · ');
-        const main = parts[0];
-        const note = parts.slice(1).join(' · ');
-        return (
-          <>
-            <div
-              className="leading-[1.2]"
-              style={{
-                fontFamily: '"Fraunces", Georgia, serif',
-                fontSize: '14px',
-                fontWeight: 600,
-                color: 'hsl(var(--bento-fg))',
-              }}
-            >
-              {main}
-            </div>
-            {note && (
-              <div
-                className="mt-[3px] leading-tight"
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  color: roomAccent ?? SCHEDULE_TEXT_ACCENT,
-                }}
-              >
-                {note}
-              </div>
-            )}
-          </>
-        );
-      })()}
-
-      <PeopleStack
-        people={session.people}
-        variant="vertical-feature"
-        context="schedule:multi-room-party"
-        eventId={eventId}
-      />
-    </div>
-  );
-};
 
 // ─── Day tabs ────────────────────────────────────────────────────────────────
 
@@ -864,52 +592,21 @@ export const groupIntoSectionsFromItems = (slots: Slot[]): Section[] => {
 // so individual cards don't have to repeat the room name. Uses the same
 // responsive column count as the slot grids below it, so columns align.
 
-const RoomColumnHeaders = ({ rooms }: { rooms: string[] }) => {
-  if (rooms.length < 2) return null;
-  return (
-    <div
-      className="mb-[10px] grid gap-[6px]"
-      style={{
-        gridTemplateColumns: `64px repeat(${rooms.length}, 1fr)`,
-        borderBottom: '1px solid var(--bento-hairline)',
-        paddingBottom: '6px',
-      }}
-    >
-      {/* Leading spacer aligned with the time column on each slot row below */}
-      <div />
-      {rooms.map((room) => (
-        <div
-          key={room}
-          className="text-center text-[12px] font-bold uppercase leading-tight"
-          style={{
-            fontFamily: '"Fraunces", Georgia, serif',
-            letterSpacing: '0.06em',
-            color: SCHEDULE_TEXT_ACCENT,
-          }}
-        >
-          {room}
-        </div>
-      ))}
-    </div>
-  );
-};
+// One row per session, single and multi room alike: time on the left, name, one small line
+// (length, level, room), then the people. One font (the page's own).
 
-// ─── Single-room horizontal list row ───────────────────────────────────────
-//
-// Used when an event has 0 or 1 rooms. Each session renders as a horizontal
-// row: time + duration on the left, avatar in the middle, pill + names on the
-// right. No TimeSection band above — each row carries its own time.
-
-const SingleRoomScheduleRow = ({
+const ScheduleRow = ({
   session,
   eventId,
   occurrenceId,
   occurrenceCancelled,
+  showRoom,
 }: {
   session: ScheduleSession;
   eventId: string | null;
   occurrenceId?: string | null;
   occurrenceCancelled?: boolean;
+  showRoom: boolean;
 }) => {
   const isParty = session.type === 'party';
   const isPerformance = session.type === 'performance' || session.type === 'show';
@@ -919,169 +616,72 @@ const SingleRoomScheduleRow = ({
   // "until <end>" rather than dropped. Guard every fmt* call on non-null:
   // fmtMins12(null) coerces to "12:00 AM" (a wrong midnight), not NaN.
   const { startMins, endMins } = session;
-  const hasTime = startMins !== null;
   const startStr = startMins !== null ? fmtMins12(startMins) : null;
   const endStr = endMins !== null ? fmtMins12(endMins) : null;
-  const duration =
-    startMins !== null && endMins !== null ? fmtDuration(startMins, endMins) : null;
+  const length = isPartyish || startMins === null
+    ? endStr && `until ${endStr}`
+    : endMins !== null && fmtDuration(startMins, endMins);
 
   // Title display — drop default placeholder titles ("Class 1", "Party"...).
   const trimmed = (session.title ?? '').trim();
   const showTitle = !isPartyish
     ? !isDefaultClassTitle(session.title) && trimmed.length > 0
     : !isDefaultPartyTitle(session.title) && trimmed.length > 0;
-  const titleText = showTitle ? trimmed : null;
-
-  // Masterclass tag rides on the headline; the organiser's level renders on
-  // its own labelled line below (OrganiserLevelLine).
   const isMaster = session.type === 'masterclass';
-  const masterInline = isMaster && !/masterclass/i.test(titleText ?? '') ? 'Masterclass' : null;
+  const masterInline = isMaster && !/masterclass/i.test(trimmed) ? 'Masterclass' : null;
+  const name =
+    [showTitle ? trimmed : null, masterInline].filter(Boolean).join(' \u00b7 ') ||
+    (isParty ? 'Party' : isPerformance ? 'Show' : 'Class');
+  const small = [length, isPartyish ? null : levelPhraseFor(session.levels), showRoom ? session.room : null]
+    .filter(Boolean)
+    .join(' \u00b7 ');
 
-  // Headline for the pill row -- title + optional masterclass tag (e.g.
-  // "Footwork/Styling", "Social"). The leading CLASS / DJ / SHOW pill was
-  // dropped: the surrounding section already carries a vertical CLASSES /
-  // PARTY label (book-spine), so repeating the type on every card duplicates
-  // the grouping affordance. Empty when no title and no rank — that case
-  // skips rendering the headline div below so the row collapses cleanly.
-  const fullHeadline = [titleText, masterInline].filter(Boolean).join(' \u00b7 ');
-
-  // Mega Serif Time — split "7:30 PM" into hour:min and ampm parts for the
-  // editorial display where the digits are large Fraunces serif and the
-  // meridiem is a small caps tail.
-  const [startCore, startAmpm] = (startStr ?? '').split(' ');
   return (
-    <div
-      className="grid items-center gap-[14px] px-1 py-1"
-      style={{ gridTemplateColumns: '110px 1fr', ...(session.cancelled ? { opacity: 0.5 } : {}) }}
-    >
-      {/* Time column — mega serif */}
-      <div className="text-center" style={{ paddingTop: '2px' }}>
-        {hasTime ? (
-          <>
-            <div
-              style={{
-                fontFamily: '"Fraunces", Georgia, serif',
-                fontSize: '26px',
-                fontWeight: 600,
-                color: 'hsl(var(--bento-fg))',
-                lineHeight: 1,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              {startCore}
-              {startAmpm && (
-                <span
-                  style={{
-                    fontFamily: 'var(--font-mono, ui-monospace)',
-                    fontSize: '12px',
-                    fontWeight: 500,
-                    color: SCHEDULE_TEXT_MUTED,
-                    marginLeft: '3px',
-                    letterSpacing: '0.1em',
-                  }}
-                >
-                  {startAmpm}
-                </span>
-              )}
-            </div>
-            <div
-              className="font-mono"
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: SCHEDULE_TEXT_MUTED,
-                marginTop: '6px',
-              }}
-            >
-              {isPartyish ? `– ${endStr}` : duration}
-            </div>
-          </>
-        ) : (
-          <div
-            style={{
-              fontFamily: '"Fraunces", Georgia, serif',
-              fontSize: '15px',
-              fontWeight: 600,
-              color: SCHEDULE_TEXT_MUTED,
-              lineHeight: 1.15,
-            }}
-          >
-            Time TBC
-            {endStr && (
-              <div
-                className="font-mono"
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.08em',
-                  marginTop: '6px',
-                }}
-              >
-                until {endStr}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Content column — pill + people chips. The dedicated avatar column was
-           dropped in Phase 1.5 of the renderer unification: per-person profile
-           discovery requires individual click targets, not overlapping circles.
-           Each PersonChip is its own Link with a 44 px hit area, wrapping when
-           the row runs out of width and collapsing to "+N teachers" past the
-           threshold. See plan_person_discoverability.md (Bachata Calendar PM). */}
+    <div className="py-[12px]" style={session.cancelled ? { opacity: 0.5 } : undefined}>
       <div className="min-w-0">
-        {/* "Special tonight" is shown once per date block by ScheduleBlock
-             (SpecialTonightChip), not on each row. */}
         {session.cancelled && (
           <div
             data-testid={`schedule-cancelled-chip-${session.id}`}
-            className="inline-flex items-center px-1.5 py-0.5 rounded-full mb-[4px]"
-            style={{
-              fontSize: '12px',
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              color: SCHEDULE_TEXT_MUTED,
-              background: 'hsl(var(--bento-fg-muted) / 0.10)',
-              border: '1px solid hsl(var(--bento-fg-muted) / 0.30)',
-              textDecoration: 'line-through',
-            }}
+            className="mb-[4px] inline-flex items-center rounded-full px-[6px] py-[2px] text-[12px] font-bold uppercase tracking-[0.08em] line-through"
+            style={{ color: SCHEDULE_TEXT_MUTED, border: '1px solid hsl(var(--bento-fg-muted) / 0.30)' }}
             title="This session has been cancelled for this date"
           >
             Cancelled
           </div>
         )}
-        {fullHeadline && (
-          <div
-            data-testid={`schedule-title-${session.id}`}
-            title={isMaster ? MASTERCLASS_TOOLTIP : undefined}
-            style={{
-              fontFamily: 'var(--font-mono, ui-monospace)',
-              fontSize: '12px',
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              color: SCHEDULE_TEXT_ACCENT,
-              lineHeight: 1.25,
-            }}
-          >
-            {fullHeadline}
+        <div className="flex items-baseline gap-[8px]">
+        <div className="shrink-0 text-[14px] font-bold leading-[20px]" style={{ color: '#d9a441' }}>
+          {startStr ?? 'Time TBC'}
+        </div>
+        <div
+          data-testid={`schedule-title-${session.id}`}
+          title={isMaster ? MASTERCLASS_TOOLTIP : undefined}
+          className="min-w-0 break-words text-[17px] font-bold leading-[20px]"
+          style={{ color: 'hsl(var(--bento-fg))' }}
+        >
+          {name}
+        </div>
+        </div>
+        {small && (
+          <div className="text-[12.5px] leading-[16px]" style={{ color: SCHEDULE_TEXT_MUTED }}>
+            {small}
           </div>
         )}
-        {!isPartyish && <OrganiserLevelLine session={session} align="left" />}
         {session.people.length > 0 && (
-          <div style={{ marginTop: '8px' }}>
-            <PeopleStack
-              people={session.people}
-              variant="chip-row"
-              showRole={true}
-              context={isPartyish ? 'schedule:single-room-party' : 'schedule:single-room'}
-              eventId={eventId}
-            />
+          <div className={`-mx-[4px] mt-[8px] grid grid-cols-2 [&_*]:min-w-0 [&_.truncate]:!whitespace-normal [&_.truncate]:[overflow-wrap:anywhere]`} style={{ gap: '4px 8px' }}>
+            {session.people.map((p) => (
+              // A long name takes the whole line, so it does not break into three.
+              <div key={p.id} className={`flex ${p.name.length > 18 ? 'col-span-2 [&_.truncate]:!max-w-none' : ''}`}>
+              <PersonChip
+                                person={p}
+                size="md"
+                showRole
+                unlinked="placeholder"
+                context={isPartyish ? 'schedule:single-room-party' : 'schedule:single-room'}
+                eventId={eventId}
+              />
+              </div>
+            ))}
           </div>
         )}
         <TeachThisButton session={session} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled || session.cancelled} />
@@ -1164,45 +764,6 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
     return distinct.size >= 2;
   }, [sessions]);
 
-  // Phase C — ordered list of rooms used as 2D-grid columns when isMultiRoom.
-  // Order = first appearance in the (already-sort_order-respecting) sessions
-  // array. This matches the venue's intended room order rather than the
-  // accident of alphabetical (e.g. flyer-order Salsa → Bachata → Cuban
-  // instead of alphabetical Bachata → Cuban → Salsa).
-  const orderedRooms = useMemo(() => {
-    if (!isMultiRoom) return [] as string[];
-    const seen = new Set<string>();
-    const order: string[] = [];
-    for (const s of sessions) {
-      if (s.room && !seen.has(s.room)) {
-        seen.add(s.room);
-        order.push(s.room);
-      }
-    }
-    return order;
-  }, [isMultiRoom, sessions]);
-
-  // Phase C polish — schedule-card background shading. Each room column sits
-  // on a different shade (alternating dark/light/dark for 3 rooms; alternating
-  // pattern continues for any N >= 2). The bg lives on the schedule's wrapper,
-  // not on per-column overlays — so the shading is part of the card itself
-  // rather than separate coloured columns. Hidden below sm: cards stack
-  // vertically and the stripes would be confusing.
-  const scheduleStripeBg = useMemo(() => {
-    if (!isMultiRoom || orderedRooms.length < 2) return undefined;
-    const n = orderedRooms.length;
-    const stops: string[] = [];
-    for (let i = 0; i < n; i++) {
-      const start = ((i / n) * 100).toFixed(4);
-      const end = (((i + 1) / n) * 100).toFixed(4);
-      const color = i % 2 === 0
-        ? 'transparent'              // even-index (leftmost / outer) — no tint
-        : 'rgba(255,255,255,0.08)';  // odd-index (right / inner) — lighter side
-      stops.push(`${color} ${start}% ${end}%`);
-    }
-    return `linear-gradient(to right, ${stops.join(', ')})`;
-  }, [isMultiRoom, orderedRooms.length]);
-
   const uniqueDays = useMemo(
     () => Array.from(new Set(sessions.map((s) => s.day).filter((d): d is string => Boolean(d)))).sort(),
     [sessions],
@@ -1262,7 +823,13 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
   }, [slots, programSections, isMultiDay, currentDay, occurrenceId, uniqueDays]);
 
   return (
-    <BentoTile title={BLOCK_TITLES.schedule} color={BLOCK_COLORS.schedule} mode="container">
+    <BentoTile
+      title={BLOCK_TITLES.schedule}
+      color={BLOCK_COLORS.schedule}
+      mode="container"
+      // The frames are the box, so the tile around them goes. Loading and empty states keep it.
+      className={sections.length > 0 ? '!overflow-visible !rounded-none !border-0 !bg-transparent !shadow-none [&>div]:!px-0 [&>div]:!pb-0' : ''}
+    >
       {isMultiDay && currentDay && (
         <DayTabs days={uniqueDays} active={currentDay} onPick={setActiveDay} />
       )}
@@ -1270,43 +837,6 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
       {specialTonight.show && <SpecialTonightChip label={specialLabel} names={specialTonight.names} />}
 
       <div style={{ position: 'relative' }}>
-        {/* Unified stripe overlay — sits behind the room column headers AND
-             all sections, so the L/D shading runs continuously top-to-bottom
-             as one rectangle per room. left=32px (24px label + 8px gap)
-             aligns the stripe boundaries with the card-column grid. */}
-        {scheduleStripeBg && (
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'absolute',
-              top: '-10px',
-              bottom: '-10px',
-              left: '102px',
-              right: '-10px',
-              backgroundImage: scheduleStripeBg,
-              pointerEvents: 'none',
-              zIndex: 0,
-            }}
-          />
-        )}
-
-        {/* Room column headers — aligned to the section grid below
-             (24px spacer for the vertical CLASSES/PARTY label + 1fr containing
-             the room labels). */}
-        <div
-          aria-hidden="true"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '24px 1fr',
-            gap: '8px',
-            position: 'relative',
-            zIndex: 1,
-          }}
-        >
-          <div />
-          <RoomColumnHeaders rooms={orderedRooms} />
-        </div>
-
         {visibleSessions.length === 0 && sections.length === 0 ? (
           (() => {
             const empty = emptyScheduleView({
@@ -1342,220 +872,21 @@ export const ScheduleBlock = ({ eventId, occurrenceId, occurrenceCancelled, fall
             );
           })()
         ) : (
-          <div className="flex flex-col gap-[6px]" style={{ position: 'relative', zIndex: 1 }}>
-          {sections.map((section, sectionIdx) => (
-            <div
-              key={`section-${section.id}`}
-              style={{
-                // Direction D — no section bg tints. Hairline rule divides classes
-                // from party. Horizontal padding dropped so cards line up with the
-                // unified stripe overlay (at left=32px = 24px label + 8px gap).
-                padding: '3px 0',
-                display: 'grid',
-                gridTemplateColumns: '24px 1fr',
-                alignItems: 'stretch',
-                gap: '8px',
-                borderTop:
-                  sectionIdx > 0
-                    ? '0.5px solid hsl(var(--bento-accent) / 0.30)'
-                    : 'none',
-                paddingTop: sectionIdx > 0 ? '10px' : '3px',
-                marginTop: 0,
-                position: 'relative',
-                zIndex: 1,
-              }}
-            >
-              {/* Vertical section label — book-spine style: rotated 180deg
-                   so it reads bottom-to-top with letters right-side up.
-                   Phase 2B step 2e: text comes from section.label, which is
-                   label_override verbatim when set, else derived from kind. */}
-              <div
-                style={{
-                  writingMode: 'vertical-rl',
-                  transform: 'rotate(180deg)',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.20em',
-                  fontFamily: '"Fraunces", Georgia, serif',
-                  color: 'hsl(var(--bento-accent))',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '3px 0',
-                }}
-                aria-label={`${section.label} section`}
-              >
-                {section.label}
-              </div>
-              <div className="flex flex-col gap-[8px] min-w-0">
+          <div className="flex flex-col gap-[22px] pt-[12px] [&_*]:![font-family:inherit]">
+          {sections.map((section) => (
+            <div key={`section-${section.id}`} className="relative flex min-w-0 flex-col rounded-[18px] border-2 px-[10px] pb-[2px] pt-[10px]" style={{ borderColor: '#d9a441', background: BLOCK_COLORS.schedule }} aria-label={`${section.label} section`}>
+              <SectionHeader label={section.label} />
               {section.slots.length === 0 ? (
-                <div
-                  className="py-3 text-[12px]"
-                  style={{
-                    color: 'hsl(var(--bento-fg-muted))',
-                    fontFamily: '"Fraunces", Georgia, serif',
-                    fontStyle: 'italic',
-                  }}
-                >
+                <div className="py-[12px] text-[12.5px]" style={{ color: 'hsl(var(--bento-fg-muted))' }}>
                   No sessions scheduled yet.
                 </div>
-              ) : section.slots.map((slot) => {
-                const format: 'duration' | 'range' = slot.hasParty ? 'range' : 'duration';
-
-                // Phase C — multi-room 2D grid. When the event has ≥ 2 rooms,
-                // each slot renders as fixed columns (one per room), with empty
-                // cells shown as a muted "—". Column order is stable across
-                // slots (alphabetical), so the user reads top-to-bottom in
-                // each room. Mobile collapses to single-column stacking via
-                // Tailwind's responsive grid (sm:grid-cols-N).
-                // A session can carry no room at all (e.g. the effective-venue room
-                // gate in _compute_effective_occurrence_p5 clears an inherited room
-                // that no longer fits the occurrence's venue) while sibling sessions
-                // elsewhere in the event still resolve a room, keeping isMultiRoom
-                // true. Gate the room-grid layout per-slot, not just per-event: a
-                // slot with ZERO roomed sessions falls through to the plain
-                // single-room layout below instead of rendering a full row of
-                // "No session in <room>" placeholders above the real session.
-                const slotHasRoomedSession = slot.sessions.some((s) => s.room);
-
-                if (isMultiRoom && orderedRooms.length >= 2 && slotHasRoomedSession) {
-                  const startStr = slot.startMins !== null ? fmtMins12(slot.startMins) : 'Time TBC';
-                  const endStr = slot.endMins !== null ? fmtMins12(slot.endMins) : '';
-                  const durStr =
-                    slot.startMins !== null && slot.endMins !== null
-                      ? fmtDuration(slot.startMins, slot.endMins)
-                      : '';
-                  const isPartyish = format === 'range';
-                  // A session in this slot can still individually have no room
-                  // (mixed with roomed siblings) -- it matches no column below, so
-                  // it renders as a full-width row spanning every room column
-                  // instead of being silently dropped. Same 64px time gutter as
-                  // the grid above it, so times stay aligned between the two rows.
-                  const unroomedSessions = slot.sessions.filter((s) => !s.room);
-                  return (
-                    <Fragment key={`slot-${slot.startMins}-${slot.sessions[0]?.id ?? 'x'}`}>
-                    <div
-                      className="grid items-start gap-[6px]"
-                      style={{ gridTemplateColumns: `64px repeat(${orderedRooms.length}, 1fr)` }}
-                    >
-                      <div className="text-center">
-                        <div
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 700,
-                            color: SCHEDULE_TEXT_ACCENT,
-                            lineHeight: 1.1,
-                          }}
-                        >
-                          {startStr}
-                        </div>
-                        <div
-                          className="font-mono"
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.06em',
-                            color: SCHEDULE_TEXT_MUTED,
-                            marginTop: '3px',
-                          }}
-                        >
-                          {slot.startMins === null
-                          ? endStr
-                            ? `until ${endStr}`
-                            : ''
-                          : isPartyish
-                            ? endStr
-                              ? `– ${endStr}`
-                              : ''
-                            : durStr}
-                        </div>
-                      </div>
-                      {orderedRooms.map((room) => {
-                        const cellSessions = slot.sessions.filter((s) => s.room === room);
-                        if (cellSessions.length === 0) {
-                          return (
-                            <div
-                              key={`empty-${room}`}
-                              className="flex items-center justify-center rounded-[10px] py-2 opacity-25"
-                              style={{
-                                color: 'hsl(var(--bento-fg-muted))',
-                              }}
-                              aria-label={`No session in ${room} at this time`}
-                            >
-                              —
-                            </div>
-                          );
-                        }
-                        return (
-                          <div
-                            key={`cell-${room}`}
-                            className="flex flex-col gap-[6px]"
-                          >
-                            {cellSessions.map((s) =>
-                              s.type === 'party' || s.type === 'performance' || s.type === 'show' ? (
-                                <PartyCard
-                                  key={s.id}
-                                  session={s}
-                                  isMultiRoom={isMultiRoom}
-                                  eventId={eventId}
-                                />
-                              ) : (
-                                <RankCard
-                                  key={s.id}
-                                  session={s}
-                                  inGrid={true}
-                                  isMultiRoom={isMultiRoom}
-                                  eventId={eventId}
-                                />
-                              ),
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {unroomedSessions.length > 0 && (
-                      <div
-                        className="grid items-start gap-[6px]"
-                        style={{ gridTemplateColumns: `64px repeat(${orderedRooms.length}, 1fr)` }}
-                      >
-                        <div aria-hidden="true" />
-                        <div
-                          className="flex flex-col gap-[6px]"
-                          style={{ gridColumn: `2 / span ${orderedRooms.length}` }}
-                        >
-                          {unroomedSessions.map((s) =>
-                            s.type === 'party' || s.type === 'performance' || s.type === 'show' ? (
-                              <PartyCard key={s.id} session={s} isMultiRoom={isMultiRoom} eventId={eventId} />
-                            ) : (
-                              <RankCard key={s.id} session={s} inGrid={true} isMultiRoom={isMultiRoom} eventId={eventId} />
-                            ),
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    </Fragment>
-                  );
-                }
-
-                // Single-room (or zero-room) layout — horizontal list rows.
-                // Also used per-slot when the event is multi-room overall but this
-                // particular slot has no roomed session at all.
-                // Time column on the left, avatar in the middle, pill+name on
-                // the right. No TimeSection band — each row carries its own time.
-                return (
-                  <div
-                    key={`slot-${slot.startMins}-${slot.sessions[0]?.id ?? 'x'}`}
-                    className="flex flex-col gap-[6px]"
-                  >
-                    {slot.sessions.map((s) => (
-                      <SingleRoomScheduleRow key={s.id} session={s} eventId={eventId} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled} />
-                    ))}
-                  </div>
-                );
-              })}
-              </div>
+              ) : (
+                <div className="divide-y divide-white/[0.08] [&>*:first-child]:!pt-[6px] [&>*:last-child]:!pb-[8px]">
+                  {section.slots.flatMap((slot) => slot.sessions).map((s) => (
+                    <ScheduleRow key={s.id} session={s} eventId={eventId} occurrenceId={occurrenceId} occurrenceCancelled={occurrenceCancelled} showRoom={isMultiRoom} />
+                  ))}
+                </div>
+              )}
             </div>
           ))}
           </div>

@@ -105,7 +105,7 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser }:
   );
 };
 
-type City = { id: string; name: string };
+type City = { id: string; name: string; country?: string };
 type Search = { state: 'loading' } | { state: 'failed' } | { state: 'ok'; rows: City[] };
 
 const SEARCH_LIMIT = 5;
@@ -114,7 +114,7 @@ const DEBOUNCE_MS = 300;
 
 /** search_cities_any_v1 rows -> {id, name}; anything malformed is dropped. */
 const toCities = (data: unknown): City[] =>
-  (Array.isArray(data) ? data : []).flatMap((r: { city_id?: unknown; city_name?: unknown }) => (typeof r?.city_id === 'string' && typeof r?.city_name === 'string' ? [{ id: r.city_id, name: r.city_name }] : []));
+  (Array.isArray(data) ? data : []).flatMap((r: { city_id?: unknown; city_name?: unknown; country_name?: unknown }) => (typeof r?.city_id === 'string' && typeof r?.city_name === 'string' ? [{ id: r.city_id, name: r.city_name, country: typeof r.country_name === 'string' ? r.country_name : undefined }] : []));
 
 const addCityUrl = dancerMessageUsUrl(ADD_CITY_MESSAGE);
 
@@ -172,7 +172,7 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, n
       <div role="radiogroup" aria-label="Your city">
         {shown.map((c) => (
           <button key={c.id} type="button" role="radio" aria-checked={pick?.id === c.id} className="poster-signup-o" data-testid="poster-city-row" onClick={() => setPick(c)}>
-            {c.name}
+            {c.country && shown.some((s) => s.id !== c.id && s.name === c.name) ? `${c.name}, ${c.country}` : c.name}
           </button>
         ))}
       </div>

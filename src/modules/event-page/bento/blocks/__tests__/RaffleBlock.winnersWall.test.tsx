@@ -12,13 +12,10 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => h.board }));
 // The always-on winners strip (its own tests: RaffleBlock.winnersStrip.test) needs no RPC here.
 vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({
-  useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }),
-}));
 vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: () => null }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({
   BLOCK_COLORS: { raffle: 'x' }, BLOCK_TITLES: { raffle: 'Raffle' },
@@ -44,12 +41,11 @@ beforeEach(() => {
 const join = () => window.localStorage.setItem('bcal_raffle_pool_joined', '1');
 
 describe('RaffleBlock winners wall', () => {
-  it('joined: keep-list renders with the wall and the more-chances line', () => {
+  it('joined: the strip replaces the machine and the wall renders', () => {
     join();
     mount();
-    expect(screen.getByText('Win a free night')).toBeTruthy();
     expect(screen.getByTestId('raffle-youre-in')).toBeTruthy();
-    expect(screen.getByTestId('raffle-more-chances')).toBeTruthy();
+    expect(screen.queryByTestId('raffle-enter')).toBeNull();
     expect(screen.getByTestId('raffle-winners-wall')).toBeTruthy();
   });
   it('joined: 6 winners, warm copy, no rejection words', () => {

@@ -243,7 +243,7 @@ export const seriesRemoveCommand = (todaySession: 'ran' | 'not_running' | null):
 });
 
 /** back_on (YYYY-MM-DD or null) rides along ONLY on a pause, same transaction; with no opts the output is unchanged. */
-export const lifecycleCommand = (to: 'paused' | 'live' | 'archived', opts?: { backOn?: string | null }): OwnerCommand => ({
+export const lifecycleCommand = (to: 'paused' | 'live' | 'archived' | 'draft', opts?: { backOn?: string | null }): OwnerCommand => ({
   kind: 'series.set_lifecycle',
   payload: to === 'paused' && opts?.backOn !== undefined ? { to, back_on: opts.backOn } : { to },
 });

@@ -6,7 +6,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SHAPES, occ, program, item, weekly, wsRaw } from './wsFixtures';
 
 /*
- * Add next month through the REAL send path (AllDates -> AddMonthSheet -> useSendPlan ->
+ * Courses now offer "Teach this course again" on All dates (nextrun/), so the sheet is opened by a
+ * small host here, with the state All dates used to hold for it. Everything below the host is real.
+ *
+ * Add next month through the REAL send path (host -> AddMonthSheet -> useSendPlan ->
  * runAddNextBlock); only supabase.rpc is stood in for. TODAY 2026-10-25; the course fixture
  * runs 8 Wednesdays from 2026-10-07 (last 2026-11-25), so the default first class is 2026-12-02.
  */
@@ -16,7 +19,13 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc, auth: {}, fr
 vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-10-25' }));
 vi.mock('../../data/useP3Data', () => ({ useP3Home: () => ({ isPending: true, data: undefined }) }));
 
+import { useEffect, useState } from 'react';
+import type { EventWorkspace } from '../../../events/eventModel';
+import { MONTH_COPY, monthAccess, type MonthDraft } from '../../model';
+import { AddMonthSheet, dropMonthDraft, firstMonthDraft, keptMonthDraft } from '../AddMonthSheet';
 import { AllDatesScreen } from '../AllDatesScreen';
+import { WorkspaceGate } from '../EventPage';
+import { useToast } from '../Toast';
 import { flags } from '@/lib/featureFlags';
 
 afterEach(cleanup);
@@ -46,43 +55,57 @@ beforeEach(() => {
   });
 });
 
-function show(queries: DefaultOptions['queries'] = { retry: false }) {
+function Host({ ws }: { ws: EventWorkspace }) {
+  const { id, version, lifecycle_status } = ws.series;
+  const toast = useToast(id, version);
+  const month = monthAccess(lifecycle_status);
+  const [kept] = useState(() => keptMonthDraft(id));
+  const [open, setOpen] = useState(!!kept);
+  const [draft, setDraft] = useState<MonthDraft | null>(kept);
+  useEffect(() => { if (kept) dropMonthDraft(id); }, [kept, id]);
+  return (
+    <>
+      {month.can ? <button type="button" onClick={() => { if (!draft) setDraft(firstMonthDraft(ws, '2026-10-25')); setOpen(true); }} data-testid="p3-add-month">{MONTH_COPY.button}</button> : <p>{month.why}</p>}
+      {open && draft && (
+        <AddMonthSheet ws={ws} today="2026-10-25" draft={draft} onDraft={setDraft} onClose={() => setOpen(false)}
+          onAdded={(n) => { setOpen(false); setDraft(null); toast.show({ text: MONTH_COPY.done(n), undo: null }); }} />
+      )}
+      {toast.node}
+    </>
+  );
+}
+const SheetHost = () => <WorkspaceGate>{(ws) => <Host ws={ws} />}</WorkspaceGate>;
+
+function show(queries: DefaultOptions['queries'] = { retry: false }, el = <AllDatesScreen />) {
   const qc = new QueryClient({ defaultOptions: { queries } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/account/p3/events/ser-1/dates']}>
-        <Routes><Route path="/account/p3/events/:seriesId/dates" element={<AllDatesScreen />} /></Routes>
+        <Routes><Route path="/account/p3/events/:seriesId/dates" element={el} /></Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
 }
 const btn = (id: string) => screen.getByTestId(id) as HTMLButtonElement;
 async function openSheet(queries?: DefaultOptions['queries']) {
-  show(queries);
+  show(queries, <SheetHost />);
   await waitFor(() => screen.getByTestId('p3-add-month'));
   fireEvent.click(btn('p3-add-month'));
 }
 
 describe('All dates foot, by situation', () => {
-  it.each([
-    ['live, classes still to come', {}, 'button', null],
-    ['all classes done', {}, 'button', null],
-    ['paused', { lifecycle_status: 'paused' }, 'why', 'Make the course live again to add next month.'],
-    // archived opens the archived page (WorkspaceGate), not All dates: its line is pinned in the model test
-    ['ended', { lifecycle_status: 'ended' }, 'why', 'This course has finished, so its dates can\u2019t change here. Ask the Bachata Calendar team.'],
-  ] as const)('%s', async (_n, series, what, why) => {
-    shape = course(series);
+  // The button itself, by role and state: nextrun/__tests__/teachAgain.screen.test.tsx
+  it('a course has no Add next month and no Add a date; the role is not known yet, so nothing else either', async () => {
     show();
     await waitFor(() => screen.getByTestId('p3-all-dates-screen'));
-    expect(screen.queryByTestId('p3-add-date')).toBeNull();
-    if (what === 'button') expect(screen.getByTestId('p3-add-month').textContent).toBe('Add next month');
-    else { expect(screen.queryByTestId('p3-add-month')).toBeNull(); expect(screen.getByTestId('p3-month-why').textContent).toBe(why); }
+    for (const id of ['p3-add-date', 'p3-add-month', 'next-entry', 'next-why']) expect(screen.queryByTestId(id)).toBeNull();
   });
   it('a weekly event keeps Add a date and has no Add next month', async () => {
     shape = SHAPES.weekly;
     show();
     await waitFor(() => screen.getByTestId('p3-add-date'));
     expect(screen.queryByTestId('p3-add-month')).toBeNull();
+    expect(screen.queryByTestId('next-entry')).toBeNull();
   });
   it('course rows read Class n of N inside the block; a cancelled class is not counted; Done rows keep Done', async () => {
     shape = course({}, [...weekly('2026-10-07', 8).map((d) => (d === '2026-11-04' ? occ(d, 'cancelled') : occ(d))), occ('2026-12-02', 'scheduled', { block_no: 2 })]);
@@ -97,7 +120,7 @@ describe('All dates foot, by situation', () => {
 });
 
 describe('the sheet', () => {
-  it('defaults, preview, one save with one key; Adding… while sending; success filters Coming with the note', async () => {
+  it('defaults, preview, one save with one key; Adding… while sending; success closes it with the note', async () => {
     let release: () => void = () => {};
     answer = () => new Promise((r) => { release = () => r({ data: { ok: true }, error: null }); });
     await openSheet();
@@ -116,7 +139,6 @@ describe('the sheet', () => {
     expect(calls[0]).toMatchObject({ p_first_date: '2026-12-02', p_count: 4, p_skip: [], p_envelope: { target_id: 'ser-1', expected_version: 7 } });
     expect(screen.getByTestId('p3-toast').textContent).toContain('4 classes added');
     expect(screen.queryByTestId('p3-month-go')).toBeNull();
-    expect(btn('p3-filter-coming').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('1 class: singular words; the 16 cap refuses the seventeenth', async () => {
@@ -369,7 +391,7 @@ describe('the sheet', () => {
       Object.defineProperty(window, 'location', { configurable: true, value: loc });
     }
     cleanup();
-    show();
+    show(undefined, <SheetHost />);
     await waitFor(() => screen.getByTestId('p3-month-first'));
     expect((screen.getByTestId('p3-month-first') as HTMLInputElement).value).toBe('2026-11-25');
     expect(screen.getByTestId('p3-month-count').textContent).toBe('3');

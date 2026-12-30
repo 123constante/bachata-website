@@ -26,6 +26,8 @@ import { ListSkeleton, RetryNotice } from '@/modules/home-map/cards/cards';
 import { formatTimeRange } from '@/components/calendar/calendarUtils';
 import { wallClockTimeKey } from '@/lib/time/wallClock';
 import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
+import { metaCourse } from '@/lib/courseRowLabel';
 
 type TonightEvent = NightRow & {
   name: string;
@@ -45,6 +47,7 @@ type TonightEvent = NightRow & {
   originalPartyStart: string | null;
   originalPartyEnd: string | null;
   slug?: string | null;
+  course?: unknown;
 };
 
 export type ProgramItem = { type: string; start_time?: string | null; end_time?: string | null };
@@ -186,6 +189,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           citySlug: event.city_slug ?? null,
           format: event.format ?? null,
           name: event.name,
+          course: metaCourse(event.meta_data),
           location: event.location || 'Location TBD',
           occurrenceStartsAt: event.occurrence_starts_at, // branded WallClock
           occurrenceEndsAt: event.occurrence_ends_at,     // branded WallClock | null
@@ -406,6 +410,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
                       <h3 className={`text-xl font-bold text-white group-hover:text-primary transition-colors mb-1 leading-tight ${event.isCancelled ? 'line-through opacity-80' : ''}`}>
                         {event.name}
                       </h3>
+                      <RowLines course={event.course} today={todayKey} />
 
                       <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-gray-400">
                         <span className="inline-flex items-center gap-1.5">

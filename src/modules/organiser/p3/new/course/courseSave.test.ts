@@ -195,6 +195,16 @@ describe('a draft opened again', () => {
     const other = course({ first: '2027-05-04' });
     expect(classDates(courseFromWorkspace(ws, programme, other))).toEqual(classDates(c));
   });
+  it.each([
+    ['monthly', { pattern: 'month' }, 'monthly'], ['with a gap', { skipped: ['2027-03-30'] }, 'weekly'],
+  ] as [string, Partial<CourseMake>, string][])('%s: no copy on this phone, the stored pattern comes back', (_n, patch, pattern) => {
+    const c = course(patch);
+    const { ws, programme } = stored(c);
+    const terms = { pattern, skip_dates: c.skipped };
+    expect(coursePayload(courseFromWorkspace(ws, programme, null, terms), ORG, NOW, FACTS)).toEqual(coursePayload(c, ORG, NOW, FACTS));
+    // A stored pattern that no longer gives these dates is not used.
+    expect(courseFromWorkspace(ws, programme, null, { pattern: 'fortnightly', skip_dates: [] })).toMatchObject({ pattern: 'picked' });
+  });
   it('every other answer comes back; the venue as its id', () => {
     const { ws, programme } = stored(full);
     expect(courseFromWorkspace(ws, programme)).toEqual({

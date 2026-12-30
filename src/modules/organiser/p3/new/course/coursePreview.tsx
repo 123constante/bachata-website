@@ -20,8 +20,9 @@ type Page = Pick<HomeOrganiser, 'id' | 'name' | 'avatar_url'>;
 interface Preview { snapshot: EventPageSnapshot | null; programme: ScheduleSession[]; raffle: RaffleEventBox }
 
 /** The answers the live page would read for this course, built from the course on this phone and read by the page's own parsers. */
-export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOption | null, now: Now): Preview {
-  const occurrences = classDates(c).map((date, i) => ({
+export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOption | null, now: Now, nextDates: string[] = []): Preview {
+  const own = classDates(c);
+  const occurrences = [...own, ...nextDates].map((date, i) => ({
     occurrence_id: uid(100 + i), starts_at: `${date}T${c.start}:00Z`, ends_at: `${date}T${c.end}:00Z`, local_date: date,
     timezone: 'Europe/London', is_cancelled: false, cancellation_reason_label: null, is_live: false, is_past: date < now.today, is_upcoming: date >= now.today,
     lineup: { teachers: [], djs: [], dancers: [], vendors: [], videographers: [] },
@@ -32,7 +33,7 @@ export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOpt
   const city = venue?.city_name ?? c.venue?.cityName ?? null;
   const snapshot = parseEventPageSnapshot({
     event_id: PREVIEW_ID, occurrence_id: shown?.occurrence_id ?? null, has_coming_date: !!shown,
-    course: { finished: false, classes: occurrences.map((o) => ({ occurrence_id: o.occurrence_id, date: o.local_date, run_no: 1, is_extra: false })) },
+    course: { finished: false, classes: occurrences.map((o, i) => ({ occurrence_id: o.occurrence_id, date: o.local_date, run_no: i < own.length ? 1 : 2, is_extra: false })) },
     event: {
       name: c.name.trim(), description: c.description.trim() || null, date: shown?.local_date ?? null, type: 'course', format: 'course',
       signup_rule: c.rule, late_join: !isFree(c) && asksLate(c) ? { rule: c.late, up_to: c.late === 'upto' ? c.upTo : null } : null,
@@ -42,7 +43,7 @@ export function coursePreviewSnapshot(c: CourseMake, page: Page, venue: VenueOpt
       meta_data_public: { tickets: [...price('course', 'Whole course', whole), ...price('one_class', 'One class', isPrice(whole) ? c.onePrice : '')] },
       actions: { ticket_url: c.link.trim() || null, website_url: null, facebook_url: null, instagram_url: null, pricing: null },
     },
-    // A new course has no contact buttons on its organiser card (organiser_card_slot_1 and _2 are empty), so none are shown here.
+    // The preview organiser carries no website or Instagram, so no contact buttons are drawn here (the live page has them).
     organisers: [{ id: page.id, display_name: page.name, avatar_url: page.avatar_url, href: null }], organiser_card: { slot_1: null, slot_2: null },
     occurrences, occurrence_effective: shown,
     location_default: {
@@ -79,13 +80,13 @@ class StillClient extends QueryClient {
 }
 
 /** The real event page over the course on this phone. */
-export default function CoursePreview({ course, page, venue, now }: { course: CourseMake; page: Page; venue: VenueOption | null; now: Now }) {
+export default function CoursePreview({ course, page, venue, now, nextDates }: { course: CourseMake; page: Page; venue: VenueOption | null; now: Now; /** The classes of the run after this one. */ nextDates?: string[] }) {
   const [at] = useState(now);
   const user = useAuth().user?.id ?? null;
   const { id, name, avatar_url } = page;
   const client = useMemo(() => {
     const qc = new StillClient();
-    const { snapshot, programme, raffle } = coursePreviewSnapshot(course, { id, name, avatar_url }, venue, at);
+    const { snapshot, programme, raffle } = coursePreviewSnapshot(course, { id, name, avatar_url }, venue, at, nextDates);
     qc.setQueryData(eventPageQueryKey(PREVIEW_ID, null), snapshot);
     qc.setQueryData(['event-program-items', PREVIEW_ID], programme);
     // Nobody has said they are going yet. Without an answer the box would load for ever.
@@ -99,7 +100,7 @@ export default function CoursePreview({ course, page, venue, now }: { course: Co
       qc.setQueryData(['raffle-box', PREVIEW_ID, o.occurrenceId], raffle);
     });
     return qc;
-  }, [course, id, name, avatar_url, venue, at, user]);
+  }, [course, id, name, avatar_url, venue, at, user, nextDates]);
   // The page's reads stay with the client they started on, so a new one (the venue list came in late) needs a new page.
   return <QueryClientProvider key={client.made} client={client}><BentoPage eventId={PREVIEW_ID} occurrenceId={null} preview /></QueryClientProvider>;
 }

@@ -3,9 +3,6 @@
 // surfaces (the bento RaffleBlock tile and the festival "Lucky Reels" band).
 //
 //   - getRaffleSessionId(): stable per-browser session id for submissions.
-//   - raffleEnteredKey():   sessionStorage key recording "this browser entered
-//                           event X" — the single source of truth for the
-//                           already-entered state across surfaces.
 //   - tryVibrate():         best-effort haptic that never throws.
 //
 // Mirrors lib/viewerSession.ts convention (bcal_* prefix, crypto.randomUUID
@@ -34,12 +31,6 @@ export function getRaffleSessionId(): string {
     return generateUuid();
   }
 }
-
-/** sessionStorage key recording that THIS browser entered a given event's
- *  raffle. Shared by every raffle surface so "already entered" stays in sync —
- *  do NOT inline this literal anywhere. Returns null when eventId is absent. */
-export const raffleEnteredKey = (eventId: string | null | undefined): string | null =>
-  eventId ? `bcal_raffle_entered_${eventId}` : null;
 
 /** sessionStorage key recording that THIS browser joined the ONE general raffle
  *  pool (per device). Shared by the tile and /raffles -- do NOT inline. */

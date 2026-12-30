@@ -22,6 +22,7 @@ import { ExtraSteps } from '@/modules/raffle-win/profile/ExtraSteps';
 import { extrasFrom, type ExtraField } from '@/modules/raffle-win/profile/extraFields';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
+import { KeepMeIn } from '@/modules/raffle-win/screens/GiveScreens';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import WonScreen from '@/modules/raffle-win/screens/WonScreen';
@@ -73,6 +74,10 @@ const initialFrom = (row: Record<string, unknown> | null): Partial<ProfileValues
 const REFUSALS: readonly string[] = ['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit', 'honesty_required'];
 const refusalKey = (reason: string): PickRefusal | null => (REFUSALS.includes(reason) ? (reason as PickRefusal) : null);
 
+// The tap, kept per link so a reload or a reopened link still shows it (P861). Storage off: the page as before.
+const tappedHere = (token: string | undefined): boolean => { try { return localStorage.getItem(`raffle-kept:${token}`) === '1'; } catch { return false; } };
+const rememberTap = (token: string | undefined) => { try { localStorage.setItem(`raffle-kept:${token}`, '1'); } catch { /* storage off */ } };
+
 export default function RaffleWin() {
   const { token = '' } = useParams();
   const navigate = useNavigate();
@@ -121,6 +126,41 @@ export default function RaffleWin() {
     try { void rpcLoose('raffle_win_link_opened_v1', { p_link_token: token }).catch(() => {}); } catch { /* swallowed */ }
   }, [token]);
 
+  // A link whose win ended with no night picked: one tap back into the draw, signed in or out.
+  // Asked before anything else; any answer but "ended" leaves the page as it was.
+  // Ended, not paused, and this browser did the tap = a reload after Keep me in (P861): the win is cancelled, so
+  // claiming it would only fail. Without the stored tap an old ended link may be someone not in the draw.
+  // Kept with its token: an answer for another link never counts for this one.
+  const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'failed' | 'kept' } | null>(null);
+  const keep = keepFor?.token === token ? keepFor.is : 'checking';
+  const keeping = useRef(false);
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      let is: 'off' | 'ask' | 'kept' = 'off';
+      try {
+        const res = await rpcLoose('raffle_win_keep_in_state_v1', { p_link_token: token });
+        const d = res.data as { ok?: unknown; ended?: unknown; paused?: unknown } | null;
+        if (!res.error && d?.ok === true && d.ended === true) is = d.paused === true ? 'ask' : tappedHere(token) ? 'kept' : 'off';
+      } catch { /* the page as it was */ }
+      if (live) setKeepFor({ token, is });
+    })();
+    return () => { live = false; };
+  }, [token]);
+
+  const keepMeIn = async () => {
+    if (keeping.current) return;
+    keeping.current = true; setKeepFor({ token, is: 'ask' });
+    let ok = false;
+    try {
+      const res = await rpcLoose('raffle_win_keep_in_v1', { p_link_token: token });
+      ok = !res.error && (res.data as { ok?: unknown } | null)?.ok === true;
+    } catch { /* band below */ }
+    keeping.current = false;
+    if (ok) rememberTap(token);
+    setKeepFor({ token, is: ok ? 'kept' : 'failed' });
+  };
+
   const claim = useCallback(async () => {
     setStep('loading');
     const fromAuth = readFromAuth();
@@ -138,10 +178,10 @@ export default function RaffleWin() {
   }, [token, again, navigate]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (keep !== 'off' || isLoading) return;
     if (!signedIn) { setStep('claim'); return; }
     void claim();
-  }, [isLoading, signedIn, claim]);
+  }, [keep, isLoading, signedIn, claim]);
 
   // Photo notice: first time the pick list shows, peek at the profile (fire and forget).
   useEffect(() => {
@@ -284,7 +324,9 @@ export default function RaffleWin() {
   const backToDates = () => { resetBeen(); setStep('pick'); };
 
   let body;
-  if (step === 'loading') {
+  if (keep !== 'off' && keep !== 'checking') {
+    body = <KeepMeIn kept={keep === 'kept'} failed={keep === 'failed'} onKeep={() => void keepMeIn()} onHome={() => navigate('/')} />;
+  } else if (keep === 'checking' || step === 'loading') {
     body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
   } else if (step === 'claim') body = <GateScreen token={token} />;
   else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} daysLeft={daysLeft} />;

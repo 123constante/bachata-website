@@ -2,18 +2,18 @@
 // The per-date raffle read, and the event page tile on top of it (real query, faked server).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true } }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => ({ data: undefined }) }));
 vi.mock('@/lib/raffleWinnersWall', () => ({ useWinnersStrip: () => ({ data: undefined }) }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({ useEventRaffleConfig: () => ({ config: null }) }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({ BLOCK_COLORS: {}, BLOCK_TITLES: {} }));
-vi.mock('@/modules/event-page/bento/BentoTile', () => ({ BentoTile: () => null }));
+vi.mock('@/modules/event-page/bento/BentoTile', () => ({ BentoTile: ({ children }: { children: ReactNode }) => <section>{children}</section> }));
 vi.mock('@/components/forms/PhoneInput', () => ({
   PhoneInput: ({ value, onChange }: { value: string; onChange: (e: string, v: boolean) => void }) => (
     <input data-testid="phone" value={value} onChange={(e) => onChange(e.target.value, true)} />
@@ -54,7 +54,12 @@ let client: QueryClient;
 const Tile = ({ occ }: { occ: string | null }) => <RaffleBlock eventId="e1" box={useRaffleEventBox('e1', occ)} />;
 const ui = (occ: string | null) => <MemoryRouter><QueryClientProvider client={client}><Tile occ={occ} /></QueryClientProvider></MemoryRouter>;
 
+// Reduced motion: the lever opens the entry dialog at once, with no spin to wait for.
+const reducedMotion = () => {
+  window.matchMedia = ((q: string) => ({ matches: q.includes('prefers-reduced-motion'), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+};
 beforeEach(() => {
+  reducedMotion();
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   window.localStorage.clear(); window.sessionStorage.clear();
   h.rpc.mockReset();

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { NationalityFlag } from '@/components/people/NationalityFlag';
 import { useListImpressions } from '@/lib/listImpressions';
+import { useLondonToday } from '@/hooks/useLondonToday';
+import RowLines from '@/components/course/RowLines';
 import { Avatar } from '../../frame/Avatar';
 import { TAP } from '../../roleSwitch';
 import { FOCUS_RING } from '../../wall/tokens';
@@ -40,6 +42,7 @@ export function TeacherWorld({ view, photo, classes, onRetry }: {
   onRetry: () => void;
 }) {
   const track = useListImpressions('profile');
+  const todayKey = useLondonToday();
   return (
     <div data-testid="teacher-world" className="flex flex-col gap-3" style={{ fontFamily: FONT.body, color: T.ink }}>
       <div data-testid="teacher-card" className="overflow-hidden rounded-[18px]" style={{ background: T.card.background, color: T.card.ink, boxShadow: '0 10px 30px #00000066' }}>
@@ -121,6 +124,7 @@ export function TeacherWorld({ view, photo, classes, onRetry }: {
                 {c.time ? <span data-testid="teacher-class-time" className="flex-none" style={{ ...display, fontSize: 22, color: P.time }}>{c.time}</span> : null}
                 <span className="flex min-w-0 flex-1 flex-col">
                   {c.date ? <b data-testid="teacher-class-date" style={{ fontSize: 15, color: P.rowInk }}>{c.date}</b> : null}
+                  <span style={{ color: P.rowInk }}><RowLines course={c.course} today={todayKey} inkInherit /></span>
                   <small style={{ fontSize: 13, color: P.rowMuted, overflowWrap: 'anywhere' }}>{c.venue ? `${c.name} \u00B7 ${c.venue}` : c.name}</small>
                 </span>
                 <ChevronRight className="h-4 w-4 flex-none" style={{ color: P.rowMuted }} aria-hidden />

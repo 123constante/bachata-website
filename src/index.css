@@ -1346,8 +1346,8 @@
 .home-map-fill {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 106px - env(safe-area-inset-bottom));
-  height: calc(100svh - 106px - env(safe-area-inset-bottom));
+  height: calc(100vh - var(--nv3-chrome, 106px) - env(safe-area-inset-bottom));
+  height: calc(100svh - var(--nv3-chrome, 106px) - env(safe-area-inset-bottom));
   min-height: 60vh;
   background-color: #11121a;
 }
@@ -1372,14 +1372,22 @@
    .home-map-fill above. */
 .route-shell {
   width: 100%;
-  min-height: calc(100vh - 106px - env(safe-area-inset-bottom));
-  min-height: calc(100svh - 106px - env(safe-area-inset-bottom));
+  min-height: calc(100vh - var(--nv3-chrome, 106px) - env(safe-area-inset-bottom));
+  min-height: calc(100svh - var(--nv3-chrome, 106px) - env(safe-area-inset-bottom));
 }
 @media (min-width: 768px) {
   .route-shell {
     min-height: calc(100vh - var(--app-header-h, 60px) - env(safe-area-inset-bottom));
     min-height: calc(100svh - var(--app-header-h, 60px) - env(safe-area-inset-bottom));
   }
+}
+
+/* navV3 row 2 hidden on scroll (NavV3Bar sets html.nv3-hidden): only the 48px top row is left,
+   so the phone heights above give the 66px back. */
+@media (max-width: 767.98px) {
+  html.nv3-hidden .route-shell,
+  html.nv3-hidden .home-map-fill { --nv3-chrome: 48px; }
+  html.nv3-hidden .home-map-fill.hm-polish { --app-header-h: 48px; }
 }
 
 /* Inset map "bento" card: a responsive clamp so it never dominates a short

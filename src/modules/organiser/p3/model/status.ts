@@ -65,9 +65,9 @@ export function nextUpAdviceOf(rows: ReadonlyArray<{ lifecycle: string; status: 
   if (rows.some((r) => r.status.key === 'review')) {
     return { copy: 'Your event is waiting for a check. Its next date shows here once it is live; Events shows where it stands.', action: 'events' };
   }
-  // live, and every class of a course has passed: Add next month keeps the same link (website slice B)
+  // live, and every class of a course has passed: Teach this course again keeps the same link (website slice B)
   if (rows.some((r) => r.lifecycle === 'live' && r.status.key === 'finished' && r.status.label === L.allDone)) {
-    return { copy: 'Your course has finished. Open it in Events and tap Add next month to keep the same link.', action: 'events' };
+    return { copy: 'Your course has finished. Open it in Events and tap Teach this course again to keep the same link.', action: 'events' };
   }
   // live, but a one-off whose date has passed: it cannot take new dates
   if (rows.some((r) => r.lifecycle === 'live')) {

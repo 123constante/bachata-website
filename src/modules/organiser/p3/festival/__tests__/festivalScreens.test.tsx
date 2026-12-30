@@ -289,19 +289,22 @@ describe('edits', () => {
     expect(JSON.stringify(h.sent[1].env.command.payload)).toContain('Turns');
     expect(h.sent[1].env.command.payload.days).toHaveLength(2);
   });
-  it('a pass that did not save keeps its typing; Try again is the same command, and every other key stays', async () => {
+  it('an old passes view in the address shows the festival page: no Passes row, nothing sent', async () => {
     page('passes');
-    await tap(/Full pass/);
-    type('Price', '99');
-    h.answer = () => NET;
-    await tap('Save');
-    await screen.findByText(/^Not saved/);
-    expect((screen.getByLabelText('Price') as HTMLInputElement).value).toBe('99');
-    h.answer = () => ({ data: { ok: true } });
-    await tap('Try again');
-    await waitFor(() => expect(h.sent).toHaveLength(2));
-    expect(h.sent[1]).toEqual(h.sent[0]);
-    expect(h.sent[1].env.command.payload.default_passes).toEqual([{ ...PASS, price: 99 }]);
+    expect(await screen.findByText('Programme')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /pass/i })).toBeNull();
+    expect(screen.queryByText(/pass/i)).toBeNull();
+    expect(h.sent).toEqual([]);
+  });
+  it('taking a day off returns to the festival page and never writes passes, also when a pass loses its day', async () => {
+    page('day-1');
+    await tap('Remove this day');
+    h.answer = () => { h.raw = raw({ passes: [{ ...PASS, covers_days: [] }] }, 8); return { data: { ok: true, new_version: 8 } }; };
+    await tap(/^Remove Sat/);
+    expect(await screen.findByText('Programme')).toBeTruthy();
+    expect(screen.queryByText(/Check these passes/)).toBeNull();
+    expect(kinds()).toEqual(['series.set_program']);
+    expect(JSON.stringify(h.sent)).not.toContain('default_passes');
   });
   it('a copy is one copy, also after a lost answer, and carries the pictures the server leaves out', async () => {
     page();

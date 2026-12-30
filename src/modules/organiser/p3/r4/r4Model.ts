@@ -161,7 +161,7 @@ export function r4WaitingOf(i: { rows: readonly R4WaitRow[]; todoIds: ReadonlySe
     if (r.lifecycle === 'draft' && !r.place) items.push({ ...base, detail: 'Needs a venue before it can go live.', action: 'Add venue', go: 'place' });
     else if (r.lifecycle === 'draft') items.push({ ...base, detail: 'Still a draft. Dancers cannot see it yet.', action: 'Open', go: 'event' });
     else if (r.status.key === 'warn') items.push({ ...base, detail: 'Live, but no dates coming up.', action: 'Add dates', go: 'dates' });
-    else if (!r.cover && !r.status.past) items.push({ ...base, detail: 'No photo yet. It is the first thing dancers see.', action: 'Add photo', go: 'photo' });
+    else if (!r.cover && !r.status.past) items.push({ ...base, detail: 'No photo for the next date. It is the first thing dancers see.', action: 'Add photo', go: 'photo' });
   }
   for (const v of i.invites ?? []) {
     items.push({

@@ -12,9 +12,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/featureFlags', () => ({ flags: { raffleV2: true } }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: () => h.getSupabase() }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(), pollWaVerifyStatus: vi.fn(), sendPoolWaConfirm: vi.fn(), pollPoolWaStatus: vi.fn(),
 }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/lib/confetti', () => ({ triggerMicroConfetti: vi.fn() }));
@@ -62,7 +61,7 @@ describe('RaffleEntryDialog failed send', () => {
       const onOpenChange = vi.fn();
       const { toast } = await import('sonner');
       vi.mocked(toast.error).mockClear();
-      render(<RaffleEntryDialog open onOpenChange={onOpenChange} eventId="e" consentVersion="v2" onSubmitted={vi.fn()} />);
+      render(<RaffleEntryDialog open onOpenChange={onOpenChange} consentVersion="v2" onSubmitted={vi.fn()} />);
       fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
       fireEvent.click(screen.getByRole('button', { name: /Enter raffle/i }));
       await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith(words));

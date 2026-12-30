@@ -8,6 +8,9 @@ import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { EventCalendar } from '@/components/EventCalendar';
 import ListingIntro from '@/components/listing/ListingIntro';
+import RowLines from '@/components/course/RowLines';
+import { courseRowLabel } from '@/lib/courseRowLabel';
+import { useLondonToday } from '@/hooks/useLondonToday';
 import { resolvePageCity } from '@/lib/pageCity';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import ClassesTwoDoors from '@/components/seo/classes/ClassesTwoDoors';
@@ -30,6 +33,7 @@ const Classes = ({ serverTodayKey, startingSoon: fromServer }: { serverTodayKey?
   // server HTML never meets a stored city at hydration).
   const { slug } = useParams<{ slug?: string }>();
   const city = resolvePageCity(slug);
+  const todayKey = useLondonToday(serverTodayKey);
   useSeo(buildSeoForRoute('classes', { cityDisplay: city.name }));
   // The route loader sends London's list; a /city/:slug page asks for its own.
   const sent = city.isLondon ? fromServer : undefined;
@@ -96,8 +100,13 @@ const Classes = ({ serverTodayKey, startingSoon: fromServer }: { serverTodayKey?
               <li key={c.id}>
                 <Link to={`/event/${c.id}`} className="block min-h-[44px] rounded-lg border border-white/10 bg-white/[0.04] p-3">
                   <span className="block font-semibold text-foreground">{c.name}</span>
+                  <RowLines course={c.course} today={todayKey} />
                   <span className="block text-xs text-muted-foreground">
-                    Starts {new Date(`${c.start.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} &middot; {c.classes} classes{c.where ? ` \u00b7 ${c.where}` : ''}
+                    {courseRowLabel(c.course, todayKey)?.notStarted ? (
+                      c.where
+                    ) : (
+                      <>Starts {new Date(`${c.start.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} &middot; {c.classes} classes{c.where ? ` \u00b7 ${c.where}` : ''}</>
+                    )}
                   </span>
                 </Link>
               </li>

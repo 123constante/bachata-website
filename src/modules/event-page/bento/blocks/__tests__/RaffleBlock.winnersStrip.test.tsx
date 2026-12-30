@@ -14,12 +14,9 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpc(...a) }));
 vi.mock('@/hooks/useRaffleBoard', () => ({ useRaffleBoard: () => h.board }));
-vi.mock('@/hooks/useEventRaffleConfig', () => ({
-  useEventRaffleConfig: () => ({ config: null, loading: false, refresh: vi.fn() }),
-}));
 vi.mock('@/modules/event-page/bento/modals/RaffleEntryDialog', () => ({ RaffleEntryDialog: () => null }));
 vi.mock('@/modules/event-page/bento/BentoGrid', () => ({ BLOCK_COLORS: { raffle: 'x' }, BLOCK_TITLES: { raffle: 'Raffle' } }));
 vi.mock('@/modules/event-page/bento/BentoTile', () => ({

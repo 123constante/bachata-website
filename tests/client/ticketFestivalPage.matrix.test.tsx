@@ -3,7 +3,7 @@
  * TICKET_FESTIVAL_IN_SITE: shape x screen table on the REAL FestivalDetail. Mounts the page
  * against a fake Supabase (ticket_types_public_v2 answers per shape) with the festival's own
  * queries seeded, then reads (a) the sticky bar's primary, (b) every place the organiser's
- * link can appear (hero, pass cards, end CTA, bar), (c) the quiet bar's disabled reason,
+ * link can appear (hero, end CTA, bar), (c) the quiet bar's disabled reason,
  * (d) the offer URLs in the emitted JSON-LD <script>. Nothing here re-implements the rule.
  *
  * Shapes come from the read-only prod survey (PR body): Ritmo = 12 series-wide types,
@@ -197,26 +197,30 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
     }
     const urls = offerUrls();
     if (s.offer === 'none') {
-      // Ended: no offers node. No link and not live: the pass keeps its price, no URL (unchanged).
-      expect(urls ?? []).toEqual(s.lifecycle === 'ended' ? [] : [null]);
+      // Ended, or no link and not live: no offers at all.
+      expect(urls ?? []).toEqual([]);
     } else expect(urls).toEqual([s.offer === 'ours' ? OURS : LINK]);
+    // We do not sell: the offer is her link and nothing else, never a price.
+    if (s.offer === 'hers') expect(ldOffers()).toEqual([{ '@type': 'Offer', url: LINK }]);
+    // No pass price cards on any shape, although the festival stores a priced pass.
+    expect(document.querySelector('.ticket-grid, .tix')).toBeNull();
+    expect(document.body.textContent).not.toContain('Full pass\u00a390');
     if (s.primary === 'ours') {
       // Every Buy on the page opens our tickets page; no copy points at a missing control.
-      expect(document.querySelector('[data-testid="festival-pass-ours"]')).not.toBeNull();
       expect(document.querySelector('[data-testid="festival-buy-end"]')).not.toBeNull();
     }
   });
 
-  it('live: a pass card opens the in-site tickets page (one checkout, no second system)', async () => {
-    // Fix round 1: the pass and the ticket type have DIFFERENT names, and the assertion reads the
+  it('live: the ticket button opens the in-site tickets page (one checkout, no second system)', async () => {
+    // Fix round 1: the stored pass and the ticket type have DIFFERENT names, and the assertion reads the
     // tickets page's own root, so a broken openTickets or lazy import cannot pass this.
     h.state.types = ok([row({ name: 'In-site weekender' })]);
     await mount(LINK, 'live', [{ ...PASS, name: 'Organiser weekend pass' }]);
     await waitFor(() => expect(barPrimary()).toBe('ours'), { timeout: 3000 });
     expect(document.querySelector('[data-testid="event-tickets-page"]')).toBeNull();
-    // The bar flips to 'ours' before the pass card has rendered on a loaded runner: wait for the card itself.
-    await waitFor(() => expect(document.querySelector('[data-testid="festival-pass-ours"]')).not.toBeNull(), { timeout: 3000 });
-    fireEvent.click(document.querySelector('[data-testid="festival-pass-ours"]') as HTMLElement);
+    // The bar flips to 'ours' before the ticket section has rendered on a loaded runner: wait for the button itself.
+    await waitFor(() => expect(document.querySelector('[data-testid="festival-buy-end"]')).not.toBeNull(), { timeout: 3000 });
+    fireEvent.click(document.querySelector('[data-testid="festival-buy-end"]') as HTMLElement);
     await waitFor(() => expect(document.querySelector('[data-testid="event-tickets-page"]')).not.toBeNull(), { timeout: 3000 });
     await waitFor(() => expect(document.querySelector('[data-testid="event-tickets-page"]')?.textContent).toMatch(/In-site weekender/), { timeout: 3000 });
     // Same ticket query key as the probe: one fetch for the night, not two.
@@ -237,21 +241,22 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
     await waitFor(() => expect(ldOffers()).toEqual([{ '@type': 'Offer', url: OURS, name: 'In-site weekender', price: '85.00', priceCurrency: 'GBP' }]));
   });
 
-  it('probe pending: hero, pass cards and end CTA show no organiser link; it returns after a quiet answer', async () => {
+  it('probe pending: hero and end CTA show no organiser link; it returns after a quiet answer', async () => {
     let answer: (rows: unknown[]) => void = () => {};
     h.state.types = () => new Promise((r) => { answer = r; });
     await mount(LINK, 'live', [PASS]);
     await waitFor(() => expect(barPrimary()).toBe('placeholder'), { timeout: 3000 });
     expect(herLinks()).toBe(0);
     expect(document.querySelector('[data-testid="festival-tickets-pending"]')).not.toBeNull();
-    expect(document.querySelector('[data-testid="festival-pass-pending"]')).not.toBeNull();
+    expect(document.querySelector('.tickets a')).toBeNull();
+    expect(document.querySelector('.ticket-grid, .tix')).toBeNull();
     expect(offerUrls()).toEqual([LINK]); // JSON-LD keeps her link until our Buy is live (unchanged rule)
     await act(async () => { answer([row({ status: 'sold_out', remaining: 0, sold_out: true })]); });
     await waitFor(() => expect(barPrimary()).toBe('quiet'), { timeout: 3000 });
     await waitFor(() => expect(heroText()).toBe('Get Tickets'), { timeout: 3000 });
-    // hero + pass card + end CTA (the bar's "Tickets elsewhere" may add one more)
-    expect(herLinks()).toBeGreaterThanOrEqual(3);
-    expect(document.querySelector('[data-testid="festival-pass-pending"]')).toBeNull();
+    // hero + end CTA (the bar's "Tickets elsewhere" may add one more)
+    expect(herLinks()).toBeGreaterThanOrEqual(2);
+    expect(document.querySelector('.tickets a')).not.toBeNull();
   });
 
   it('flag off: no probe, no pending window, her link everywhere at once (unchanged page)', async () => {
@@ -263,7 +268,8 @@ describe('festival page x ticket shape (TICKET_FESTIVAL_IN_SITE)', () => {
       await waitFor(() => expect(barPrimary()).toBe('hers'), { timeout: 3000 });
       await waitFor(() => expect(heroText()).toBe('Get Tickets'), { timeout: 3000 });
       expect(document.querySelector('[data-testid="festival-tickets-pending"]')).toBeNull();
-      expect(herLinks()).toBeGreaterThanOrEqual(3);
+      expect(herLinks()).toBeGreaterThanOrEqual(2);
+      expect(ldOffers()).toEqual([{ '@type': 'Offer', url: LINK }]);
       expect(offerUrls()).toEqual([LINK]);
       expect(h.state.asked).toEqual([]);
     } finally {

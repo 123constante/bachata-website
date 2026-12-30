@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import type { EventWorkspace } from '@/modules/organiser/events/eventModel';
@@ -18,8 +19,8 @@ import { QUOTA_COPY } from '../serverDraft';
 import { forgetStoredDraft } from '../useCreateSave';
 import { flyerHandoffFor, flyerCourse, forgetFlyerHandoff } from '../useFlyerRead';
 import { canBeDraft, classDates, dayWords, firstMissing, firstWrong, isBlank, isFree, missingFor, withAdding, type CourseMake, type Missing, type Status, type Step } from './courseMake';
-import { courseFromWorkspace } from './courseSave';
-import { courseNow, dropCourse, keepCourse, keptCourses, leftWords, newCourse, photoText, readCourse, useCourseSave, type KeptCourse, type RaffleFailed, type SaveOutcome } from './useCourseSave';
+import { courseFromWorkspace, type CourseTerms } from './courseSave';
+import { courseNow, dropCourse, keepCourse, keptCourses, leftWords, fetchCourseTerms, newCourse, photoText, readCourse, useCourseSave, type KeptCourse, type RaffleFailed, type SaveOutcome } from './useCourseSave';
 import { CarryOn, type Block } from './views/parts';
 import { showField } from './views/showField';
 import { CourseName } from './views/CourseName';
@@ -72,7 +73,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const [backIn, setBackIn] = useState(!!first.signIn);
   const [photoSaid, setPhotoSaid] = useState<string | null>(null);
   const [result, setResult] = useState<Result>('live');
-  const [done, setDone] = useState<{ already: boolean; raffleFailed: RaffleFailed; unsaved?: boolean }>({ already: false, raffleFailed: null });
+  const [done, setDone] = useState<{ already: boolean; raffleFailed: RaffleFailed; unsaved?: boolean; photo?: string }>({ already: false, raffleFailed: null });
   /** Where to scroll after the next draw: a field, or the top (null). A new object each time, so the same field works twice. */
   const [jump, setJump] = useState<{ to: string | null } | null>(null);
   useEffect(() => { if (jump) showField(jump.to); }, [jump]);
@@ -96,7 +97,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const stopAt = (to: string | null) => { setTried(true); if (state === 'error') setState('idle'); setJump({ to }); };
 
   const photoBlock = (words: string): Block => ({ title: 'Your photo is not saved yet.', line: `${words} Everything else is saved.`, button: 'Pick another photo', onTap: () => go('name', 'cm-photo') });
-  const leave = (onSite: boolean) => { setResult(onSite ? 'draft' : 'phone'); go('done'); };
+  const leave = (onSite: boolean, photo?: string) => { setDone((d) => ({ ...d, photo })); setResult(onSite ? 'draft' : 'phone'); go('done'); };
 
   const send = async (tap: 'next' | 'later', publish: boolean, then: () => void) => {
     setAct(tap);
@@ -111,7 +112,8 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
       go('done');
     } else if (out.kind === 'saved') { setDone({ already: false, raffleFailed: out.raffleFailed }); then(); }
     else if (out.kind === 'photo') {
-      if (tap === 'later') { leave(false); return; }
+      // Finish later: the rest is on the site, and the reason goes with it.
+      if (tap === 'later') { setDone({ already: false, raffleFailed: out.raffleFailed }); leave(true, out.words); return; }
       if (!publish) go(ORDER[at + 1]); else setJump({ to: null });
       setSaid(photoBlock(out.words));
     } else if (out.kind === 'lost') setLost(true);
@@ -217,7 +219,7 @@ function Journey({ user, organiser, page, first }: { user: string; organiser: Ho
   const ref = (row && publicEventRefOf(row)) || k.id;
   const link = nightLinkOf(window.location.origin, ref) ?? '';
   return (
-    <CourseDone course={course} result={result} ahead={ahead} already={done.already} unsaved={done.unsaved} raffleFailed={done.raffleFailed === 'on'} page={page} ready={!missingFor(course, now).length}
+    <CourseDone course={course} result={result} ahead={ahead} already={done.already} unsaved={done.unsaved} photo={done.photo} raffleFailed={done.raffleFailed === 'on'} page={page} ready={!missingFor(course, now).length}
       onRaffleOff={done.raffleFailed === 'off' ? async () => { if (await raffleOff()) setDone((d) => ({ ...d, raffleFailed: null })); } : undefined}
       onEvents={() => navigate(P3_PATHS.events)}
       // The look needs the newest on the site; before that, carry on at the last screen with fields.
@@ -269,23 +271,34 @@ export function CourseOpen({ ws, other }: { ws: EventWorkspace; /** What anybody
   const user = useAuth().user?.id ?? '';
   const { home, organisers } = useOrganiserChoice();
   const venues = useVenueOptions();
+  // Decided once: newer typing on this phone needs nothing from the site, and a later save must not bring the wait back.
+  // Nor does a copy with the draft's own dates (courseFromWorkspace uses its pattern), so it opens without signal.
+  const [needTerms] = useState(() => {
+    const phone = readCourse(user, ws.series.id);
+    if (!phone) return true;
+    const dates = [...new Set(ws.dates.filter((d) => d.lifecycle_status !== 'cancelled').map((d) => d.occurrence_date))].sort();
+    return !phone.typed && classDates(phone.course).join() !== dates.join();
+  });
+  const terms = useQuery({ queryKey: ['p3-course-terms', ws.series.id], queryFn: () => fetchCourseTerms(ws.series.id), enabled: needTerms && !!user, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false });
   const organiser = organisers.find((o) => ws.organiserIds.includes(o.id));
   if (home.isPending && !home.isPaused) return <KitLoading layout="form" onRetry={() => void home.refetch()} testId="course-loading" />;
   // These screens hold one class with one level: a draft with more in it (made in the admin, say) stays in the editor.
   const items = allItems(parseTree(ws.program));
   if (!organiser || !user || items.length > 1 || items.some((i) => i.levels.length > 1 || i.people.some((p) => p.role !== 'teaching'))) return <>{other}</>;
   if (venues.isPending && !venues.isPaused && ws.series.default_venue_id) return <KitLoading layout="form" onRetry={() => void venues.refetch()} testId="course-loading" />;
-  return <Opened key={ws.series.id} user={user} organiser={organiser} many={organisers.length > 1} ws={ws} venues={venues.data ?? []} />;
+  // Without the stored pattern the dates would be read as picked ones, and the next save would keep that.
+  if (needTerms && terms.data === undefined) return <KitLoading layout="form" onRetry={() => void terms.refetch()} testId="course-loading" />;
+  return <Opened key={ws.series.id} user={user} organiser={organiser} many={organisers.length > 1} ws={ws} venues={venues.data ?? []} terms={terms.data ?? null} />;
 }
 
-function Opened({ user, organiser, many, ws, venues }: { user: string; organiser: HomeOrganiser; many: boolean; ws: EventWorkspace; venues: NonNullable<ReturnType<typeof useVenueOptions>['data']> }) {
+function Opened({ user, organiser, many, ws, venues, terms }: { terms: CourseTerms | null; user: string; organiser: HomeOrganiser; many: boolean; ws: EventWorkspace; venues: NonNullable<ReturnType<typeof useVenueOptions>['data']> }) {
   const [first] = useState<KeptCourse>(() => {
     const { id } = ws.series;
     const page = many ? organiser.name : undefined;
     const phone = readCourse(user, id);
     const last = phone?.last?.done ? null : phone?.last ?? null;
     if (phone?.typed) return { ...phone, server: true, org: organiser.id, page, last };
-    const course = courseFromWorkspace(ws, ws.program, phone?.course ?? null);
+    const course = courseFromWorkspace(ws, ws.program, phone?.course ?? null, terms);
     const venue = venues.find((v) => v.id === course.venue?.id);
     if (course.venue) course.venue = venue ? venueOf(venue) : phone?.course.venue?.id === course.venue.id ? phone.course.venue : { ...course.venue, name: 'Your venue' };
     course.raffle = phone?.course.raffle ?? false;

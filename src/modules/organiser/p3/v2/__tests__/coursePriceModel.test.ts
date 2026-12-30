@@ -91,10 +91,10 @@ describe('back to one series.upsert', () => {
     expect(save(w, { course: '70' })?.command.payload.late_join).toEqual({ rule: 'upto', up_to: 12 });
     expect(save(w, { late: 'no' })?.command.payload.late_join).toEqual({ rule: 'no' });
   });
-  it('drop-in: late_join goes as null and is never shown', () => {
+  it('drop-in: late_join is not sent, so a stored rule stays, and it is never shown', () => {
     const w = ws({ signup_rule: 'drop_in', late_join: { rule: 'any' } });
     expect(coursePriceView(w, NOW).saved.late).toBe('unset');
-    expect(save(w, { oneClass: '10' })?.command.payload.late_join).toBeNull();
+    expect(save(w, { oneClass: '10' })?.command.payload).not.toHaveProperty('late_join');
   });
   it('locked: only the late rule goes, never the price list', () => {
     const p = save(ws({ passes: [{ ...whole, tier: 'gold' }] }), { late: 'any' })!.command.payload;
@@ -120,22 +120,28 @@ describe('kind survives the other writers', () => {
 describe('the draft', () => {
   const typed = { course: 'sixty', oneClass: '', late: 'no' as const, upTo: 2 };
   it('comes back as typed after a reload, and clears', () => {
-    localStorage.setItem(coursePriceDraftKey('s1'), JSON.stringify(typed));
+    localStorage.setItem(coursePriceDraftKey('s1'), JSON.stringify({ ...typed, base: coursePriceView(ws(), NOW).saved }));
     expect(coursePriceStart('s1', coursePriceView(ws(), NOW))).toEqual(typed);
     writeCoursePriceDraft('s1', null);
     expect(localStorage.getItem(coursePriceDraftKey('s1'))).toBeNull();
     expect(coursePriceStart('s1', coursePriceView(ws(), NOW)).course).toBe('');
   });
+  it('a draft typed over an older saved price is dropped, never saved over the newer one', () => {
+    writeCoursePriceDraft('s1', typed, coursePriceView(ws(), NOW).saved);
+    const newer = coursePriceView(ws({ passes: [{ ...whole, price: 70 }] }), NOW);
+    expect(coursePriceStart('s1', newer)).toEqual(newer.saved);
+  });
   it('blocked storage and a broken draft do not break the page', () => {
     localStorage.setItem(coursePriceDraftKey('s1'), '{"course":4}');
     expect(coursePriceStart('s1', coursePriceView(ws(), NOW)).course).toBe('');
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
-    writeCoursePriceDraft('s1', typed);
+    writeCoursePriceDraft('s1', typed, coursePriceView(ws(), NOW).saved);
     expect(coursePriceStart('s1', coursePriceView(ws(), NOW)).course).toBe('sixty');
   });
   it('team-set prices and the hidden late question are never taken from a draft', () => {
-    writeCoursePriceDraft('s1', typed);
-    expect(coursePriceStart('s1', coursePriceView(ws({ passes: [{ ...whole, tier: 1 }], signup_rule: 'drop_in' }), NOW))).toEqual({ course: '64', oneClass: '', late: 'unset', upTo: 2 });
+    const changed = ws({ passes: [{ ...whole, tier: 1 }], signup_rule: 'drop_in' });
+    writeCoursePriceDraft('s1', typed, coursePriceView(changed, NOW).saved);
+    expect(coursePriceStart('s1', coursePriceView(changed, NOW))).toEqual({ course: '64', oneClass: '', late: 'unset', upTo: 2 });
   });
 });
 

@@ -30,7 +30,7 @@ import { fullDate } from '@/modules/organiser/shared/dateWords';
 import { applySessionChoices, type DraftFieldKey, type SessionChoice } from '@/modules/organiser/p3/new/flyerToDraft';
 import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
 import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
-import { Field, HowOftenStep, Shell, keepForKind, pushLeaveGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import { Field, HowOftenStep, Shell, keepForKind, pushLeaveGuard, useSpentGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import { ForContext, useSaySending } from '@/modules/organiser/p3/new/forStore';
 import '@/modules/organiser/p3/new/create.css';
 
@@ -201,6 +201,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
       window.removeEventListener('beforeunload', onUnload);
     };
   }, [guardNow, guard, backTo, step, savesOnBack, savedDraftHeld, asksOnBack, forPage]);
+  useSpentGuard(guardNow || save.state.s === 'discarding', guardOn); // a discard or a half save keeps its screen
   const keepEditing = () => { setLeaving(false); setGuard((g) => g + 1); };
   const leaveNow = () => { guardOn.current = false; forgetFlyerHandoff(); forgetStoredDraft(); leave(() => navigate(leaveTo)); };
   const leaveSheet = (<>

@@ -12,10 +12,8 @@ const h = vi.hoisted(() => ({
 
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flag }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: (...a: unknown[]) => h.rpcLoose(...a) }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => h.legacyRpc(...a) } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.legacyRpc(...a) } }));
 vi.mock('@/lib/raffleWaVerify', () => ({
-  sendWaConfirmation: vi.fn(async () => 'skipped'),
-  pollWaVerifyStatus: vi.fn(async () => 'timeout'),
   sendPoolWaConfirm: vi.fn(async () => 'skipped'),
   pollPoolWaStatus: vi.fn(async () => 'timeout'),
 }));
@@ -32,9 +30,8 @@ import { rafflePoolJoinedKey } from '@/lib/raffleSession';
 import { RAFFLE_POOL_ENTRY_KEY } from '@/hooks/useRaffleEventBox';
 
 async function submit(onSubmitted = vi.fn()) {
-  render(<RaffleEntryDialog open onOpenChange={() => {}} eventId="evt-1" consentVersion="v2" onSubmitted={onSubmitted} />);
+  render(<RaffleEntryDialog open onOpenChange={() => {}} consentVersion="v2" onSubmitted={onSubmitted} />);
   fireEvent.change(await screen.findByTestId('phone'), { target: { value: '1' } });
-  if (!h.flag.raffleV2) fireEvent.click(screen.getByRole('checkbox', { name: /I agree/i }));
   fireEvent.click(screen.getByRole('button', { name: /Enter raffle/i }));
   return onSubmitted;
 }
@@ -107,32 +104,5 @@ describe('flag ON -> raffle_join_pool_v1', () => {
     await submit();
     await waitFor(() => expect(h.toastError).toHaveBeenCalledWith(expect.stringMatching(/No internet/)));
     expect(window.sessionStorage.getItem(rafflePoolJoinedKey)).toBeNull();
-  });
-});
-
-describe('flag OFF -> submit_raffle_entry as on main', () => {
-  beforeEach(() => { h.flag.raffleV2 = false; });
-
-  it('calls submit_raffle_entry with the event id and never sets the pool key', async () => {
-    h.legacyRpc.mockResolvedValue({ data: { ok: true, entry_id: 'e1' }, error: null });
-    await submit();
-    await waitFor(() => expect(h.legacyRpc).toHaveBeenCalled());
-    expect(h.legacyRpc.mock.calls[0][0]).toBe('submit_raffle_entry');
-    expect(h.legacyRpc.mock.calls[0][1].p_event_id).toBe('evt-1');
-    expect(h.rpcLoose).not.toHaveBeenCalled();
-    expect(window.sessionStorage.getItem(rafflePoolJoinedKey)).toBeNull();
-  });
-
-  it('already_entered still shows the legacy ack without the pool testid', async () => {
-    h.legacyRpc.mockResolvedValue({ data: { ok: false, reason: 'already_entered' }, error: null });
-    await submit();
-    expect(await screen.findByText(/already in/i)).toBeTruthy();
-    expect(screen.queryByTestId('raffle-already-in')).toBeNull();
-  });
-
-  it('removed is not a reason flag-OFF knows... still safe: generic message', async () => {
-    h.legacyRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-    await submit();
-    await waitFor(() => expect(h.toastError).toHaveBeenCalledWith(expect.stringMatching(/Network error/)));
   });
 });

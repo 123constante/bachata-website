@@ -78,11 +78,13 @@ describe('P776: Back and resume', () => {
   it('the phone Back button goes one question back and stays in sign-up', async () => {
     open({ avatar_url: null });
     await screen.findByTestId('onboarding-photo', undefined, { timeout: 3000 });
+    // P864: the screen can show before the Back listener is on; its history entry says it is.
+    await waitFor(() => expect((window.history.state as { daSignupBack?: boolean } | null)?.daSignupBack).toBe(true));
     const depth = window.history.length;
     await phoneBack();
-    expect(screen.getByTestId('onboarding-lead')).toBeTruthy();
+    expect(await screen.findByTestId('onboarding-lead')).toBeTruthy();
     await phoneBack();
-    expect(screen.getByTestId('onboarding-city')).toBeTruthy();
+    expect(await screen.findByTestId('onboarding-city')).toBeTruthy();
     expect(window.history.length).toBe(depth);
   });
 

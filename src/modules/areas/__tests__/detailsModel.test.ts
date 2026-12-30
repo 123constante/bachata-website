@@ -70,6 +70,8 @@ describe('WhatsApp: one box, what is in it shows on the page', () => {
   it.each<[string, Parameters<typeof dancerPatch>[0], FinishPerson, Record<string, unknown>]>([
     ['hidden, a new number: stays off the DJ page', { whatsapp: '+44 7700 900999' }, hidden, { whatsapp: '+44 7700 900999' }],
     ['dots go to the server as spaces', { whatsapp: '+44.7700.900999' }, shown, { whatsapp: '+44 7700 900999' }],
+    ['"(+44)" goes as "+44"', { whatsapp: '(+44) 7700 900999' }, shown, { whatsapp: '+44 7700 900999' }],
+    ['no-break spaces and long dashes go plain', { whatsapp: '+44\u00a07700\u2013900999' }, shown, { whatsapp: '+44 7700-900999' }],
     ['public, a new number', { whatsapp: '+44 7700 900999' }, shown, { whatsapp: '+44 7700 900999' }],
     ['public, box emptied: removed', { whatsapp: '' }, shown, { whatsapp: null, show_whatsapp_publicly: false }],
     ['hidden, box emptied: removed', { whatsapp: '' }, hidden, { whatsapp: null }],
