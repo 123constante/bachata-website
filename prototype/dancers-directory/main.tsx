@@ -12,13 +12,15 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import { ListedLine, NotListedCard } from '@/modules/community-page/NotListedCard';
 import { DancersScreen, type DancersScreenProps } from './DancersScreen';
+import { Extra, type ExtraCase } from './Extra';
 import { CARDS, CITIES, DANCERS, OTHERS } from './data';
 
-type Case = { id: string; group: string; label: string } & Partial<DancersScreenProps> & { viewer?: 'out' | 'unfinished' | 'listed' | 'teacher' };
+type Case = { id: string; group: string; label: string } & Partial<DancersScreenProps> & { viewer?: 'out' | 'unfinished' | 'listed' | 'teacher'; extra?: ExtraCase };
 const PAGE = 'The page';
 const TABS = 'Tabs and name search';
 const GATE = 'Signed out taps';
 const STATES = 'Loading, errors, few people';
+const OTHER = 'Other screens that change';
 const CASES: Case[] = [
   { id: 'visitor', group: PAGE, label: 'Visitor' },
   { id: 'unfinished', group: PAGE, label: 'Signed in, profile not finished', viewer: 'unfinished' },
@@ -41,6 +43,11 @@ const CASES: Case[] = [
   { id: 'failed', group: STATES, label: 'Could not load / no signal', state: 'failed' },
   { id: 'empty', group: STATES, label: 'City with nobody', state: 'empty', city: 'Cardiff', dancers: [] },
   { id: 'one', group: STATES, label: 'One dancer', dancers: DANCERS.slice(0, 1), festival: null },
+  { id: 'page-today', group: OTHER, label: 'Dancer page today', extra: 'page-today' },
+  { id: 'page-after', group: OTHER, label: 'Dancer page after', extra: 'page-after' },
+  { id: 'row-can', group: OTHER, label: 'Edit profile, can be seen', extra: 'row-can' },
+  { id: 'row-photo', group: OTHER, label: 'Edit profile, no photo', extra: 'row-photo' },
+  { id: 'who-photo', group: OTHER, label: 'See who, no photo', extra: 'who-photo' },
 ];
 
 const params = new URLSearchParams(window.location.search);
@@ -66,7 +73,7 @@ function App() {
           </select>
         </div>
       )}
-      <DancersScreen
+      {c.extra ? <Extra key={c.id} which={c.extra} /> : <DancersScreen
         key={c.id}
         state={c.state ?? 'ok'}
         city={c.city ?? 'London'}
@@ -84,7 +91,7 @@ function App() {
         start={c.start}
         onPickCity={() => {}}
         onRetry={() => {}}
-      />
+      />}
     </>
   );
 }
