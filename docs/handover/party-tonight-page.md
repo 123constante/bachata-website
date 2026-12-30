@@ -3,6 +3,7 @@
 Branch `claude/party-tonight-page`. Brief: `docs/briefs/party-tonight-page.md` on `brief/party-tonight-page`.
 
 Done: everything in the brief is built and unit tested.
+PR not opened by the worker: `gh pr create` is refused here (403, no GraphQL) and the ticket forbids `gh api`.
 Left: 1) owner decision on the isolation seam (first section below); 2) open the PR if it does not exist, with the text below as its body; 3) add the Vercel preview URL (api.vercel.com is blocked in the worker sandbox); 4) one real signed-in join, leave and partner save.
 
 tsc run on the final code: 0 errors in branch files.
