@@ -13,7 +13,7 @@ import { linkProblem } from '../../shared/linkRules';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { isServerRefusal } from '../../shared/selfServeErrors';
-import { lifecycleCommand, setProgramCommand, uncancelCommand } from '../../shared/seriesCommands';
+import { cancelCommand, lifecycleCommand, setProgramCommand, uncancelCommand } from '../../shared/seriesCommands';
 import type { Photos } from '../model/photoOrder';
 import { R4FestivalTop } from '../r4/R4FestivalTop';
 import { P3_PATHS } from '../shell/paths';
@@ -232,6 +232,13 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
           setSheet({ kind: 'back', busy: true });
           const out = await saveStatus([{ part: 'Brought back', target: 'occurrence', id: d.id, version: d.version, command: uncancelCommand(), order: 1 }], [], 'It is back on', { noUndo: true });
           setSheet(out.ok ? { kind: 'closed' } : { kind: 'back', failed: out.error ?? 'Not saved. Try again.' });
+        }}
+        onCancel={async (reason) => {
+          const d = ws.dates.find((x) => x.lifecycle_status !== 'cancelled');
+          if (!d) return { ok: false, error: 'Not saved. Try again.' };
+          const out = await saveStatus([{ part: 'Cancelled', target: 'occurrence', id: d.id, version: d.version, command: cancelCommand(reason), order: 1 }], [], 'Festival cancelled', { noUndo: true });
+          if (out.ok) setSheet({ kind: 'closed' });
+          return { ok: out.ok, error: out.ok ? null : out.error ?? 'Not saved. Try again.' };
         }}
         onLive={async () => {
           setLiveFailed(null);

@@ -1,5 +1,6 @@
 // MOCKUP ONLY (never in the live build): the real admin festival page in the real organiser frame, with made-up data. Nothing is sent to a server.
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource-variable/inter';
@@ -22,9 +23,12 @@ const made = (cancelled: boolean) => ({
   program: [], gallery: [], organiserIds: [], musicStyles: [], videoUrls: [],
 }) as unknown as EventWorkspace;
 
+const REASONS = ['Venue problem', 'Not enough bookings', 'Organiser unwell', 'No reason'].map((label) => ({ key: label.toLowerCase().replace(/ /g, '_'), label }));
+
 function Drawing() {
-  const [cancelled, setCancelled] = useState(true);
-  store.bringBack = () => setCancelled(false);
+  const [cancelled, setCancelled] = useState(false);
+  store.flip = () => setCancelled((c) => !c);
+  useQueryClient().setQueryData(['cancellation-reasons'], (old: unknown) => old ?? REASONS);
   return <FestivalAdminPage ws={made(cancelled)} />;
 }
 

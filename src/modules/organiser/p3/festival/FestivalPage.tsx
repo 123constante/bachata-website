@@ -1,5 +1,6 @@
 // The festival page for an ADMIN: the real festival top, then days, ticket link, pictures and copy.
 // This file only shows things. It moves into the app unchanged.
+import { OneOffCancelSheet, type CancelResult } from '@/modules/organiser/p3/v2/CancelNight';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { StateCard } from '@/modules/organiser/p3/screens/parts';
 import { addDays, dayWord, type Day, type Sheet } from './festivalModel';
@@ -19,10 +20,11 @@ function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpe
   );
 }
 
-export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack }: {
+export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack, onCancel }: {
   days: Day[]; photos: number; link: string; draft: boolean; readOnly: boolean;
   sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPictures: () => void;
   onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void; onBringBack: () => void;
+  onCancel: (reason: string) => Promise<CancelResult>;
   today: string; busy: boolean; canAdd: boolean; onOpenCopy: () => void;
   /** Why it cannot go live yet (the button is off), and why the last try did not. */ liveWhy: string | null; liveFailed: string | null;
   /** Why the first day cannot move (the row is off and says so). */ moveWhy: string | null;
@@ -60,6 +62,14 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
         </ul>
       )}
 
+      {!readOnly && !draft && (
+        <button type="button" className="p3-btn p3-btn-line p3-danger-t" data-testid="fe-cancel" disabled={busy} onClick={() => onSheet({ kind: 'cancel' })}>Cancel festival</button>
+      )}
+
+      {sheet.kind === 'cancel' && (
+        <OneOffCancelSheet dateLong="" soldCount={0} busy={busy} onKeep={close} onCancel={onCancel}
+          night={{ title: 'Cancel the festival?', body: 'Dancers will see this festival is cancelled.', yes: 'Yes, cancel it', booked: false }} />
+      )}
       <V2Sheet open={sheet.kind === 'back'} title="Bring it back" onClose={close}>
         {sheet.kind === 'back' && (
           <>
