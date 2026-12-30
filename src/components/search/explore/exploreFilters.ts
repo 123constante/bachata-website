@@ -168,12 +168,17 @@ export const hasAnyLevel = (events: Pick<SearchResultEvent, 'derived_level'>[] |
 
 export interface DayGroup { key: string; label: string; sub: string | null; events: SearchResultEvent[] }
 
+/** An untimed festival has no start_time: read its date instead (`occurrence_date`, the name the public
+ *  list RPC uses; search does not send it yet). Every other event keeps start_time only. */
+const dayStampOf = (e: SearchResultEvent & { occurrence_date?: string | null }) =>
+  asWallClockOrNull(e.start_time) ?? (e.event_type === 'festival' ? asWallClockOrNull(e.occurrence_date) : null);
+
 /** Group events (already soonest first) by their London day. Tonight / Tomorrow for the first two days. */
 export function groupByDay(events: SearchResultEvent[], now: Date = new Date()): DayGroup[] {
   const groups: DayGroup[] = [];
   for (const e of events) {
     if (e.is_ended) continue;
-    const wc = asWallClockOrNull(e.start_time);
+    const wc = dayStampOf(e);
     const key = wallClockDateKey(wc) ?? 'tbc';
     let g = groups[groups.length - 1];
     if (!g || g.key !== key) {

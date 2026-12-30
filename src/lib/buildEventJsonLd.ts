@@ -13,7 +13,8 @@ import { eventJsonLdPolicy } from './seo/eventPageSeoPolicy';
 export type EventJsonLdInput = {
   name: string;
   url: string;
-  startDate: string;
+  /** null = no readable date: the node then carries no startDate, never a blank one. */
+  startDate: string | null;
   endDate?: string | null;
   description?: string | null;
   image?: string[] | null;
@@ -80,7 +81,7 @@ export const buildEventJsonLd = (e: EventJsonLdInput): Record<string, unknown> |
     '@type': 'Event',
     name: e.name,
     url: e.url,
-    startDate: e.startDate,
+    ...(e.startDate != null && { startDate: e.startDate }),
     eventStatus: policy.eventStatus,
     eventAttendanceMode: EVENT_ATTENDANCE_MODE_OFFLINE,
   };
