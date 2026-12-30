@@ -1,3 +1,15 @@
+# Gift screens: the drawn file now ships (2026-12-30, dt_f84a84ba66b2)
+
+**Done on 68c06ae** (PR 3918). The owner raised the limit to 14 changed lines. Count: **14 of 90 changed or gone, 13 added**.
+
+- tsc run on 68c06ae (`-p tsconfig.app.json`): 0 errors in branch files.
+- Checks and what was not verified: see `raffle-give-friend-pr-body.md` in this folder.
+- **Left:** paste that file into the PR 3918 description (cloud sessions cannot edit a PR), then read CI and the preview URL there.
+
+The note below is the earlier stop, kept for history.
+
+---
+
 # Gift screens: the drawn file cannot ship inside the 3-line limit (2026-12-30)
 
 Brief: `docs/briefs/raffle-give-screens-same.md` on `brief/raffle-give-friend`, version 2. Ticket dt_d0d0590d212d. PR 3918.

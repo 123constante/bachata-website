@@ -4,6 +4,9 @@
 - **Safe before the server job lands.** Without `can_give` and the `raffle_give_*` functions, winners see today's screens. The signed-out gate cannot read a win, so it asks `raffle_give_offer_v1` once: no answer (or slower than 2.5 seconds) means today's gate.
 - The friend link's token is hidden in error reports, like the other private links.
 
+### The drawn screen file (68c06ae)
+`screens/GiveScreens.tsx` is now the drawn file: **14 of 90 drawn lines changed or gone (limit 14), 13 added (limit 15)**. States, data and variants are in `screens/GiveStates.tsx` and `give/giveExtra.tsx`. The drawing under `prototype/` is unchanged.
+
 ### For the owner to decide
 1. **"Keep my night" on the send page only goes back**, as the brief says. If a link is already out, the friend can still accept it. "Cancel and keep my night" is the button that takes it back.
 2. The drawn gate drops today's "Why sign in? Do not forward this link" note.
@@ -20,15 +23,14 @@
 - The brief does not name the key for the given night's date. The page reads `night.start_local`, then `given_night` (a date or ready text).
 
 ## Verified on real data
-- Shapes surveyed: read-only counts on production, 2026-12-30. 202 wins with no night picked yet (133 with no account linked, 69 linked), 23 with a night picked, 30 no-shows, 2 attended, 50 cancelled, 18 released. 14 people have 2 or more wins, one has two open at once. The `raffle_give_*` functions and new keys are **not on production yet**.
-- Checks run: 58 new tests (every link state on opening and on accepting, old server, gifted, given back once, started, cancelled, no-show, two wins, no signal, double tap, leaving mid-send). Full unit suite run once: 18 failures. One was real (the link token in error reports), now fixed and its tests re-run. The other 17 also fail on clean `main` in this sandbox (no database key, TypeScript path). `tsc`, knip, dancer-area isolation, mojibake, write doors, hook lint and integrity pass. Build passes.
-- Red here and also red on clean `main` in this sandbox: `lint:architecture` (51 on both), `check:rpc-typing`, `check:wallclock-brand`, `check:p3-refusal-reasons`, `check:images`, `check:bundle-budget`, `check:lazy-route-css`.
-- NOT verified: anything against the real server functions, because they do not exist yet. `check:first-load-requests` could not measure here. The e2e suites were not run. `pre-ship` was stopped by a time limit during its unit tests. `check:lazy-route-css` runs in the Vercel build: the raffle card styles now sit in a chunk called `GiveScreens` (it was `raffleNightCards` on `main`), so if the preview build fails on that name, add it to `LAZY_ONLY_ALLOWED`.
+- Shapes surveyed: read-only counts on production, 2026-12-30. 202 wins with no night picked yet (133 with no account linked, 69 linked), 23 with a night picked, 30 no-shows, 2 attended, 50 cancelled, 18 released. 14 people have 2 or more wins, one has two open at once. The `raffle_give_*` functions and new keys were not on production at that time. No new survey for 68c06ae (screen layout only).
+- Checks run: on 68c06ae, unit suite 48,256 pass, 20 skipped, 17 fail (same count as at 033d832c, where they also failed on clean `main`: live database or TypeScript path). Raffle and dashboard tests 890 of 890, unchanged. `tsc -p tsconfig.app.json`: 0 errors in branch files. Build, knip, dancer-area isolation and mojibake pass. `npm run lint`: 7 of 40 links red, the same 7 as clean `main` here.
+- NOT verified: anything against the real server functions; CI results on this head; the e2e suites; `pre-ship`; the Vercel preview build (`check:lazy-route-css` runs there: the raffle card styles may sit in a new chunk name, add it to `LAZY_ONLY_ALLOWED` if it fails).
 
 ## Phone QA
-- Sizes checked: 390x844 and 320x640, no sideways spill on any of 22 screens at both sizes.
-- Walked: gate (new and today's), You won, pick, send, waiting, I can't come, Home (ticket, waiting, given away), friend page signed in and out, number page (empty and refused), all six dead ends. Local build in Chromium with made-up data.
-- Not verified: a real phone, the real WhatsApp app opening, and copying in Safari.
+- Sizes checked: 390x844 and 320x844, 19 gift screen states at both. Only the dashboard "given away" card measured 2px wide of the page, inside a test padding that is narrower than the dashboard's; its styles are unchanged.
+- Walked: the gift screens alone, from a temporary page with made-up data in Chromium: send (plain, failed, by hand), I can't come, waiting, given away, friend offer signed out, gate, You won, pick link, number, keep me in, a dead end.
+- Not verified: the full routes with a server, a real phone, the real WhatsApp app opening, copying in Safari.
 
 ## Tap table
 | Button | Destination | prototype/OLD |
@@ -56,4 +58,4 @@ Preview: not known yet; the Vercel bot posts it on this PR.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WoGkiCnL8JzxVNgRTkCbkN
+https://claude.ai/code/session_01WoGkiCa5RgQMffnpSu7asC
