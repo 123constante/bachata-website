@@ -17,14 +17,14 @@ On the door screen and the /t ticket page, "not open yet", "night is over" and s
 - The server side is changed separately (admin branch claude/cities-door-zone): zone = series zone, else city, else London; 'UTC' counts as none. Either merge order is safe.
 
 ## Files
-- src/lib/doorNight.ts, src/lib/londonDate.ts (or a small new file beside it if londonDate is pinned or mirrored: check first)
+- src/lib/doorNight.ts, src/lib/time/wallClock.ts (only if something is missing)
 - src/modules/organiser/events/eventModel.ts (series.timezone, if not already typed)
 - src/modules/organiser/p3/door/DoorScreen.tsx, src/modules/organiser/p3/door/model.ts
 - src/modules/ticket-link/TicketLinkPage.tsx
 - existing door and ticket-link tests
 
 ## What to build
-1. A zone-aware version of "wall clock to instant" and "today's date key"; the London functions keep their behaviour and callers. A missing, blank, 'UTC' or unknown zone means Europe/London; never throw.
+1. REUSE src/lib/time/wallClock.ts (wallClockToInstant(wc, tz) and its parsers); add only what is missing (a date key for "today" in a zone). The London functions keep their behaviour and callers. A missing, blank, 'UTC' or unknown zone means Europe/London; never throw.
 2. doorNight.ts functions take the zone; every caller passes ws.series.timezone. Find all callers.
 3. Scan times ("21:42", "on 27 October") in model.ts show the event's local clock. Where a screen has no zone to hand (door invite access end, doorJoinModel), leave it and say so in the PR body.
 4. Tests: London results unchanged either side of both 2027 clock changes; Mumbai and New York not-open-yet, over, and time text.
