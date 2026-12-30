@@ -92,7 +92,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
   const days = daysOf(tree, first);
   const photos: Photos = photoDraft ?? { cover: s.default_cover_image_url ?? '', gallery: ws.gallery };
   const check = useGoLiveCheck(id, draft);
-  const sales = useFestivalSales(ws);
+  const sold = useFestivalSales(ws);
   const moveWhy = moveBlock(ws, today);
 
   const go = (to: string) => { if (!photoDraft) setPhotoFailed(null); setSheet({ kind: 'closed' }); setParams(to ? { [PART]: to } : {}); window.scrollTo?.(0, 0); };
@@ -237,7 +237,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
         }}
         canCancel={!readOnly && s.lifecycle_status === 'live' && (days[days.length - 1]?.date ?? first) >= today}
         canBringBack={s.lifecycle_status !== 'archived'}
-        sold={sales.sold} soldChecking={sales.checking} onSeeBuyers={() => navigate(`${P3_PATHS.event(id)}/tickets`)}
+        sold={sold} onSeeBuyers={() => navigate(`${P3_PATHS.event(id)}/tickets`)}
         onCancel={async (reason) => {
           const d = ws.dates.find((x) => x.lifecycle_status !== 'cancelled');
           if (!d) return { ok: false, error: 'Not saved. Try again.' };

@@ -20,12 +20,12 @@ function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpe
   );
 }
 
-export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack, onCancel, canCancel, canBringBack, sold, soldChecking, onSeeBuyers }: {
+export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack, onCancel, canCancel, canBringBack, sold, onSeeBuyers }: {
   days: Day[]; photos: number; link: string; draft: boolean; readOnly: boolean;
   sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPictures: () => void;
   onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void; onBringBack: () => void;
   onCancel: (reason: string) => Promise<CancelResult>;
-  /** Live and not over yet. */ canCancel: boolean; canBringBack: boolean; sold: number; soldChecking: boolean; onSeeBuyers: () => void;
+  /** Live and not over yet. */ canCancel: boolean; canBringBack: boolean; sold: number; onSeeBuyers: () => void;
   today: string; busy: boolean; canAdd: boolean; onOpenCopy: () => void;
   /** Why it cannot go live yet (the button is off), and why the last try did not. */ liveWhy: string | null; liveFailed: string | null;
   /** Why the first day cannot move (the row is off and says so). */ moveWhy: string | null;
@@ -64,7 +64,7 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
       )}
 
       {canCancel && (
-        <button type="button" className="p3-btn p3-btn-line p3-danger-t" data-testid="fe-cancel" disabled={busy || soldChecking} onClick={() => onSheet({ kind: 'cancel' })}>Cancel festival</button>
+        <button type="button" className="p3-btn p3-btn-line p3-danger-t" data-testid="fe-cancel" disabled={busy} onClick={() => onSheet({ kind: 'cancel' })}>Cancel festival</button>
       )}
 
       {sheet.kind === 'cancel' && (

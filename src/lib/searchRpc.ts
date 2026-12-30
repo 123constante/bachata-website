@@ -47,6 +47,8 @@ export interface SearchResult {
   // keeps working with no new entity_type.
   roles?: PersonRole[];
   telemetryKind?: PersonRole;
+  /** A festival the festivals list says is cancelled. */
+  cancelled?: boolean;
 }
 
 // search_public_v6 / v7 -- federated search across all entity types. The overlay
@@ -247,6 +249,8 @@ export async function searchPublicWithCounts(
   };
 
   const localEventIds = new Set((payload.events ?? []).map((e) => e.id));
+  // The server rows carry no cancelled mark, and they replace the list's row for the same festival.
+  const cancelledIds = new Set(festRows.filter((f) => f.cancelled).map((f) => f.id));
   const globalFests: SearchResult[] = festResult
     .filter((f) => !localEventIds.has(f.id))
     .map((f) => ({
@@ -258,6 +262,7 @@ export async function searchPublicWithCounts(
       eventType: 'festival',
       startTime: null,
       href: `/festival/${f.id}`,
+      cancelled: f.cancelled,
     }));
 
   // The server total covers this city only; festivals elsewhere are extra rows on top. Once
@@ -281,6 +286,7 @@ export async function searchPublicWithCounts(
       href: e.event_type === 'festival' ? `/festival/${e.id}` : hrefFor('event', e.id),
       derivedLevel: e.derived_level ?? null,
       levelVoteCount: e.level_vote_count ?? 0,
+      cancelled: cancelledIds.has(e.id),
     })),
     ...globalFests,
     ...(payload.venues ?? []).map((v): SearchResult => ({
