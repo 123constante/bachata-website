@@ -1,6 +1,6 @@
 // Public Dancers list: the screen only. Everything it shows arrives as props; its state is what the
 // visitor has typed, picked or opened. Look comes from community.css + teachers.css, extras in dancers.css.
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
@@ -36,7 +36,7 @@ export type DancersScreenProps = {
   partnerHref: string;
   inviteUrl: string;
   /** Drawing only: which tab, sheet or name search is already on. */
-  start?: { group?: Group; query?: string; sheet?: SheetName };
+  start?: { group?: Group; query?: string; sheet?: SheetName; open?: string };
   onPickCity: (slug: string) => void;
   onRetry: () => void;
 };
@@ -48,6 +48,16 @@ type Shelf = { title: string; list: Dancer[]; locked?: { count: number; sheet: S
 const GROUPS: Array<[Group, string]> = [['role', 'Role'], ['style', 'Style'], ['language', 'Language'], ['plans', 'Plans']];
 /** A night or festival gets its own row only from this many people. */
 const MIN_GOING = 3;
+/** A longer row ends in "See all", which opens it as a grid. */
+const ROW_MAX = 12;
+/** Tab, name and opened row come back on Back; another city starts fresh. */
+const MEMORY = 'dancers-view';
+type View = { city: string; group: Group; query: string; open: string[] };
+const recall = (city: string): View | null => {
+  try { const v = JSON.parse(sessionStorage.getItem(MEMORY) ?? 'null') as View | null; return v?.city === city ? v : null; } catch { return null; }
+};
+/** Biggest first, so one-off values end up last. */
+const bySize = (all: string[]) => uniq(all).sort((a, b) => all.filter((x) => x === b).length - all.filter((x) => x === a).length);
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 const onScreenLayer = (children: ReactNode) => createPortal(<div className="tcd cm-page tc-layer">{children}</div>, document.body);
@@ -68,8 +78,12 @@ function Cell({ name, photo, city, isNew, href }: { name: string; photo: string 
 }
 
 export function DancersScreen(p: DancersScreenProps) {
-  const [group, setGroup] = useState<Group>(p.start?.group ?? 'role');
-  const [query, setQuery] = useState(p.start?.query ?? '');
+  const [group, setGroup] = useState<Group>(() => p.start?.group ?? recall(p.city)?.group ?? 'role');
+  const [query, setQuery] = useState(() => p.start?.query ?? recall(p.city)?.query ?? '');
+  const [open, setOpen] = useState<string[]>(() => (p.start?.open ? [p.start.open] : recall(p.city)?.open ?? []));
+  useEffect(() => {
+    try { sessionStorage.setItem(MEMORY, JSON.stringify({ city: p.city, group, query, open })); } catch { /* private mode: nothing kept */ }
+  }, [p.city, group, query, open]);
   const [typing, setTyping] = useState(false);
   const [sheet, setSheet] = useState<SheetName | null>(p.start?.sheet ?? null);
   const [copied, setCopied] = useState(false);
@@ -97,11 +111,11 @@ export function DancersScreen(p: DancersScreenProps) {
     return rows;
   };
   const shelves: Shelf[] = (group === 'role'
-    ? [by('Leads', (d) => d.role === 'Lead'), by('Follows', (d) => d.role === 'Follow'), by('Lead and follow', (d) => d.role === 'Both')]
+    ? [by('Leads', (d) => d.role === 'Lead'), by('Follows', (d) => d.role === 'Follow'), by('Lead and follow', (d) => d.role === 'Both'), by('Role not said yet', (d) => !d.role)]
     : group === 'style'
-      ? [...uniq(p.dancers.flatMap((d) => d.styles)).map((x) => by(x, (d) => d.styles.includes(x))), by('Style not said yet', (d) => !d.styles.length)]
+      ? [...bySize(p.dancers.flatMap((d) => d.styles)).map((x) => by(x, (d) => d.styles.includes(x))), by('Style not said yet', (d) => !d.styles.length)]
       : group === 'language'
-        ? [...uniq(p.dancers.flatMap((d) => d.languages)).map((x) => by(x, (d) => d.languages.includes(x))), by('Language not said yet', (d) => !d.languages.length)]
+        ? [...bySize(p.dancers.flatMap((d) => d.languages)).map((x) => by(x, (d) => d.languages.includes(x))), by('Language not said yet', (d) => !d.languages.length)]
         : plans()
   ).filter((x) => x.locked || x.list.length);
 
@@ -126,14 +140,19 @@ export function DancersScreen(p: DancersScreenProps) {
           <button type="button" className="cm-btn cm-btn-or" onClick={() => setSheet(x.locked!.sheet)}>Make a free profile to see</button>
         </div>
       ) : (
-        <div className="tc-strip">
-          {x.list.map((d, i) => (
+        <div className={open.includes(group + x.title) ? 'cm-grid' : 'tc-strip'}>
+          {(open.includes(group + x.title) ? x.list : x.list.slice(0, ROW_MAX)).map((d, i) => (
             <Fragment key={d.key}>
               {first && i === 3 && join}
               <Cell name={d.name} photo={d.photo} isNew={d.isNew} href={d.href} />
             </Fragment>
           ))}
           {first && x.list.length <= 3 && join}
+          {x.list.length > ROW_MAX && !open.includes(group + x.title) && (
+            <button type="button" className="cm-card is-visible dn-all" onClick={() => setOpen([...open, group + x.title])}>
+              <span className="cm-ph" aria-hidden="true">&rsaquo;</span><span className="cm-nm">See all {x.list.length}</span>
+            </button>
+          )}
         </div>
       )}
     </section>
@@ -166,7 +185,7 @@ export function DancersScreen(p: DancersScreenProps) {
       <>
         <div className="cm-empty">
           <p>No dancers listed in {p.city} yet. Be the first.</p>
-          <Link className="cm-btn cm-btn-or" to={p.joinHref}>Create your free profile</Link>
+          {!p.signedIn && <Link className="cm-btn cm-btn-or" to={p.joinHref}>Create your free profile</Link>}
         </div>
         {otherCities}
       </>
@@ -211,7 +230,7 @@ export function DancersScreen(p: DancersScreenProps) {
   const qa: Array<[string, ReactNode]> = listed && first.length ? [
     [`Who dances bachata in ${p.city}?`, <>{p.dancers.length} dancers are listed in {p.city}{p.dancers.length > 6 ? ', among them ' : ': '}{names}.</>],
     ['How do I find a dance partner?', <>Make your profile, then turn on looking for a partner. <Link className="go" to={p.partnerHref}>See who is looking</Link></>],
-    ['How do I get on this page?', <>Make a free profile with your first name, city, lead or follow and a photo. <Link className="go" to={p.joinHref}>Create your profile</Link></>],
+    ...(p.signedIn ? [] : [['How do I get on this page?', <>Make a free profile with your first name, city, lead or follow and a photo. <Link className="go" to={p.joinHref}>Create your profile</Link></>] as [string, ReactNode]]),
   ] : [];
 
   const inviteWords: Partial<Record<SheetName, [string, string]>> = {
@@ -283,7 +302,7 @@ export function DancersScreen(p: DancersScreenProps) {
                 <>
                   <h3>{inviteWords[sheet]![0]}</h3>
                   <p className="tc-note">{inviteWords[sheet]![1]}</p>
-                  <Link className="cm-btn cm-btn-or dn-wide" to={p.joinHref}>Create your free profile</Link>
+                  <Link className="cm-btn cm-btn-or dn-wide" to={`${p.joinHref}?then=${sheet === 'invite-partner' ? 'partner' : sheet === 'invite-tonight' ? 'tonight' : 'festival'}`}>Create your free profile</Link>
                   <button type="button" className="tc-row" onClick={() => setSheet(null)}>Not now</button>
                 </>
               )}

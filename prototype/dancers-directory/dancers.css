@@ -7,6 +7,8 @@
 .dnd .dn-tabs button+button{border-left:1px solid var(--ring)}
 .dnd .dn-tabs button.on{background:#FFA600;color:#150B00}
 .dnd .dn-shelf{margin-top:8px}
+.dnd .dn-all{background:none;border:0;font-family:inherit;color:#FFA600}
+.dnd .dn-all .cm-ph{font-size:28px;border:2px dashed #FFA600;background:rgba(255,166,0,.1)}
 .dnd .dn-new{margin-top:2px;padding:0 6px;border-radius:999px;background:#FFA600;color:#150B00;font-size:10px;font-weight:800;line-height:16px}
 .dnd .dn-lock{position:relative;min-height:96px;display:grid;place-items:center}
 .dnd .dn-blank{position:absolute;inset:0;display:flex;justify-content:space-around;align-items:center;filter:blur(3px)}

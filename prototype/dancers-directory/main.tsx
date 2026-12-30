@@ -30,6 +30,8 @@ const CASES: Case[] = [
   { id: 'plans-out', group: TABS, label: 'By plans, visitor', start: { group: 'plans' } },
   { id: 'plans-few', group: TABS, label: 'By plans, too few going', viewer: 'listed', start: { group: 'plans' }, dancers: DANCERS.map((d) => ({ ...d, tonight: false, festival: false })) },
   { id: 'name', group: TABS, label: 'Name search', viewer: 'listed', start: { query: 'ma' } },
+  { id: 'see-all', group: TABS, label: 'Long row opened', viewer: 'listed', start: { open: 'roleLeads' }, dancers: DANCERS.map((d) => ({ ...d, role: 'Lead' as const })) },
+  { id: 'two', group: TABS, label: 'City with two', viewer: 'listed', city: 'Birmingham', dancers: DANCERS.slice(0, 2).map((d) => ({ ...d, role: null })), festival: null },
   { id: 'no-match', group: TABS, label: 'No name matches', viewer: 'listed', start: { query: 'zzz' } },
   { id: 'gate-tonight', group: GATE, label: 'Out tonight', start: { sheet: 'invite-tonight' } },
   { id: 'gate-fest', group: GATE, label: 'Festival', start: { sheet: 'invite-fest' } },

@@ -13,6 +13,7 @@ for (const width of [390, 320]) {
   await page.goto(`${url}?shot`);
   const cases = await page.evaluate(() => window.__cases);
   for (const c of cases) {
+    await page.evaluate(() => sessionStorage.clear());
     await page.goto(`${url}?shot&case=${c}`);
     await page.waitForTimeout(1500);
     // Anything wider than the screen, or poking out of it, is a spill.
