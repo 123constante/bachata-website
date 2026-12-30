@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState, type MouseEvent, type ReactNode } from '
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
+import { shareLink } from '@/modules/person-page/frame/share';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import '@/modules/community-page/community.css';
 import '@/modules/teachers-directory/teachers.css';
@@ -221,10 +222,10 @@ export function DancersScreen(p: DancersScreenProps) {
 
   const share = `Join me on Bachata Calendar ${p.inviteUrl}`;
   // A phone offers its own share sheet (WhatsApp is in it); anywhere else the link opens WhatsApp.
-  const onShare = (e: MouseEvent) => {
+  const onShare = async (e: MouseEvent) => {
     if (typeof navigator.share !== 'function') return;
     e.preventDefault();
-    navigator.share({ text: 'Join me on Bachata Calendar', url: p.inviteUrl }).catch(() => undefined);
+    if ((await shareLink('Bachata Calendar', p.inviteUrl, 'Join me on Bachata Calendar')) === 'copied') setCopied(true);
   };
   const onCopy = async () => {
     try { await navigator.clipboard.writeText(share); setCopied(true); } catch { setCopied(false); }
@@ -234,7 +235,7 @@ export function DancersScreen(p: DancersScreenProps) {
       <h2 id="dn-invite-title">Bring a dance friend</h2>
       <p>Send them the link to make their free profile.</p>
       <div>
-        <a className="cm-btn cm-btn-or" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer" onClick={onShare}>WhatsApp</a>
+        <a className="cm-btn cm-btn-or" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer" onClick={(e) => void onShare(e)}>WhatsApp</a>
         <button type="button" className="tc-chip" onClick={() => void onCopy()}>{copied ? 'Copied' : 'Copy link'}</button>
       </div>
     </section>

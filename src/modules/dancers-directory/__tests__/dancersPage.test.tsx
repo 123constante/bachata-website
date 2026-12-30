@@ -204,7 +204,7 @@ describe('invite', () => {
     share(fn); reply([D('Ana')]);
     await open();
     expect(fireEvent.click(screen.getByText('WhatsApp'))).toBe(false);
-    expect(fn).toHaveBeenCalledWith({ text: 'Join me on Bachata Calendar', url: `${window.location.origin}/auth?mode=signup&userType=dancer` });
+    expect(fn).toHaveBeenCalledWith({ title: 'Bachata Calendar', text: 'Join me on Bachata Calendar', url: `${window.location.origin}/auth?mode=signup&userType=dancer` });
   });
   it('Copied only when it was copied', async () => {
     const writeText = vi.fn().mockRejectedValueOnce(new Error('no')).mockResolvedValue(undefined);
