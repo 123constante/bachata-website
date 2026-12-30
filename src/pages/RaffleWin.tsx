@@ -125,13 +125,11 @@ export default function RaffleWin() {
   // A link whose win ended with no night picked: one tap back into the draw, signed in or out.
   // Asked before anything else; any answer but "ended and paused" leaves the page as it was.
   // Kept with its token: an answer for another link never counts for this one.
-  const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'kept' } | null>(null);
+  const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'failed' | 'kept' } | null>(null);
   const keep = keepFor?.token === token ? keepFor.is : 'checking';
-  const [keepFailed, setKeepFailed] = useState(false);
   const keeping = useRef(false);
   useEffect(() => {
     let live = true;
-    setKeepFailed(false);
     void (async () => {
       let paused = false;
       try {
@@ -146,14 +144,14 @@ export default function RaffleWin() {
 
   const keepMeIn = async () => {
     if (keeping.current) return;
-    keeping.current = true; setKeepFailed(false);
+    keeping.current = true; setKeepFor({ token, is: 'ask' });
     let ok = false;
     try {
       const res = await rpcLoose('raffle_win_keep_in_v1', { p_link_token: token });
       ok = !res.error && (res.data as { ok?: unknown } | null)?.ok === true;
     } catch { /* band below */ }
     keeping.current = false;
-    if (ok) setKeepFor({ token, is: 'kept' }); else setKeepFailed(true);
+    setKeepFor({ token, is: ok ? 'kept' : 'failed' });
   };
 
   const claim = useCallback(async () => {
@@ -319,8 +317,8 @@ export default function RaffleWin() {
   const backToDates = () => { resetBeen(); setStep('pick'); };
 
   let body;
-  if (keep === 'ask' || keep === 'kept') {
-    body = <KeepMeIn kept={keep === 'kept'} failed={keepFailed} onKeep={() => void keepMeIn()} onHome={() => navigate('/')} />;
+  if (keep !== 'off' && keep !== 'checking') {
+    body = <KeepMeIn kept={keep === 'kept'} failed={keep === 'failed'} onKeep={() => void keepMeIn()} onHome={() => navigate('/')} />;
   } else if (keep === 'checking' || step === 'loading') {
     body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
   } else if (step === 'claim') body = <GateScreen token={token} />;
