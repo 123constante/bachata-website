@@ -76,9 +76,6 @@ export const mapMyGoing = (mine: MyGoing | undefined): MappedNights => ({
   past: (mine?.past ?? []).filter((n) => !n.is_cancelled).map((n) => mapMyNight(n, true)),
 });
 
-/** A festival as a whole has no level, so it is never offered a level rating (owner, 2026-12-30). */
-export const isFestivalNight = (n: Pick<Night, 'seriesFormat'>): boolean => n.seriesFormat === 'festival';
-
 /** The tag on a row: Going / Went / Cancelled (module words, one mapping). */
 export const statusLabel = (n: Pick<Night, 'status' | 'past'>): string => {
   if (n.status === 'cancelled') return GOING_COPY.tagCancelled;
