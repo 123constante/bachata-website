@@ -176,7 +176,8 @@ describe('the admin check', () => {
   });
   it('a known o skips the picker; an unknown or not live one opens it', async () => {
     at(P3_PATHS.createFor('b'));
-    expect(await forLine()).toContain('For Bachata Lab');
+    // step 1 says it in its own line, as drawn (the frame's line is for the steps after it)
+    expect((await screen.findByTestId('p3-new-kind')).textContent).toContain('For Bachata Lab');
     for (const o of ['nope', 'd', 'z']) {
       cleanup();
       at(P3_PATHS.createFor(o));
