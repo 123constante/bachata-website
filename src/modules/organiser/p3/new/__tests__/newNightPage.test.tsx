@@ -20,6 +20,7 @@ vi.mock('../../../shared/createCity', () => ({ resolveCreateCityId: async () => 
 vi.mock('../../../home/onboarding/golive/profileLeft', () => ({ profileQuestionsLeft: async () => false }));
 
 import CreateFlow from '../CreateFlow';
+import { heldCover, setHeldCover } from '../sheetsD';
 import { blankCreate, DRAFT_STORE_KEY } from '../model';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 import { rawWorkspace } from '../../../events/__tests__/fixtures';
@@ -169,6 +170,55 @@ describe('New night page (organiserMatchCreate)', () => {
     fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
     await back();
     fireEvent.click(await screen.findByTestId('p3-new-leave-discard'));
+    expect(go).not.toHaveBeenCalled();
+  });
+
+  it('a saved draft with something typed in an open sheet still asks', async () => {
+    store({ name: 'Winter Social', sessions: [] });
+    at(FORM);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    fireEvent.click(screen.getByTestId('nn-name'));
+    fireEvent.change(screen.getByTestId('nns-sheet-name').querySelector('input')!, { target: { value: 'Winter Ball' } });
+    const stay = vi.fn();
+    act(() => requestSwitch(stay)); // typed in an open sheet
+    fireEvent.click(await screen.findByTestId('p3-new-keep-editing'));
+    expect(stay).not.toHaveBeenCalled();
+  });
+
+  it('?pasted=1: the flyer from the admin app becomes the flyer of the form, as if chosen there', async () => {
+    const opener = { postMessage: vi.fn() };
+    Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
+    const sid = store({ name: 'Winter Social', sessions: [] }) as string;
+    at(`${FORM}&pasted=1`);
+    await screen.findByTestId('p3-new-night');
+    const e = new MessageEvent('message', { data: { type: 'bc-flyer', file: new Blob(['x'], { type: 'image/png' }) }, origin: 'http://localhost:5173' });
+    Object.defineProperty(e, 'source', { value: opener });
+    act(() => { window.dispatchEvent(e); });
+    expect(heldCover(sid)?.type).toBe('image/png');
+    setHeldCover(null, sid);
+    Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+  });
+
+  it('a saved draft with nothing unsent: a Switch row or Add goes at once', async () => {
+    store({ name: 'Winter Social', sessions: [] });
+    at(FORM);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+  });
+
+  it('a saved draft with a class not sent yet still asks', async () => {
+    store({ name: 'Winter Social', firstDate: '2026-12-05', sessions: blankCreate('one_date').sessions.length ? blankCreate('one_date').sessions : [{ type: 'party', title: 'Party', start: '20:00', end: '23:00', levels: [], people: [] }] });
+    at(FORM);
+    await waitFor(() => expect(sent.length).toBeGreaterThan(0), { timeout: 3000 });
+    await screen.findByTestId('nn-saved');
+    const go = vi.fn();
+    act(() => requestSwitch(go));
+    expect(await screen.findByTestId('p3-new-keep-editing')).toBeTruthy();
     expect(go).not.toHaveBeenCalled();
   });
 
