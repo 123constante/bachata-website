@@ -230,7 +230,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
         }}
         onBringBack={async () => {
           const d = ws.dates.find((x) => x.lifecycle_status === 'cancelled');
-          if (!d) return;
+          if (!d) { setSheet({ kind: 'closed' }); return; } // already back: the reply to an earlier try was lost
           setSheet({ kind: 'back', busy: true });
           const out = await saveStatus([{ part: 'Brought back', target: 'occurrence', id: d.id, version: d.version, command: uncancelCommand(), order: 1 }], [], 'It is back on', { noUndo: true });
           setSheet(out.ok ? { kind: 'closed' } : { kind: 'back', failed: out.error ?? 'Not saved. Try again.' });
@@ -240,7 +240,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
         sold={sold} onSeeBuyers={() => navigate(`${P3_PATHS.event(id)}/tickets`)}
         onCancel={async (reason) => {
           const d = ws.dates.find((x) => x.lifecycle_status !== 'cancelled');
-          if (!d) return { ok: false, error: 'Not saved. Try again.' };
+          if (!d) { setSheet({ kind: 'closed' }); return { ok: true, error: null }; } // already cancelled (lost reply, or another admin)
           const out = await saveStatus([{ part: 'Cancelled', target: 'occurrence', id: d.id, version: d.version, command: cancelCommand(reason), order: 1 }], [], 'Festival cancelled', { noUndo: true });
           if (out.ok) setSheet({ kind: 'closed' });
           return { ok: out.ok, error: out.ok ? null : out.error ?? 'Not saved. Try again.' };
