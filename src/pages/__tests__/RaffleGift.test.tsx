@@ -16,7 +16,7 @@ let offers: unknown[] = [];
 let accepts: unknown[] = [];
 const Where = () => { const l = useLocation(); return <i data-testid="where">{l.pathname}{l.search}</i>; };
 const at = () => screen.getByTestId('where').textContent;
-const go = () => render(<MemoryRouter initialEntries={['/raffle/gift/g1']}><Where /><Routes><Route path="/raffle/gift/:token" element={<RaffleGift />} /><Route path="*" element={null} /></Routes></MemoryRouter>);
+const go = () => render(<MemoryRouter initialEntries={['/raffle/gift/11111111-1111-4111-8111-111111111111']}><Where /><Routes><Route path="/raffle/gift/:token" element={<RaffleGift />} /><Route path="*" element={null} /></Routes></MemoryRouter>);
 const accepted = () => h.rpc.mock.calls.filter((c) => c[0] === 'raffle_give_accept_v1').map((c) => c[1]);
 const tap = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
 const next = (q: unknown[]) => (q.length > 1 ? q.shift() : q[0]);
@@ -36,11 +36,11 @@ describe('friend link', () => {
     expect(await screen.findByText('Sam gave you a free night')).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
     await tap('Get my free night');
-    expect(at()).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent('/raffle/gift/g1')}`);
+    expect(at()).toBe(`/auth?mode=signin&returnTo=${encodeURIComponent('/raffle/gift/11111111-1111-4111-8111-111111111111')}`);
     expect(accepted()).toEqual([]);
     cleanup(); h.user = { id: 'f1', is_anonymous: false }; go();
     await waitFor(() => expect(at()).toBe('/raffle/win/w9'));
-    expect(accepted()).toEqual([{ p_token: 'g1', p_phone: null }]);
+    expect(accepted()).toEqual([{ p_token: '11111111-1111-4111-8111-111111111111', p_phone: null }]);
     expect(sessionStorage.length).toBe(0);
   });
   it('signed in: opening accepts nothing; a double tap accepts once', async () => {
@@ -58,6 +58,13 @@ describe('friend link', () => {
     await tap('Get my free night');
     expect(at()).toMatch(/^\/auth/);
   });
+  it('a damaged link is a dead link, not a retry, and the server is not asked', async () => {
+    render(<MemoryRouter initialEntries={['/raffle/gift/damaged']}><Routes><Route path="/raffle/gift/:token" element={<RaffleGift />} /></Routes></MemoryRouter>);
+    expect(await screen.findByText('This link was cancelled')).toBeTruthy();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(h.rpc).not.toHaveBeenCalled();
+  });
+
   it('No thanks goes home', async () => {
     go();
     await tap('No thanks');
@@ -115,7 +122,7 @@ describe('friend link', () => {
     await tap('Get my free night');
     cleanup(); go();
     if (how === 'No thanks') await tap('No thanks');
-    else sessionStorage.setItem('raffle_gift_tapped', `${Date.now() - 31 * 60_000} g1`);
+    else sessionStorage.setItem('raffle_gift_tapped', `${Date.now() - 31 * 60_000} 11111111-1111-4111-8111-111111111111`);
     cleanup(); h.user = { id: 'f1', is_anonymous: false }; go();
     await screen.findByText('Get my free night');
     await new Promise((r) => setTimeout(r, 20));

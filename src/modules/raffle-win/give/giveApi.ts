@@ -25,9 +25,9 @@ function readGive(raw: unknown): Give | null {
   const winId = str(raw.id);
   if (!winId) return null;
   const n = isObj(raw.night) ? raw.night : {};
-  const sent = str(n.start_local) ?? str(raw.given_night) ?? '';
+  const sent = str(n.start_local) ?? str(raw.given_night_text) ?? '';
   const night = longDate(sent);
-  const givenTo = str(raw.given_to_first_name);
+  const givenTo = str(raw.given_to_first_name) ?? (raw.given === true ? 'Your friend' : null);
   const open = (raw.state === 'contacted' || raw.state === 'locked') && raw.night_started !== true && raw.night_cancelled !== true && givenTo === null;
   return {
     winId, occurrenceId: str(raw.occurrence_id) ?? str(n.occurrence_id), givenTo,
@@ -73,8 +73,14 @@ export async function cancelGiveLink(winId: string): Promise<'cancelled' | 'take
 
 const DEAD: Record<string, DeadKind> = { used: 'used', cancelled: 'cancelled', not_found: 'cancelled', expired: 'expired', own: 'own', has_win: 'has', none: 'none' };
 
+const GIFT_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A gift token no link has: asking about it only tells whether the server can give nights away. */
+export const NO_GIFT_TOKEN = '00000000-0000-0000-0000-000000000000';
+
 /** What a friend's link is now. null = no usable answer (no signal, or the server has no such function yet). */
 export async function readOffer(token: string): Promise<{ from: string | null; dead: DeadKind | null } | null> {
+  // A gift link's token is a uuid; anything else is a damaged link, which the server cannot even read.
+  if (!GIFT_TOKEN.test(token)) return { from: null, dead: 'cancelled' };
   const d = await call('raffle_give_offer_v1', { p_token: token });
   const state = d && (str(d.state) ?? str(d.reason));
   if (!d || !state || (state !== 'open' && !DEAD[state])) return null;

@@ -25,7 +25,7 @@ import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList'
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
 import { GateWithFriend, GiveGone, KeepMeIn, PickGiveLink, WonWithFriend } from '@/modules/raffle-win/screens/GiveScreens';
 import { GiveFlow, GiveWaitingBox } from '@/modules/raffle-win/give/GiveFlow';
-import { markGoneSeen, readClaimGive, readOffer, type Give } from '@/modules/raffle-win/give/giveApi';
+import { markGoneSeen, NO_GIFT_TOKEN, readClaimGive, readOffer, type Give } from '@/modules/raffle-win/give/giveApi';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import WonScreen from '@/modules/raffle-win/screens/WonScreen';
@@ -208,7 +208,8 @@ export default function RaffleWin() {
   useEffect(() => {
     if (isLoading || signedIn || !token) return;
     let live = true;
-    void readOffer(token).then((o) => { if (live) setFriendGate((was) => was ?? o !== null); });
+    // The win link's token is not a gift token, so ask about no gift at all.
+    void readOffer(NO_GIFT_TOKEN).then((o) => { if (live) setFriendGate((was) => was ?? o !== null); });
     // Signing in never needs this answer: after 2.5 seconds, today's gate.
     const slow = window.setTimeout(() => { if (live) setFriendGate((was) => was ?? false); }, 2500);
     return () => { live = false; window.clearTimeout(slow); };
