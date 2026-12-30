@@ -32,7 +32,7 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
   const tooEarly = (to: string) => !!to && to < today;
   return (
     <div className="fe-stack">
-      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly"><button type="button" className="as-go" onClick={() => onSheet({ kind: 'back' })}>Bring it back</button></StateCard>}
+      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly"><button type="button" className="as-go" style={{ marginTop: 12 }} onClick={() => onSheet({ kind: 'back' })}>Bring it back</button></StateCard>}
       {draft && !readOnly && (
         <div className="p3-card fe-stack">
           <p className="p3-row-t">Draft. Dancers cannot see it yet.</p>
