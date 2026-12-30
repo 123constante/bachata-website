@@ -36,6 +36,10 @@ export const resetDancerGate = (qc: QueryClient): void => {
 export const writeMyDancerEdit = (qc: QueryClient, userId: string | null | undefined, next: MyDancerEdit): void => {
   const before = qc.getQueryData<MyDancerEdit>(myDancerEditKey(userId));
   qc.setQueryData(myDancerEditKey(userId), next);
+  // Tonight caches "needs a photo" and who is looking: a save made away from it must not leave them behind.
+  // Inactive only: a save from the partner step on Tonight itself refreshes what is on screen.
+  qc.removeQueries({ queryKey: ['tonight-meet'], type: 'inactive' });
+  qc.removeQueries({ queryKey: ['tonight-seekers'], type: 'inactive' });
   // A save that changes completeness drops the gate's cached answer -- no stale data.
   if (before?.complete !== next.complete) resetDancerGate(qc);
   // D121: confetti on crossing 70% or reaching 100% (off under reduced motion; the helper checks).

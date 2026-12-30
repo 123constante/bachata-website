@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { djTile, sortDjsUpcomingFirst } from '../djListModel';
-import { onlyDancers, dancerHref } from '@/components/dancers/dancerListModel';
 import { parseBadges, type PersonBadge } from '@/modules/person-page/badges';
 
 const raw = (id: string, roles: string[], extra: Record<string, unknown> = {}) => ({ id, roles, dj_name: null, next_gig_date: null, dj_has_upcoming: false, ...extra });
@@ -8,17 +7,6 @@ const badges = parseBadges([
   raw('a', ['dancer']), raw('b', ['dancer', 'dj', 'teacher'], { dj_name: 'DJ Kiko' }), raw('c', ['teacher']),
   raw('d', ['dj']), raw('e', []), raw('f', ['dancer', 'teacher']),
 ]);
-
-describe('/dancers model', () => {
-  const rows = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }));
-  it('keeps only people with the Dancer role', () => {
-    expect(onlyDancers(rows, badges).map((r) => r.id)).toEqual(['a', 'b', 'f']);
-  });
-  it('links to the dancer page', () => {
-    expect(dancerHref('b', false)).toBe('/dancers/b');
-    expect(dancerHref('b', true)).toBe('/dancers/b');
-  });
-});
 
 describe('/djs model', () => {
   const list = [

@@ -26,6 +26,8 @@ export type TonightMeet = {
   full: boolean;
   mine: { state: MineState; chatId: string | null; otherCity: boolean; otherCityName: string | null; lastNightChatId: string | null };
   partner: { count: number; meLooking: boolean; faces: (string | null)[] };
+  /** Signed in, with a dancer profile that has no photo: nobody is shown to them. */
+  needsPhoto: boolean;
 };
 
 const text = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -45,7 +47,8 @@ const parseMeet = (data: unknown): TonightMeet | null => {
     paused: d.paused === true,
     full: d.full === true,
     mine: { state: mine.state as MineState, chatId: text(mine.chat_id), otherCity: mine.other_city === true, otherCityName: null, lastNightChatId: null },
-    partner: { count: count(partner.count), meLooking: partner.me_looking === true, faces: Array.isArray(partner.faces) ? partner.faces.map(text) : [] },
+    partner: { count: count(partner.count), meLooking: partner.me_looking === true, faces: d.viewer_needs_photo !== true && Array.isArray(partner.faces) ? partner.faces.map(text) : [] },
+    needsPhoto: d.viewer_needs_photo === true,
   };
 };
 
@@ -77,11 +80,12 @@ export type Seeker = { id: string; name: string; avatar: string | null; goals: s
 
 const words = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x !== '') : []);
 
-/** get_partner_seekers_v1: null = the caller is not looking (the server shows no list). */
-export const fetchSeekers = async (cityId: string): Promise<Seeker[] | null> => {
+/** get_partner_seekers_v1: null = the caller is not looking, 'photo' = they have no photo yet (no list either way). */
+export const fetchSeekers = async (cityId: string): Promise<Seeker[] | 'photo' | null> => {
   const { data, error } = await rpcLoose('get_partner_seekers_v1', { p_city_id: cityId });
   if (error) throw error;
-  const d = (data ?? {}) as { allowed?: unknown; rows?: unknown };
+  const d = (data ?? {}) as { allowed?: unknown; rows?: unknown; viewer_needs_photo?: unknown };
+  if (d.viewer_needs_photo === true) return 'photo';
   if (d.allowed !== true || !Array.isArray(d.rows)) return null;
   return (d.rows as Record<string, unknown>[]).filter((r) => text(r?.dancer_id)).map((r) => ({
     id: r.dancer_id as string,

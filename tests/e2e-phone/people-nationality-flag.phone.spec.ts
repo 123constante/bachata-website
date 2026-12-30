@@ -35,7 +35,6 @@ const SIZES = [
 ];
 const country = new Intl.DisplayNames(['en-GB'], { type: 'region' });
 const codesOf = (people: { nationality_code: string | null }[]) => people.map((p) => p.nationality_code).filter((c): c is string => !!c);
-const storedCodes = (people: { nationality: string | null }[]) => people.map((p) => p.nationality).filter((c): c is string => !!c && /^[A-Z]{2}$/.test(c));
 
 type Surface = {
   key: string;
@@ -61,7 +60,6 @@ type Surface = {
 const SURFACES: Surface[] = [
   { key: 'djs', name: '/djs list (64px)', url: '/djs', codes: codesOf(FLAG_PEOPLE), stickerPx: 29 },
   { key: 'teachers', name: '/city/london-gb/teachers list (56px)', url: '/city/london-gb/teachers', codes: codesOf(FLAG_PEOPLE.slice(0, 46)), stickerPx: 26 },
-  { key: 'dancers', name: '/dancers list (48px)', url: '/dancers', codes: storedCodes(FLAG_PEOPLE.slice(0, 30)), stickerPx: 22 },
   { key: 'videographers', name: '/videographers cards (inset)', url: '/videographers', codes: null, stickerPx: 22 },
   { key: 'vendor-team', name: '/vendors/:id team (20px, no sticker)', url: `/vendors/${VENDOR_ID}`, codes: codesOf(FLAG_PEOPLE.slice(0, 9)), tooSmall: true },
   { key: 'dj-hero', name: '/djs/:id hero (132px)', url: `/djs/${FLAG_DJ_ID}`, codes: ['ES'], stickerPx: 61 },

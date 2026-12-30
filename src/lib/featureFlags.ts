@@ -258,8 +258,6 @@ export const flags = {
   // Weekend page poster look. OFF = the page exactly as today.
   // Turn on with VITE_ENABLE_WEEKEND_POSTER=true (Vercel env).
   weekendPoster:       import.meta.env.VITE_ENABLE_WEEKEND_POSTER === 'true',
-  // Meet the Community: /dancers shows everyone (dancers, DJs, teachers, organisers) with a strip to the directories. OFF = today's /dancers.
-  communityPage:       import.meta.env.VITE_ENABLE_COMMUNITY_PAGE === 'true',
   // Dashboard switch, Round-4 everywhere (docs/briefs/dashboard-switch-build.md): the Switch profile sheet in the
   // dancer app and organiser area, the organiser Switch page and the Sign out link at the foot of Account settings.
   // OFF = every screen exactly as before. Turn on with VITE_ENABLE_DASHBOARD_SWITCH_R4=true (Vercel env) -- no code change.

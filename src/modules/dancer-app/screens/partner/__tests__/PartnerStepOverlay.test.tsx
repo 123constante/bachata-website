@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+import { SAVE_DONE } from '../../edit/editModel';
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
+const seekers = vi.hoisted(() => ({ reply: { data: { rows: [{ me: true }] }, error: null } as { data: unknown; error: unknown } }));
+vi.mock('@/integrations/supabase/rpcLoose', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/integrations/supabase/rpcLoose')>();
+  return { ...real, rpcLoose: (fn: string, args?: Record<string, unknown>) => (fn === 'get_partner_seekers_v1' ? Promise.resolve(seekers.reply) : real.rpcLoose(fn, args)) };
+});
 vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <button type="button">City</button> }));
 const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-toast', async (importOriginal) => ({ ...(await importOriginal<object>()), toast }));
@@ -228,7 +234,37 @@ describe('Edit profile: the Dance partner row', () => {
   ] as Array<[Partner, string]>)('value %#: %s', async (shape, want) => {
     renderInShell({ path: '/app/me/edit', backend: backendWith(shape) });
     expect((await row()).textContent).toBe(want);
+    await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByText('Dancers looking for a partner can see you.') !== null).toBe(shape.looking_for_partner === true);
+  });
+
+  const CAN = 'Dancers looking for a partner can see you.';
+  const HIDDEN = 'Your dancer profile is not public, so dancers looking for a partner cannot see you.';
+  const listed = { data: { rows: [{ me: false }, { me: true }] }, error: null };
+  it.each<[string, Record<string, unknown>, typeof seekers.reply, string | null, string]>([
+    ['everything there', {}, listed, CAN, CAN],
+    ['no photo', { avatar_url: null }, listed, 'Add your photo so dancers looking for a partner can see you.', ''],
+    ['blank photo, no city', { avatar_url: ' ', based_city_id: null }, listed, 'Add your city and photo so dancers looking for a partner can see you.', ''],
+    ['no city', { based_city_id: null }, listed, 'Add your city so dancers looking for a partner can see you.', ''],
+    ['paused', { is_active: false }, listed, 'Your profile is paused, so dancers looking for a partner cannot see you.', ''],
+    ['the server does not list them (not public, no dancer role)', {}, { data: { rows: [{ me: false }] }, error: null }, HIDDEN, HIDDEN],
+    ['the read fails: nothing is claimed', {}, { data: null, error: { message: 'x' } }, null, SAVE_DONE],
+  ])('who can see you: %s', async (_n, over, answer, line, said) => {
+    seekers.reply = answer;
+    const profile = { ...BASE, avatar_url: 'https://x.test/a.jpg', ...YES, ...over } as typeof BASE;
+    renderInShell({ path: '/app/me/edit', backend: createFakeBackend({ profile }) });
+    await row();
+    await new Promise((r) => setTimeout(r, 30));
+    const shown = screen.getByTestId('edit-partner-row').parentElement!.textContent!;
+    if (line) expect(shown).toContain(line);
+    else expect(shown).not.toMatch(/looking for a partner can/);
+    toast.mockClear();
+    await openStep();
+    fireEvent.click(go()); // Continue
+    await screen.findByTestId('partner-sheet');
+    fireEvent.click(go()); // Save
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: said || line }));
+    seekers.reply = listed;
   });
 
   it('while the profile loads there is no row', async () => {

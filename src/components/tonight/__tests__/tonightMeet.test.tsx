@@ -2,6 +2,7 @@
 /** Tonight's two boxes: every state, one send per tap, and the tap remembered across sign-in. */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { writeMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -63,10 +64,11 @@ const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const JOIN = 'register_party_interest_v1';
 
 const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
-const tree = (client: QueryClient) => (
+const tree = (client: QueryClient, at = '/tonight') => (
   <QueryClientProvider client={client}>
-    <MemoryRouter initialEntries={['/tonight']}>
+    <MemoryRouter initialEntries={[at]}>
       <Where />
+      <Query />
       <Routes>
         <Route path="/tonight" element={<MeetBoxes citySlug="london-gb" todayKey={DAY} />} />
         <Route path="*" element={null} />
@@ -74,11 +76,13 @@ const tree = (client: QueryClient) => (
     </MemoryRouter>
   </QueryClientProvider>
 );
-const show = () => {
+const show = (at?: string) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const view = render(tree(client));
-  return () => view.rerender(tree(client));
+  const view = render(tree(client, at));
+  return () => view.rerender(tree(client, at));
 };
+const Query = () => <div data-testid="query">{useLocation().search}</div>;
+const query = () => screen.getByTestId('query').textContent;
 const where = () => screen.getByTestId('where').textContent;
 const box = () => screen.findByTestId('tonight-count');
 const joinBtn = () => screen.queryByTestId('tonight-join');
@@ -348,6 +352,69 @@ describe('partner box and See who', () => {
     tap('tonight-see-who');
     await waitFor(() => expect(where()).toBe('/auth'));
     expect(localStorage.getItem(TAP)).toBeNull();
+  });
+
+  describe('?see=who opens See who, once', () => {
+    const LINK = '/tonight?see=who';
+    it.each<[string, Record<string, unknown>, Record<string, unknown>, string]>([
+      ['looking: the list', { partner: looking() }, { allowed: true, rows }, 'dancers in London looking for a partner'],
+      ['not looking: the ask', {}, {}, 'Looking for a partner too?'],
+      ['no photo, not looking: the photo first', { viewer_needs_photo: true }, {}, 'Add your photo to see who'],
+      ['no photo, looking: the photo first', { viewer_needs_photo: true, partner: looking() }, {}, 'Add your photo to see who'],
+      ['photo gone since: the list read says so', { partner: looking() }, { allowed: true, rows: [], viewer_needs_photo: true }, 'Add your photo to see who'],
+    ])('%s', async (_n, m, s, want) => {
+      h.user = me;
+      h.meet = meet(m);
+      h.seekers = { allowed: false, rows: [], ...s };
+      show(LINK);
+      await waitFor(() => expect(screen.getByTestId('see-who-panel').textContent).toContain(want));
+      expect(query()).toBe('');
+      expect(where()).toBe('/tonight');
+      fireEvent.click(screen.getByLabelText('Close'));
+      await waitFor(() => expect(screen.queryByTestId('see-who-panel')).toBeNull());
+    });
+    it('signed out: sign-up, and back with it still asked for', async () => {
+      show(LINK);
+      await waitFor(() => expect(where()).toBe('/auth'));
+      expect(new URLSearchParams(query()!).get('returnTo')).toBe(LINK);
+      expect(Object.values({ ...localStorage })).toContain(LINK);
+    });
+    it('no photo: blank faces, and the button goes to the photo screen and back here', async () => {
+      h.user = me;
+      h.meet = meet({ viewer_needs_photo: true, partner: looking() });
+      show();
+      await box();
+      expect(document.querySelectorAll('.fgrid .fc')).toHaveLength(2);
+      expect(document.querySelectorAll('.fgrid img')).toHaveLength(0);
+      tap('tonight-see-who');
+      fireEvent.click(await screen.findByTestId('add-my-photo'));
+      expect(where()).toBe('/app/me/photo');
+      expect(new URLSearchParams(query()!).get('return')).toBe(LINK);
+    });
+    it('photo added elsewhere: coming back does not ask for it again', async () => {
+      h.user = me;
+      h.meet = meet({ viewer_needs_photo: true, partner: looking() });
+      h.seekers = { allowed: false, rows: [], viewer_needs_photo: true };
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const first = render(tree(client, LINK));
+      await waitFor(() => expect(screen.getByTestId('see-who-panel').textContent).toContain('Add your photo'));
+      first.unmount();
+      writeMyDancerEdit(client, me.id, {} as never);
+      h.meet = meet({ partner: looking() });
+      h.seekers = { allowed: true, rows };
+      render(tree(client, LINK));
+      const panel = await screen.findByTestId('see-who-panel');
+      expect(panel.textContent).not.toContain('Add your photo');
+    });
+    it('a failed read waits: Try again then opens it', async () => {
+      h.user = me;
+      h.meet = null as never;
+      show(LINK);
+      const again = await screen.findByRole('button', { name: 'Try again' });
+      h.meet = meet();
+      fireEvent.click(again);
+      expect(await screen.findByTestId('im-looking')).toBeTruthy();
+    });
   });
 
   it('not looking: the ask, then the step; closing saves nothing, saving opens the list', async () => {

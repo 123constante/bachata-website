@@ -64,7 +64,6 @@ vi.mock('@/integrations/supabase/client', () => {
   };
 });
 
-import Dancers from '@/pages/Dancers';
 import MyAttendance from '@/pages/MyAttendance';
 
 const mount = (el: ReactNode, at: string) =>
@@ -75,34 +74,6 @@ const mount = (el: ReactNode, at: string) =>
   );
 const wait = (ms = 200) => new Promise((r) => setTimeout(r, ms));
 
-const D = (id: string, first: string | null, over: Record<string, unknown> = {}) => ({
-  id, first_name: first, avatar_url: null, nationality: null, dance_role: null, cities: { name: 'London' }, dancing_role_details: null, ...over,
-});
-const DIRECTORY: Record<string, { dancers: unknown[]; names: unknown[] }> = {
-  empty: { dancers: [], names: [] },
-  'mixed shapes': {
-    dancers: [
-      D('d1', 'Ana', { avatar_url: 'https://cdn.example.test/a.jpg', dance_role: 'Follower', dancing_role_details: { favorite_styles: ['Sensual'], dance_started_year: 2015, looking_for_partner: true } }),
-      D('d2', 'Fay', { dance_role: 'Leader' }),
-      D('d3', 'Eli', { cities: null }),
-      D('d4', null),
-      D('d5', null),
-    ],
-    names: [
-      { id: 'd1', surname: 'Lopez', display_name: 'Ana Lopez', public_name: 'Ana Lopez' },
-      { id: 'd2', surname: null, display_name: 'Fay', public_name: 'Fay' },
-      { id: 'd3', surname: null, display_name: 'Eli Gomez', public_name: 'Eli Gomez' },
-    ],
-  },
-};
-const BADGES = [
-  { id: 'd1', roles: ['teacher', 'dj', 'dancer'], dj_name: null, next_gig_date: null, dj_has_upcoming: false },
-  { id: 'd2', roles: ['dancer'], dj_name: null, next_gig_date: null, dj_has_upcoming: false },
-  { id: 'd3', roles: ['teacher', 'dancer'], dj_name: null, next_gig_date: null, dj_has_upcoming: false },
-  { id: 'd4', roles: ['teacher'], dj_name: null, next_gig_date: null, dj_has_upcoming: false },
-  // d5: the nameless shape (no first_name, no public name row) WITH the Dancer role, so it is listed
-  { id: 'd5', roles: ['dancer'], dj_name: null, next_gig_date: null, dj_has_upcoming: false },
-];
 /** One get_my_going_v1 night (London wall clock, no zone). */
 const row = (o: Record<string, unknown>) => {
   const date = String(o.occurrence_date ?? '2026-10-02');
@@ -138,24 +109,6 @@ afterEach(() => {
 
 describe.each(VIEWPORTS)('directory + attendance at $name', (vp) => {
   beforeEach(() => setViewport(vp));
-
-  describe.each(Object.entries(DIRECTORY))('/dancers: %s', (_n, shape) => {
-    it.each([
-      ['signed out', null],
-      ['signed in, with plans', { id: 'u1' }],
-    ] as const)('%s', async (_v, user) => {
-      h.user = user ? { ...user } : null;
-      h.dancers = shape.dancers;
-      h.names = shape.names;
-      // d1 dancer+dj+teacher, d2 dancer, d3 dancer+teacher, d4 teacher only (not listed on /dancers),
-      // d5 nameless dancer (listed, rendered with the nameless fallback)
-      h.badges = shape.dancers.length ? BADGES : [];
-      h.attendance = user ? { upcoming: [row({ public_event_id: 'fut1', occurrence_date: '2099-01-02' })], past: [] } : { upcoming: [], past: [] };
-      mount(<Dancers />, '/dancers');
-      await wait();
-      expect(a11yTree()).toMatchSnapshot();
-    });
-  });
 
   describe.each(Object.entries(ATTENDANCE))('/account/attendance: %s', (_n, rows) => {
     it('renders', async () => {

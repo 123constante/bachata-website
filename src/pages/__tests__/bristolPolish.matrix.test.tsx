@@ -19,7 +19,6 @@ import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
 
 const h = vi.hoisted(() => ({
   city: null as string | null,
-  dancers: [] as unknown[],
   djs: [] as unknown[],
   venues: [] as unknown[],
   seo: [] as { title?: string }[],
@@ -45,7 +44,7 @@ vi.mock('@/integrations/supabase/client', () => {
       not: () => b,
       neq: () => b,
       order: () => b,
-      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: h.dancers, error: null }).then(resolve),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
     };
     return b;
   };
@@ -60,7 +59,6 @@ vi.mock('@/integrations/supabase/client', () => {
   };
 });
 
-import Dancers from '@/pages/Dancers';
 import DJs from '@/pages/DJs';
 import Venues from '@/pages/Venues';
 import Parties from '@/pages/Parties';
@@ -78,9 +76,6 @@ const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const lastTitle = () => h.seo[h.seo.length - 1]?.title ?? '';
 const note = () => screen.queryByTestId('empty-city-note');
 
-const dancer = (id: string, city: string) => ({
-  id, first_name: `D${id}`, avatar_url: null, nationality: null, dance_role: null, cities: { name: city }, dancing_role_details: null,
-});
 const dj = (id: string, city: string) => ({ id, roles: ['dj'], dj_name: `DJ ${id}`, city_name: city, next_gig_date: null, dj_has_upcoming: false, photo_url: null });
 const venue = (id: string, city: string) => ({
   id, slug: id, name: `Venue ${id}`, neighbourhood: null, cover_image: null, city_name: city, capacity: null, floor_type: null,
@@ -112,7 +107,6 @@ const expectNote = (s: Shape) => !isLondon(s.city) && s.rows !== 'one-here';
 beforeEach(() => {
   installJsdomPolyfills();
   h.seo = [];
-  h.dancers = [];
   h.djs = [];
   h.venues = [];
 });
@@ -120,19 +114,6 @@ afterEach(() => cleanup());
 
 describe.each(SHAPES)('$label', (shape) => {
   beforeEach(() => { h.city = shape.city; });
-
-  it('/dancers: title names the city; empty-city note only when the city has none', async () => {
-    h.dancers = rowsFor(shape, dancer);
-    mount(<Dancers />, '/dancers', '/dancers');
-    await wait();
-    expect(lastTitle()).toContain(cityName(shape.city));
-    expect(!!note()).toBe(expectNote(shape));
-    if (note()) {
-      expect(note()!.textContent).toContain(`Nothing listed in ${cityName(shape.city)} yet`);
-      expect(note()!.textContent).toContain('Tell us');
-      expect(note()!.textContent?.includes('Showing everyone for now.')).toBe(shape.rows === 'many-elsewhere');
-    }
-  });
 
   it('/djs: title names the city; empty-city note only when the city has none', async () => {
     h.djs = rowsFor(shape, dj);

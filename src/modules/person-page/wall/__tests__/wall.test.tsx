@@ -9,10 +9,10 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
 import type { PersonBadge } from '@/modules/person-page/badges';
-import { DancersWall, DjsWall, MEDIA_BOOKING_HREF } from '../lists';
-import { ORGANISERS_HREF } from '../PeopleWall';
+import { DjsWall } from '../lists';
+import { ORGANISERS_HREF, PeopleWall } from '../PeopleWall';
 import { SITE_IA } from '@/lib/breadcrumbs/siteIa';
-import { initialsOf, wallDateLabel } from '../model';
+import { dancerWallPerson, initialsOf, wallDateLabel } from '../model';
 import { isRoutable } from '@/lib/__tests__/routeTable';
 
 const B = (id: string, roles: PersonBadge['roles'], over: Partial<PersonBadge> = {}): PersonBadge => ({
@@ -29,7 +29,14 @@ const FUTURE = '2099-10-23'; // a Friday
 const mountDjs = (djs: ReturnType<typeof DJ>[], badges = new Map<string, PersonBadge>(), o: { failed?: boolean; teachers?: boolean } = {}) =>
   render(<MemoryRouter><DjsWall djs={djs} isLoading={false} badges={badges} badgesFailed={!!o.failed} teacherPagesOpen={!!o.teachers} /></MemoryRouter>);
 const mountDancers = (rows: ReturnType<typeof DN>[], names: Record<string, string>, badges = new Map<string, PersonBadge>(), o: { failed?: boolean; teachers?: boolean } = {}) =>
-  render(<MemoryRouter><DancersWall dancers={rows} getName={(d) => names[d.id] ?? 'Dancer'} isLoading={false} badges={badges} badgesFailed={!!o.failed} teacherPagesOpen={!!o.teachers} /></MemoryRouter>);
+  render(
+    <MemoryRouter>
+      <PeopleWall
+        list="dancers" showTeachers={!!o.teachers} filtersWork={!o.failed} emptyAll={null}
+        people={rows.map((r) => dancerWallPerson(r, names[r.id] ?? 'Dancer', r.nationality, badges.get(r.id), !!o.teachers))}
+      />
+    </MemoryRouter>,
+  );
 
 const tile = (id: string) => screen.getAllByTestId('wall-tile').find((t) => t.getAttribute('href')?.endsWith(`/${id}`)) as HTMLElement;
 const pills = () => screen.queryAllByTestId('wall-filter').map((b) => b.textContent);
@@ -122,7 +129,8 @@ describe('/djs wall: person shape table', () => {
   });
 });
 
-describe('/dancers wall: person shape table', () => {
+// /dancers no longer uses the wall (2026-12-30): these pin the shared wall for dancer-led people.
+describe('dancer-led wall: person shape table', () => {
   const rows = [
     DN('td'), DN('plain'), DN('three'), DN('nophoto'),
     DN('broken', { avatar_url: 'https://media.example/broken.jpg' }),
@@ -313,7 +321,6 @@ describe('layout pass: Teachers and Organisers pills', () => {
 
   it('the literal hrefs are the site map\'s own paths (kept literal only to keep siteIa out of this chunk)', () => {
     expect(ORGANISERS_HREF).toBe(SITE_IA.organisers.path);
-    expect(MEDIA_BOOKING_HREF).toBe(SITE_IA.videographers.path);
   });
 
   it('the wall has no header line of its own (the page hero is the header)', () => {
