@@ -15,7 +15,7 @@ import type { EventWorkspace } from '../../events/eventModel';
 import { currencyChoices, newPriceRow, nextCurrency, priceLabel, priceRows, pricesCommand, pricesLock } from '../../events/seriesExtras';
 import { VenueFix, VenueFlow } from '../VenueFlow';
 import { currencyOfCountry, currencyTyped } from '../currencies';
-import { typedAbroad, whereOf } from '../towns';
+import { typedAbroad, ukHit, whereOf } from '../towns';
 import { pickTown } from '../venueAdd';
 import { cardFromMap, editFact, newVenueDraft, venuePayload, type OwnVenue } from '../venueLookup';
 
@@ -127,6 +127,16 @@ describe('the country of a typed town', () => {
   it('a UK town of that name stays in the UK', async () => {
     towns(['Cambridge', 'US'], ['Cambridge', 'GB']);
     expect(await typedAbroad('Cambridge')).toBeUndefined();
+  });
+  it('Newcastle is Newcastle upon Tyne, not the one in Australia', async () => {
+    towns(['Newcastle', 'AU'], ['Newcastle', 'ZA'], ['Newcastle upon Tyne', 'GB']);
+    expect(await typedAbroad('Newcastle')).toBeUndefined();
+  });
+  it('a UK map result in the typed town wins over the town list', () => {
+    const at = (city: string, country: string) => ({ name: '', street: '', postcode: '', city, lat: 0, lng: 0, country });
+    expect(ukHit([at('London', 'GB'), at('Whitby', 'GB')], 'whitby')).toEqual(at('Whitby', 'GB'));
+    expect(ukHit([at('London', 'GB'), at('Mumbai', 'IN')], 'Mumbai')).toBeUndefined();
+    expect(ukHit([at('London', 'GB')], '')).toBeUndefined();
   });
   it('no town typed, or the town list failing, changes nothing', async () => {
     h.rpc.mockResolvedValue({ data: null, error: { message: 'x' } });

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { VenueWhere } from './VenueEditSheet';
+import { withTimeout, type MapResult } from './venueAdd';
 
 /** `id`: the town_key (or a city id), sent back as it is. `city`: the town is a part of that city. `cityId`: the city's own id, once it has one. */
 export interface Town { id: string; name: string; code?: string; country?: string; city?: string; cityId?: string }
@@ -24,14 +25,24 @@ async function searchTowns(query: string): Promise<Town[]> {
 }
 export const isTownLimited = (e: unknown): boolean => e instanceof Error && e.message === TOWN_LIMITED;
 
+/** "Newcastle" typed is "Newcastle upon Tyne" too. */
+const isTown = (found: string, typed: string): boolean => {
+  const f = found.toLowerCase();
+  const t = typed.toLowerCase();
+  return f === t || f.startsWith(`${t} `) || f.startsWith(`${t}-`);
+};
+/** A UK map result in the typed town. The town list leaves out small UK towns, so the map is asked first. */
+export const ukHit = (rows: MapResult[], city: string): MapResult | undefined =>
+  city ? rows.find((r) => r.country === 'GB' && isTown(r.city, city)) : undefined;
+
 /** The country of a typed town, so the map search for it is not pulled to London. Undefined = a UK town, or not known. */
 export async function typedAbroad(city: string): Promise<{ city: string; code: string } | undefined> {
   if (city.length < 2) return undefined;
-  const found = await searchTowns(city).catch((): Town[] => []);
-  const same = found.filter((t) => t.name.toLowerCase() === city.toLowerCase());
+  const found = await withTimeout(searchTowns(city), 5000).catch((): Town[] => []);
   // A UK town of that name wins: Cambridge typed here is not the one in the United States.
-  if (same.some((t) => t.code === 'GB')) return undefined;
-  const code = (same[0] ?? found[0])?.code;
+  if (found.some((t) => t.code === 'GB' && isTown(t.name, city))) return undefined;
+  // The whole name only: a town that merely starts alike says nothing about the country.
+  const code = found.find((t) => t.name.toLowerCase() === city.toLowerCase())?.code;
   return code && code !== 'GB' ? { city, code } : undefined;
 }
 

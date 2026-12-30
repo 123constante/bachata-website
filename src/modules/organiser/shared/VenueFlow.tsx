@@ -4,7 +4,7 @@ import { Sheet } from '../p3/screens/Sheet';
 import { V2Sheet } from '../p3/v2/V2Sheet';
 import { LookupCredit, VenueFactsCard, VenueTime, cityCountry, underCity, useAboveKeyboard, type VenueWhere } from './VenueEditSheet';
 import { TownNeeded } from './TownNeeded';
-import { typedAbroad, whereOf, type Town } from './towns';
+import { typedAbroad, ukHit, whereOf, type Town } from './towns';
 import { FLYER_PROBLEM_COPY, FlyerError, checkFlyerBytes, checkFlyerFile, reencodeFlyer, type EncodedFlyer } from './flyerModel';
 import { venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import { PHOTO_TIMEOUT_MS, lookupErrorCopy, lookupPostcode, lookupSearch, nearbyAddress, classifyVenueInput, setVenueSaveInFlight, venueSaveInFlight, withTimeout, type NearbyVenue, type PickedVenue } from './venueAdd';
@@ -238,10 +238,12 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew: pi
     const where = [v('street'), v('city'), v('postcode')].filter(Boolean).join(', ');
     if (!where) { setError('Add the street, city or postcode, so we can place it on the map.'); return; }
     const byCode = classifyVenueInput(v('postcode')) === 'postcode' ? await lookupPostcode(v('postcode')) : null;
-    const abroad = byCode?.ok ? undefined : await typedAbroad(v('city'));
-    const wider = byCode?.ok ? null : await lookupSearch(where, abroad);
+    let wider = byCode?.ok ? null : await lookupSearch(where);
+    const near = wider?.ok ? ukHit(wider.value, v('city')) : undefined;
+    const abroad = byCode?.ok || near ? undefined : await typedAbroad(v('city'));
+    if (abroad) wider = await lookupSearch(where, abroad);
     if (gone.current) return;
-    const at = byCode?.ok ? byCode.value : wider?.ok ? wider.value[0] : null;
+    const at = byCode?.ok ? byCode.value : near ?? (wider?.ok ? wider.value[0] : null);
     if (at && at.lat !== null && at.lng !== null) { const next = { ...c, pin: { lat: at.lat, lng: at.lng } }; setCard(next); setPlaced(true); void look(next); return; }
     const down = (wider && !wider.ok) || byCode?.reason === 'lookup_unavailable';
     setError(down ? 'Could not check where this is. What you typed is kept. Try again.' : 'We can\u2019t find that address on the map. Check it, or start again with a Google Maps link.');
