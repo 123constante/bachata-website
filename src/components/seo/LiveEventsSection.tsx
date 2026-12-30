@@ -23,6 +23,7 @@ import { useListImpressions } from '@/lib/listImpressions';
 import type { CalendarEventRow } from '@/integrations/supabase/eventRpcs';
 import {
   type WallClock,
+  asWallClockOrNull,
   formatWallClockLocalIntl,
   formatWallClockTime,
   wallClockDateKey,
@@ -96,6 +97,10 @@ const fmt = (wc: WallClock | null | undefined): string =>
     minute: '2-digit',
   }) ?? '';
 
+/** untimedLiveRow: an untimed festival has no start, only its day (`instance_date`). Date only. */
+const untimedDay = (e: CalendarEventRow): string =>
+  formatWallClockLocalIntl(asWallClockOrNull(e.instance_date), { weekday: 'long', day: 'numeric', month: 'short' }) ?? '';
+
 const LiveEventsSection = ({
   heading,
   windowDays = SEO_LANDING_WINDOWS.guide,
@@ -166,7 +171,8 @@ const LiveEventsSection = ({
         <RowLines course={metaCourse(e.meta_data)} today={todayKey} />
         <div className="text-xs text-muted-foreground mt-1">
           {e.location}
-          {meta ? <> &middot; {meta}</> : null}
+          {/* No leading separator on an untimed row with no venue. */}
+          {meta ? <>{e.location || e.occurrence_starts_at ? <> &middot; </> : null}{meta}</> : null}
         </div>
       </Link>
     </li>
@@ -207,7 +213,7 @@ const LiveEventsSection = ({
           ))}
         </div>
       ) : (
-        <ul className="space-y-2">{matched.map((e) => row(e, fmt(e.occurrence_starts_at)))}</ul>
+        <ul className="space-y-2">{matched.map((e) => row(e, e.occurrence_starts_at ? fmt(e.occurrence_starts_at) : untimedDay(e)))}</ul>
       )}
     </section>
   );

@@ -23,6 +23,40 @@ const ev = (id: string, name: string, has_class: boolean, has_party: boolean) =>
 
 afterEach(cleanup);
 
+// get_calendar_events_v2 untimed festival: one row per day, occurrence_starts_at null.
+describe('untimedLiveRow', () => {
+  const day = (instance_date: string, location = 'V') => ({
+    ...ev('f', 'Fest', false, false), instance_date, location, occurrence_starts_at: null,
+  });
+  const show = (groupByDay: boolean) =>
+    render(<MemoryRouter><LiveEventsSection heading="H" serverTodayKey="2026-11-26" groupByDay={groupByDay} /></MemoryRouter>);
+  const line = (c: HTMLElement) => c.querySelector('li a > div:last-child')?.textContent;
+
+  it.each([
+    ['venue', 'V', 'V \u00b7 Friday 27 Nov'],
+    ['no venue', '', 'Friday 27 Nov'],
+  ])('flat list, %s: the day once, no time', (_n, location, text) => {
+    rows.value = [day('2026-11-28', location), day('2026-11-27', location)];
+    const { container } = show(false);
+    expect(container.querySelectorAll('li')).toHaveLength(1);
+    expect(line(container)).toBe(text);
+    expect(container.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+
+  it('grouped by day: one heading, venue only', () => {
+    rows.value = [day('2026-11-28'), day('2026-11-27')];
+    const { container } = show(true);
+    expect(container.querySelectorAll('h3')).toHaveLength(1);
+    expect(line(container)).toBe('V');
+  });
+
+  it('a timed row renders as before', () => {
+    rows.value = [{ ...day('2026-11-27'), occurrence_starts_at: '2026-11-27T20:00:00+00:00' }];
+    const { container } = show(false);
+    expect(line(container)).toMatch(/^V \u00b7 Friday 27 Nov.*20:00$/);
+  });
+});
+
 describe('LiveEventsSection classesOnly', () => {
   it.each([
     { label: 'pure class', row: ev('c', 'Pure Class', true, false), shown: true, mode: 'classesOnly' },
