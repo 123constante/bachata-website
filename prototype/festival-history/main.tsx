@@ -23,7 +23,7 @@ const made = (cancelled: boolean) => ({
   program: [], gallery: [], organiserIds: [], musicStyles: [], videoUrls: [],
 }) as unknown as EventWorkspace;
 
-const REASONS = ['Venue problem', 'Not enough bookings', 'Organiser unwell', 'No reason'].map((label) => ({ key: label.toLowerCase().replace(/ /g, '_'), label }));
+const REASONS = ['Venue closed', 'Teacher unavailable', 'Bank holiday', 'Low signups', 'Venue not available', 'No reason', 'Other'].map((label) => ({ key: label.toLowerCase().replace(/ /g, '_'), label }));
 
 function Drawing() {
   const [cancelled, setCancelled] = useState(false);
