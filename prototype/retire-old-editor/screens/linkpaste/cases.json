@@ -8,5 +8,5 @@
  {"id":"link-cap","shows":["used up for this month","Type it in instead"],"gone":["Fill the form"]},
  {"id":"link-offline","shows":["Paste a link"]},
  {"id":"link-signedout","shows":["Paste a link"]},
- {"id":"link-filled","shows":["Read from your link.","Bachata Friday Social","The link says"],"gone":["your flyer"]}
+ {"id":"link-filled","shows":["Filled from your link.","Bachata Friday Social"]}
 ]

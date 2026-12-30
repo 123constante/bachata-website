@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { SiteFrame } from '../../shared/Frame';
 import { StartTile } from '../admincourse/views/StartTile';
 import { LinkScreen, type LinkStatus } from './views/LinkScreen';
-import { NewNightPage } from './views/NewNightPage';
+import { NewNightPage } from '@/modules/organiser/p3/new/NewNightPage';
 import { blankCreate, buildableKind, withFirstDate, DRAFT_STORE_KEY } from '@/modules/organiser/p3/new/model';
 import { keepFlyerHandoff } from '@/modules/organiser/p3/new/useFlyerRead';
 
@@ -39,7 +39,7 @@ function Filled() {
     const blank = blankCreate('one_date');
     const draft = { ...withFirstDate(blank, '2027-01-15'), organiserId: ORG, name: 'Bachata Friday Social' };
     window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify(draft));
-    keepFlyerHandoff({ seriesId: draft.seriesId, file: new File([], 'none.png'), doubtful: ['firstDate'], venueSaid: 'The Crypt, Farringdon', sessionChoices: [], notes: [{ code: 'from_link', text: 'Add your price. Links do not give it.' }], baseSessions: draft.sessions, initial: draft, filled: ['name', 'firstDate'] });
+    keepFlyerHandoff({ seriesId: draft.seriesId, file: new File([], 'none.png'), doubtful: ['firstDate'], venueSaid: 'The Crypt, Farringdon', sessionChoices: [], notes: [{ code: 'from_link', text: 'Filled from your link. Check it, and add your price.' }], baseSessions: draft.sessions, initial: draft, filled: ['name', 'firstDate'] });
     return k;
   });
   return (
