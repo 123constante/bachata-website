@@ -24,6 +24,8 @@ export type Night = {
   address?: string;
   /** The usual event's name, only when this date has its own title. */
   seriesName?: string;
+  /** The event's format as the RPC sends it; see isFestivalNight. */
+  seriesFormat?: string | null;
   /** "Thursday 29 Oct \u00B7 9 PM" from starts_at_local as stored; null when unreadable. */
   when: string | null;
   /** live / ended / cancelled / not_live (the module's night status). */
@@ -53,6 +55,7 @@ const mapMyNight = (n: MyGoingNight, past: boolean): Night => {
     venue: n.venue_name?.trim() || null,
     address: (n.venue_name?.trim() && [n.venue_address, n.venue_postcode].filter(Boolean).join(' ')) || undefined,
     seriesName: n.series_title,
+    seriesFormat: n.series_format,
     when: nightLine(n.starts_at_local),
     status,
     href: n.event_path ?? (n.public_event_id ? `/event/${n.public_event_id}` : null),

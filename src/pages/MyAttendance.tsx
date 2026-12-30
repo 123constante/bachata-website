@@ -18,6 +18,7 @@ import { GOING_COPY, readFailed, useMyGoing } from '@/modules/going';
 import {
   NIGHTS_OFF_LINE,
   mapMyGoing,
+  isFestivalNight,
   nightNote,
   fullDate,
   goingUpcomingCount,
@@ -40,8 +41,8 @@ const statusBadgeClass = (n: Night) => {
   return 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100';
 };
 
-/** A past night that went ahead, on a still-listed event, offers its event page's rating card. */
-const canRate = (n: Night) => n.past && n.status === 'ended' && n.listed && n.href !== null;
+/** A past night that went ahead, on a still-listed event, offers its event page's rating card (never a festival). */
+const canRate = (n: Night) => n.past && n.status === 'ended' && n.listed && n.href !== null && !isFestivalNight(n);
 
 const NightCard = ({ night }: { night: Night }) => {
   const navigate = useNavigate();
