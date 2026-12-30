@@ -32,6 +32,7 @@ import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
 import { fieldSig, flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
 import { Field, HowOftenStep, Shell, keepForKind, pushLeaveGuard, useSpentGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import { ForContext, useSaySending } from '@/modules/organiser/p3/new/forStore';
+import { useTakePasted } from '@/modules/organiser/p3/v2/pastedFlyer';
 import '@/modules/organiser/p3/new/create.css';
 
 export { HowOftenStep };
@@ -73,6 +74,7 @@ export function CreateStepsV2({ kind, organiser, pageCount }: { kind: KindInfo; 
   useEffect(() => { dNow.current = d; }, [d]);
   const [cover, setCover] = useState<File | null>(() => flyer?.file ?? null);
   useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
+  useTakePasted(setCover, !!boot.open);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   // The leave question opens OVER an open sheet, so what is typed in that sheet is still there after Keep editing.
