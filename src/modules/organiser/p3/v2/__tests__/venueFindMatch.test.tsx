@@ -195,7 +195,9 @@ describe('saving a new venue', () => {
     h.wider.mockResolvedValue({ ok: false, value: [], reason: 'lookup_unavailable' }); tap('venue-add-save');
     await waitFor(() => expect(id('venue-add-error').textContent).toMatch(/Could not check where this is/)); expect(row('city')).toContain('Valencia');
     h.wider.mockResolvedValue({ ok: true, value: [{ name: '', street: '', city: '', postcode: '', lat: 39.4, lng: -0.3 }], reason: '' }); await waitFor(() => expect(saveBtn().disabled).toBe(false)); tap('venue-add-save');
-    await screen.findByTestId('venue-pin-note'); expect(h.rpc).not.toHaveBeenCalled();
+    await screen.findByTestId('venue-pin-note');
+    // The town list is read to find the country; nothing is saved yet.
+    expect(h.rpc.mock.calls.filter(([fn]) => fn !== 'search_towns_v1')).toEqual([]); h.rpc.mockClear();
     await save(); expect(sent().facts).toMatchObject({ name: 'Salon Luna', city_name: 'Valencia', lat: 39.4, lng: -0.3 });
   });
   it('typed a station name only: the lookup never adds its own type and minutes to it', async () => {
