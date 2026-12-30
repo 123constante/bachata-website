@@ -1,8 +1,9 @@
 // When a night's door opens for check-in, on the London clock. Pure; the /t page and the live door screen read it.
-import { londonTodayKey, londonWallClockToInstant } from '@/lib/londonDate';
+import { addDaysToKey, londonTodayKey, londonWallClockToInstant } from '@/lib/londonDate';
 
 /** `start` is materialised_start_utc: London wall-clock digits stored with a Z. Null = the date has no time (midnight, as the server reads it). */
-export interface DoorNight { date: string; start: string | null }
+/** `until` = the last day of an untimed festival's night (untimedFestivalDoorNight). */
+export interface DoorNight { date: string; start: string | null; until?: string }
 export type ListedNight = DoorNight & { id: string; runs: boolean };
 
 const HOUR_MS = 3_600_000;
@@ -19,13 +20,35 @@ export const isDoorNotOpenYet = (night: DoorNight, now: Date = new Date()): bool
   night.date > londonTodayKey(now) && hoursToDoorNight(night, now) > OPENS_HOURS_BEFORE;
 
 /** The event read sends no end times: a night is over 12 hours after its start (a date with no time, when that day ends), unless the server's own list says otherwise. */
-export const isDoorNightOver = (n: DoorNight, now: Date): boolean => hoursToDoorNight(n, now) < (n.start ? -12 : -24);
+export const isDoorNightOver = (n: DoorNight, now: Date): boolean =>
+  n.start ? hoursToDoorNight(n, now) < -12 : hoursToDoorNight({ date: n.until ?? n.date, start: null }, now) < -24;
 
 /** The event read's dates, earliest first. */
 export const listedNights = (dates: { id: string; occurrence_date: string; materialised_start_utc: string | null; lifecycle_status: string }[]): ListedNight[] =>
   dates
     .map((d) => ({ id: d.id, date: d.occurrence_date, start: d.materialised_start_utc, runs: d.lifecycle_status === 'scheduled' }))
     .sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
+
+/**
+ * untimedFestivalDoorNight: a festival stores its first day (and sometimes its last) as dates; its length is
+ * in the programme days. An untimed night stays open to the festival's last day, or to the day before the
+ * next listed date. The last day is counted as the server does: `startDate` (else the first date) + the
+ * largest programme day offset. No programme days = no guess, the night is unchanged.
+ */
+export function untimedFestivalDoorNight(nights: ListedNight[], series: { startDate: string | null; program: unknown }): ListedNight[] {
+  const days = Array.isArray(series.program) ? (series.program as { day?: { date_offset_days?: unknown } }[]) : [];
+  const offsets = days.map((d) => d.day?.date_offset_days).filter((o): o is number => typeof o === 'number');
+  const anchor = series.startDate ?? nights.map((n) => n.date).sort()[0];
+  if (!offsets.length || !anchor) return nights;
+  const last = addDaysToKey(anchor, Math.max(...offsets));
+  return nights.map((n, i) => {
+    if (n.start) return n;
+    const next = nights.slice(i + 1).find((x) => x.date > n.date);
+    const before = next ? addDaysToKey(next.date, -1) : last;
+    const until = before < last ? before : last;
+    return until > n.date ? { ...n, until } : n; // never earlier than the night itself
+  });
+}
 
 /**
  * The next night the server would check in on, when its door is not open yet; null = the door works as today.
