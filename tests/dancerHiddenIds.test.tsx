@@ -76,25 +76,9 @@ vi.mock('@/modules/person-page/badges', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/modules/person-page/badges')>()),
   usePeopleBadges: () => ({ badges: new Map(), isLoading: false, isError: false }),
 }));
-vi.mock('@/modules/person-page/wall/lists', () => ({
-  MEDIA_BOOKING_HREF: '/x',
-  DancersWall: ({ dancers, isLoading }: { dancers: Array<{ first_name: string }>; isLoading: boolean }) =>
-    isLoading ? <p>loading</p> : <ul>{dancers.map((d) => <li key={d.first_name}>{d.first_name}</li>)}</ul>,
-}));
-vi.mock('@/modules/person-page/restore/StateBoxes', () => ({ LoadFailedBox: () => <p>load failed</p> }));
-vi.mock('@/modules/people-directory/PeopleChips', () => ({ PeopleChips: () => null }));
-vi.mock('@/components/layout/GlobalLayout', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-vi.mock('@/components/ScrollReveal', () => ({
-  ScrollReveal: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: 'london-gb' }) }));
 vi.mock('@/lib/featureFlags', () => ({ flags: {} }));
 
-import Dancers from '@/pages/Dancers';
-import { fetchCommunityProfiles } from '@/modules/community-page/communityModel';
-import { loadDancerRows } from '../app/lib/peopleListRows';
 import { loader as sitemapLoader } from '../app/routes/sitemap';
 import { headers as dancerHeaders, loader as dancerLoader, meta } from '../app/routes/dancers';
 
@@ -114,18 +98,6 @@ beforeEach(() => {
 });
 
 describe('hidden dancers', () => {
-  it('are absent from the server rows, read once', async () => {
-    expect((await loadDancerRows()).map((r) => r.name)).toEqual(['Shona']);
-    expect(state.calls).toBe(1);
-  });
-
-  it('are absent from the client page list', async () => {
-    render(<MemoryRouter><Dancers /></MemoryRouter>);
-    await screen.findByText('Shona');
-    expect(screen.queryByText('Hilda')).toBeNull();
-    expect(state.calls).toBe(1);
-  });
-
   it('are absent from the sitemap dancer URLs', async () => {
     const xml = await (await sitemapLoader()).text();
     expect(xml).toContain(`/dancers/${SHOWN}</loc>`);
@@ -144,17 +116,6 @@ describe('hidden dancers', () => {
 describe('a failed hidden-ids read', () => {
   beforeEach(() => { state.hidden = failed; });
 
-  it('gives the server list its failed-read result, never unfiltered rows', async () => {
-    expect(await loadDancerRows()).toEqual([]);
-  });
-
-  it('shows the client page failure box, never unfiltered rows', async () => {
-    render(<MemoryRouter><Dancers /></MemoryRouter>);
-    await waitFor(() => expect(screen.getByText('load failed')).toBeTruthy());
-    expect(screen.queryByText('Hilda')).toBeNull();
-    expect(screen.queryByText('Shona')).toBeNull();
-  });
-
   it('fails the sitemap', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     await expect(sitemapLoader()).rejects.toMatchObject({ status: 500 });
@@ -170,18 +131,5 @@ describe('a failed hidden-ids read', () => {
     expect(ttl(page)).toBeLessThanOrEqual(60);
     state.hidden = { data: [], error: null };
     expect(ttl(await loadProfile(SHOWN))).toBeGreaterThan(60);
-  });
-});
-
-// The live /dancers page renders CommunityPage, which has its own read.
-describe('community page read', () => {
-  it('drops hidden profiles', async () => {
-    state.hidden = { data: [HIDDEN], error: null };
-    await expect(fetchCommunityProfiles()).resolves.toEqual([{ profile_id: SHOWN }]);
-  });
-
-  it('fails when the hidden-ids read fails', async () => {
-    state.hidden = { data: null, error: new Error('down') };
-    await expect(fetchCommunityProfiles()).rejects.toThrow('down');
   });
 });

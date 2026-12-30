@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { buildSignInHref, stashPendingReturnTo } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
@@ -13,7 +13,7 @@ import { useTonightMeet } from './useTonightMeet';
 const SeeWhoPanel = lazyWithRetry(() => import('./SeeWhoPanel'));
 const SignInPopup = lazyWithRetry(() => import('@/components/auth/SignInPopup'));
 
-type Open = 'list' | 'ask' | 'step' | 'meet' | 'partner' | null;
+type Open = 'list' | 'ask' | 'photo' | 'step' | 'meet' | 'partner' | null;
 
 /** The two boxes at the top of Tonight and everything they open. Its reads never touch the event list. */
 const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string }) => {
@@ -27,18 +27,39 @@ const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string 
   const { city, meet, userId } = m;
   const rememberJoin = () => city && meet && writeTonightTap({ kind: 'join', cityId: city.id, date: meet.date, userId: null });
 
+  // ?see=who (the Dancers page): See who opens once the boxes have loaded. Read once, then gone from the address.
+  const [search, setSearch] = useSearchParams();
+  const linked = search.get('see') === 'who';
+  const [wanted, setWanted] = useState(linked);
+  // Where sign-in comes back to: here, with See who open when that is what they came for.
+  const back = useRef(pathname);
+  useEffect(() => {
+    if (!linked) return;
+    setWanted(true);
+    const rest = new URLSearchParams(search);
+    rest.delete('see');
+    setSearch(rest, { replace: true });
+  }, [linked, search, setSearch]);
+  useEffect(() => {
+    if (!wanted || linked || !city || !meet) return;
+    setWanted(false);
+    void partner('ask', true);
+  }, [wanted, linked, city, meet]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The sign-in box when it is on, else the sign-in page; both come back here.
-  function signIn(why: 'meet' | 'partner') {
+  function signIn(why: 'meet' | 'partner', to = pathname) {
+    back.current = to;
     if (flags.signinPopup) return setOpen(why);
     if (why === 'meet') rememberJoin();
     else clearTonightTap();
-    stashPendingReturnTo(pathname);
-    navigate(buildSignInHref(pathname, 'signup'));
+    stashPendingReturnTo(to);
+    navigate(buildSignInHref(to, 'signup'));
   }
 
-  const partner = async (next: 'ask' | 'step') => {
+  const partner = async (next: 'ask' | 'step', fromLink = false) => {
     if (!city || !meet) return;
-    if (!userId) return signIn('partner');
+    if (!userId) return signIn('partner', fromLink ? `${pathname}?see=who` : pathname);
+    if (meet.needsPhoto && next === 'ask') return setOpen('photo');
     if (meet.partner.meLooking) return setOpen('list');
     const status = profile.status === 'loading' ? (await profile.refetch()).status : profile.status;
     if (status === 'no_profile') return m.finishProfile({ kind: 'partner', cityId: city.id, date: meet.date, userId });
@@ -52,7 +73,7 @@ const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string 
         {city && meet && <PartnerBox partner={meet.partner} city={city.name} onSeeWho={() => void partner('ask')} onSayLooking={() => void partner('step')} />}
       </div>
       <Suspense fallback={null}>
-        {(open === 'list' || open === 'ask') && city && userId && (
+        {(open === 'list' || open === 'ask' || open === 'photo') && city && userId && (
           <SeeWhoPanel mode={open} city={city} userId={userId} onLooking={() => setOpen('step')} onClose={() => setOpen(null)} />
         )}
         {open === 'step' && (
@@ -66,7 +87,7 @@ const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string 
         {(open === 'meet' || open === 'partner') && (
           <SignInPopup
             door={open}
-            returnTo={pathname}
+            returnTo={back.current}
             onRemember={open === 'meet' ? rememberJoin : clearTonightTap}
             onClose={() => { clearTonightTap(); setOpen(null); }}
             onSignedIn={(href) => navigate(href, { replace: true })}

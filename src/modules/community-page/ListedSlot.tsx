@@ -1,7 +1,7 @@
-// Dancers page: who is looking, and is their dancer profile finished? Decides what stands where "Create your free profile" is.
-// Anything not known for certain (loading, no signal, a failed read) shows today's block (children), never the card.
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+// Dancers page: who is looking, and is their dancer profile finished? Decides what stands at the top of the list.
+// Anything not known for certain (loading, no signal, a failed read) shows nothing, never the card.
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,7 +11,6 @@ import {
   NO_PROFILE_CONTACT_LABEL, clearFixingFromCard, isFixingFromCard, isSavedNameTooShort, markFixingFromCard, missingProfileFields,
   type ProfileField,
 } from '@/lib/profileCompletion';
-import { fetchCommunityProfiles, profileRows } from './communityModel';
 import { ListedLine, NotListedCard } from './NotListedCard';
 
 type Viewer = { kind: 'none' } | { kind: 'archived' } | { kind: 'unfinished'; missing: ProfileField[]; nameTooShort: boolean };
@@ -55,16 +54,13 @@ const fetchViewer = async (userId: string, profileId: string | null): Promise<Vi
   return { kind: 'unfinished', missing, nameTooShort: isSavedNameTooShort(data.first_name) };
 };
 
-const fetchFirstName = async (profileId: string): Promise<string | null> => {
-  const { data } = await supabase.from('dancer_profiles').select('first_name').eq('id', profileId).maybeSingle();
-  return data?.first_name?.trim() || null;
-};
+type Listed = { id: string; firstName: string };
 
-export function ListedSlot({ children }: { children: ReactNode }) {
+/** `dancers`: everyone on the page, null until it is known. `reread`: ask the server again; throws when that fails. */
+export function ListedSlot({ dancers, reread }: { dancers: readonly Listed[] | null; reread: () => Promise<readonly Listed[]> }) {
   const { user } = useAuth();
   const userId = user?.id;
   const { status, profileId } = useProfileCompletion();
-  const queryClient = useQueryClient();
   const viewer = useQuery({
     queryKey: ['not-listed-viewer', userId, profileId],
     queryFn: () => fetchViewer(userId as string, profileId),
@@ -75,24 +71,27 @@ export function ListedSlot({ children }: { children: ReactNode }) {
   });
 
   // Back from the card with a finished profile: read the list again, and say so only if they really are in it.
-  const [listed, setListed] = useState<{ id: string; firstName: string; href: string } | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const again = useRef(reread);
+  again.current = reread;
+  const known = dancers !== null;
   useEffect(() => {
-    if (status !== 'complete' || !userId || !profileId || !isFixingFromCard(userId)) return;
+    if (!known || status !== 'complete' || !userId || !profileId || !isFixingFromCard(userId)) return;
     let live = true;
     const check = async () => {
-      const rows = await queryClient.fetchQuery({ queryKey: ['community-profiles'], queryFn: fetchCommunityProfiles, staleTime: 0 });
-      const me = profileRows(rows, { teacherPagesOpen: false }).find((p) => p.id === profileId);
-      const firstName = me ? await fetchFirstName(profileId) : null;
+      const rows = await again.current();
       if (!live) return;
       clearFixingFromCard();
-      if (me) setListed({ id: profileId, firstName: firstName ?? me.name, href: me.href });
+      if (rows.some((d) => d.id === profileId)) setFresh(profileId);
     };
     // A failed read says nothing; the next visit asks again.
     check().catch(() => undefined);
     return () => { live = false; };
-  }, [status, userId, profileId, queryClient]);
+  }, [known, status, userId, profileId]);
 
-  if (status === 'complete' && listed && listed.id === profileId) return <ListedLine firstName={listed.firstName} fresh href={listed.href} />;
+  if (!dancers || !userId) return null;
+  const me = dancers.find((d) => d.id === profileId);
+  if (me) return <ListedLine firstName={me.firstName} fresh={fresh === me.id} href={`/dancers/${me.id}`} />;
   const v = status === 'incomplete' || status === 'no_profile' ? viewer.data : undefined;
   if (v?.kind === 'archived') {
     return (
@@ -102,7 +101,7 @@ export function ListedSlot({ children }: { children: ReactNode }) {
       </section>
     );
   }
-  if (v?.kind === 'unfinished' && userId) {
+  if (v?.kind === 'unfinished') {
     const onTap = (e: MouseEvent) => { if ((e.target as HTMLElement).closest('a')) markFixingFromCard(userId); };
     return (
       <div onClickCapture={onTap}>
@@ -110,5 +109,5 @@ export function ListedSlot({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <>{children}</>;
+  return null;
 }

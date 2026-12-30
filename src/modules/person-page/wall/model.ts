@@ -2,7 +2,6 @@
 // the role vocabulary, its order, the names or the links: all of it comes from badges.ts
 // (roleTagsFor / nameFor / hrefForRole / linkRoleFor) and the existing list models.
 import { djTile, type DjListRow } from '@/components/dj/djListModel';
-import { dancerHref } from '@/components/dancers/dancerListModel';
 import { hrefForRole, linkFor, linkRoleFor, roleTagsFor, type BadgeOpts, type PersonBadge, type RoleTag } from '@/modules/person-page/badges';
 import type { PersonRole } from '@/lib/searchEntities';
 import { isRealDateKey, londonTodayKey, weekdayOfKey } from '@/lib/londonDate';
@@ -103,28 +102,6 @@ export function djWallPerson(row: DjWallRow, resolvedName: string, badge: Person
     lead: linkRoleFor(asBadge, opts) ?? 'dj',
     dateLabel: row.has_upcoming_gig === true ? wallDateLabel(row.next_gig_date) : null,
     profileType: worldRole(row.id, 'dj', badge, opts) ?? 'dj',
-  };
-}
-
-/** Every row on /dancers is a dancer; the other roles come from the badges read (none when it failed). */
-export function dancerWallPerson(
-  row: { id: string; avatar_url: string | null },
-  resolvedName: string,
-  flagCode: unknown,
-  badge: PersonBadge | undefined,
-  teacherPagesOpen: boolean,
-): WallPerson {
-  const opts = { teacherPagesOpen };
-  return {
-    id: row.id,
-    name: resolvedName,
-    photo: firstPhoto(row.avatar_url),
-    flagCode,
-    href: tileHref(row.id, worldHref(row.id, 'dancer', dancerHref(row.id, teacherPagesOpen) ?? linkFor(badge, opts), badge, opts), badge, opts),
-    tags: badge ? roleTagsFor(badge, opts) : [],
-    lead: linkRoleFor(badge, opts) ?? 'dancer',
-    dateLabel: badge && badge.roles.includes('dj') ? wallDateLabel(badge.nextGigDate) : null,
-    profileType: worldRole(row.id, 'dancer', badge, opts) ?? 'dancer',
   };
 }
 

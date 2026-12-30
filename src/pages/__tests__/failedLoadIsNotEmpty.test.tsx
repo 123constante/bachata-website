@@ -85,14 +85,15 @@ describe.each([...LISTS, ...DETAILS])('%s', (name, el) => {
     expect(document.body.textContent).not.toMatch(NOTHING);
     expect(document.querySelector('meta[name="robots"][content*="noindex"]')).toBeNull();
     h.fails = () => false;
+    // The dancers reply is one object, and an answer of any other shape is a failed read.
+    if (name === 'Dancers') h.rows = { cities: [{ id: 'c1', name: 'London', slug: 'london-gb' }], get_dancers_directory_v1: { dancers: [], plans: null } };
     const before = h.calls.length;
     fireEvent.click(button);
     await waitFor(() => expect(h.calls.length).toBeGreaterThan(before));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull(), { timeout: 4000 });
   });
 
-  // Dancers reads outside React Query, so its request fails instead of waiting: the case above.
-  it.skipIf(name === 'Dancers')('no signal: the waiting read offers Try again too', async () => {
+  it('no signal: the waiting read offers Try again too', async () => {
     act(() => onlineManager.setOnline(false));
     show(el);
     await retries();

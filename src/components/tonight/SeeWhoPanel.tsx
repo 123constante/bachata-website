@@ -1,13 +1,17 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ListSkeleton, RetryNotice } from '@/modules/home-map/cards/cards';
+import { photoScreenHref } from '@/lib/authRouting';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { dropPhoneBack, usePhoneBack } from './dancerAppSeam';
 import { fetchSeekers, lookingCount, seekerLine, type MeetCity, type Seeker } from './meetApi';
 import { AnonFace } from './PartnerBox';
 
-type Props = { mode: 'list' | 'ask'; city: MeetCity; userId: string; onLooking: () => void; onClose: () => void };
+/** Tonight with See who open: read once by MeetBoxes. */
+const SEE_WHO_HREF = '/tonight?see=who';
+
+type Props = { mode: 'list' | 'ask' | 'photo'; city: MeetCity; userId: string; onLooking: () => void; onClose: () => void };
 
 const Row = ({ s }: { s: Seeker }) => {
   const inner = (
@@ -27,14 +31,16 @@ const Row = ({ s }: { s: Seeker }) => {
   );
 };
 
-/** "See who" on Tonight: the list, or the ask when this dancer is not looking. Back, the cross, the shade and Escape close it. */
+/** "See who" on Tonight: the list, the ask when this dancer is not looking, or the photo they need first. Back, the cross, the shade and Escape close it. */
 const SeeWhoPanel = ({ mode, city, userId, onLooking, onClose }: Props) => {
   const close = () => dropPhoneBack(onClose);
   usePhoneBack(true, close);
   const q = useQuery({ queryKey: ['tonight-seekers', city.id, userId], queryFn: () => fetchSeekers(city.id), enabled: mode === 'list', staleTime: 0 });
   // null = the server says this dancer is not looking (changed on another device).
   const ask = mode === 'ask' || q.data === null;
-  const rows = q.data ?? [];
+  const photo = mode === 'photo' || q.data === 'photo';
+  const rows = Array.isArray(q.data) ? q.data : [];
+  const navigate = useNavigate();
   return (
     <Dialog.Root open onOpenChange={(o) => !o && close()}>
       <Dialog.Portal>
@@ -42,7 +48,14 @@ const SeeWhoPanel = ({ mode, city, userId, onLooking, onClose }: Props) => {
         <Dialog.Content className="tn tn-sheet" aria-describedby={undefined} data-testid="see-who-panel">
           <div className="grab" />
           <Dialog.Close className="x" aria-label="Close">&times;</Dialog.Close>
-          {ask ? (
+          {photo ? (
+            <>
+              <Dialog.Title>Add your photo to see who</Dialog.Title>
+              <p>You see who is looking once they can see you too, and that needs a photo.</p>
+              {/* replace: as a dancer's row, so Back from the photo screen lands on Tonight. */}
+              <button type="button" className="pri" onClick={() => navigate(photoScreenHref(SEE_WHO_HREF, '/tonight'), { replace: true })} data-testid="add-my-photo">Add my photo</button>
+            </>
+          ) : ask ? (
             <>
               <Dialog.Title>Looking for a partner too?</Dialog.Title>
               <p>You see who is looking once you say you are looking too. They will then see you.</p>

@@ -1,6 +1,6 @@
 // Public Dancers list: the screen only. Everything it shows arrives as props; its state is what the
 // visitor has typed, picked or opened. Look comes from community.css + teachers.css, extras in dancers.css.
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
@@ -33,9 +33,14 @@ export type DancersScreenProps = {
   mine?: ReactNode;
   cards: Array<{ id: string; title: string; href: string }>;
   joinHref: string;
+  /** Sign-up from a gate, and where it comes back to. */
+  gateHrefs: { partner: string; plans: string };
+  /** Any sign-up link tapped: the page remembers where to come back to. */
+  onJoin?: (from: 'page' | 'partner' | 'plans') => void;
+  onOpenDancer?: (key: string) => void;
   partnerHref: string;
   inviteUrl: string;
-  /** Drawing only: which tab, sheet or name search is already on. */
+  /** Which tab, sheet or name search is already on. */
   start?: { group?: Group; query?: string; sheet?: SheetName; open?: string };
   onPickCity: (slug: string) => void;
   onRetry: () => void;
@@ -63,10 +68,10 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').to
 const onScreenLayer = (children: ReactNode) => createPortal(<div className="tcd cm-page tc-layer">{children}</div>, document.body);
 const uniq = (a: string[]) => [...new Set(a)].sort();
 
-function Cell({ name, photo, city, isNew, href }: { name: string; photo: string | null; city?: string; isNew?: boolean; href: string }) {
+function Cell({ name, photo, city, isNew, href, onOpen }: { name: string; photo: string | null; city?: string; isNew?: boolean; href: string; onOpen?: () => void }) {
   const [broken, setBroken] = useState(false);
   return (
-    <Link to={href} className="cm-card is-visible">
+    <Link to={href} className="cm-card is-visible" onClick={onOpen}>
       <span className="cm-ph" aria-hidden="true">
         {photo && !broken ? <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} /> : name.charAt(0).toUpperCase()}
       </span>
@@ -82,8 +87,9 @@ export function DancersScreen(p: DancersScreenProps) {
   const [query, setQuery] = useState(() => p.start?.query ?? recall(p.city)?.query ?? '');
   const [open, setOpen] = useState<string[]>(() => (p.start?.open ? [p.start.open] : recall(p.city)?.open ?? []));
   useEffect(() => {
+    if (p.state === 'loading') return; // the city is not settled yet: keep what is stored
     try { sessionStorage.setItem(MEMORY, JSON.stringify({ city: p.city, group, query, open })); } catch { /* private mode: nothing kept */ }
-  }, [p.city, group, query, open]);
+  }, [p.state, p.city, group, query, open]);
   const [typing, setTyping] = useState(false);
   const [sheet, setSheet] = useState<SheetName | null>(p.start?.sheet ?? null);
   const [copied, setCopied] = useState(false);
@@ -120,7 +126,7 @@ export function DancersScreen(p: DancersScreenProps) {
   ).filter((x) => x.locked || x.list.length);
 
   const join = !p.signedIn && !query && (
-    <Link to={p.joinHref} className="cm-card is-visible s1-you">
+    <Link to={p.joinHref} className="cm-card is-visible s1-you" onClick={() => p.onJoin?.('page')}>
       <span className="cm-ph" aria-hidden="true">+</span><span className="cm-nm">You?</span><span className="cm-rl">Join free</span>
     </Link>
   );
@@ -144,7 +150,7 @@ export function DancersScreen(p: DancersScreenProps) {
           {(open.includes(group + x.title) ? x.list : x.list.slice(0, ROW_MAX)).map((d, i) => (
             <Fragment key={d.key}>
               {first && i === 3 && join}
-              <Cell name={d.name} photo={d.photo} isNew={d.isNew} href={d.href} />
+              <Cell name={d.name} photo={d.photo} isNew={d.isNew} href={d.href} onOpen={() => p.onOpenDancer?.(d.key)} />
             </Fragment>
           ))}
           {first && x.list.length <= 3 && join}
@@ -162,7 +168,7 @@ export function DancersScreen(p: DancersScreenProps) {
     <>
       <div className="tc-sep" />
       <div className="tc-hrow"><h2 className="tc-h2">Other cities</h2></div>
-      <div className="tc-strip">{others.map((d) => <Cell key={d.key} name={d.name} photo={d.photo} city={d.city} href={d.href} />)}</div>
+      <div className="tc-strip">{others.map((d) => <Cell key={d.key} name={d.name} photo={d.photo} city={d.city} href={d.href} onOpen={() => p.onOpenDancer?.(d.key)} />)}</div>
     </>
   );
 
@@ -185,7 +191,7 @@ export function DancersScreen(p: DancersScreenProps) {
       <>
         <div className="cm-empty">
           <p>No dancers listed in {p.city} yet. Be the first.</p>
-          {!p.signedIn && <Link className="cm-btn cm-btn-or" to={p.joinHref}>Create your free profile</Link>}
+          {!p.signedIn && <Link className="cm-btn cm-btn-or" to={p.joinHref} onClick={() => p.onJoin?.('page')}>Create your free profile</Link>}
         </div>
         {otherCities}
       </>
@@ -214,13 +220,22 @@ export function DancersScreen(p: DancersScreenProps) {
   }
 
   const share = `Join me on Bachata Calendar ${p.inviteUrl}`;
+  // A phone offers its own share sheet (WhatsApp is in it); anywhere else the link opens WhatsApp.
+  const onShare = (e: MouseEvent) => {
+    if (typeof navigator.share !== 'function') return;
+    e.preventDefault();
+    navigator.share({ text: 'Join me on Bachata Calendar', url: p.inviteUrl }).catch(() => undefined);
+  };
+  const onCopy = async () => {
+    try { await navigator.clipboard.writeText(share); setCopied(true); } catch { setCopied(false); }
+  };
   const invite = (
     <section className="dn-invite" aria-labelledby="dn-invite-title">
       <h2 id="dn-invite-title">Bring a dance friend</h2>
       <p>Send them the link to make their free profile.</p>
       <div>
-        <a className="cm-btn cm-btn-or" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer">WhatsApp</a>
-        <button type="button" className="tc-chip" onClick={() => { void navigator.clipboard?.writeText(share); setCopied(true); }}>{copied ? 'Copied' : 'Copy link'}</button>
+        <a className="cm-btn cm-btn-or" href={`https://wa.me/?text=${encodeURIComponent(share)}`} target="_blank" rel="noreferrer" onClick={onShare}>WhatsApp</a>
+        <button type="button" className="tc-chip" onClick={() => void onCopy()}>{copied ? 'Copied' : 'Copy link'}</button>
       </div>
     </section>
   );
@@ -230,9 +245,10 @@ export function DancersScreen(p: DancersScreenProps) {
   const qa: Array<[string, ReactNode]> = listed && first.length ? [
     [`Who dances bachata in ${p.city}?`, <>{p.dancers.length} dancers are listed in {p.city}{p.dancers.length > 6 ? ', among them ' : ': '}{names}.</>],
     ['How do I find a dance partner?', <>Make your profile, then turn on looking for a partner. <Link className="go" to={p.partnerHref}>See who is looking</Link></>],
-    ...(p.signedIn ? [] : [['How do I get on this page?', <>Make a free profile with your first name, city, lead or follow and a photo. <Link className="go" to={p.joinHref}>Create your profile</Link></>] as [string, ReactNode]]),
+    ...(p.signedIn ? [] : [['How do I get on this page?', <>Make a free profile with your first name, city, lead or follow and a photo. <Link className="go" to={p.joinHref} onClick={() => p.onJoin?.('page')}>Create your profile</Link></>] as [string, ReactNode]]),
   ] : [];
 
+  const gate = sheet === 'invite-partner' ? 'partner' : 'plans';
   const inviteWords: Partial<Record<SheetName, [string, string]>> = {
     'invite-tonight': ['See who is out tonight', 'Make a free profile to see which dancers are going.'],
     'invite-fest': [`See who is going to ${p.festival}`, 'Make a free profile to see which dancers are going.'],
@@ -302,7 +318,7 @@ export function DancersScreen(p: DancersScreenProps) {
                 <>
                   <h3>{inviteWords[sheet]![0]}</h3>
                   <p className="tc-note">{inviteWords[sheet]![1]}</p>
-                  <Link className="cm-btn cm-btn-or dn-wide" to={`${p.joinHref}?then=${sheet === 'invite-partner' ? 'partner' : sheet === 'invite-tonight' ? 'tonight' : 'festival'}`}>Create your free profile</Link>
+                  <Link className="cm-btn cm-btn-or dn-wide" to={gate === 'partner' ? p.gateHrefs.partner : p.gateHrefs.plans} onClick={() => p.onJoin?.(gate)}>Create your free profile</Link>
                   <button type="button" className="tc-row" onClick={() => setSheet(null)}>Not now</button>
                 </>
               )}

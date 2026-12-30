@@ -52,7 +52,6 @@ vi.mock('@/integrations/supabase/client', () => {
   };
 });
 
-import Dancers from '@/pages/Dancers';
 import DJs from '@/pages/DJs';
 import { SEAM, WALL, WALL_FADE } from '@/modules/person-page/wall/tokens';
 
@@ -94,24 +93,11 @@ describe('the face wall', () => {
     expect(screen.getByTestId('tile-name').textContent).toBe('El Rugido');
   });
 
-  it('/dancers: only Dancer-role people, same links', async () => {
-    mount(<Dancers />); await wait();
-    expect(screen.queryByTestId('dancer-tile')).toBeNull();
-    expect(screen.getAllByTestId('wall-tile').map((t) => t.getAttribute('href'))).toEqual(['/people/d1', '/people/d2']);
-  });
-
-  it('/dancers with the badges read failed: everyone shows, never "No dancers yet"', async () => {
-    h.badgesError = true;
-    mount(<Dancers />); await wait();
-    expect(screen.queryByText(/No dancers yet/)).toBeNull();
-    expect(screen.getAllByTestId('wall-tile')).toHaveLength(3);
-  });
-
   // Layout pass (owner, 2026-10-21): the page reads hero -> pills -> wall. Today's
-  // hero (and on /dancers its own cards) stays; no wall header line, no Join row.
-  const HERO = { dancers: /Meet Dancers/, djs: /Bachata DJs Discover the DJs behind the music/ } as const;
-  it.each(['dancers', 'djs'] as const)('/%s: page order and pieces', async (page) => {
-    mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
+  // hero stays; no wall header line, no Join row.
+  const HERO = { djs: /Bachata DJs Discover the DJs behind the music/ } as const;
+  it.each(['djs'] as const)('/%s: page order and pieces', async (page) => {
+    mount(<DJs />); await wait();
     const hero = screen.getByTestId('hero');
     expect(hero.textContent).toMatch(HERO[page]);
     expect(screen.queryAllByText(/^Meet$|Meet Dancers|Meet the/).length).toBeLessThanOrEqual(1); // no duplicate "Meet" header
@@ -121,37 +107,17 @@ describe('the face wall', () => {
     const pills = screen.getByTestId('wall-pills');
     const grid = screen.getByTestId('wall-grid');
     expect(before(hero, pills) && before(pills, grid)).toBe(true);
-    if (page === 'dancers') {
-      const card = screen.getByText('Create a Profile');
-      expect(before(hero, card) && before(card, pills)).toBe(true);
-    }
     expect(screen.getAllByTestId('wall-filter').map((b) => b.textContent)).toEqual(['All', 'Dancers', 'DJs', 'Teachers']);
     const org = screen.getByTestId('wall-organisers');
     expect(org.tagName).toBe('A');
     expect(isRoutable(org.getAttribute('href') ?? '')).toBe(true);
   });
 
-  // The hero cards on /dancers open REAL routes.
-  it.each([
-    ['Create a Profile', '/auth?mode=signup&userType=dancer'],
-    ['Book a Photoshoot', '/videographers'],
-  ] as const)('/dancers hero card "%s" -> %s', async (card, target) => {
-    mount(<Dancers />); await wait();
-    // The card is a motion.div: call the onClick React holds for it (a synthetic click through
-    // framer-motion's tap gesture never returns under jsdom).
-    const el = screen.getByText(card).closest('div') as HTMLElement;
-    const key = Object.keys(el).find((k) => k.startsWith('__reactProps$')) as string;
-    (el as unknown as Record<string, { onClick: () => void }>)[key].onClick();
-    expect(h.nav).toEqual([target]);
-    expect(isRoutable(target)).toBe(true);
-  });
-
-
   // Seam fix (owner, 2026-10-22: "soft fade"): with the flag ON the wall's own background fades in
   // from clear over SEAM.height above the pills and back out at the bottom, so neither the hero nor
   // the section below meets the warm base at a hard line. No layout box is added.
-  it.each(['dancers', 'djs'] as const)('/%s: soft seam between hero and pills, from the tokens', async (page) => {
-    mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
+  it.each(['djs'] as const)('/%s: soft seam between hero and pills, from the tokens', async (_page) => {
+    mount(<DJs />); await wait();
     await screen.findByTestId('wall-root');
     const seams = document.querySelectorAll('[data-seam]');
     expect(seams.length).toBe(1);
@@ -177,7 +143,7 @@ describe('the face wall', () => {
   // Kept LAST: under jsdom, mounting /dancers (framer-motion) after a pill click in an earlier test
   // never returns, so the click tests run after every other mount.
   it.each(['dancers', 'djs'] as const)('/%s ON, teacher pages closed: Teachers pill = coming soon, zero tiles', async (page) => {
-    mount(page === 'dancers' ? <Dancers /> : <DJs />); await wait();
+    mount(<DJs />); await wait();
     fireEvent.click(screen.getByRole('button', { name: 'Teachers' }));
     expect(screen.getByTestId('wall-teachers-soon').textContent).toMatch(/Teacher pages are coming soon\./);
     expect(screen.queryAllByTestId('wall-tile')).toHaveLength(0);

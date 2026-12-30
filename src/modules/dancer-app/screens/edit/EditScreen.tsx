@@ -5,7 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card, GhostButton, PrimaryButton, SheetView } from '@/modules/organiser/ui';
 import { LINK_GHOST, ScreenTitle, TEXT_ACTION } from '../blocks';
 import { useLeaveGuard } from '../../shell/leaveGuard';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { CityPicker } from '@/components/ui/city-picker';
 import { InstagramInput } from '@/components/forms/InstagramInput';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -58,6 +58,7 @@ import { YearsLadder } from '@/components/years/YearsLadder';
 import { flags } from '@/lib/featureFlags';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { editFinishFlag } from './editFinishFlag';
+import { NOT_PUBLIC, SEEN, fetchPartnerSeen, partnerGap } from './partnerSeen';
 import { SAVE_BAR_MAX_PX, useSaveBarPlace } from './saveBar';
 import { useLazy } from '../onboarding/useLazy';
 import { dropPhoneBack, usePhoneBack } from '../onboarding/usePhoneBack';
@@ -424,12 +425,25 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
     setPartnerOpen(false);
     window.setTimeout(() => partnerRow.current?.focus());
   };
+  // Under the row, and in the toast after a save: only what is true. A read that fails says nothing about being seen.
+  const gap = partnerGap(profile);
+  const cityId = profile.based_city_id;
+  const seen = useQuery({
+    queryKey: ['partner-seen', profile.profile_id, cityId, profile.avatar_url],
+    queryFn: () => fetchPartnerSeen(cityId as string),
+    enabled: profile.looking_for_partner === true && gap === null && cityId !== null,
+    staleTime: 0,
+  });
+  const seenLine = gap ?? (seen.data === undefined ? null : seen.data ? SEEN : NOT_PUBLIC);
+  const sayLooking = async () => {
+    const title = gap ?? (await fetchPartnerSeen(cityId as string).then((yes) => (yes ? SEEN : NOT_PUBLIC), () => SAVE_DONE));
+    toast({ title });
+  };
   const partnerSaved = (looking: boolean) => {
     closePartner();
+    if (looking) return void sayLooking();
     toast({
-      title: looking
-        ? 'Dancers looking for a partner can see you now.'
-        : profile.looking_for_partner
+      title: profile.looking_for_partner
           ? 'Dancers no longer see you as looking.'
           : 'You are not looking.',
     });
@@ -581,8 +595,8 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
             <span className={`min-w-0 break-words${partnerValue ? '' : ' text-[var(--b-mute,var(--mut))]'}`}>{partnerValue ?? 'Pick an answer'}</span>
             <ChevronRight aria-hidden="true" className="h-[20px] w-[20px] flex-none" />
           </button>
-          {profile.looking_for_partner && (
-            <p className="m-0 text-[14px]" style={{ color: 'var(--b-mute, var(--mut))' }}>Dancers looking for a partner can see you.</p>
+          {profile.looking_for_partner && seenLine && (
+            <p className="m-0 text-[14px]" style={{ color: 'var(--b-mute, var(--mut))' }}>{seenLine}</p>
           )}
         </Field>
 

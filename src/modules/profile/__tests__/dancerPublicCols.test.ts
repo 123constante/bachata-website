@@ -4,19 +4,14 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { DANCER_PUBLIC_COLS, mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 
-const listSelect = (file: string): string => {
-  const selects = readFileSync(file, 'utf8').match(/\.select\(\s*(['"`])[^'"`]*dancing_role_details[^'"`]*\1/g);
-  expect(selects, file).toHaveLength(1);
-  return selects![0];
-};
-
 const FORBIDDEN = /looking_for_partner|partner_|dancing_role_details(![\w]+)?\(\s*\*/;
 
 describe('public dancer queries', () => {
   it.each([
     ['DANCER_PUBLIC_COLS', () => DANCER_PUBLIC_COLS as string],
-    ['dancers list', () => listSelect('src/pages/Dancers.tsx')],
-    ['server people rows', () => listSelect('app/lib/peopleListRows.ts')],
+    // The dancers list and its server rows read get_dancers_directory_v1, which sends no partner answer: this is all they keep.
+    ['dancers list', () => readFileSync('src/modules/dancers-directory/directoryData.ts', 'utf8')],
+    ['server people rows', () => readFileSync('app/lib/peopleListRows.ts', 'utf8')],
   ])('%s names no partner column', (_name, read) => {
     expect(read()).not.toMatch(FORBIDDEN);
   });
