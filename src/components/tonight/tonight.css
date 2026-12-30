@@ -98,5 +98,5 @@
 .tn-wk section>:not([hidden])~:not([hidden]){margin:0}
 .tn-wk h2{font-size:18px;font-weight:800;line-height:1.35;letter-spacing:normal;color:#eef1f5}
 .tn-wk ul>li:not([hidden]):not([data-x]){margin:0;padding:9px 0;border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0}
-.tn-wk li a>div:first-child{font-size:14px;font-weight:700;line-height:1.35}
-.tn-wk li a>div:last-child{margin:0;font-size:12px;line-height:1.35;color:#9aa3b2}
+.tn-wk li a>div:first-child{font-size:14px;font-weight:700;line-height:1.35;color:#eef1f5}
+.tn-wk li a>div:last-child{margin:0;font-size:12px;line-height:21.6px;color:#9aa3b2}
