@@ -260,7 +260,7 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
         ? dated.map(achievementLine)
         : normalizeStringArray(canonicalRecord.achievements),
     favoriteSongs: normalizeStringArray(canonicalRecord.favorite_songs),
-    partnerSearchRole: canonicalRecord.partner_search_role,
+    partnerSearchRole: canonicalRecord.partner_search_role ?? null,
     partnerSearchLevel: normalizeStringArray(canonicalRecord.partner_search_level),
     partnerYearsMin: toNumberOrNull((canonicalRecord as Record<string, unknown>).partner_years_min),
     partnerYearsMax: toNumberOrNull((canonicalRecord as Record<string, unknown>).partner_years_max),
