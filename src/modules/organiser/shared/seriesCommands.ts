@@ -80,7 +80,8 @@ export type CoursePassKind = 'course' | 'one_class';
 const COURSE_PASS_KINDS: readonly unknown[] = ['course', 'one_class'];
 const OWNER_PASS_KEYS = ['id', 'name', 'price', 'currency', 'description', 'kind'] as const;
 const OWNER_PASS_CURRENCIES = ['GBP', 'EUR', 'USD'] as const;
-export type OwnerCurrency = (typeof OWNER_PASS_CURRENCIES)[number];
+/** What a command may carry: any ISO currency (the price list editor, seriesExtras). The reader below still knows three: the screens behind it draw a pound sign. */
+export type OwnerCurrency = string;
 export const MAX_OWNER_PASSES = 10;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const PRICE_RE = /^[0-9]{1,6}(\.[0-9]{1,2})?$/;
@@ -115,7 +116,7 @@ export function ownerPassesFromStored(raw: unknown): OwnerPass[] | null {
     if (e.description != null && (typeof e.description !== 'string' || e.description.length > 500)) return null;
     if ('kind' in e && (!COURSE_PASS_KINDS.includes(e.kind) || kinds.has(e.kind) || price == null || price > 999)) return null;
     const pass: OwnerPass = { id: e.id, name: e.name, price };
-    if ('currency' in e) pass.currency = e.currency as OwnerCurrency;
+    if ('currency' in e) pass.currency = e.currency as string;
     if ('description' in e) pass.description = (e.description as string | null) ?? null;
     if ('kind' in e) {
       kinds.add(e.kind);

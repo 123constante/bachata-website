@@ -8,7 +8,7 @@ export const isCurrency = (v: unknown): v is string => typeof v === 'string' && 
 /** The currency of an ISO country code; null when the country is not known. */
 export function currencyOfCountry(country: string | null | undefined): string | null {
   if (!country || !/^[A-Z]{2}$/.test(country)) return null;
-  return PAIRS.find(([, all]) => (all.match(/../g) ?? []).includes(country))?.[0] ?? null;
+  return PAIRS.find(([, all]) => all.match(/../g)?.some((c) => c === country))?.[0] ?? null;
 }
 /** The short sign ("\u20b9"); the code itself where a currency has none. */
 export function currencySign(code: string): string {

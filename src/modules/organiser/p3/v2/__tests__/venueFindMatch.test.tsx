@@ -92,7 +92,7 @@ describe('finding', () => {
   it('looked and found nothing: says so; Search wider asks the phone search, and its row asks for the facts around the pin', async () => {
     find = found(); await run('salon');
     expect((await screen.findByTestId('vf-error')).textContent).toContain('Nothing found');
-    h.wider.mockResolvedValue({ ok: true, value: [{ name: 'Salon Luna', street: 'Calle 7', city: 'Valencia', postcode: '', lat: 39.4, lng: -0.3 }], reason: '' });
+    h.wider.mockResolvedValue({ ok: true, value: [{ name: 'Salon Luna', street: '7 Example Road', city: 'Leeds', postcode: '', lat: 53.8, lng: -1.5 }], reason: '' });
     tap('vf-wider'); fireEvent.click(await screen.findByTestId('vf-row')); await card();
     await waitFor(() => expect(row('station')).toContain('Aldgate'));
     expect(row('postcode')).toContain('Not found');

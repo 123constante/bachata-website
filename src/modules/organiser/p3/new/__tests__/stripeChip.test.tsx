@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PriceSheet, STRIPE_FIRST } from '../sheets';
 import { blankCreate, type CreateDraft } from '../model';
 
@@ -9,7 +10,7 @@ vi.mock('../../screens/PriceCard', () => ({ PriceCard: () => null }));
 
 const draft = (over: Partial<CreateDraft> = {}): CreateDraft => ({ ...blankCreate('one_date', 's1'), ...over });
 const mount = (d: CreateDraft, stripe?: Parameters<typeof PriceSheet>[0]['stripe'], onChange = vi.fn()) =>
-  render(<PriceSheet d={d} today="2026-11-23" onChange={onChange} onClose={vi.fn()} stripe={stripe} />);
+  render(<QueryClientProvider client={new QueryClient()}><PriceSheet d={d} today="2026-11-23" onChange={onChange} onClose={vi.fn()} stripe={stripe} /></QueryClientProvider>);
 
 afterEach(cleanup);
 

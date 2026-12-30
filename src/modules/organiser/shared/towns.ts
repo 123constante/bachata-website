@@ -6,14 +6,14 @@ import type { VenueWhere } from './VenueEditSheet';
 
 /** `id`: the town_key (or a city id), sent back as it is. `city`: the town is a part of that city. `cityId`: the city's own id, once it has one. */
 export interface Town { id: string; name: string; code?: string; country?: string; city?: string; cityId?: string }
-export const TOWN_LIMITED = 'town_search_limited';
+const TOWN_LIMITED = 'town_search_limited';
 export const TOWN_LIMITED_LINE = 'Too many town searches. Wait a minute, then try again.';
 
 type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }> };
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 /** Throws TOWN_LIMITED when asked too often, 'town_search_failed' for anything else. */
-export async function searchTowns(query: string): Promise<Town[]> {
+async function searchTowns(query: string): Promise<Town[]> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('search_towns_v1', { p_query: query.trim(), p_limit: 10 });
   if (error) throw new Error(error.code === '54000' || error.message === 'rate_limited' ? TOWN_LIMITED : 'town_search_failed');
   return (Array.isArray(data) ? (data as Record<string, unknown>[]) : []).filter((r) => str(r?.town_key) && str(r?.town_name)).map((r) => ({
@@ -35,7 +35,7 @@ export const useTowns = (q: string, on: boolean) => useQuery({
 });
 
 const REGIONS = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch { return null; } })();
-export const countryName = (code: string | null | undefined): string | undefined => {
+const countryName = (code: string | null | undefined): string | undefined => {
   try { return code && /^[A-Z]{2}$/.test(code) ? REGIONS?.of(code) : undefined; } catch { return undefined; }
 };
 /** Roughly the UK, without most of the Republic of Ireland: only for a pin whose country nobody named. */
