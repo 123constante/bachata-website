@@ -187,7 +187,7 @@ describe('sending the link', () => {
     expect(decodeURIComponent(String(open.mock.calls[0][0]))).toBe(`https://wa.me/?text=I can't go to my free bachata night. It's yours if you want it:\n${LINK}`);
     expect(calls('raffle_give_link_make_v1')).toEqual([['raffle_give_link_make_v1', { p_win_id: 'w1' }]]);
   });
-  it('Copy: the link is copied and Home says so once, with the band above the ticket', async () => {
+  it('Copy: the link is copied and Home says so once, with the band under the ticket', async () => {
     go(SEND);
     await screen.findByText('Copy the link');
     setWin(locked({ give_token: 'g1' }));
@@ -195,7 +195,7 @@ describe('sending the link', () => {
     expect(await screen.findByText('Link copied')).toBeTruthy();
     expect(copy).toHaveBeenCalledWith(LINK);
     const band = await screen.findByTestId('give-waiting');
-    expect(band.compareDocumentPosition(screen.getByTestId('raffle-win-card')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(band.compareDocumentPosition(screen.getByTestId('raffle-win-card')) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     expect(screen.queryByTestId('gt-cant-come')).toBeNull();
     cleanup(); go('/app/home');
     await screen.findByTestId('raffle-win-card');
