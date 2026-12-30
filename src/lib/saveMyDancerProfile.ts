@@ -97,9 +97,10 @@ type DancerDetailsInput = {
   partner_years_max?: number | null;
   partner_practice_goals?: string[];
   /**
-   * A TEXT column, so send TEXT. Passing a `{ text: ... }` object makes the
-   * function's `->>` store the literal JSON, so the blurb renders as raw JSON and
-   * gains another wrapper on every save.
+   * A TEXT column, so send TEXT. Passing the `{ text: ... }` object that
+   * serializePartnerDetails produces makes the function's `->>` store the literal
+   * JSON, and parsePartnerDetails hands a string straight back to the UI -- so the
+   * blurb renders as raw JSON and gains another wrapper on every save.
    */
   partner_details?: string | null;
   looking_for_partner?: boolean;

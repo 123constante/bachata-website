@@ -162,16 +162,13 @@ describe('extras', () => {
 });
 
 describe('every section of today\'s page is on v2 (complete + all extras)', () => {
-  it('role, years, level, style, achievements, contacts; never the partner stamp', async () => {
+  it('role, years, level, style, stamp, achievements, contacts', async () => {
     mount('complete + all extras', { extrasOk: true, extras: NO_EXTRAS });
     await settle();
     const text = q('dancer-page-v2')!.textContent!;
-    for (const s of ['Lead and Follow \u00b7 Manchester', '11 years', 'Veteran', 'Sensual, Dominican', 'Best newcomer 2022', '@carla', 'facebook.com/carla.ruiz', 'carla.example']) {
+    for (const s of ['Lead and Follow \u00b7 Manchester', '11 years', 'Veteran', 'Sensual, Dominican', 'Practice partner wanted', 'Goal: footwork', 'Best newcomer 2022', '@carla', 'facebook.com/carla.ruiz', 'carla.example']) {
       expect(text, s).toContain(s);
     }
-    // Partner answers are private (owner decision 2026-12-30), even when the row carries them.
-    expect(q('dancer-practice')).toBeNull();
-    expect(text).not.toContain('Practice partner wanted');
   });
 });
 

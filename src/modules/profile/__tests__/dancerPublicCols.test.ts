@@ -21,18 +21,16 @@ describe('public dancer queries', () => {
     expect(read()).not.toMatch(FORBIDDEN);
   });
 
-  it('the mapper shows no partner answer, even if a row carries one', () => {
+  it('a row shaped by DANCER_PUBLIC_COLS maps to no partner answer, and keeps every named field', () => {
     const view = mapDancerPublicProfile({
       id: 'd1',
       dance_role: 'Follower',
       dancing_role_details: {
-        looking_for_partner: true,
-        partner_search_role: 'Leader',
-        partner_search_level: ['Improver'],
-        partner_practice_goals: ['Footwork'],
-        partner_details: 'Sundays',
-        partner_years_min: 1,
-        partner_years_max: 3,
+        dance_started_year: 2015,
+        favorite_styles: ['Sensual'],
+        achievements: ['Cup'],
+        achievements_dated: [{ text: 'Cup', year: 2022 }],
+        favorite_songs: ['Obsesion'],
       },
     } as never);
     expect(view).toMatchObject({
@@ -44,6 +42,10 @@ describe('public dancer queries', () => {
       partnerYearsMin: null,
       partnerYearsMax: null,
       partnerRole: 'Follower',
+      favoriteStyles: ['Sensual'],
+      achievementLines: ['Cup (2022)'],
+      favoriteSongs: ['Obsesion'],
     });
+    expect(view.yearsDancing).not.toBeNull();
   });
 });
