@@ -1,265 +1,421 @@
-// One flyer, checked and saved. The draft (ticks, typed words, answers) is held by the Inbox.
-import type { ReactNode } from 'react';
-import { ASKS_EMAIL, CHANGES, DATE_ROWS, NEW_FIELDS, NIGHTS, OWN_PICTURE_DATES, PLACES_HELD, VENUES, type Item } from './data';
+// One flyer, checked and saved. Ticks and answers live in the inbox state, so they survive going back.
+import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, TextLink, Toast, TONE, Top, type ScreenProps } from './parts';
+import {
+  CHANGES, CROPS, EVENTS, flyerArt, HELD, NEW_EVENT, NOT_SURE, OWN_PICTURE_DATES, POSTER_DATES, TODAY, VENUES,
+  type Draft, type Item,
+} from './data';
 
-export type Draft = { picks: Record<string, boolean>; texts: Record<string, string>; done?: 'saved' | 'binned' };
-type Props = { item: Item; draft: Draft; setDraft: (d: Draft) => void; onBack: () => void; onDone: () => void; onNext?: () => void };
-type Kit = { draft: Draft; text: (id: string, v: string) => void; tick: (id: string, v: boolean) => void; save: () => void };
+type Props = ScreenProps & { item: Item; onZoom: () => void };
+type Kit = Props & {
+  d: Draft;
+  text: (key: string, value: string) => void;
+  tick: (key: string, value: boolean) => void;
+  finish: (msg: string, stay?: boolean) => void;
+};
 
-function Tick({ kit, id, children, fallback = false }: { kit: Kit; id: string; children: ReactNode; fallback?: boolean }) {
+const COLUMN = { display: 'flex', flexDirection: 'column', gap: 8 } as const;
+const TWO = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 } as const;
+const LABEL = { fontWeight: 700, fontSize: 14 } as const;
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+function Verdict({ kit, label, tone, known }: { kit: Kit; label: string; tone: Item['tone']; known?: boolean }) {
+  const { item } = kit;
+  const e = known && item.ev ? EVENTS[item.ev] : null;
   return (
-    <label className="p3-check">
-      <input type="checkbox" style={{ flex: 'none' }} checked={kit.draft.picks[id] ?? fallback} onChange={(e) => kit.tick(id, e.target.checked)} />
-      <span className="p3-grow">{children}</span>
-    </label>
+    <>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <button type="button" onClick={kit.onZoom} aria-label="See the flyer bigger" style={{ width: 112, flex: 'none', padding: 0, border: 0, background: 'none' }}>
+          <Pic title={item.title} hue={item.hue} />
+          <span className="p3-note">Tap to zoom</span>
+        </button>
+        <div className="p3-grow" style={{ ...COLUMN, gap: 4, alignItems: 'flex-start' }}>
+          <span className={`p3-tag ${TONE[tone]}`}>{label}</span>
+          {e ? (
+            <>
+              <button type="button" onClick={() => kit.leave('event')} style={{ ...BIG, padding: 0, border: 0, background: 'none', textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3, minHeight: 44 }}>{e.name}</button>
+              <p className="p3-note">{e.venue}<br />{e.when}</p>
+              <TextLink onClick={() => kit.set({ ...kit.state, picking: true, toast: '' })}>Not this event?</TextLink>
+            </>
+          ) : (
+            <>
+              <p style={{ ...BIG, margin: 0 }}>{item.name || 'Shared picture'}</p>
+              <p className="p3-note">{item.date}</p>
+            </>
+          )}
+        </div>
+      </div>
+      {item.words && (
+        <div className="p3-card">
+          <p className="p3-note">Words sent with the flyer</p>
+          <p style={{ margin: 0 }}>&ldquo;{item.words}&rdquo;</p>
+        </div>
+      )}
+    </>
   );
 }
 
-/** One answer out of several. Nothing is picked until the person picks. */
-function Choose({ kit, name, legend, options }: { kit: Kit; name: string; legend: string; options: { id: string; title: string; sub?: string }[] }) {
+function MailAsk({ kit, about }: { kit: Kit; about: string }) {
+  const m = kit.d.t.mail;
   return (
-    <fieldset className="p3-ask p3-stack-s">
-      <legend>{legend}</legend>
-      {options.map((o) => {
-        const on = kit.draft.texts[name] === o.id;
-        return (
-          <button key={o.id} type="button" className="p3-choice" aria-pressed={on} onClick={() => kit.text(name, o.id)} style={on ? { borderWidth: 2, borderColor: 'var(--gold)' } : undefined}>
-            <span className="p3-row-t">{on ? <>&#10003; </> : null}{o.title}</span>
-            {o.sub && <span className="p3-row-s">{o.sub}</span>}
-          </button>
-        );
-      })}
-    </fieldset>
-  );
-}
-
-/** The one save button. When it cannot work it is disabled and says why. */
-function Save({ kit, label, why }: { kit: Kit; label: string; why?: string }) {
-  return (
-    <div className="p3-stack-s">
-      <button type="button" className="p3-btn" disabled={!!why} onClick={kit.save}>{label}</button>
-      {why && <p className="p3-note">{why}</p>}
+    <div className="p3-card">
+      <strong>{HELD} people have a place on {kit.item.date}.</strong>
+      <p className="p3-note" style={{ marginBottom: 8 }}>Who gets an email about {about}?</p>
+      <div style={TWO}>
+        <Opt on={m === 'all'} onClick={() => kit.text('mail', 'all')}>Email the {HELD} people</Opt>
+        <Opt on={m === 'none'} onClick={() => kit.text('mail', 'none')}>Email nobody</Opt>
+      </div>
     </div>
   );
 }
+const mailed = (m?: string) => (m === 'all' ? ` ${HELD} people emailed.` : ' Nobody emailed.');
 
-const Night = ({ name, when }: { name: string; when: string }) => (
-  <div className="p3-card">
-    <strong>{name}</strong>
-    {when}
-  </div>
-);
-
-const EMAIL_OPTIONS = [
-  { id: 'holders', title: `Email the ${PLACES_HELD} people with a place` },
-  { id: 'nobody', title: 'Email nobody' },
-];
-
-function ArtSave({ kit, night }: { kit: Kit; night: string }) {
-  const scope = kit.draft.texts.scope;
+function ArtCard({ kit }: { kit: Kit }) {
+  const { item, d } = kit;
+  const e = EVENTS[item.ev!];
+  const every = d.t.scope === 'every';
+  const date = item.needDate ? d.t.date ?? '' : item.date;
   return (
     <>
-      <Choose kit={kit} name="scope" legend="Where should this picture go?" options={[
-        { id: 'every', title: 'Every week', sub: night },
-        { id: 'one', title: 'Only this date', sub: 'Fri 8 Jan' },
-      ]} />
-      {scope === 'every' && (
+      <Verdict kit={kit} label="New picture" tone="grn" known />
+      {item.needDate ? (
+        <>
+          <h2 className="p3-h2">Which date is it for?</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            {e.next.map((x) => <Opt key={x} on={date === x} onClick={() => kit.text('date', x)}>{x}</Opt>)}
+          </div>
+        </>
+      ) : <p style={{ margin: 0 }}>Everything on the flyer matches the calendar. Only the picture is new.</p>}
+      <div style={TWO}>
+        {[['Now', (item.hue + 150) % 360], ['Flyer', item.hue]].map(([cap, hue]) => (
+          <div key={cap}>
+            <p className="p3-note" style={{ ...LABEL, textTransform: 'uppercase' }}>{cap}</p>
+            <Pic title={item.title} hue={Number(hue)} />
+          </div>
+        ))}
+      </div>
+      {every && (
         <div className="p3-card">
-          <strong>Dates with their own picture</strong>
-          They keep it unless you tick them.
+          <strong>2 dates have their own picture</strong>
+          <p className="p3-note">They keep it unless you tick them.</p>
           <div className="p3-checks">
-            {OWN_PICTURE_DATES.map((d) => <Tick key={d} kit={kit} id={`own-${d}`}>Replace the picture on {d}</Tick>)}
+            {OWN_PICTURE_DATES.map((x) => (
+              <label key={x} className="p3-check">
+                <input type="checkbox" style={{ flex: 'none' }} checked={!!d.k[x]} onChange={(ev) => kit.tick(x, ev.target.checked)} />
+                <span className="p3-grow">Replace the picture on {x}</span>
+              </label>
+            ))}
           </div>
         </div>
       )}
-      <Save kit={kit} label="Save picture" why={scope ? undefined : 'Pick Every week or Only this date first.'} />
+      {every ? (
+        <Bar>
+          <Btn onClick={() => kit.finish(`Saved: new picture on ${e.name}, every week.`)}>Save for every {e.day || 'date'}</Btn>
+          <Btn line onClick={() => kit.text('scope', '')}>Back</Btn>
+        </Bar>
+      ) : (
+        <Bar why={date ? undefined : e.day ? 'Pick the date first, or use it for every week.' : 'Pick the date first.'}>
+          <Btn disabled={!date} onClick={() => kit.finish(`Saved: new picture on ${e.name}, ${date} only.`)}>Use for {date || 'one date'} only</Btn>
+          {e.day && <Btn line onClick={() => kit.text('scope', 'every')}>Use for every {e.day}</Btn>}
+        </Bar>
+      )}
     </>
   );
 }
 
-function Unsure({ kit }: { kit: Kit }) {
-  const q = kit.draft.texts.search ?? '';
-  const found = NIGHTS.filter((n) => n.name.toLowerCase().includes(q.toLowerCase()));
+function TickRow({ on, title, onClick, children }: { on: boolean; title: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className="p3-card" style={{ width: '100%', textAlign: 'left', ...(on ? { borderColor: 'var(--fg)' } : null) }}>
+      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontWeight: 700 }}>{title}<Box on={on} /></span>
+      <span style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr)', gap: '2px 8px', fontSize: 15, marginTop: 6 }}>{children}</span>
+    </button>
+  );
+}
+
+function ChangedCard({ kit }: { kit: Kit }) {
+  const { item, d } = kit;
+  const picked = CHANGES.filter((c) => d.k[c.id]);
+  const n = picked.length + (d.k.pic ? 1 : 0);
+  const mail = picked.some((c) => c.mail);
+  const why = !n ? 'Tap what to use first.' : mail && !d.t.mail ? 'Say who gets an email first.' : undefined;
+  const name = EVENTS[item.ev!].name;
+  const vals = (now: string, flyer: string) => (
+    <>
+      <span className="p3-mut" style={{ fontSize: 13 }}>Now</span><span className="p3-mut">{now}</span>
+      <span className="p3-mut" style={{ fontSize: 13 }}>Flyer</span><b>{flyer}</b>
+    </>
+  );
   return (
     <>
-      <p className="p3-warn">We are not sure which night this is for.</p>
-      <label className="p3-field">Search your nights
-        <input className="p3-in" type="search" value={q} onChange={(e) => kit.text('search', e.target.value)} />
-      </label>
-      {found.length ? (
-        <Choose kit={kit} name="night" legend="Which night?" options={found.map((n) => ({ id: n.id, title: n.name, sub: n.when }))} />
-      ) : <p className="p3-note">No night matches. Try fewer letters.</p>}
-      <Save kit={kit} label="Save picture to this date" why={found.some((n) => n.id === kit.draft.texts.night) ? undefined : 'Pick a night first.'} />
+      <Verdict kit={kit} label="Something changed" tone="amb" known />
+      <p style={{ margin: 0 }}><b>6 things on the flyer differ from the calendar, and the picture is new.</b> Tap the ones to use. Only {item.date} changes.</p>
+      <TickRow on={!!d.k.pic} title="Picture" onClick={() => kit.tick('pic', !d.k.pic)}>{vals('The older flyer', 'This flyer')}</TickRow>
+      {CHANGES.map((c) => (
+        <TickRow key={c.id} on={!!d.k[c.id]} title={c.field} onClick={() => kit.tick(c.id, !d.k[c.id])}>
+          {vals(c.now, c.flyer)}
+          <img src={flyerArt(item.title, item.hue, c.crop)} alt={`The ${c.field.toLowerCase()} on the flyer`} style={{ gridColumn: '1 / -1', width: '100%', height: 34, objectFit: 'cover', borderRadius: 6, marginTop: 6 }} />
+        </TickRow>
+      ))}
+      {mail && <MailAsk kit={kit} about="the new time or venue" />}
+      <TextLink onClick={() => kit.leave('editor')}>Changing every week from now on? Open the event</TextLink>
+      <Bar why={why}>
+        <Btn disabled={!!why} onClick={() => kit.finish(`Saved: ${plural(n, 'change')} on ${name}, ${item.date} only.${mail ? mailed(d.t.mail) : ''}`)}>
+          {n ? `Save ${plural(n, 'change')} to ${item.date}` : `Save to ${item.date}`}
+        </Btn>
+      </Bar>
     </>
   );
 }
 
-function Changed({ kit, item }: { kit: Kit; item: Item }) {
-  const ticked = CHANGES.filter((c) => kit.draft.picks[c.id]);
-  const asks = ticked.some((c) => ASKS_EMAIL.includes(c.id));
+function CancelMoveCard({ kit }: { kit: Kit }) {
+  const { item, d } = kit;
+  const moved = item.kind === 'moved';
+  const e = EVENTS[item.ev!];
+  const leaveIt = <Btn line onClick={() => kit.finish('Left as it is. The flyer is binned.')}>{moved ? 'Do not move it' : 'It is not cancelled'}</Btn>;
+  const why = d.t.mail ? undefined : 'Say who gets an email first.';
   return (
     <>
-      <Night name="Sunday Social" when="Only Sun 10 Jan changes. Other dates stay as they are." />
-      <div className="p3-card p3-flush">
-        <table className="p3-table" style={{ tableLayout: 'fixed', overflowWrap: 'anywhere' }}>
-          <thead>
-            <tr><th style={{ padding: '8px 8px' }}>Now</th><th style={{ padding: '8px 8px' }}>Flyer</th><th style={{ width: 52, padding: '8px 4px' }}>Use</th></tr>
-          </thead>
-          {CHANGES.map((c) => (
-            <tbody key={c.id}>
-              <tr>
-                <th colSpan={3} style={{ padding: '8px 8px 0', borderTop: '1px solid var(--line)', color: 'var(--fg)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                    {c.field}
-                    <img src={item.flyer} alt={`The ${c.field.toLowerCase()} on the flyer`} style={{ width: 120, height: 24, flex: 'none', objectFit: 'cover', objectPosition: `50% ${c.y}%`, borderRadius: 6 }} />
-                  </span>
-                </th>
-              </tr>
-              <tr>
-                <td style={{ border: 0, padding: 8, color: 'var(--mut)' }}>{c.now}</td>
-                <td style={{ border: 0, padding: 8 }}>{c.flyer}</td>
-                <td style={{ border: 0, padding: 0 }}>
-                  <label style={{ display: 'flex', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    <input type="checkbox" aria-label={`Use the flyer ${c.field.toLowerCase()}`} style={{ width: 22, height: 22, accentColor: 'var(--gold)' }} checked={!!kit.draft.picks[c.id]} onChange={(e) => kit.tick(c.id, e.target.checked)} />
-                  </label>
-                </td>
-              </tr>
-            </tbody>
-          ))}
-        </table>
-      </div>
-      <Tick kit={kit} id="art">Also use the flyer as this date&rsquo;s picture</Tick>
-      {asks && <Choose kit={kit} name="email" legend="Who gets emailed about the new time or venue?" options={EMAIL_OPTIONS} />}
-      <Save kit={kit} label="Save this date" why={!ticked.length && !kit.draft.picks.art ? 'Tick what you want to use first.' : asks && !kit.draft.texts.email ? 'Say who gets emailed first.' : undefined} />
-    </>
-  );
-}
-
-function CancelOrMove({ kit, moved }: { kit: Kit; moved: boolean }) {
-  const yes = moved ? 'Move this date' : 'Cancel this date';
-  const picked = kit.draft.texts.act;
-  return (
-    <>
-      <p className="p3-warn">{moved ? 'The flyer says this date has moved to Sat 30 Jan.' : 'The flyer says this date is cancelled.'}</p>
-      <Night name={moved ? 'Harbour Party' : 'Tuesday Practice'} when={moved ? 'Sat 23 Jan' : 'Tue 12 Jan'} />
-      <Choose kit={kit} name="act" legend="What should happen?" options={[{ id: 'yes', title: yes }, { id: 'no', title: 'Leave the date as it is', sub: 'Only the picture changes' }]} />
-      {picked === 'yes' && <Choose kit={kit} name="email" legend="Who gets emailed?" options={EMAIL_OPTIONS} />}
-      <Save kit={kit} label={picked === 'yes' ? yes : 'Save picture'} why={!picked ? 'Pick what should happen first.' : picked === 'yes' && !kit.draft.texts.email ? 'Say who gets emailed first.' : undefined} />
-    </>
-  );
-}
-
-function Dates({ kit }: { kit: Kit }) {
-  const count = DATE_ROWS.filter((r) => kit.draft.picks[r.id] ?? !r.gone).length;
-  return (
-    <>
-      <p className="p3-note">The flyer shows several dates. Untick any you do not want.</p>
-      <div className="p3-card p3-checks">
-        {DATE_ROWS.map((r) => (
-          <Tick key={r.id} kit={kit} id={r.id} fallback={!r.gone}>
-            <span className="p3-row-t" style={{ display: 'block' }}>{r.label}</span>
-            <span className="p3-row-s">{r.guest}</span>
-            {r.gone && <span className={`p3-tag ${r.gone === 'Cancelled' ? 'p3-tag-cancel' : 'p3-tag-finished'}`} style={{ marginLeft: 8 }}>{r.gone}</span>}
-          </Tick>
-        ))}
-      </div>
-      <Save kit={kit} label={count === 1 ? 'Save 1 date' : `Save ${count} dates`} why={count ? undefined : 'Tick at least one date.'} />
-    </>
-  );
-}
-
-function VenuePick({ kit, unknown }: { kit: Kit; unknown?: boolean }) {
-  const adding = kit.draft.texts.venue === 'add';
-  return (
-    <div className="p3-stack-s">
-      {unknown && <p className="p3-warn">We do not know the venue on this flyer.</p>}
-      <Choose kit={kit} name="venue" legend="Venue" options={[...VENUES.map((v) => ({ id: v.name, title: v.name, sub: v.city })), { id: 'add', title: 'Add a new venue' }]} />
-      {adding && (
+      <Verdict kit={kit} label={moved ? 'Flyer says moved' : 'Flyer says cancelled'} tone="red" known />
+      {moved ? (
+        <div className="p3-card">
+          <p className="p3-note">The flyer says this date has moved</p>
+          <p style={{ ...BIG, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 10 }}><s className="p3-mut">{item.date}</s><span aria-hidden="true">&rarr;</span><span>{item.to}</span></p>
+          <p className="p3-note" style={{ marginTop: 6 }}>Moving keeps the same event page and the people on it.</p>
+        </div>
+      ) : (
         <>
-          <label className="p3-field">Venue name
-            <input className="p3-in" value={kit.draft.texts.venueName ?? ''} onChange={(e) => kit.text('venueName', e.target.value)} />
-          </label>
-          <label className="p3-field">Postcode
-            <input className="p3-in" value={kit.draft.texts.postcode ?? ''} onChange={(e) => kit.text('postcode', e.target.value)} />
-          </label>
-          <p className="p3-note">The city comes from the venue.</p>
+          <p className="p3-error" style={{ fontWeight: 600 }}>The flyer says {item.date} is cancelled.</p>
+          <p className="p3-note">Other dates of {e.name} stay as they are.</p>
         </>
       )}
-    </div>
-  );
-}
-
-/** A new event, or a picture nobody could read: the same fields, filled in or empty. */
-function NewEvent({ kit, item }: { kit: Kit; item: Item }) {
-  const manual = item.kind === 'manual';
-  const { texts } = kit.draft;
-  const fields = NEW_FIELDS.map((f) => ({
-    ...f,
-    value: texts[f.id] ?? (manual ? '' : f.id === 'name' ? item.name : f.id === 'date' ? item.when : f.value),
-  }));
-  const venueDone = item.unknownVenue || manual ? !!texts.venue && (texts.venue !== 'add' || (!!texts.venueName?.trim() && !!texts.postcode?.trim())) : true;
-  const missing = fields.filter((f) => ['name', 'date', 'time'].includes(f.id) && !f.value.trim()).map((f) => f.label.toLowerCase());
-  return (
-    <>
-      {manual && item.state !== 'failed' && <p className="p3-warn">The flyer reader is switched off. Fill this in by hand.</p>}
-      {item.datePassed && <p className="p3-warn">The date on this flyer has passed, so it cannot go live. Change the date, or bin it.</p>}
-      <div className="p3-card p3-stack-s">
-        {fields.map((f) => (
-          <label key={f.id} className="p3-field">
-            {f.label}
-            {f.check && !manual && texts[f.id] === undefined && <span className="p3-tag p3-tag-warn" style={{ marginLeft: 8 }}>Check this</span>}
-            {f.long
-              ? <textarea className="p3-in" value={f.value} onChange={(e) => kit.text(f.id, e.target.value)} />
-              : <input className="p3-in" value={f.value} onChange={(e) => kit.text(f.id, e.target.value)} />}
-          </label>
-        ))}
-        {!item.unknownVenue && !manual && <p className="p3-row-s">Venue: The Sample Hall, London</p>}
-      </div>
-      {(item.unknownVenue || manual) && <VenuePick kit={kit} unknown={item.unknownVenue} />}
-      {/* Made-up rule for the drawing: typing a new date lifts the "passed" block. */}
-      {!(item.datePassed && texts.date === undefined) && (
-        <Save kit={kit} label="Go live" why={missing.length ? `Fill in the ${missing.join(', ')} first.` : venueDone ? undefined : 'Pick or add a venue first.'} />
-      )}
-    </>
-  );
-}
-
-export default function Card({ item, draft, setDraft, onBack, onDone, onNext }: Props) {
-  const finish = (done: 'saved' | 'binned') => { setDraft({ ...draft, done }); onDone(); window.scrollTo(0, 0); };
-  const kit: Kit = {
-    draft,
-    text: (id, v) => setDraft({ ...draft, texts: { ...draft.texts, [id]: v } }),
-    tick: (id, v) => setDraft({ ...draft, picks: { ...draft.picks, [id]: v } }),
-    save: () => finish('saved'),
-  };
-  const over = draft.done ?? (item.kind === 'saved' ? 'already' : undefined);
-  return (
-    <div className="p3-stack">
-      <button type="button" className="p3-link" style={{ alignSelf: 'flex-start' }} onClick={onBack}>&lsaquo; Flyer inbox</button>
-      {over ? (
+      {item.sold ? (
         <>
-          <div className="p3-card p3-state" role="status">
-            <strong>{over === 'saved' ? 'Done' : over === 'binned' ? 'Binned' : 'Already saved'}</strong>
-            {over === 'already' && <p>This flyer was saved before. Nothing changes if you leave it.</p>}
-            {over !== 'binned' && <button type="button" className="p3-link" onClick={() => kit.text('editor', 'asked')}>Fix it in the editor</button>}
-            {draft.texts.editor && <p>This is a drawing: the real one opens the editor here.</p>}
-          </div>
-          {onNext
-            ? <button type="button" className="p3-btn" onClick={onNext}>Next card</button>
-            : <button type="button" className="p3-btn" onClick={onBack}>Back to the inbox</button>}
+          <p className="p3-warn"><b>{item.sold} tickets are sold for {item.date}.</b> It cannot be {moved ? 'moved' : 'cancelled'} from here. Open the event to sort out the tickets first.</p>
+          <Bar><Btn onClick={() => kit.leave('event')}>Open the event</Btn>{leaveIt}</Bar>
         </>
       ) : (
         <>
-          <img src={item.flyer} alt={`Flyer for ${item.name}`} style={{ width: 'min(200px, 100%)', alignSelf: 'center', borderRadius: 12 }} />
-          {item.state === 'failed' && <p className="p3-warn">We could not read this flyer. Fill it in by hand.</p>}
-          {item.kind === 'art' && <><Night name="Friday Fusion at The Sample Hall" when="Fridays, 8pm. This flyer is new art for Fri 8 Jan." /><ArtSave kit={kit} night="Friday Fusion" /></>}
-          {item.kind === 'unsure' && <Unsure kit={kit} />}
-          {item.kind === 'changed' && <Changed kit={kit} item={item} />}
-          {(item.kind === 'cancelled' || item.kind === 'moved') && <CancelOrMove kit={kit} moved={item.kind === 'moved'} />}
-          {item.kind === 'same' && <><Night name="Midweek Moves" when="Wed 13 Jan. Everything on the flyer matches, so only the picture changes." /><Save kit={kit} label="Save picture" /></>}
-          {item.kind === 'dates' && <Dates kit={kit} />}
-          {(item.kind === 'new' || item.kind === 'manual') && <NewEvent kit={kit} item={item} />}
-          <button type="button" className="p3-link p3-danger-t" style={{ alignSelf: 'center' }} onClick={() => finish('binned')}>Bin this flyer</button>
+          <MailAsk kit={kit} about={moved ? 'the new date' : 'the cancelled date'} />
+          <Bar why={why}>
+            <Btn red disabled={!!why} onClick={() => kit.finish(`${moved ? `Moved: ${e.name} from ${item.date} to ${item.to}.` : `Cancelled: ${e.name}, ${item.date}.`}${mailed(d.t.mail)}`)}>
+              {moved ? `Move it to ${item.to}` : `Cancel ${item.date}`}
+            </Btn>
+            {leaveIt}
+          </Bar>
+        </>
+      )}
+    </>
+  );
+}
+
+function DatesCard({ kit }: { kit: Kit }) {
+  const live = POSTER_DATES.filter((r) => !r.gone && r.now !== r.fl);
+  // Empty dates start ticked; a guest that would be replaced is left for the person to tick.
+  const on = (date: string, now?: string) => kit.d.k[date] ?? !now;
+  const n = live.filter((r) => on(r.d, r.now)).length;
+  const row = (r: (typeof live)[number]) => (
+    <button key={r.d} type="button" className="p3-check" aria-pressed={on(r.d, r.now)} onClick={() => kit.tick(r.d, !on(r.d, r.now))} style={{ width: '100%', textAlign: 'left', background: 'none', borderWidth: '1px 0 0', padding: '8px 0' }}>
+      <Box on={on(r.d, r.now)} />
+      <span className="p3-grow">
+        <b style={BLOCK}>{r.d}</b>
+        <span className="p3-row-s">{r.now ? <>Now {r.now} &rarr; flyer </> : <>No guest yet &rarr; </>}<b>{r.fl}</b></span>
+      </span>
+    </button>
+  );
+  const still = (date: string, note: string) => (
+    <div key={date} className="p3-check"><span className="p3-grow"><b style={BLOCK}>{date}</b><span className="p3-row-s">{note}</span></span></div>
+  );
+  const group = (title: string, body: React.ReactNode) => (
+    <>
+      <h2 className="p3-h2">{title}</h2>
+      <div className="p3-card p3-checks">{body}</div>
+    </>
+  );
+  return (
+    <>
+      <Verdict kit={kit} label="Guests for 10 dates" tone="" known />
+      <p style={{ margin: 0 }}>The poster names a guest for each date. This saves <b>the guest only</b>, date by date.</p>
+      {group('Guest to add (ticked for you)', live.filter((r) => !r.now).map(row))}
+      {group('Guest would be replaced (you tick)', live.filter((r) => r.now).map(row))}
+      {group('Nothing to do', [
+        ...POSTER_DATES.filter((r) => !r.gone && r.now === r.fl).map((r) => still(r.d, `${r.fl}: already right`)),
+        ...POSTER_DATES.filter((r) => r.gone).map((r) => still(r.d, `${r.gone}: left alone`)),
+      ])}
+      <Bar why={n ? undefined : 'Tick at least one date.'}>
+        <Btn disabled={!n} onClick={() => kit.finish(`Saved: guest on ${plural(n, 'date')} of ${EVENTS[kit.item.ev!].name}.`)}>Save the guest on {plural(n, 'date')}</Btn>
+      </Bar>
+    </>
+  );
+}
+
+function NewCard({ kit }: { kit: Kit }) {
+  const { item, d: { t } } = kit;
+  const blank = !!item.blank;
+  const v = (key: keyof typeof NEW_EVENT) => t[key] ?? (blank ? '' : NEW_EVENT[key]);
+  const name = t.name ?? item.name ?? '';
+  const date = v('date');
+  const weekday = date ? new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) : 'week';
+  const past = !!date && date < TODAY;
+  const venue = v('venue');
+  const choosing = !venue || !!t.venuePick;
+  const venueCity = VENUES.find((x) => x.name === venue)?.city;
+  const check = (key: 'start' | 'price') => !blank && t[key] === undefined && (
+    <>
+      <span className="p3-tag p3-tag-warn" style={{ marginLeft: 8 }}>Check this</span>
+      <img src={flyerArt(item.title, item.hue, CROPS[key])} alt="Where this was read on the flyer" style={{ ...BLOCK, height: 34, objectFit: 'cover', borderRadius: 6, margin: '6px 0' }} />
+    </>
+  );
+  const missing = [!name.trim() && 'name', !date && 'date', !v('start') && 'time', choosing && 'venue', !t.freq && 'one date or every week'].filter(Boolean);
+  const why = past ? 'Pick a coming date first.' : missing.length ? `Still needed: ${missing.join(', ')}.` : undefined;
+  const input = (key: string, type: string, value: string, label?: string) => (
+    <input className="p3-in" style={{ ...BLOCK, minWidth: 0, minHeight: 48 }} type={type} aria-label={label} value={value} onChange={(e) => kit.text(key, e.target.value)} />
+  );
+  return (
+    <>
+      <Verdict kit={kit} label="New event" tone="" />
+      {blank
+        ? <p className="p3-warn">We could not read this flyer, so the boxes are empty. Fill them in from the picture.</p>
+        : <p style={{ margin: 0 }}>We found no event like this on the calendar. Check the words against the flyer, then put it live.</p>}
+      <TextLink onClick={() => kit.set({ ...kit.state, picking: true, toast: '' })}>Not new? Pick the event it belongs to</TextLink>
+      <label className="p3-field">Name{input('name', 'text', name)}</label>
+      <label className="p3-field">Date{input('date', 'date', date)}</label>
+      {past && <p className="p3-error">That date has passed. Pick a coming date to put it live.</p>}
+      <div>
+        <span style={LABEL}>How often?</span>
+        <div style={{ ...TWO, marginTop: 4 }}>
+          <Opt on={t.freq === 'one'} onClick={() => kit.text('freq', 'one')}>One date only</Opt>
+          <Opt on={t.freq === 'every'} onClick={() => kit.text('freq', 'every')}>Every {weekday}</Opt>
+        </div>
+      </div>
+      <div>
+        <span style={LABEL}>Time</span>{check('start')}
+        <div style={TWO}>{input('start', 'time', v('start'), 'Starts')}{input('end', 'time', v('end'), 'Ends')}</div>
+        <p className="p3-note">Starts, then ends</p>
+      </div>
+      <div>
+        <span style={LABEL}>Venue</span>
+        {!choosing ? (
+          <div className="p3-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span><b>{venue}</b><br /><span className="p3-note">{venueCity}</span></span>
+            <TextLink onClick={() => kit.text('venuePick', '1')}>Change</TextLink>
+          </div>
+        ) : (
+          <ul className="p3-card p3-list">
+            {VENUES.map((x) => (
+              <Pick key={x.name} title={x.name} sub={x.city} onClick={() => kit.set({ ...kit.state, drafts: { ...kit.state.drafts, [item.id]: { ...kit.d, t: { ...t, venue: x.name, venuePick: '' } } } })} />
+            ))}
+            <Pick title="Add a new venue" sub="Name and postcode. The city comes from the venue." onClick={() => kit.leave('venue')} />
+          </ul>
+        )}
+      </div>
+      <div>
+        <label htmlFor="new-price" style={LABEL}>Price</label>{check('price')}
+        <input id="new-price" className="p3-in" style={{ ...BLOCK, minHeight: 48 }} value={v('price')} onChange={(e) => kit.text('price', e.target.value)} />
+      </div>
+      <label className="p3-field">Description
+        <textarea className="p3-in" style={{ ...BLOCK, minHeight: 84 }} value={v('words')} onChange={(e) => kit.text('words', e.target.value)} />
+      </label>
+      <Bar why={why}>
+        <Btn disabled={!!why} onClick={() => kit.finish(`Live: ${name} is on the calendar${t.freq === 'every' ? ', every week.' : '.'}`)}>Go live</Btn>
+      </Bar>
+    </>
+  );
+}
+
+/** The flyer is for an event the person names: it is then checked like any other. */
+function choose(kit: Kit, evId: string) {
+  const { item, state } = kit;
+  const unread = item.kind === 'unread' || !!item.blank;
+  // A date the chosen event does not have is asked for again.
+  const needDate = unread || item.needDate || (evId !== 'new' && !EVENTS[evId].next.includes(item.date));
+  // As drawn, the flyer is then only a new picture: say so when it had said more than that.
+  const dropped = ['cancel', 'moved', 'changed', 'dates'].includes(item.kind) ? ' Only its picture is offered here. Nothing else on it is applied.' : '';
+  const next: Item = evId === 'new'
+    ? { ...item, kind: 'new', ev: undefined, blank: unread, name: unread ? '' : item.ev ? EVENTS[item.ev].name : item.name }
+    : { ...item, kind: 'art', ev: evId, blank: false, needDate, date: needDate ? '' : item.date };
+  const drafts = { ...state.drafts };
+  delete drafts[item.id];
+  kit.set({
+    ...state, picking: false, drafts,
+    toast: evId === 'new' ? '' : `Checked again against ${EVENTS[evId].name}.${dropped}`,
+    items: state.items.map((x) => (x.id === item.id ? next : x)),
+  });
+  window.scrollTo(0, 0);
+}
+
+const eventRow = (kit: Kit, key: string) => (
+  <Pick key={key} title={EVENTS[key].name} sub={`${EVENTS[key].venue} \u00b7 ${EVENTS[key].when}`} onClick={() => choose(kit, key)} />
+);
+
+function AskCard({ kit }: { kit: Kit }) {
+  const unread = kit.item.kind === 'unread';
+  return (
+    <>
+      <Verdict kit={kit} label={unread ? 'Could not read it' : 'Not sure which event'} tone="amb" />
+      <p className="p3-warn">{unread ? 'We could not read this flyer. Nothing is lost: tell us which event it is for.' : 'This could be more than one of your events, so nothing is picked.'}</p>
+      <h2 className="p3-h2">Which event is this flyer for?</h2>
+      <ul className="p3-card p3-list">
+        {!unread && NOT_SURE.map((k) => eventRow(kit, k))}
+        <Pick title={unread ? 'Search your events' : 'Another event'} sub="Search by event or venue" onClick={() => kit.set({ ...kit.state, picking: true, toast: '' })} />
+        <Pick title="It is a new event" sub="Not on the calendar yet" onClick={() => choose(kit, 'new')} />
+      </ul>
+      {unread && <TextLink onClick={() => kit.set({ ...kit.state, toast: 'Reading it again.' })}>Try reading it again</TextLink>}
+    </>
+  );
+}
+
+function Picker({ kit }: { kit: Kit }) {
+  const q = kit.d.t.search ?? '';
+  const found = Object.keys(EVENTS).filter((k) => `${EVENTS[k].name} ${EVENTS[k].venue}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <>
+      <Top back="Back to the flyer" onBack={() => kit.set({ ...kit.state, picking: false })} />
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+        <button type="button" onClick={kit.onZoom} aria-label="See the flyer bigger" style={{ width: 72, flex: 'none', padding: 0, border: 0, background: 'none' }}><Pic title={kit.item.title} hue={kit.item.hue} /></button>
+        <h1 className="p3-name">Which event is this flyer for?</h1>
+      </div>
+      <input className="p3-in" style={{ ...BLOCK, minHeight: 48 }} type="search" placeholder="Search by event or venue" aria-label="Search by event or venue" value={q} onChange={(e) => kit.text('search', e.target.value)} />
+      <ul className="p3-card p3-list">
+        {found.map((k) => eventRow(kit, k))}
+        <Pick title="It is a new event" sub="Not on the calendar yet" onClick={() => choose(kit, 'new')} />
+      </ul>
+    </>
+  );
+}
+
+export default function Card(props: Props) {
+  const { item, state, set } = props;
+  const d = state.drafts[item.id] ?? { t: {}, k: {} };
+  const draft = (next: Draft) => set({ ...state, drafts: { ...state.drafts, [item.id]: next } });
+  const kit: Kit = {
+    ...props,
+    d,
+    text: (key, value) => draft({ ...d, t: { ...d.t, [key]: value } }),
+    tick: (key, value) => draft({ ...d, k: { ...d.k, [key]: value } }),
+    // Saved or binned: on to the next card, or back to the list when none is left.
+    finish: (msg, stay) => {
+      const items = state.items.filter((x) => x.id !== item.id);
+      const next = stay ? undefined : items.find((x) => x.kind !== 'reading');
+      set({ ...state, items, toast: msg, picking: false, done: [{ title: item.title, hue: item.hue, msg }, ...state.done], screen: next ? 'card' : 'inbox', id: next?.id ?? null });
+      window.scrollTo(0, 0);
+    },
+  };
+  const todo = state.items.filter((x) => x.kind !== 'reading');
+  return (
+    <div className="p3-stack">
+      {state.picking ? <Picker kit={kit} /> : (
+        <>
+          <Top
+            onBack={() => set({ ...state, screen: 'inbox', id: null })}
+            middle={`${todo.findIndex((x) => x.id === item.id) + 1} of ${todo.length}`}
+            onBin={() => kit.finish('Binned. Nothing on the calendar changed.')}
+          />
+          <Toast msg={state.toast} />
+          {item.kind === 'art' && <ArtCard kit={kit} />}
+          {item.kind === 'changed' && <ChangedCard kit={kit} />}
+          {(item.kind === 'cancel' || item.kind === 'moved') && <CancelMoveCard kit={kit} />}
+          {item.kind === 'dates' && <DatesCard kit={kit} />}
+          {item.kind === 'new' && <NewCard kit={kit} />}
+          {(item.kind === 'unsure' || item.kind === 'unread') && <AskCard kit={kit} />}
         </>
       )}
     </div>

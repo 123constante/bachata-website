@@ -1,36 +1,37 @@
-// Where an Android share lands. Shows only: what happened to the pictures, and what to do next.
-import { flyerArt } from './data';
+// Where an Android share lands: what happened to the picture, and what to do next.
+import { Bar, Btn, Pic, type ScreenProps } from './parts';
+import { stateFor } from './data';
 
-type Copy = { title: string; body: string; pictures: number; action?: string; next?: string };
-
-const COPY: Record<string, Copy> = {
-  saved: { title: 'Saved, reading', body: 'Your flyer is in the inbox. It takes about a minute to read.', pictures: 1, next: 'inbox' },
-  many: { title: '10 saved, reading', body: 'One card each. You can share up to 10 pictures at a time.', pictures: 10, next: 'inbox' },
-  link: { title: 'Send a screenshot', body: 'Only a link arrived, and we cannot read a picture from it. Take a screenshot of the flyer and share that.', pictures: 0 },
-  signedout: { title: 'Sign in to finish', body: 'Your flyer is held on this phone. Sign in and it uploads.', pictures: 1, action: 'Sign in' },
-  offline: { title: 'No signal', body: 'Your flyer is held on this phone. It sends when you are back online.', pictures: 1 },
-  failed: { title: 'That did not send', body: 'Your flyer is still on this phone.', pictures: 1, action: 'Try again' },
-  already: { title: 'Already here', body: 'You have shared this flyer before, so there is no second card.', pictures: 1, next: 'card-art' },
-};
-
-export default function ShareLanding({ kind }: { kind: string }) {
-  const copy = COPY[kind];
+export default function ShareLanding({ state, set }: ScreenProps) {
+  const toInbox = () => set({ ...stateFor('inbox'), done: state.done });
+  if (state.screen === 'wa') {
+    return (
+      <div className="p3-stack">
+        <h1 className="p3-name">Got it</h1>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+          <Pic title="EXAMPLE" hue={0} width={112} />
+          <div className="p3-grow">
+            <p style={{ margin: 0 }}><b>Reading it now.</b> About a minute.</p>
+            <p className="p3-note" style={{ marginTop: 6 }}>You can go back to WhatsApp. It waits in your inbox, and nothing on the calendar changes until you say so.</p>
+          </div>
+        </div>
+        <Bar why="or press Back to return to WhatsApp"><Btn onClick={toInbox}>Open the inbox</Btn></Bar>
+      </div>
+    );
+  }
   return (
     <div className="p3-stack">
-      <h1 className="p3-name">{copy.title}</h1>
-      <div className="p3-card p3-stack-s">
-        <p className="p3-row-s">{copy.body}</p>
-        {copy.pictures > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: copy.pictures > 1 ? 'repeat(5, 1fr)' : '120px', gap: 8 }}>
-            {Array.from({ length: copy.pictures }, (_, i) => (
-              <img key={i} src={flyerArt('EXAMPLE', (i * 47) % 360)} alt={`Flyer ${i + 1}`} style={{ width: '100%', borderRadius: 8 }} />
-            ))}
-          </div>
-        )}
+      <h1 className="p3-name">Instagram sent a link, not the picture</h1>
+      <p className="p3-note">We can only read a picture. It takes three taps:</p>
+      <div className="p3-card">
+        <ol style={{ margin: 0, paddingLeft: 22, listStyle: 'decimal' }}>
+          <li>Go back to Instagram and open the flyer.</li>
+          <li>Take a screenshot.</li>
+          <li>Tap <b>Share</b> on the screenshot and pick <b>Flyer inbox</b>.</li>
+        </ol>
       </div>
-      {copy.action && <a className="p3-btn p3-btn-link" href="#share-saved">{copy.action}</a>}
-      {copy.next && <a className="p3-btn p3-btn-link" href={`#${copy.next}`}>{kind === 'already' ? 'Open the card' : 'Open the inbox'}</a>}
-      {!copy.next && !copy.action && <a className="p3-link" href="#inbox">Open the inbox</a>}
+      <p className="p3-note">Nothing was added to your inbox.</p>
+      <Bar><Btn line onClick={toInbox}>Open the inbox</Btn></Bar>
     </div>
   );
 }
