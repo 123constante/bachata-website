@@ -142,7 +142,9 @@ const EventRow = forwardRef<HTMLAnchorElement, EventRowProps>(({ event, now, tod
         ))}
         {event.primaryOrganiserName && <p className="by">Hosted by {event.primaryOrganiserName}</p>}
       </div>
-      <img src={event.image} className="th" alt="" width={54} height={54} loading={index < 2 ? 'eager' : 'lazy'} />
+      {event.image
+        ? <img src={event.image} className="th" alt="" width={54} height={54} loading={index < 2 ? 'eager' : 'lazy'} />
+        : <span className="th" aria-hidden="true" />}
     </Link>
   );
 });
@@ -236,9 +238,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
           location: event.location || 'Location TBD',
           occurrenceStartsAt: event.occurrence_starts_at, // branded WallClock
           occurrenceEndsAt: event.occurrence_ends_at,     // branded WallClock | null
-          image:
-            resolveEventImage(event.photo_url, null) ||
-            'https://images.unsplash.com/photo-1546707012-c46675f12716',
+          image: resolveEventImage(event.photo_url, null) || '',
           hasClass: Boolean(classData) || classItems.length > 0,
           hasParty: Boolean(partyData) || partyItems.length > 0,
           classStart: classData ? formatHHmm(classData.start) : formatHHmm(minStr(classItems, 'start_time')),

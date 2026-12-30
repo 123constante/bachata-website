@@ -67,6 +67,7 @@
 .tn .bdg.soon{box-shadow:var(--in)}
 .tn .bdg.live{background:var(--gloss);color:#fff}
 .tn .ev.canc .t0{text-decoration:line-through;opacity:.5}
+.tn .ev span.th{display:block}
 .tn .ev.canc .th{filter:brightness(.55) saturate(.6)}
 .tn .ev.canc h3{text-decoration:line-through;opacity:.8}
 .tn .ev.canc .tm span{text-decoration:line-through}

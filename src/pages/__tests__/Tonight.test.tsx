@@ -93,6 +93,12 @@ describe('B2: the city named is the city asked for (reload / Back included)', ()
 });
 
 describe('B3: pending, offline, failed and empty are four states', () => {
+  it('a night with no photo draws an empty square, never a picture from another site', async () => {
+    show();
+    await screen.findByRole('link', { name: 'Open Mambo Night' });
+    expect(document.querySelector('.ev span.th')).not.toBeNull();
+    expect(document.querySelector('.ev img.th')).toBeNull();
+  });
   it('pending shows the skeleton, not the empty state', () => {
     h.get.mockReturnValue(new Promise(() => {}));
     show();
