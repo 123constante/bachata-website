@@ -136,7 +136,8 @@ export function setupPayload(a: Answers): Record<string, unknown> {
     pay: {
       methods: a.pay,
       ...(a.pay.includes('ticket_link') ? { ticket_url: a.link.trim() } : {}),
-      ...(price !== null && !Number.isNaN(price) ? { price, currency: 'GBP' } : {}),
+      // No currency: the server picks it (the venue country's; GBP in the UK).
+      ...(price !== null && !Number.isNaN(price) ? { price } : {}),
     },
   };
 }
@@ -185,6 +186,7 @@ const REFUSALS: Readonly<Record<string, RefusalRow>> = {
   venue_invalid: { step: 'venue', line: CHOOSE_VENUE },
   venue_not_found: { step: 'venue', line: CHOOSE_VENUE },
   venue_not_uk: { step: 'venue', line: 'That place is outside the UK. Message us on WhatsApp.' },
+  town_needed: { step: 'venue', line: 'We could not find the town for that place. Message us on WhatsApp.' },
   venue_nearby: { step: 'pay', line: WORDS.nearby },
   limit_reached: { step: 'pay', line: 'That is the limit for today. Try again tomorrow, or message us on WhatsApp.' },
   flag_off: { step: 'pay', line: CLOSED },

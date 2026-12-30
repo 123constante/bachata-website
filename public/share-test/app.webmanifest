@@ -1,0 +1,23 @@
+{
+  "id": "/share-test/",
+  "name": "Flyer test",
+  "short_name": "Flyer test",
+  "start_url": "/share-test/index.html",
+  "scope": "/share-test/",
+  "display": "standalone",
+  "icons": [
+    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "share_target": {
+    "action": "/share-test/receive",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "pictures", "accept": ["image/*"] }]
+    }
+  }
+}
