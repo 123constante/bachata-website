@@ -20,7 +20,7 @@ export async function loadDancerRows(): Promise<PeopleRow[]> {
     const [{ data, error }, hiddenIds] = await Promise.all([
       supabase
         .from("dancer_profiles")
-        .select("id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)")
+        .select("id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year)")
         .or("is_active.is.null,is_active.eq.true")
         .order("created_at", { ascending: false }),
       fetchDancerDirectoryHiddenIds(supabase),

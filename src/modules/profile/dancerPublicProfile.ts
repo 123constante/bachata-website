@@ -1,7 +1,7 @@
 import type { Database } from "@/integrations/supabase/types";
 import { resolvePublicName } from "@/lib/publicName";
 import { withPublicNames } from "@/lib/publicDancerNames";
-import { getPhotoUrl, parsePartnerDetails } from "@/lib/utils";
+import { getPhotoUrl } from "@/lib/utils";
 import { normaliseNationalityCode } from "@/components/people/nationality";
 
 type DancerRow = Database["public"]["Tables"]["dancer_profiles"]["Row"];
@@ -23,13 +23,8 @@ export type DancerPublicRecord = Pick<
     DancingRoleDetails,
     | "dance_started_year"
     | "favorite_styles"
-    | "looking_for_partner"
     | "achievements"
     | "favorite_songs"
-    | "partner_search_role"
-    | "partner_search_level"
-    | "partner_practice_goals"
-    | "partner_details"
   > & { website?: string | null; cities?: { name: string } | null; email?: string | null };
 
 export type DancerPublicQueryRecord = Pick<
@@ -46,8 +41,14 @@ export type DancerPublicQueryRecord = Pick<
   | "website_url"
 > & {
   cities?: { name: string } | null;
-  dancing_role_details?: DancingRoleDetails | DancingRoleDetails[] | null;
+  dancing_role_details?: RoleDetailsRow | RoleDetailsRow[] | null;
 };
+
+/** The role-details columns named in DANCER_PUBLIC_COLS. Partner answers are private: never read them here. */
+type RoleDetailsRow = Pick<
+  DancingRoleDetails,
+  "dance_started_year" | "favorite_styles" | "achievements" | "achievements_dated" | "favorite_songs"
+>;
 
 /**
  * The ONE PostgREST column list for a public dancer profile.
@@ -68,7 +69,7 @@ export type DancerPublicQueryRecord = Pick<
 // it here rather than at each call site is the whole point -- the cast this
 // replaced is what let the two copies drift in the first place.
 export const DANCER_PUBLIC_COLS =
-  "id, first_name, nationality, dance_role, instagram, facebook, avatar_url, website_url, cities!based_city_id(name), dancing_role_details(*)" as const;
+  "id, first_name, nationality, dance_role, instagram, facebook, avatar_url, website_url, cities!based_city_id(name), dancing_role_details(dance_started_year, favorite_styles, achievements, achievements_dated, favorite_songs)" as const;
 
 /**
  * `surname` / `display_name` are NOT in DANCER_PUBLIC_COLS: a direct column read
@@ -157,9 +158,6 @@ function datedMatchesLegacy(dated: { text: string }[], legacy: string[]): boolea
 export const achievementLine = ({ text, year }: DatedAchievement): string =>
   year === null ? text : `${text} (${year})`;
 
-const toNumberOrNull = (value: unknown): number | null =>
-  typeof value === "number" && Number.isFinite(value) ? value : null;
-
 export const partnerYearsLabel = (min: number | null, max: number | null): string | null => {
   if (min === null && max === null) return null;
   if (max === null) return `${min}+ years`;
@@ -211,16 +209,6 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
   const dated = normalizeDatedAchievements(
     (canonicalRecord as { achievements_dated?: unknown }).achievements_dated,
   );
-  const rawPartnerDetails = canonicalRecord.partner_details;
-  const partnerDetailsText =
-    typeof rawPartnerDetails === "string"
-      ? parsePartnerDetails(rawPartnerDetails)
-      : rawPartnerDetails !== null &&
-          typeof rawPartnerDetails === "object" &&
-          !Array.isArray(rawPartnerDetails)
-        ? parsePartnerDetails(rawPartnerDetails as Record<string, unknown>)
-        : "";
-
   // Was `buildFullName(first_name, surname) || "Dancer"`, which shipped the
   // literal string "Dancer" as the <h1> and <title> of 44 live profiles whose
   // names are in `display_name`. The placeholder ALSO defeated the noindex in
@@ -247,7 +235,8 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
     dancingStartDate: null,
     favoriteStyles: normalizeStringArray(canonicalRecord.favorite_styles),
     partnerRole: canonicalRecord.dance_role,
-    lookingForPartner: Boolean(canonicalRecord.looking_for_partner),
+    // Partner answers are private (owner decision 2026-12-30): no public page shows them.
+    lookingForPartner: false,
     achievements: normalizeStringArray(canonicalRecord.achievements),
     achievementsDated: dated,
     // Use the dated list only when it is in step with the legacy list (admin save
@@ -257,12 +246,12 @@ export const mapDancerPublicProfile = (record: DancerPublicRecord | DancerPublic
         ? dated.map(achievementLine)
         : normalizeStringArray(canonicalRecord.achievements),
     favoriteSongs: normalizeStringArray(canonicalRecord.favorite_songs),
-    partnerSearchRole: canonicalRecord.partner_search_role,
-    partnerSearchLevel: normalizeStringArray(canonicalRecord.partner_search_level),
-    partnerYearsMin: toNumberOrNull((canonicalRecord as Record<string, unknown>).partner_years_min),
-    partnerYearsMax: toNumberOrNull((canonicalRecord as Record<string, unknown>).partner_years_max),
-    partnerPracticeGoals: normalizeStringArray(canonicalRecord.partner_practice_goals),
-    partnerDetailsText,
+    partnerSearchRole: null,
+    partnerSearchLevel: [],
+    partnerYearsMin: null,
+    partnerYearsMax: null,
+    partnerPracticeGoals: [],
+    partnerDetailsText: "",
     isVerified: false,
     goals: [],
     connectLinks: {

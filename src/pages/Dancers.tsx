@@ -30,7 +30,6 @@ type Dancer = {
   favorite_styles: string[] | null;
   dance_started_year: number | null;
   avatar_url: string | null;
-  looking_for_partner: boolean | null;
   cities: { name: string } | null;
   nationality: string | null;
   dance_role: string | null;
@@ -68,7 +67,7 @@ const DancersLegacy = () => {
         const [{ data, error }, hiddenIds] = await Promise.all([
           supabase
             .from('dancer_profiles')
-            .select('id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year, looking_for_partner)')
+            .select('id, first_name, avatar_url, nationality, dance_role, cities!based_city_id(name), dancing_role_details(favorite_styles, dance_started_year)')
             .or('is_active.is.null,is_active.eq.true')
             // No photo, not listed: the photo is the minimum, and unclaimed auto stubs have none.
             .not('avatar_url', 'is', null)
@@ -83,7 +82,6 @@ const DancersLegacy = () => {
           ...row,
           favorite_styles: row.dancing_role_details?.favorite_styles ?? null,
           dance_started_year: row.dancing_role_details?.dance_started_year ?? null,
-          looking_for_partner: row.dancing_role_details?.looking_for_partner ?? null,
         })));
       } catch (error: any) {
         setFailed(true);
