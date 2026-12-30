@@ -29,7 +29,7 @@ export function usePastedFlyer(on: boolean): { file: File | null; lost: boolean;
   useEffect(() => {
     if (!on || have.current) return undefined;
     const opener = window.opener as Window | null;
-    if (!opener) { setLost(true); return undefined; }
+    if (!opener) return undefined;
     const onMessage = (e: MessageEvent) => {
       if (have.current || e.source !== opener || !fromAdminApp(e.origin)) return;
       const d = e.data as { type?: unknown; file?: unknown } | null;
@@ -41,7 +41,9 @@ export function usePastedFlyer(on: boolean): { file: File | null; lost: boolean;
     const t = setTimeout(() => { if (!have.current) setLost(true); }, PASTED_WAIT_MS);
     return () => { clearTimeout(t); window.removeEventListener('message', onMessage); };
   }, [on]);
-  return { file, lost, choose: (f) => { if (f) take(f); } };
+  // no opener: nothing can arrive, so it is lost without waiting
+  const noOpener = on && !file && typeof window !== 'undefined' && !window.opener;
+  return { file, lost: lost || noOpener, choose: (f) => { if (f) take(f); } };
 }
 
 // The create flow: the picture waits here from the first question until the form is on screen.

@@ -87,7 +87,7 @@ export function PastedForCreate() {
   const [on, setOn] = useState(() => params.get(PASTED_PARAM) === '1');
   const got = usePastedFlyer(on);
   const { file } = got;
-  useEffect(() => { if (file) { holdPasted(file); setOn(false); } }, [file]);
+  useEffect(() => { if (file) holdPasted(file); }, [file]);
   useEffect(() => () => holdPasted(null), []);
   if (!on || file) return null;
   return <Sheet {...got} current={null} status="lost" onUse={() => undefined} onClose={() => setOn(false)} />;

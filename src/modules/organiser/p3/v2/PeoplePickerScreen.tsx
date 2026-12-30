@@ -146,17 +146,16 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
   }, []);
 
   // NEW (B): same name already there = show it first; adding then needs a second tap.
-  const [sameAsked, setSameAsked] = useState(false);
-  useEffect(() => { setSameAsked(false); }, [t]);
+  const [askedFor, setAskedFor] = useState<string | null>(null);
   const told = addName === t ? sameNames : undefined;
-  useEffect(() => { if (told?.length) setSameAsked(true); }, [told]);
+  const sameAsked = askedFor === t || !!told?.length;
   const same = rows.filter((r) => r.name.trim().toLowerCase() === t.toLowerCase());
   const addRow = onAdd && ready && !q.isLoading && !searchFailed && (
     <>
       {sameAsked && <p className="pm-why" role="alert">{ADD.same}</p>}
       {(addState === 'failed' || addState === 'offline') && <p className="pm-why" role="alert">{addState === 'failed' ? ADD.failed : ADD.offline}</p>}
       <button type="button" className="pm-row pm-invite" data-testid="picker-add-row" disabled={addState === 'saving'} aria-busy={addState === 'saving'}
-        onClick={() => { if (same.length > 0 && !sameAsked) setSameAsked(true); else (sameAsked && onAddAnyway ? onAddAnyway : onAdd)(t); }}>
+        onClick={() => { if (same.length > 0 && !sameAsked) setAskedFor(t); else (sameAsked && onAddAnyway ? onAddAnyway : onAdd)(t); }}>
         <b>{addState === 'saving' ? ADD.saving : sameAsked ? ADD.anyway(word) : ADD.row(t, word)}</b>
         <small>{ADD.hint}</small>
       </button>
