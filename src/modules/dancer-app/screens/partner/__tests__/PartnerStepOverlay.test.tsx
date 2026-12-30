@@ -260,7 +260,9 @@ describe('Edit profile: the Dance partner row', () => {
     else expect(shown).not.toMatch(/looking for a partner can/);
     toast.mockClear();
     await openStep();
-    fireEvent.click(go());
+    fireEvent.click(go()); // Continue
+    await screen.findByTestId('partner-sheet');
+    fireEvent.click(go()); // Save
     await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: said || line }));
     seekers.reply = listed;
   });
