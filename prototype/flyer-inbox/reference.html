@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flyer inbox: a better version (drawing, made-up data)</title>
+<style>
+:root{--bg:#f7f3ef;--card:#fff;--card2:#f1ebe5;--line:#e4dbd2;--line2:#8a7d71;--fg:#1d0a03;--mut:#5f5248;--red:#a8461a;--danger:#b3261e;--cancel-bg:#fbe4e1;--ok-bg:#e2f4ea;--ok-fg:#17663f;--warn-bg:#fde8dc;--warn-fg:#8a3510}
+*{box-sizing:border-box}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:430px;margin:0 auto;padding:12px}
+.top h1{font-size:19px;margin:0 0 2px}
+.top p{margin:0 0 10px;color:var(--mut);font-size:14px}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.sw button{min-height:40px;padding:6px 11px;border:1px solid var(--line2);border-radius:99px;background:var(--card);font-size:13px;font-weight:600}
+.sw button[aria-pressed=true]{background:var(--fg);color:#fff;border-color:var(--fg)}
+.phone{background:#fff;border:1px solid var(--line);border-radius:22px;min-height:560px;display:flex;flex-direction:column;position:relative}
+.scr{padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-width:0}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px 12px;display:flex;flex-direction:column;gap:8px;border-radius:0 0 22px 22px}
+.bar .why{margin:0;font-size:14px;color:var(--mut);text-align:center}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.lnk{background:none;border:0;padding:10px 0;color:var(--red);font-weight:600;font-size:15px;text-align:left}
+.lnk.bin{color:var(--danger)}
+.btn{display:block;width:100%;min-height:50px;padding:10px 14px;border:0;border-radius:99px;background:var(--fg);color:#fff;font-weight:700;font-size:16px;text-align:center}
+.btn.line{background:#fff;color:var(--fg);border:1.5px solid var(--fg)}
+.btn.red{background:var(--danger)}
+.btn:disabled{background:var(--card2);color:var(--mut);border-color:var(--card2);cursor:default}
+.btn.sm{min-height:44px;width:auto;font-size:14px;padding:8px 14px}
+h2{font-size:24px;line-height:1.15;margin:0;letter-spacing:-.01em}
+h3{font-size:16px;margin:4px 0 0}
+p{margin:0}
+.mut{color:var(--mut);font-size:14px}
+.box{border:1px solid var(--line);border-radius:16px;background:#fff;padding:12px}
+.warn{background:var(--warn-bg);color:var(--warn-fg);border-radius:12px;padding:10px 12px;font-size:15px}
+.bad{background:var(--cancel-bg);color:var(--danger);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600}
+.ok{background:var(--ok-bg);color:var(--ok-fg);border-radius:12px;padding:8px 12px;font-size:14px;font-weight:600}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--card2);color:var(--mut)}
+.tag.red{background:var(--cancel-bg);color:var(--danger)}.tag.amb{background:var(--warn-bg);color:var(--warn-fg)}.tag.grn{background:var(--ok-bg);color:var(--ok-fg)}
+.list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.list li+li{border-top:1px solid var(--line)}
+.row{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px;background:#fff;border:0;text-align:left;min-height:64px}
+.row:disabled{opacity:.6;cursor:default}
+.row b{display:block;font-size:16px;overflow-wrap:anywhere}
+.row .s{display:block;font-size:14px;color:var(--mut)}
+.g{flex:1;min-width:0}
+.thumb{width:48px;flex:none;border-radius:6px;overflow:hidden;line-height:0}
+.thumb svg,.fly svg,.pic svg,.crop svg{width:100%;height:auto;display:block}
+.quick{margin:0 12px 12px 72px}
+.verdict{display:flex;gap:12px;align-items:flex-start}
+.fly{width:112px;flex:none;border:0;padding:0;background:none;border-radius:10px;overflow:hidden;position:relative;line-height:0}
+.fly i{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.65);color:#fff;font:600 11px/1 system-ui;padding:4px 6px;border-radius:99px;font-style:normal}
+.ename{display:block;background:none;border:0;padding:0;text-align:left;font-weight:800;font-size:20px;line-height:1.15;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pic{border-radius:10px;overflow:hidden;line-height:0}
+.cap{font-size:13px;font-weight:700;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.ch{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.ch[aria-pressed=true]{border-color:var(--fg);background:#fffaf6}
+.ch .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.ch .nf{display:grid;grid-template-columns:52px 1fr;gap:2px 8px;font-size:15px;margin-top:6px}
+.ch .nf i{font-style:normal;color:var(--mut);font-size:13px;padding-top:2px}
+.ch .old{color:var(--mut)}
+.crop{height:34px;border-radius:6px;overflow:hidden;margin-top:8px;line-height:0}
+.crop svg{height:34px}
+.tk{width:26px;height:26px;border:2px solid var(--line2);border-radius:7px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#fff}
+[aria-pressed=true] .tk{background:var(--fg);border-color:var(--fg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{min-height:48px;border:1.5px solid var(--line2);border-radius:14px;background:#fff;padding:8px 10px;font-weight:600;font-size:15px}
+.opt[aria-pressed=true]{background:var(--fg);color:#fff;border-color:var(--fg)}
+label.f{display:block;font-weight:700;font-size:14px}
+label.f input,label.f textarea,.in{display:block;width:100%;margin-top:4px;min-height:48px;border:1.5px solid var(--line2);border-radius:14px;padding:10px 12px;font:inherit;font-size:16px;background:#fff;color:var(--fg);min-width:0}
+label.f textarea{min-height:84px;resize:vertical}
+.move{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;flex-wrap:wrap}
+.move s{color:var(--mut);font-weight:600}
+.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+.zoom{position:fixed;inset:0;background:rgba(20,8,0,.9);display:flex;align-items:center;justify-content:center;padding:12px;z-index:9;border:0;width:100%}
+.zoom svg{width:min(100%,420px);height:auto;border-radius:12px}
+.notes{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.notes h4{margin:0 0 6px;font-size:15px}
+.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:14px}
+.yes{display:inline-block;background:var(--danger);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;margin-right:4px;vertical-align:1px}
+.grp{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.dr{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:0;border-top:1px solid var(--line);padding:10px 2px;min-height:52px}
+.dr:first-of-type{border-top:0}
+.dr b{display:block}.dr .s{font-size:14px;color:var(--mut);display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Flyer inbox: a better version</h1>
+    <p>A drawing with made-up data. Nothing is saved or sent. Tap a button to see a kind of flyer, then tap through the phone. Notes under the phone say what changed and why.</p>
+    <div class="sw" id="sw"></div>
+  </div>
+  <div class="phone" id="phone"></div>
+  <div class="notes" id="notes"></div>
+</div>
+<div id="over"></div>
+<script>
+// ---------- made-up data (same names as the first drawing) ----------
+function flyer(title, hue, crop) {
+  var vb = crop ? '0 ' + crop[0] + ' 300 ' + crop[1] : '0 0 300 400';
+  var t = function (y, s, x) { return '<text x="150" y="' + y + '" font-family="sans-serif" font-weight="700" font-size="' + s + '" fill="#fff" text-anchor="middle">' + x + '</text>'; };
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '"' + (crop ? ' preserveAspectRatio="xMidYMid slice"' : '') + ' role="img" aria-label="Made-up flyer"><rect width="300" height="400" fill="hsl(' + hue + ',55%,32%)"/>' +
+    t(50, 18, 'EXAMPLE FLYER') + t(130, title.length > 14 ? 24 : 30, title) + t(175, 17, 'GUEST ALEX EXAMPLE') + t(210, 24, '8PM - 1AM') + t(260, 20, 'THE SAMPLE HALL') + t(295, 14, 'TWO CLASSES + SOCIAL') + t(340, 24, '&#163;12 on the door') + '</svg>';
+}
+var EV = {
+  ff: { name: 'Friday Fusion', venue: 'The Sample Hall', when: 'Fridays, 8pm', day: 'Friday', next: ['Fri 8 Jan', 'Fri 15 Jan', 'Fri 22 Jan'] },
+  ss: { name: 'Sunday Social', venue: 'Example Dance Studio', when: 'Sundays, 7pm', day: 'Sunday', next: ['Sun 10 Jan', 'Sun 17 Jan', 'Sun 24 Jan'] },
+  tp: { name: 'Tuesday Practice', venue: 'Example Dance Studio', when: 'Tuesdays, 7:30pm', day: 'Tuesday', next: ['Tue 12 Jan', 'Tue 19 Jan', 'Tue 26 Jan'] },
+  hp: { name: 'Harbour Party', venue: 'Placeholder Social Club', when: 'One date: Sat 23 Jan', day: '', next: ['Sat 23 Jan'] },
+  sat: { name: 'Saturday Socials', venue: 'The Sample Hall', when: 'Saturdays, 9pm', day: 'Saturday', next: ['Sat 2 Jan', 'Sat 9 Jan', 'Sat 16 Jan'] },
+  n1: { name: 'Bachata Night at The Sample Hall', venue: 'The Sample Hall', when: 'Thursdays, 7:30pm', day: 'Thursday', next: ['Thu 7 Jan', 'Thu 14 Jan', 'Thu 21 Jan'] },
+  n2: { name: 'Bachata Night at Example Studio', venue: 'Example Dance Studio', when: 'First Thursday, 8pm', day: 'first Thursday', next: ['Thu 7 Jan', 'Thu 4 Feb', 'Thu 4 Mar'] },
+  n3: { name: 'Bachata Social Night', venue: 'Placeholder Social Club', when: 'Saturdays, 9pm', day: 'Saturday', next: ['Sat 9 Jan', 'Sat 16 Jan', 'Sat 23 Jan'] }
+};
+var HELD = 12; // people with a place on the date (the first drawing uses 12 too)
+var VENUES = [['The Sample Hall', 'London'], ['Example Dance Studio', 'London'], ['Placeholder Social Club', 'Bristol']];
+var CHANGES = [
+  { id: 'time', f: 'Time', now: '7pm to 12am', fl: '8pm to 1am', crop: [186, 34], mail: 1 },
+  { id: 'venue', f: 'Venue', now: 'Example Dance Studio, London', fl: 'The Sample Hall, London', crop: [238, 34], mail: 1 },
+  { id: 'guest', f: 'People and guest', now: 'DJ Sample', fl: 'DJ Sample, guest Alex Example', crop: [155, 34] },
+  { id: 'price', f: 'Price', now: '\u00a310 on the door', fl: '\u00a312 on the door', crop: [316, 34] },
+  { id: 'name', f: 'Name', now: 'Sunday Social', fl: 'Sunday Social: Winter Edition', crop: [104, 34] },
+  { id: 'words', f: 'Description', now: 'Classes then social dancing.', fl: 'Two classes, then social dancing until late.', crop: [276, 30] }
+];
+var DATES = [
+  { d: 'Sat 26 Dec', fl: 'DJ Sample', gone: 'Date passed' },
+  { d: 'Sat 2 Jan', now: '', fl: 'Sam Placeholder' },
+  { d: 'Sat 9 Jan', now: 'DJ Sample', fl: 'DJ Sample' },
+  { d: 'Sat 16 Jan', now: '', fl: 'DJ Sample' },
+  { d: 'Sat 23 Jan', fl: 'Alex Example', gone: 'Cancelled' },
+  { d: 'Sat 30 Jan', now: 'DJ Sample', fl: 'Sam Placeholder' },
+  { d: 'Sat 6 Feb', now: '', fl: 'Alex Example' },
+  { d: 'Sat 13 Feb', now: 'Alex Example', fl: 'DJ Sample' },
+  { d: 'Sat 20 Feb', now: '', fl: 'Sam Placeholder' },
+  { d: 'Sat 27 Feb', fl: 'Alex Example', gone: 'Not on the calendar' }
+];
+function fresh() {
+  return [
+    { id: 'cancel', kind: 'cancel', words: 'Sorry all, no practice this Tuesday. See you the week after!', ev: 'tp', date: 'Tue 12 Jan', title: 'TUESDAY PRACTICE', hue: 340, what: 'Flyer says cancelled', tone: 'red' },
+    { id: 'moved', kind: 'moved', words: 'Harbour Party is now on the 30th. Same place!', ev: 'hp', date: 'Sat 23 Jan', to: 'Sat 30 Jan', title: 'HARBOUR PARTY', hue: 190, what: 'Flyer says moved to Sat 30 Jan', tone: 'red' },
+    { id: 'changed', kind: 'changed', words: 'New flyer for Sunday. Please update it, thanks!', ev: 'ss', date: 'Sun 10 Jan', title: 'SUNDAY SOCIAL', hue: 210, what: '6 things differ', tone: 'amb' },
+    { id: 'art', kind: 'art', ev: 'ff', date: 'Fri 8 Jan', title: 'FRIDAY FUSION', hue: 14, what: 'New picture, nothing else differs', tone: 'grn', quick: 1 },
+    { id: 'dates', kind: 'dates', ev: 'sat', date: '10 dates on one poster', title: 'SATURDAY SOCIALS', hue: 255, what: 'Guests for 10 dates', tone: '' },
+    { id: 'new', kind: 'new', words: 'Can you add our new night? Thank you!', name: 'Moonlight Social', date: 'Sat 16 Jan', title: 'MOONLIGHT SOCIAL', hue: 285, what: 'New event', tone: '' },
+    { id: 'unsure', kind: 'unsure', name: 'Bachata Night', date: 'Thu 7 Jan', title: 'BACHATA NIGHT', hue: 160, what: 'Which event is it?', tone: 'amb' },
+    { id: 'unread', kind: 'unread', words: 'Flyer for this weekend xx', name: 'Shared picture', date: 'Shared today', title: 'SHARED PICTURE', hue: 220, what: 'Could not read it: you choose', tone: 'amb' },
+    { id: 'reading', kind: 'reading', name: 'New flyer', date: 'Shared just now', title: 'EXAMPLE', hue: 100, what: 'Reading, about a minute', tone: '' }
+  ];
+}
+// ---------- state ----------
+var S = { tab: 'inbox', screen: 'inbox', id: null, items: fresh(), done: [], toast: '', d: {}, pick: null, first: false };
+function it() { return S.items.filter(function (x) { return x.id === S.id; })[0]; }
+function dr() { return S.d[S.id] || (S.d[S.id] = { t: {}, k: {} }); }
+function ev(i) { return EV[i.ev]; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function left() { return S.items.filter(function (x) { return x.kind !== 'reading'; }); }
+
+var TABS = [['inbox', 'Inbox'], ['first', 'First time'], ['wa', 'Shared from WhatsApp'], ['ig', 'Instagram link'], ['art', 'New picture'], ['changed', 'Something changed'], ['cancel', 'Cancelled'], ['moved', 'Moved'], ['dates', 'Many dates'], ['new', 'New event'], ['unsure', 'Not sure which event'], ['unread', 'Could not read'], ['sold', 'Cancelled, tickets sold']];
+// ---------- situations added after the second critique ----------
+function nwTop(title, sub) { return '<div class="nav"><button class="lnk" onclick="go(\'inbox\')">&lsaquo; Inbox</button><button class="lnk bin" onclick="tell(\'Binned.\')">Bin</button></div><h2>' + title + '</h2>' + (sub ? '<p class="mut">' + sub + '</p>' : ''); }
+function nwPic(name, hue) { return '<span style="display:block;width:84px;flex:none">' + flyer(name, hue) + '</span>'; }
+function nwRow(b, sub, tag) { return '<li><button class="row" onclick="tell(\'This opens that card.\')"><span><b>' + b + '</b><span class="mut">' + sub + '</span>' + (tag ? ' <span class="tag amb">' + tag + '</span>' : '') + '</span></button></li>'; }
+function nwBtn(t, cls) { return '<button class="btn ' + (cls || '') + '" onclick="tell(\'Drawing only: nothing is saved.\')">' + t + '</button>'; }
+function nwScreen(k) {
+  var h = '', b = '';
+  if (k === 'two') { h = nwTop('2 pictures, one flyer', 'Shared together, so read as front and back.') + '<div style="display:flex;gap:8px">' + nwPic('WINTER BALL', 260) + nwPic('TIMETABLE', 260) + '</div><div class="box"><b>Sunday Social, Sun 10 Jan</b><p class="mut">New picture and new times</p></div>'; b = nwBtn('Check the changes') + nwBtn('These are 2 separate flyers', 'line'); }
+  if (k === 'several') { h = nwTop('3 events on one poster', 'Do them one at a time.') + '<div style="display:flex">' + nwPic('JANUARY', 20) + '</div><ul class="list">' + nwRow('Friday Fusion, Fri 8 Jan', 'New picture') + nwRow('Sunday Social, Sun 10 Jan', 'New guest') + nwRow('Winter Workshop, Sat 16 Jan', 'Not on the calendar', 'New event') + '</ul>'; }
+  if (k === 'words') { h = nwTop('Cancelled tonight?', 'A message with no picture.') + '<div class="box"><p>"Sorry all, no Tuesday Practice tonight, the heating is broken"</p></div><div class="box"><b>Tuesday Practice, Tue 12 Jan</b><p class="mut">Example Dance Studio, 7:30pm</p></div><div class="warn">12 people have a place. Do you want them emailed?</div>'; b = nwBtn('Cancel Tue 12 Jan and email 12', 'red') + nwBtn('Cancel Tue 12 Jan, no email', 'line') + nwBtn('It is not cancelled', 'line'); }
+  if (k === 'off') { h = nwTop('Off until February', 'Friday Fusion, The Sample Hall') + '<div style="display:flex">' + nwPic('BACK IN FEB', 200) + '</div><div class="box"><b>These nights would be off</b><p class="mut">Fri 8, 15, 22 and 29 Jan. Back on Fri 5 Feb.</p></div>'; b = nwBtn('Pause until Fri 5 Feb', 'red') + nwBtn('It is not off', 'line'); }
+  if (k === 'adddate') { h = nwTop('A date you do not have', 'Harbour Party, Placeholder Social Club') + '<div style="display:flex">' + nwPic('HARBOUR PARTY', 190) + '</div><div class="box"><b>Sat 20 Feb is not on the calendar</b><p class="mut">The calendar only has Sat 23 Jan.</p></div><div class="warn">A newer flyer for this event arrived after this one.</div>'; b = nwBtn('Add Sat 20 Feb with this picture') + nwBtn('Not this event?', 'line'); }
+  if (k === 'who') { h = nwTop('New event', 'Winter Workshop, Sat 16 Jan') + '<h3>Who is the organiser?</h3><p class="mut">The flyer does not say for sure. Pick one.</p><ul class="list">' + nwRow('Example Dance Co', 'London') + nwRow('Sample Socials', 'Bristol') + nwRow('Search all organisers', '56 pages') + '</ul><h3>Guest</h3><div class="box"><p>Alex Example: two people have this name.</p><p class="mut">Pick one, or add a new person by name.</p></div>'; b = '<button class="btn" disabled>Pick the organiser to go live</button>'; }
+  if (k === 'monthly') { h = nwTop('A monthly event', 'Also used for courses and festivals.') + '<div style="display:flex">' + nwPic('FIRST SATURDAY', 320) + '</div><div class="box"><b>First Saturday of the month</b><p class="mut">The Sample Hall, 8pm to 1am</p></div><p class="mut">This opens the create screens you already use, with the flyer filled in.</p>'; b = nwBtn('Open and check it'); }
+  return '<div class="scr">' + (S.toast ? '<div class="ok">' + S.toast + '</div>' : '') + h + '</div>' + (b ? bar(b) : '');
+}
+var NW = { two: '2 pictures', several: '3 events on a poster', words: 'Words only', off: 'Off until', adddate: 'Date not listed', who: 'Organiser + guest', monthly: 'Monthly or course' };
+Object.keys(NW).forEach(function (k) { TABS.push([k, 'NEW: ' + NW[k]]); });
+function go(tab) {
+  S = { tab: tab, screen: 'inbox', id: null, items: fresh(), done: [], toast: '', d: {}, pick: null, first: tab === 'first' };
+  if (NW[tab]) S.screen = 'nw';
+  else if (tab === 'wa' || tab === 'ig') S.screen = tab;
+  else if (tab === 'sold') { S.screen = 'card'; S.id = 'cancel'; S.items[0].sold = 8; }
+  else if (tab !== 'inbox' && tab !== 'first') { S.screen = 'card'; S.id = tab; }
+  draw(); window.scrollTo(0, 0);
+}
+function open(id) { S.id = id; S.screen = 'card'; S.toast = ''; draw(); window.scrollTo(0, 0); }
+function back() { S.screen = 'inbox'; S.id = null; S.pick = null; draw(); }
+function finish(msg, stay) {
+  var cur = it(); S.done.unshift({ title: cur.title, hue: cur.hue, msg: msg });
+  S.items = S.items.filter(function (x) { return x.id !== cur.id; });
+  var nx = left()[0]; S.toast = msg; S.pick = null;
+  if (nx && !stay) { S.id = nx.id; S.screen = 'card'; } else { S.id = null; S.screen = 'inbox'; }
+  draw(); window.scrollTo(0, 0);
+}
+function bin() { finish('Binned. Nothing on the calendar changed.'); }
+function setT(k, v, quiet) { dr().t[k] = v; if (!quiet) draw(); }
+function tog(k) { var d = dr(); d.k[k] = !d.k[k]; draw(); }
+function zoom(on) { var c = it(); document.getElementById('over').innerHTML = on && c ? '<button class="zoom" onclick="zoom(0)" aria-label="Close the big flyer">' + flyer(c.title, c.hue) + '</button>' : ''; }
+function tell(msg) { S.toast = msg; draw(); }
+function startPick() { S.pick = { q: '' }; draw(); window.scrollTo(0, 0); }
+function choose(evId) {
+  var c = it(); S.pick = null;
+  var un = c.kind === 'unread' || c.blank;
+  if (evId === 'new') { c.name = un ? '' : (c.ev ? ev(c).name : c.name); c.blank = un; c.ev = null; c.note = 'new'; c.kind = 'new'; S.toast = ''; }
+  else { c.note = un ? 'unread' : c.kind === 'unsure' ? 'unsure' : 'art'; c.ev = evId; c.needDate = un || c.needDate; c.blank = false; c.kind = 'art'; if (c.needDate) c.date = ''; S.toast = 'Checked again against ' + EV[evId].name + '.'; }
+  S.d[c.id] = { t: {}, k: {} }; draw(); window.scrollTo(0, 0);
+}
+
+// ---------- parts ----------
+function nav(c) {
+  var n = left().length, pos = left().indexOf(c) + 1;
+  return '<div class="nav"><button class="lnk" onclick="back()">&lsaquo; Inbox</button><span class="mut">' + pos + ' of ' + n + '</span><button class="lnk bin" onclick="bin()">Bin</button></div>' +
+    (S.toast ? '<p class="ok" role="status">' + esc(S.toast) + '</p>' : '');
+}
+function verdict(c, label, tone, known) {
+  var e = known ? ev(c) : null;
+  return '<div class="verdict"><button class="fly" onclick="zoom(1)" aria-label="See the flyer bigger">' + flyer(c.title, c.hue) + '<i>Tap to zoom</i></button><div class="g">' +
+    '<span class="tag ' + tone + '">' + label + '</span>' +
+    (e ? '<button class="ename" style="margin-top:6px" onclick="tell(\'The real one opens this event.\')">' + esc(e.name) + '</button><p class="mut">' + esc(e.venue) + '<br>' + esc(e.when) + '</p><button class="lnk" onclick="startPick()">Not this event?</button>'
+       : '<p style="font-weight:800;font-size:20px;line-height:1.15;margin-top:6px">' + esc(c.name || 'Shared picture') + '</p><p class="mut">' + esc(c.date) + '</p>') +
+    '</div></div>' + (c.words ? '<div class="box"><p class="mut">Words sent with the flyer</p><p>&ldquo;' + esc(c.words) + '&rdquo;</p></div>' : '');
+}
+function mailAsk(c, about) {
+  var m = dr().t.mail;
+  return '<div class="box"><b>' + HELD + ' people have a place on ' + c.date + '.</b><p class="mut" style="margin:2px 0 8px">Who gets an email about ' + about + '?</p><div class="two">' +
+    '<button class="opt" aria-pressed="' + (m === 'all') + '" onclick="setT(\'mail\',\'all\')">Email the ' + HELD + ' people</button>' +
+    '<button class="opt" aria-pressed="' + (m === 'none') + '" onclick="setT(\'mail\',\'none\')">Email nobody</button></div></div>';
+}
+function bar(inner) { return '<div class="bar">' + inner + '</div>'; }
+
+// ---------- screens ----------
+function inbox() {
+  var n = left().length, h = '<div class="scr">';
+  h += '<div class="nav"><h2>Flyer inbox</h2><button class="btn line sm" onclick="tell(\'This is a drawing: the real one opens your pictures. On a computer you can also paste.\')">+ Add a flyer</button></div>';
+  if (S.toast) h += '<p class="ok" role="status">' + esc(S.toast) + '</p>';
+  if (S.first) h += '<div class="box" style="border-color:var(--fg)"><b>One step before you start</b><p class="mut" style="margin:2px 0 10px">Put Flyer inbox on your phone. Then it shows up when you tap Share in WhatsApp.</p><button class="btn" onclick="S.first=false;tell(\'Added. Now share a flyer from WhatsApp.\')">Add to my phone</button><p class="mut" style="margin-top:8px">If nothing happens: tap the three dots at the top right of Chrome, then &ldquo;Add to Home screen&rdquo;.</p></div>';
+  if (!n) h += '<div class="box"><b>All checked</b><p class="mut">Share a flyer from WhatsApp, or add one above.</p></div>';
+  else {
+    h += '<p><b>' + n + ' to check.</b> <span class="mut">Urgent ones first.</span></p><ul class="list">';
+    S.items.forEach(function (c) {
+      var name = c.ev ? ev(c).name : c.name, rd = c.kind === 'reading';
+      h += '<li><button class="row" ' + (rd ? 'disabled' : 'onclick="open(\'' + c.id + '\')"') + '><span class="thumb">' + flyer(c.title, c.hue) + '</span><span class="g"><b>' + esc(name) + '</b><span class="s">' + esc(c.date) + '</span><span class="tag ' + c.tone + '" style="margin-top:4px">' + esc(c.what) + '</span></span>' + (rd ? '' : '<span aria-hidden="true" style="align-self:center;color:var(--mut)">&rsaquo;</span>') + '</button>' +
+        (c.quick ? '<div class="quick"><button class="btn line sm" onclick="S.id=\'' + c.id + '\';finish(\'Saved: new picture on Friday Fusion, Fri 8 Jan only.\',1)">Use for ' + c.date + '</button></div>' : '') + '</li>';
+    });
+    h += '</ul>';
+  }
+  if (S.done.length) {
+    h += '<p class="grp">Done today</p><ul class="list">';
+    S.done.forEach(function (d) { h += '<li><div class="row"><span class="thumb">' + flyer(d.title, d.hue) + '</span><span class="g"><span class="s" style="color:var(--fg)">' + esc(d.msg) + '</span></span></div></li>'; });
+    h += '</ul>';
+  }
+  return h + '</div>';
+}
+function share(kind) {
+  if (kind === 'wa') return '<div class="scr"><h2>Got it</h2><div class="verdict"><span class="fly">' + flyer('EXAMPLE', 0) + '</span><div class="g"><p><b>Reading it now.</b> About a minute.</p><p class="mut" style="margin-top:6px">You can go back to WhatsApp. It waits in your inbox, and nothing on the calendar changes until you say so.</p></div></div></div>' + bar('<button class="btn" onclick="go(\'inbox\')">Open the inbox</button><p class="why">or press Back to return to WhatsApp</p>');
+  return '<div class="scr"><h2>Instagram sent a link, not the picture</h2><p class="mut">We can only read a picture. It takes three taps:</p><div class="box"><ol class="steps"><li>Go back to Instagram and open the flyer.</li><li>Take a screenshot.</li><li>Tap <b>Share</b> on the screenshot and pick <b>Flyer inbox</b>.</li></ol></div><p class="mut">Nothing was added to your inbox.</p></div>' + bar('<button class="btn line" onclick="go(\'inbox\')">Open the inbox</button>');
+}
+function picker(c) {
+  var h = '<div class="scr"><div class="nav"><button class="lnk" onclick="S.pick=null;draw()">&lsaquo; Back to the flyer</button></div><div class="verdict"><button class="fly" style="width:72px" onclick="zoom(1)" aria-label="See the flyer bigger">' + flyer(c.title, c.hue) + '</button><h2 class="g" style="font-size:22px">Which event is this flyer for?</h2></div>' +
+    '<input class="in" type="search" placeholder="Search by event or venue" aria-label="Search by event or venue" value="' + esc(S.pick.q || '') + '" oninput="S.pick.q=this.value;document.getElementById(\'pl\').innerHTML=plist()">' +
+    '<div id="pl">' + plist() + '</div></div>';
+  return h;
+}
+function plist() {
+  var q = (S.pick.q || '').toLowerCase(), h = '<ul class="list">';
+  Object.keys(EV).forEach(function (k) { var e = EV[k]; if ((e.name + ' ' + e.venue).toLowerCase().indexOf(q) < 0) return; h += '<li><button class="row" onclick="choose(\'' + k + '\')"><span class="g"><b>' + esc(e.name) + '</b><span class="s">' + esc(e.venue) + ' &middot; ' + esc(e.when) + '</span></span></button></li>'; });
+  h += '<li><button class="row" onclick="choose(\'new\')"><span class="g"><b>It is a new event</b><span class="s">Not on the calendar yet</span></span></button></li></ul>';
+  return h;
+}
+function cardArt(c) {
+  var e = ev(c), d = dr(), every = d.t.scope === 'every';
+  var h = '<div class="scr">' + nav(c) + verdict(c, 'New picture', 'grn', true);
+  if (c.needDate) {
+    h += '<h3>Which date is it for?</h3><div class="two" style="grid-template-columns:repeat(3,1fr)">' + e.next.map(function (x) { return '<button class="opt" aria-pressed="' + (c.date === x) + '" onclick="it().date=\'' + x + '\';draw()">' + x + '</button>'; }).join('') + '</div>';
+  } else h += '<p>Everything on the flyer matches the calendar. Only the picture is new.</p>';
+  h += '<div class="pair"><div><p class="cap">Now</p><div class="pic">' + flyer(c.title, (c.hue + 150) % 360) + '</div></div><div><p class="cap">Flyer</p><div class="pic">' + flyer(c.title, c.hue) + '</div></div></div>';
+  if (every) h += '<div class="box"><b>2 dates have their own picture</b><p class="mut" style="margin-bottom:6px">They keep it unless you tick them.</p>' + ['Fri 15 Jan', 'Fri 29 Jan'].map(function (x) { return '<button class="dr" aria-pressed="' + !!d.k[x] + '" onclick="tog(\'' + x + '\')"><span class="tk">' + (d.k[x] ? '&#10003;' : '') + '</span><span>Replace the picture on ' + x + '</span></button>'; }).join('') + '</div>';
+  h += '</div>';
+  var dis = c.date ? '' : ' disabled';
+  if (every) return h + bar('<button class="btn" onclick="finish(\'Saved: new picture on ' + esc(e.name) + ', every week.\')">Save for every ' + (e.day || 'date') + '</button><button class="btn line" onclick="setT(\'scope\',\'\')">Back</button>');
+  return h + bar('<button class="btn"' + dis + ' onclick="finish(\'Saved: new picture on ' + esc(e.name) + ', ' + c.date + ' only.\')">Use for ' + (c.date || 'one date') + ' only</button>' + (e.day ? '<button class="btn line" onclick="setT(\'scope\',\'every\')">Use for every ' + e.day + '</button>' : '') + (c.date ? '' : '<p class="why">Pick the date first, or use it for every week.</p>'));
+}
+function cardChanged(c) {
+  var d = dr(), n = 0, mail = false, h = '<div class="scr">' + nav(c) + verdict(c, 'Something changed', 'amb', true);
+  h += '<p><b>6 things on the flyer differ from the calendar, and the picture is new.</b> Tap the ones to use. Only ' + c.date + ' changes.</p>';
+  h += '<button class="ch" aria-pressed="' + !!d.k.pic + '" onclick="tog(\'pic\')"><span class="hd">Picture<span class="tk">' + (d.k.pic ? '&#10003;' : '') + '</span></span><span class="nf"><i>Now</i><span class="old">The older flyer</span><i>Flyer</i><span><b>This flyer</b></span></span></button>';
+  if (d.k.pic) n++;
+  CHANGES.forEach(function (r) {
+    var on = !!d.k[r.id]; if (on) { n++; if (r.mail) mail = true; }
+    h += '<button class="ch" aria-pressed="' + on + '" onclick="tog(\'' + r.id + '\')"><span class="hd">' + r.f + '<span class="tk">' + (on ? '&#10003;' : '') + '</span></span><span class="nf"><i>Now</i><span class="old">' + esc(r.now) + '</span><i>Flyer</i><span><b>' + esc(r.fl) + '</b></span></span><span class="crop" style="display:block">' + flyer(c.title, c.hue, r.crop) + '</span></button>';
+  });
+  if (mail) h += mailAsk(c, 'the new time or venue');
+  h += '<button class="lnk" onclick="tell(\'The real one opens this event in the editor.\')">Changing every week from now on? Open the event</button></div>';
+  var why = !n ? 'Tap what to use first.' : mail && !d.t.mail ? 'Say who gets an email first.' : '';
+  var sum = n ? 'Saved: ' + n + (n === 1 ? ' change' : ' changes') + ' on Sunday Social, ' + c.date + ' only.' + (mail ? (d.t.mail === 'all' ? ' ' + HELD + ' people emailed.' : ' Nobody emailed.') : '') : '';
+  return h + bar('<button class="btn"' + (why ? ' disabled' : '') + ' onclick="finish(\'' + sum + '\')">' + (n ? 'Save ' + n + (n === 1 ? ' change' : ' changes') + ' to ' + c.date : 'Save to ' + c.date) + '</button>' + (why ? '<p class="why">' + why + '</p>' : ''));
+}
+function cardCancelMove(c) {
+  var mv = c.kind === 'moved', d = dr(), e = ev(c), h = '<div class="scr">' + nav(c) + verdict(c, mv ? 'Flyer says moved' : 'Flyer says cancelled', 'red', true);
+  h += mv ? '<div class="box"><p class="mut">The flyer says this date has moved</p><p class="move"><s>' + c.date + '</s><span aria-hidden="true">&rarr;</span><span>' + c.to + '</span></p><p class="mut" style="margin-top:6px">Moving keeps the same event page and the people on it.</p></div>'
+          : '<p class="bad">The flyer says ' + c.date + ' is cancelled.</p><p class="mut">Other dates of ' + esc(e.name) + ' stay as they are.</p>';
+  if (c.sold) return h + '<p class="warn"><b>' + c.sold + ' tickets are sold for ' + c.date + '.</b> It cannot be ' + (mv ? 'moved' : 'cancelled') + ' from here. Open the event to sort out the tickets first.</p></div>' +
+    bar('<button class="btn" onclick="tell(\'The real one opens this event.\')">Open the event</button><button class="btn line" onclick="finish(\'Left as it is. The flyer is binned.\')">' + (mv ? 'Do not move it' : 'It is not cancelled') + '</button>');
+  h += mailAsk(c, mv ? 'the new date' : 'the cancelled date') + '</div>';
+  var why = d.t.mail ? '' : 'Say who gets an email first.';
+  var done = (mv ? 'Moved: ' + e.name + ' from ' + c.date + ' to ' + c.to + '.' : 'Cancelled: ' + e.name + ', ' + c.date + '.') + (d.t.mail === 'all' ? ' ' + HELD + ' people emailed.' : ' Nobody emailed.');
+  return h + bar('<button class="btn red"' + (why ? ' disabled' : '') + ' onclick="finish(\'' + done + '\')">' + (mv ? 'Move it to ' + c.to : 'Cancel ' + c.date) + '</button>' + (why ? '<p class="why">' + why + '</p>' : '') + '<button class="btn line" onclick="finish(\'Left as it is. The flyer is binned.\')">' + (mv ? 'Do not move it' : 'It is not cancelled') + '</button>');
+}
+function cardDates(c) {
+  var d = dr(), n = 0, add = '', dif = '', same = '', off = '';
+  DATES.forEach(function (r, i) {
+    var k = 'd' + i;
+    if (r.gone) { off += '<div class="dr"><span class="g"><b>' + r.d + '</b><span class="s">' + r.gone + ': left alone</span></span></div>'; return; }
+    if (r.now === r.fl) { same += '<div class="dr"><span class="g"><b>' + r.d + '</b><span class="s">' + r.fl + ': already right</span></span></div>'; return; }
+    var on = d.k[k] === undefined ? !r.now : d.k[k]; if (on) n++;
+    var row = '<button class="dr" aria-pressed="' + on + '" onclick="dr().k[\'' + k + '\']=' + !on + ';draw()"><span class="tk">' + (on ? '&#10003;' : '') + '</span><span class="g"><b>' + r.d + '</b><span class="s">' + (r.now ? 'Now ' + r.now + ' &rarr; flyer <b style="display:inline">' + r.fl + '</b>' : 'No guest yet &rarr; <b style="display:inline">' + r.fl + '</b>') + '</span></span></button>';
+    if (r.now) dif += row; else add += row;
+  });
+  var h = '<div class="scr">' + nav(c) + verdict(c, 'Guests for 10 dates', '', true) + '<p>The poster names a guest for each date. This saves <b>the guest only</b>, date by date.</p>' +
+    '<p class="grp">Guest to add (ticked for you)</p><div class="box">' + add + '</div>' +
+    '<p class="grp">Guest would be replaced (you tick)</p><div class="box">' + dif + '</div>' +
+    '<p class="grp">Nothing to do</p><div class="box">' + same + off + '</div></div>';
+  return h + bar('<button class="btn"' + (n ? '' : ' disabled') + ' onclick="finish(\'Saved: guest on ' + n + (n === 1 ? ' date' : ' dates') + ' of Saturday Socials.\')">Save the guest on ' + n + (n === 1 ? ' date' : ' dates') + '</button>' + (n ? '' : '<p class="why">Tick at least one date.</p>'));
+}
+function cardNew(c) {
+  var d = dr(), t = d.t, blank = !!c.blank;
+  var v = function (k, def) { return t[k] !== undefined ? t[k] : (blank ? '' : def); };
+  var dt = v('date', '2027-01-16'), wd = dt ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(dt + 'T12:00').getDay()] : 'week';
+  var past = t.date !== undefined ? t.date < '2026-12-30' : false;
+  var venue = t.venue !== undefined ? t.venue : (blank ? '' : 'The Sample Hall');
+  var chk = function (k) { return !blank && t[k] === undefined ? ' <span class="tag amb">Check this</span>' : ''; };
+  var crop = function (k, cr) { return !blank && t[k] === undefined ? '<span class="crop" style="display:block">' + flyer(c.title, c.hue, cr) + '</span>' : ''; };
+  var h = '<div class="scr">' + nav(c) + verdict(c, 'New event', '', false) + (blank ? '<p class="warn">We could not read this flyer, so the boxes are empty. Fill them in from the picture.</p>' : '<p>We found no event like this on the calendar. Check the words against the flyer, then put it live.</p>') +
+    '<button class="lnk" onclick="startPick()">Not new? Pick the event it belongs to</button>' +
+    '<label class="f">Name<input value="' + esc(v('name', c.name)) + '" oninput="setT(\'name\',this.value,1)" onchange="draw()"></label>' +
+    '<label class="f">Date<input type="date" value="' + esc(v('date', '2027-01-16')) + '" onchange="setT(\'date\',this.value)"></label>' +
+    (past ? '<p class="bad">That date has passed. Pick a coming date to put it live.</p>' : '') +
+    '<div><span style="font-weight:700;font-size:14px">How often?</span><div class="two" style="margin-top:4px"><button class="opt" aria-pressed="' + (t.freq === 'one') + '" onclick="setT(\'freq\',\'one\')">One date only</button><button class="opt" aria-pressed="' + (t.freq === 'every') + '" onclick="setT(\'freq\',\'every\')">Every ' + wd + '</button></div></div>' +
+    '<div><span style="font-weight:700;font-size:14px">Time' + chk('start') + '</span>' + crop('start', [186, 34]) + '<div class="two" style="margin-top:4px"><input class="in" style="margin:0" type="time" aria-label="Starts" value="' + esc(v('start', '20:00')) + '" onchange="setT(\'start\',this.value)"><input class="in" style="margin:0" type="time" aria-label="Ends" value="' + esc(v('end', '01:00')) + '" onchange="setT(\'end\',this.value,1)"></div><p class="mut">Starts, then ends</p></div>' +
+    '<div><span style="font-weight:700;font-size:14px">Venue</span>' + (venue && !t.venuePick ? '<div class="box" style="margin-top:4px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>' + esc(venue) + '</b><br><span class="mut">' + (venue === 'Placeholder Social Club' ? 'Bristol' : venue === 'new' ? '' : 'London') + '</span></span><button class="lnk" onclick="setT(\'venuePick\',1)">Change</button></div>'
+      : '<ul class="list" style="margin-top:4px">' + VENUES.map(function (x) { return '<li><button class="row" style="min-height:52px" onclick="dr().t.venue=\'' + x[0] + '\';setT(\'venuePick\',0)"><span class="g"><b>' + x[0] + '</b><span class="s">' + x[1] + '</span></span></button></li>'; }).join('') + '<li><button class="row" style="min-height:52px" onclick="tell(\'The real one asks for the venue name and postcode. The city comes from the venue.\')"><span class="g"><b>Add a new venue</b></span></button></li></ul>') + '</div>' +
+    '<label class="f">Price' + chk('price') + crop('price', [316, 34]) + '<input value="' + esc(v('price', '\u00a312 on the door')) + '" oninput="setT(\'price\',this.value,1)" onchange="draw()"></label>' +
+    '<label class="f">Description<textarea oninput="setT(\'words\',this.value,1)">' + esc(v('words', 'Classes, then social dancing until late.')) + '</textarea></label></div>';
+  var miss = []; if (!v('name', c.name).trim()) miss.push('name'); if (!v('date', '2027-01-16')) miss.push('date'); if (!v('start', '20:00')) miss.push('time'); if (!venue || t.venuePick) miss.push('venue'); if (!t.freq) miss.push('one date or every week');
+  var why = past ? 'Pick a coming date first.' : miss.length ? 'Still needed: ' + miss.join(', ') + '.' : '';
+  return h + bar('<button class="btn"' + (why ? ' disabled' : '') + ' onclick="finish(\'Live: \'+(dr().t.name||it().name)+\' is on the calendar\'+(dr().t.freq===\'every\'?\', every week.\':\'.\'))">Go live</button>' + (why ? '<p class="why">' + why + '</p>' : ''));
+}
+function cardAsk(c) {
+  var un = c.kind === 'unread';
+  var h = '<div class="scr">' + nav(c) + verdict(c, un ? 'Could not read it' : 'Not sure which event', 'amb', false) +
+    '<p class="warn">' + (un ? 'We could not read this flyer. Nothing is lost: tell us which event it is for.' : 'This could be more than one of your events, so nothing is picked.') + '</p><h3>Which event is this flyer for?</h3><ul class="list">';
+  (un ? [] : ['n1', 'n2', 'n3']).forEach(function (k) { var e = EV[k]; h += '<li><button class="row" onclick="choose(\'' + k + '\')"><span class="g"><b>' + esc(e.name) + '</b><span class="s">' + esc(e.venue) + ' &middot; ' + esc(e.when) + '</span></span></button></li>'; });
+  h += '<li><button class="row" onclick="startPick()"><span class="g"><b>' + (un ? 'Search your events' : 'Another event') + '</b><span class="s">Search by event or venue</span></span></button></li><li><button class="row" onclick="choose(\'new\')"><span class="g"><b>It is a new event</b><span class="s">Not on the calendar yet</span></span></button></li></ul>';
+  if (un) h += '<button class="lnk" onclick="tell(\'Reading it again. This is a drawing, so nothing was sent.\')">Try reading it again</button>';
+  return h + '</div>';
+}
+function card() {
+  var c = it(); if (!c) return inbox();
+  if (S.pick) return picker(c);
+  return c.kind === 'art' ? cardArt(c) : c.kind === 'changed' ? cardChanged(c) : (c.kind === 'cancel' || c.kind === 'moved') ? cardCancelMove(c) : c.kind === 'dates' ? cardDates(c) : c.kind === 'new' ? cardNew(c) : cardAsk(c);
+}
+
+// ---------- notes: what changed and why ----------
+var NOTES = {
+  inbox: ['Each row now says what the flyer is ("Flyer says cancelled", "6 things differ", "New picture"). Before, every row said "Ready", which told you nothing.',
+    'Urgent first: cancelled and moved on top, then changes, then the rest. Before it was newest first, so a cancellation for tonight could sit under ten pictures.',
+    'A sure "new picture" has its button on the row, so it is one tap without opening it. You said before: "it shouldn\'t be 2 clicks".',
+    '"Done today" shows what each save did, so you can see what went on the calendar.',
+    '"Add a flyer" is small: checking is the main job here.'],
+  first: ['The add-to-phone step is the first thing you see the first time, because sharing from WhatsApp cannot work without it. Before it was a small link at the bottom.',
+    'One button does it where the phone allows; the three-dots way is the fallback. To test on your phone.'],
+  wa: ['Says you can go straight back to WhatsApp, and that nothing changes until you say so.'],
+  ig: ['Same rule as before (no picture, no flyer added), but as three numbered steps instead of one sentence.',
+    'To test early on your phone: what Instagram really shares from a post, a story and a message.'],
+  art: ['Shows the picture that is there now beside the new one, so you can see what you replace.',
+    'Two buttons that save at once, instead of pick then save. "Every Friday" still shows the dates that have their own picture first.',
+    'The date on the flyer is the black button, because you said flyers change every week. Neither is saved until you tap.',
+    '"Not this event?" is on every flyer. Before, a wrong match could only be binned.',
+    'Says "event", not "night" (your rule).'],
+  changed: ['The whole row is the tap, not a small box. Nothing is ticked at the start (your rule).',
+    'The picture is a row like the others, not a separate tick at the bottom.',
+    'The strip of the flyer is bigger, and the flyer zooms when you tap it.',
+    'The button counts what you ticked and names the date: "Save 2 changes to Sun 10 Jan".',
+    'The email question shows as soon as you tick time or venue, with the number of people.',
+    'A link for "changing every week from now on", because this screen only changes one date.',
+    'Time and description are offered as rows too.', 'The words sent with the flyer are shown, to read only.'],
+  cancel: ['The red button says exactly what it does: "Cancel Tue 12 Jan". Before the greyed button said "Save picture".',
+    'The email question is on the screen from the start, not hidden until you pick.',
+    'The second choice is "It is not cancelled" and bins the flyer. Before it put the cancelled flyer on the date as its picture.',
+    'The words sent with the flyer are shown, to read only.',
+    'If tickets are sold for the date there is no cancel or move button: it shows how many and opens the event.'],
+  moved: ['Old date and new date side by side, and it says moving keeps the same event page and people.',
+    'Same email question up front, same clear red button.'],
+  dates: ['Says which event, and that it saves the guest only. Before there was no event name and the names under the dates had no label.',
+    'Sorted by what would happen: empty dates are ticked for you, a guest that would be replaced is left for you to tick, dates already right need nothing. Before all 28 were ticked.',
+    'A date on the poster that is not on the calendar is listed and left alone.'],
+  'new': ['A real date picker and start and end times, so a typo cannot put it on the wrong day.',
+    '"Check this" shows the strip of the flyer it was read from.',
+    'The venue can always be changed. Before a matched venue was grey words.',
+    '"Not new? Pick the event it belongs to" stops a second copy of an event you already have.',
+    'A passed date greys the button and says why. Before the button vanished.',
+    'Asks "one date or every week". Neither is picked for you.'],
+  unsure: ['After you pick the event, the flyer is checked against it like any other, so a changed time is not skipped. Before it went straight to "Save picture to this date" with no date shown.',
+    '"It is a new event" is a choice here.'],
+  unread: ['Starts with "which event is it for?". Before, a flyer we could not read only offered a new event form, which would make a second copy of an event you already have.',
+    'Then you pick the date and where the picture goes.']
+};
+function draw() {
+  document.getElementById('sw').innerHTML = TABS.map(function (t) { return '<button aria-pressed="' + (S.tab === t[0]) + '" onclick="go(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('');
+  document.getElementById('phone').innerHTML = S.screen === 'nw' ? nwScreen(S.tab) : S.screen === 'card' ? card() : (S.screen === 'wa' || S.screen === 'ig') ? share(S.screen) : inbox();
+  var c = it(), key = S.screen === 'card' && c ? (c.note || c.kind) : S.screen === 'inbox' ? (S.first ? 'first' : 'inbox') : S.screen;
+  if (S.screen === 'nw') { key = S.tab; if (!NOTES[key]) NOTES[key] = ['A situation the first drawing did not cover.']; }
+  if (!NOTES[key]) key = 'art';
+  document.getElementById('notes').innerHTML = '<h4>What changed here, and why</h4><ul>' + NOTES[key].map(function (n) { return '<li>' + n + '</li>'; }).join('') + '</ul>';
+}
+if (typeof document !== 'undefined' && document.getElementById('phone')) draw();
+</script>
+</body>
+</html>
