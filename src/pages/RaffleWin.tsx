@@ -123,7 +123,8 @@ export default function RaffleWin() {
   }, [token]);
 
   // A link whose win ended with no night picked: one tap back into the draw, signed in or out.
-  // Asked before anything else; any answer but "ended and paused" leaves the page as it was.
+  // Asked before anything else; any answer but "ended" leaves the page as it was.
+  // Ended and not paused is a reload after Keep me in (P861): the win is cancelled, so claiming it would only fail.
   // Kept with its token: an answer for another link never counts for this one.
   const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'failed' | 'kept' } | null>(null);
   const keep = keepFor?.token === token ? keepFor.is : 'checking';
@@ -131,13 +132,13 @@ export default function RaffleWin() {
   useEffect(() => {
     let live = true;
     void (async () => {
-      let paused = false;
+      let is: 'off' | 'ask' | 'kept' = 'off';
       try {
         const res = await rpcLoose('raffle_win_keep_in_state_v1', { p_link_token: token });
         const d = res.data as { ok?: unknown; ended?: unknown; paused?: unknown } | null;
-        paused = !res.error && d?.ok === true && d.ended === true && d.paused === true;
+        if (!res.error && d?.ok === true && d.ended === true) is = d.paused === true ? 'ask' : 'kept';
       } catch { /* the page as it was */ }
-      if (live) setKeepFor({ token, is: paused ? 'ask' : 'off' });
+      if (live) setKeepFor({ token, is });
     })();
     return () => { live = false; };
   }, [token]);
