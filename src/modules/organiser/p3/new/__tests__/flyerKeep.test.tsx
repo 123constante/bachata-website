@@ -152,6 +152,21 @@ const covers = () => sent.filter((e) => 'default_cover_image_url' in e.command.p
 describe.each(SCREENS)('%s screen', (s) => {
   beforeEach(() => { setScreen(s); typed(); });
 
+  it('a flyer pasted from the admin app becomes the flyer of this form', async () => {
+    const opener = { postMessage: vi.fn() };
+    Object.defineProperty(window, 'opener', { value: opener, configurable: true, writable: true });
+    try {
+      await open(`${url(s)}&pasted=1`);
+      const e = new MessageEvent('message', { data: { type: 'bc-flyer', file: flyer('pasted.jpg') }, origin: 'http://localhost:5173' });
+      Object.defineProperty(e, 'source', { value: opener });
+      await act(async () => { window.dispatchEvent(e); });
+      await settle();
+      expect(shown(s)).toBe('pasted.jpg');
+    } finally {
+      Object.defineProperty(window, 'opener', { value: null, configurable: true, writable: true });
+    }
+  });
+
   it('a picked flyer comes back with the draft after a reload', async () => {
     await open(url(s));
     await pick(s);

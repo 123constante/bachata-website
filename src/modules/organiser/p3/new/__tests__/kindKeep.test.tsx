@@ -535,6 +535,21 @@ describe('P761: the real phone Back, guard armed before the draft was on the ser
     expect(go).toHaveBeenCalledTimes(1);
   }, 12000);
 
+  it('a saved draft with nothing unsent: a Switch row or Add goes at once', async () => {
+    vi.stubEnv('VITE_ENABLE_ORGANISER_CREATE_LOOK', 'true');
+    window.history.replaceState(null, '', P3_PATHS.createStep('form', 'one_date', null));
+    window.sessionStorage.setItem(DRAFT_STORE_KEY, JSON.stringify({ ...blankCreate('one_date'), name: 'Salsa Saturday', sessions: [] }));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <BrowserRouter><Routes><Route path={`${P3_BASE}/create`} element={<CreateFlow />} /><Route path="*" element={<span />} /></Routes><Where /></BrowserRouter>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(where()).toContain('sid='), SLOW);
+    const go = vi.fn();
+    await waitFor(() => { act(() => requestSwitch(go)); expect(go).toHaveBeenCalled(); }, SLOW);
+    expect(screen.queryByTestId('p3-new-keep-editing')).toBeNull();
+  }, 12000);
+
   it('parts left unsent: Back, however often, asks and forgets nothing', async () => {
     await fromKinds();
     await phoneBack();

@@ -1,9 +1,10 @@
-import { Fragment, useId, useState } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { emitProfileView } from '@/lib/profileViewEmit';
 import { BentoTile } from '@/modules/event-page/bento/BentoTile';
 import { wallClockDateKey } from '@/lib/time/wallClock';
+import { useNoPage } from '@/modules/event-page/personHasPage';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { courseLadderModel, type CourseLadderRow } from '@/modules/event-page/bento/blocks/courseLadderModel';
 import type { CourseBookingView } from './courseBooking';
@@ -37,7 +38,7 @@ import {
 // (k)" button that opens dimmed rows. A course with one block (every blockNo
 // missing/null/1) renders exactly as before: "Week n", no fold.
 
-export type CourseTeacher = {
+type CourseTeacher = {
   id: string;
   name: string;
   avatarUrl: string | null;
@@ -52,6 +53,12 @@ export type CourseSessionRow = {
   title: string | null;
   teachers: CourseTeacher[];
 };
+
+/** A link to the teacher's page, or `plain` for someone without one. */
+function TeacherPage({ t, eventId, className, label, plain, children }: { t: CourseTeacher; eventId: string | null; className: string; label?: string; plain: ReactNode; children: ReactNode }) {
+  const noPage = useNoPage(t);
+  return t.href && !noPage ? <Link to={t.href} onClick={() => openProfile(t, eventId)} aria-label={label} className={className}>{children}</Link> : <>{plain}</>;
+}
 
 const openProfile = (t: CourseTeacher, eventId: string | null) => {
   if (t.profileType === 'teacher' || t.profileType === 'dj' || t.profileType === 'dancer') {
@@ -260,12 +267,11 @@ export const WeeksLadderBlock = ({
                 );
                 const ring = 'flex h-[34px] w-[34px] flex-none items-center justify-center overflow-hidden rounded-full border-2 text-[11px] font-black';
                 const style = { borderColor: 'hsl(var(--bento-accent))', color: 'hsl(var(--bento-fg))' };
-                return t.href ? (
-                  <Link key={t.id} to={t.href} onClick={() => openProfile(t, eventId)} aria-label={t.name} className="-m-[5px] flex-none p-[5px]">
+                return (
+                  <TeacherPage key={t.id} t={t} eventId={eventId} label={t.name} className="-m-[5px] flex-none p-[5px]"
+                    plain={<span aria-hidden="true" className={ring} style={style}>{face}</span>}>
                     <span className={ring} style={style}>{face}</span>
-                  </Link>
-                ) : (
-                  <span key={t.id} aria-hidden="true" className={ring} style={style}>{face}</span>
+                  </TeacherPage>
                 );
               })}
               <div className="min-w-0">
@@ -276,7 +282,7 @@ export const WeeksLadderBlock = ({
                     {s.teachers.map((t, i) => (
                       <Fragment key={t.id}>
                         {joinWord(i, s.teachers.length)}
-                        {t.href ? <Link to={t.href} onClick={() => openProfile(t, eventId)} className="underline">{t.name}</Link> : t.name}
+                        <TeacherPage t={t} eventId={eventId} className="underline" plain={t.name}>{t.name}</TeacherPage>
                       </Fragment>
                     ))}
                   </p>

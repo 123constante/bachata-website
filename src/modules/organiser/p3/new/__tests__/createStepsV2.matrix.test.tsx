@@ -460,6 +460,16 @@ describe('the 4-step create keeps what the production create has (CREATE_LOOK, p
     } finally { closeGate(); off(); }
   });
 
+  it.each([[true, 'found', 'From your flyer'], [true, 'from_link', 'Read from your link'], [false, 'found', 'From your flyer'], [false, 'from_link', 'Read from your link']])('notes heading, new look %s, note %s: %s', async (look, code, heading) => {
+    flags.organiserLookCreate = look;
+    const d = { ...blankCreate('one_date'), name: 'Friday' };
+    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    keepFlyerHandoff({ seriesId: d.seriesId, file: new File(['x'], 'f.png', { type: 'image/png' }), doubtful: [], venueSaid: null, sessionChoices: [], notes: [{ code, text: 'Note' }], baseSessions: [], initial: d, filled: ['name'] } as never);
+    at(step('one_date', 2));
+    expect((await screen.findByTestId('p3-new-flyer-notes')).querySelector('strong')?.textContent).toBe(heading);
+    forgetFlyerHandoff();
+  });
+
   it('flyer hand-off still fills the notes and cover, and LANDED_PARAM still opens the saved event', async () => {
     const d = { ...blankCreate('one_date'), name: 'From flyer' };
     window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d));

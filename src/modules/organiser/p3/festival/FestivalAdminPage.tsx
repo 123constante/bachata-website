@@ -22,6 +22,7 @@ import { AdminBar } from '../v2/AdminBar';
 import { AdminOnly } from '../v2/AdminOnly';
 import { V2Toast } from '../v2/V2Toast';
 import { useSaveNow } from '../v2/saveNow';
+import { PastedFlyer } from '../v2/PastedFlyerSheet';
 import type { OnSave } from '../v2/WhenSheet';
 import { FestivalDay } from './FestivalDay';
 import { FestivalPictures } from './FestivalExtras';
@@ -197,6 +198,7 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
     <div className="p3-screen fe-page">
       <AdminBar ws={ws} saveNow={saveStatus} busy={busy} />
       <V2Toast toast={status.toast} onDone={status.onToastDone} />
+      <PastedFlyer ws={ws} saveNow={saveStatus} />
       <div className="ev2 ev2-look evs-page">
         <R4FestivalTop admin ws={ws} firstDay={first} ticketing={flags.organiserTicketing} headliners={flags.festivalHeadliners} sheetLink={null} cancelledNight={readOnly} />
       </div>

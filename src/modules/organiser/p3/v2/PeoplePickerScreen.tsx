@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { PEOPLE_SEARCH_MIN } from '@/modules/organiser/shared/selfServeApi';
-import type { PeopleRole } from '../../shared/programmeModel';
-import { browsePickerRows, browseQueryKey, pickerQueryKey, searchPickerRows, type PickerRow } from '../../dates/peoplePicker';
-import { fetchAllTeacherRows, groupTeachers, teacherListQueryKey } from '../../dates/teacherList';
+import type { PeopleRole } from '@/modules/organiser/shared/programmeModel';
+import { browsePickerRows, browseQueryKey, pickerQueryKey, searchPickerRows, type PickerRow } from '@/modules/organiser/dates/peoplePicker';
+import { fetchAllTeacherRows, groupTeachers, teacherListQueryKey } from '@/modules/organiser/dates/teacherList';
 import { flags } from '@/lib/featureFlags';
-import './people.css';
+import '@/modules/organiser/p3/v2/people.css';
 
 /** Copy for the people picker lives here (organiserPeoplePicker flag). */
 export const PICKER_COPY = {
@@ -58,11 +58,34 @@ export function Avatar({ id, name, url, size }: { id: string; name: string; url:
   );
 }
 
+/** NEW (B): where adding a person by name has got to. */
+export type AddState = 'idle' | 'saving' | 'failed' | 'offline';
+const ADD = {
+  row: (name: string, word: string) => `+ Add \u201c${name}\u201d as a new ${word}`,
+  hint: 'Name only. They show on the line-up, with no profile page yet.',
+  same: 'Already on the site with that name. Is it one of these?',
+  anyway: (word: string) => `No, add a new ${word}`,
+  saving: 'Adding\u2026',
+  failed: 'Could not add them. The name is still here. Tap to try again.',
+  offline: 'No signal. The name is still here.',
+};
+
 export interface PeoplePickerScreenProps {
   role: PeopleRole;
   onIds: ReadonlySet<string>;
   onPick: (row: PickerRow) => void;
   onBack: () => void;
+  /** NEW (B): admin only. Absent = no add row, as for every organiser. */
+  onAdd?: (name: string) => void;
+  addState?: AddState;
+  /** The name `addState` and `sameNames` are about. */
+  addName?: string;
+  /** The second tap: a new person although the name is taken. */
+  onAddAnyway?: (name: string) => void;
+  /** The server's own same-name people. */
+  sameNames?: PickerRow[];
+  /** The search box as it opens. */
+  initialTerm?: string;
   /** Teachers already on this page's team (listed first when the search is empty). */
   teamIds?: ReadonlySet<string>;
   /** Set when the class can invite someone not on the site: a typed search ends with an invite row (flag organiserClassInvites). */
@@ -72,12 +95,15 @@ export interface PeoplePickerScreenProps {
 }
 
 /** Full-screen search. Height follows the visual viewport so the keyboard never covers a row. */
-export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInvite, look }: PeoplePickerScreenProps) {
-  const [term, setTerm] = useState('');
+export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInvite, look, onAdd: addAny, addState: addNow = 'idle', addName, onAddAnyway, sameNames, initialTerm = '' }: PeoplePickerScreenProps) {
+  const [term, setTerm] = useState(initialTerm);
   const [h, setH] = useState<number | null>(() => (typeof window !== 'undefined' ? window.visualViewport?.height ?? null : null));
   const input = useRef<HTMLInputElement>(null);
   const t = term.trim();
   const ready = t.length >= PEOPLE_SEARCH_MIN;
+  // The server's own rule for a name; a failure belongs to the name it was sent for.
+  const onAdd = /\p{L}/u.test(t) && t.length <= 80 && !/[<>]/.test(t) ? addAny : undefined;
+  const addState = addNow === 'saving' || !addName || addName === t ? addNow : 'idle';
   const q = useQuery({ queryKey: pickerQueryKey(role, t), queryFn: () => searchPickerRows(t, role), enabled: ready, staleTime: 60_000 });
   const rows = ready ? (q.data ?? []).filter((r) => !onIds.has(r.id)) : [];
   // New look + DJ: list every DJ before 2 characters are typed (one character filters the list).
@@ -119,6 +145,26 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
     return () => vv.removeEventListener('resize', on);
   }, []);
 
+  // NEW (B): same name already there = show it first; adding then needs a second tap.
+  const [sameAsked, setSameAsked] = useState(false);
+  // Set while rendering, not in an effect: a new search forgets the warning, the server's same names raise it.
+  const [askedAt, setAskedAt] = useState(t);
+  const told = addName === t ? sameNames : undefined;
+  if (askedAt !== t) { setAskedAt(t); setSameAsked(false); }
+  else if (told?.length && !sameAsked) setSameAsked(true);
+  const same = rows.filter((r) => r.name.trim().toLowerCase() === t.toLowerCase());
+  const addRow = onAdd && ready && !q.isLoading && !searchFailed && (
+    <>
+      {sameAsked && <p className="pm-why" role="alert">{ADD.same}</p>}
+      {(addState === 'failed' || addState === 'offline') && <p className="pm-why" role="alert">{addState === 'failed' ? ADD.failed : ADD.offline}</p>}
+      <button type="button" className="pm-row pm-invite" data-testid="picker-add-row" disabled={addState === 'saving'} aria-busy={addState === 'saving'}
+        onClick={() => { if (same.length > 0 && !sameAsked) setSameAsked(true); else (sameAsked && onAddAnyway ? onAddAnyway : onAdd)(t); }}>
+        <b>{addState === 'saving' ? ADD.saving : sameAsked ? ADD.anyway(word) : ADD.row(t, word)}</b>
+        <small>{ADD.hint}</small>
+      </button>
+    </>
+  );
+
   if (look === 'match' && flags.organiserMatchEventPage) {
     const face = (r: PickerRow) => (r.avatarUrl
       ? <i className="pm-face"><img src={r.avatarUrl} alt="" loading="lazy" /></i>
@@ -153,7 +199,9 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
           )}
           {ready && !q.isLoading && !searchFailed && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}
           {rows.map(mRow)}
+          {told?.filter((m) => !onIds.has(m.id) && !rows.some((r) => r.id === m.id)).map(mRow)}
           {browsed.map(mRow)}
+          {addRow}
           {onInvite && ready && !q.isLoading && !searchFailed && (
             <button type="button" role="option" aria-selected={false} className="pm-row pm-invite" data-testid="picker-invite-row" onClick={() => onInvite(t)}>
               <b>{PM_COPY.inviteRow(t)}</b>

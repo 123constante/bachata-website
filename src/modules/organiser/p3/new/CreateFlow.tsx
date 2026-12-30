@@ -31,6 +31,8 @@ import { OnBody } from '../screens/OnBody';
 import { flags } from '@/lib/featureFlags';
 import { fullDate } from '../../shared/dateWords';
 import { useKeptFlyer } from './flyerStore';
+import { useTakePasted } from '../v2/pastedFlyer';
+import { PastedForCreate } from '../v2/PastedFlyerSheet';
 import { ForContext, useSaySending } from './forStore';
 import { ForLine, WhoIsItFor, type WhoState } from './WhoIsItFor';
 import { adminPickerKey, fetchPickerRows, pickedOrganiser, stillForLine, whoPages } from './adminPicker';
@@ -140,6 +142,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
   // the flyer is the cover, uploaded only by the normal save
   const [cover, setCover] = useState<File | null>(() => flyer?.file ?? null);
   useKeptFlyer({ seriesId: d.seriesId, cover, setCover, off: !!boot.open });
+  useTakePasted(setCover, !!boot.open);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
   // The leave question opens OVER an open sheet, so what is typed in that sheet is still there after Keep editing.
@@ -342,7 +345,7 @@ function FormStep({ kind, organiser, pageCount }: { kind: KindInfo; organiser: H
 
       {flyer && flyer.notes.length > 0 && (
         <div className="p3-card p3-stack-s p3-new-flyer-notes" data-testid="p3-new-flyer-notes">
-          <strong>From your flyer</strong>
+          <strong>{flyer.notes.some((n) => n.code === 'from_link') ? 'Read from your link' : 'From your flyer'}</strong>
           <ul className="p3-new-flyer-found">
             {flyer.notes.map((n) => <li key={n.code} data-testid={`p3-new-flyer-note-${n.code}`}>{n.text}</li>)}
           </ul>
@@ -663,6 +666,10 @@ function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading
 
 /** New event in P3 (route `create`): `?at=` names the step, `kind` the kind, `o` the page. */
 export default function CreateFlow() {
+  return <><CreateSteps /><PastedForCreate /></>;
+}
+
+function CreateSteps() {
   const [params] = useSearchParams();
   const userId = useAuth().user?.id ?? null;
   // in render, before any step below reads the stored draft
