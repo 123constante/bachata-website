@@ -196,7 +196,7 @@ export function PeoplePickerScreen({ role, onIds, onPick, onBack, teamIds, onInv
           )}
           {ready && !q.isLoading && !searchFailed && rows.length === 0 && <p className="pm-why">{PICKER_COPY.noResults}</p>}
           {rows.map(mRow)}
-          {told?.filter((m) => !rows.some((r) => r.id === m.id)).map(mRow)}
+          {told?.filter((m) => !onIds.has(m.id) && !rows.some((r) => r.id === m.id)).map(mRow)}
           {browsed.map(mRow)}
           {addRow}
           {onInvite && ready && !q.isLoading && !searchFailed && (
