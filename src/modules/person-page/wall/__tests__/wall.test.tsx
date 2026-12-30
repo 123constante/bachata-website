@@ -10,10 +10,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { installJsdomPolyfills } from '../../../../../tests/client/jsdomPolyfills';
 import type { PersonBadge } from '@/modules/person-page/badges';
 import { DjsWall } from '../lists';
-import { roleTagsFor, linkRoleFor } from '@/modules/person-page/badges';
 import { ORGANISERS_HREF, PeopleWall } from '../PeopleWall';
 import { SITE_IA } from '@/lib/breadcrumbs/siteIa';
-import { firstPhoto, initialsOf, wallDateLabel } from '../model';
+import { dancerWallPerson, initialsOf, wallDateLabel } from '../model';
 import { isRoutable } from '@/lib/__tests__/routeTable';
 
 const B = (id: string, roles: PersonBadge['roles'], over: Partial<PersonBadge> = {}): PersonBadge => ({
@@ -34,15 +33,7 @@ const mountDancers = (rows: ReturnType<typeof DN>[], names: Record<string, strin
     <MemoryRouter>
       <PeopleWall
         list="dancers" showTeachers={!!o.teachers} filtersWork={!o.failed} emptyAll={null}
-        people={rows.map((r) => {
-          const badge = badges.get(r.id);
-          const opts = { teacherPagesOpen: !!o.teachers };
-          return {
-            id: r.id, name: names[r.id] ?? 'Dancer', photo: firstPhoto(r.avatar_url as string | null), flagCode: r.nationality, href: `/dancers/${r.id}`,
-            tags: badge ? roleTagsFor(badge, opts) : [], lead: linkRoleFor(badge, opts) ?? 'dancer',
-            dateLabel: badge?.roles.includes('dj') ? wallDateLabel(badge.nextGigDate) : null, profileType: 'dancer' as const,
-          };
-        })}
+        people={rows.map((r) => dancerWallPerson(r, names[r.id] ?? 'Dancer', r.nationality, badges.get(r.id), !!o.teachers))}
       />
     </MemoryRouter>,
   );
@@ -166,7 +157,8 @@ describe('dancer-led wall: person shape table', () => {
   ])('%s', (id, want) => {
     mountDancers(rows, names, badges);
     const t = tile(id as string);
-    expect(t.getAttribute('href')).toBe(`/dancers/${id}`);
+    // A badged person with an open role opens the hub; 'zero' has none, so the list page.
+    expect(t.getAttribute('href')).toBe(id === 'zero' ? '/dancers/zero' : `/people/${id}`);
     expect(within(t).getByTestId('tile-name').textContent).toBe(want.name);
     expect(chips(t)).toEqual(want.chips);
     expect(t.getAttribute('data-lead')).toBe(want.lead);

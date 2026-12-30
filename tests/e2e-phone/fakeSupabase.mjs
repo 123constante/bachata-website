@@ -286,6 +286,15 @@ export const RPCS = {
   get_organiser_contact_settings_v1: (args) => (args.p_organiser_id === ORG_ID
     ? { contact_phone: '+44 7700 900123', contact_email: 'hello@example.com', show_phone_publicly: true, show_email_publicly: false, show_contact_publicly: true, claim_email: null }
     : { contact_phone: null, contact_email: 'hello@example.com', show_phone_publicly: true, show_email_publicly: false, show_contact_publicly: true, claim_email: null }),
+  // The /dancers page: listed people only, newest first; the numbers only (signed out).
+  get_dancers_directory_v1: (args) => ({
+    dancers: FLAG_PEOPLE.slice(0, 30).map((p, i) => ({
+      id: p.id, first_name: p.first_name, avatar_url: p.photo_url ?? PHOTO, nationality: p.nationality, city_id: i % 10 === 9 ? CITY2_ID : CITY_ID,
+      city_name: i % 10 === 9 ? 'Manchester' : 'London', city_active: true, dance_role: ['Leader', 'Follower', 'Lead and Follow', null][i % 4],
+      favorite_styles: i % 3 ? ['Bachata Sensual', 'Bachata sensual'] : [], languages: i % 2 ? ['en', 'Spanish'] : [], joined_at: '2026-01-01T00:00:00Z',
+    })),
+    plans: args?.p_city_id ? { tonight: { count: 4, ids: null }, festival: null } : null,
+  }),
   search_cities: (args) => searchCityRows(args.p_query, args.p_limit),
   // The signed-in owner's team read (organiser_team_v1): they are the sole owner, as on 3 of 4 managed organisers on prod.
   organiser_team_v1: (args) => ({

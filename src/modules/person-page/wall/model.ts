@@ -105,6 +105,28 @@ export function djWallPerson(row: DjWallRow, resolvedName: string, badge: Person
   };
 }
 
+/** A dancer-led tile: the other roles come from the badges read (none when it failed). */
+export function dancerWallPerson(
+  row: { id: string; avatar_url: string | null },
+  resolvedName: string,
+  flagCode: unknown,
+  badge: PersonBadge | undefined,
+  teacherPagesOpen: boolean,
+): WallPerson {
+  const opts = { teacherPagesOpen };
+  return {
+    id: row.id,
+    name: resolvedName,
+    photo: firstPhoto(row.avatar_url),
+    flagCode,
+    href: tileHref(row.id, worldHref(row.id, 'dancer', hrefForRole('dancer', row.id, opts) ?? linkFor(badge, opts), badge, opts), badge, opts),
+    tags: badge ? roleTagsFor(badge, opts) : [],
+    lead: linkRoleFor(badge, opts) ?? 'dancer',
+    dateLabel: badge && badge.roles.includes('dj') ? wallDateLabel(badge.nextGigDate) : null,
+    profileType: worldRole(row.id, 'dancer', badge, opts) ?? 'dancer',
+  };
+}
+
 const hasRole = (p: WallPerson, role: PersonRole) => p.tags.some((t) => t.role === role);
 
 export function filterWall(people: readonly WallPerson[], filter: WallFilter): WallPerson[] {
