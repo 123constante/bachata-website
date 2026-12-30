@@ -2,7 +2,7 @@ Brief-version: 2
 Branch: claude/retire-editor-web2
 Repo: website (123constante/bachata-website)
 Lane: careful. Kind: ui.
-Size: 10 files, 900 lines
+Size: 12 files, 940 lines
 Design: the frozen drawing on this branch (41cebee5e), folder prototype/retire-old-editor. Real app parts, made-up data. The build matches it exactly.
 
 # Website 2: admin adds a teacher or DJ by name (B), receive the admin's pasted flyer (I)
@@ -23,10 +23,17 @@ An admin adds a missing teacher or DJ by name from the name search and stays on 
 - src/modules/organiser/p3/v2/FlyerFromAdmin.tsx (new)
 - src/modules/organiser/p3/v2/pastedFlyer.ts (new)
 - src/modules/organiser/p3/new/NewNightPage.tsx
+- src/modules/organiser/p3/new/CreateStepsV2.tsx
+- src/modules/organiser/p3/new/CreateFlow.tsx
 - src/modules/organiser/p3/v2/__tests__/retireEditorPeopleFlyer.test.tsx (new)
+
+## Two small fixes (same files)
+- A draft already saved on the server, with nothing unsent, still asks "Your last changes are not saved yet" on Switch or Add on the new-event screens, although Back leaves without asking (CreateStepsV2.tsx savedDraftHeld, NewNightPage.tsx guardNow). It must leave without asking. A draft with unsent changes must still ask. Test both.
+- A form filled from a pasted link is headed "From your flyer" (CreateStepsV2.tsx and CreateFlow.tsx, the flyer notes card). When the notes include code from_link, the heading is "Read from your link". A flyer keeps its heading. Test both.
 
 ## Drawing and spec
 - Your design source is prototype/retire-old-editor/screens/ on this branch (index.tsx and cases.json give every drawn state). There is no other spec.
+- The screens/linkpaste views are already live on main (NewNightPage.tsx says "Read from your link" and "The link says"). Do not copy them over the live files.
 - First commit: copy each drawn views/ file over its live file (new ones move into p3 under the same name), unchanged. After that only add lines, or put states and data in a wrapper file. A script refuses more than 3 drawn lines removed or more than 15% added. If you cannot stay inside that, keep going and report the file, the count and why. If main changed a live file since the drawing, keep main's lines and report it.
 - Add no new styling. Words exactly as drawn.
 - Keep the whole prototype folder in the PR.
