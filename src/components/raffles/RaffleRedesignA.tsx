@@ -1,7 +1,7 @@
 // =============================================================================
 // RaffleRedesignA — /raffles redesign part A (look C v6): hero, orbs, steps,
-// footer, sticky bar. Rendered only when flags.raffleV2 && flags.raffleRedesign
-// (see pages/Raffles.tsx); flag off = today's board page, unchanged.
+// footer, sticky bar. The one /raffles page
+// (see pages/Raffles.tsx).
 // Part B (carousel, winners medals, entry sheet restyle) mounts at the
 // `data-slot="raffle-part-b"` element below. Entry flow = the existing
 // RaffleEntryDialog.
