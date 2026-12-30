@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
-import { GiveSend, GiveWaiting } from '../screens/GiveScreens';
+import { GiveSend, GiveWaiting } from '../screens/GiveStates';
 import { cancelGiveLink, copyWhenReady, giveLink, giveMessage, giveSendPath, leaveCopiedNote, makeGiveLink, type Give } from './giveApi';
 
 const HOME = '/app/home';

@@ -9,7 +9,7 @@ import { buildSignInHref } from '@/lib/authRouting';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import { GiveFlow } from '@/modules/raffle-win/give/GiveFlow';
 import { giveSendPath, markGoneSeen, readGives } from '@/modules/raffle-win/give/giveApi';
-import { CantComeWithFriend, GiveGone } from '@/modules/raffle-win/screens/GiveScreens';
+import { CantComeWithFriend, GiveGone } from '@/modules/raffle-win/screens/GiveStates';
 import { CantCome, CantNotNow } from './raffleNightCards';
 import { findWin, longDate } from './raffleWinModel';
 import { fetchMyRaffleWins, myRaffleWinsKey } from './useMyRaffleWins';

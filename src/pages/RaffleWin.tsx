@@ -23,7 +23,7 @@ import { ExtraSteps } from '@/modules/raffle-win/profile/ExtraSteps';
 import { extrasFrom, type ExtraField } from '@/modules/raffle-win/profile/extraFields';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
-import { GateWithFriend, GiveGone, KeepMeIn, PickGiveLink, WonWithFriend } from '@/modules/raffle-win/screens/GiveScreens';
+import { GateWithFriend, GiveGone, KeepMeIn, PickGiveLink, WonWithFriend } from '@/modules/raffle-win/screens/GiveStates';
 import { GiveFlow, GiveWaitingBox } from '@/modules/raffle-win/give/GiveFlow';
 import { markGoneSeen, NO_GIFT_TOKEN, readClaimGive, readOffer, type Give } from '@/modules/raffle-win/give/giveApi';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';

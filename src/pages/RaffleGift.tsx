@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref } from '@/lib/authRouting';
 import { acceptGift, readOffer } from '@/modules/raffle-win/give/giveApi';
-import { FriendNumber, FriendOffer, GiveDead, type DeadKind } from '@/modules/raffle-win/screens/GiveScreens';
+import { FriendNumber, FriendOffer, GiveDead, type DeadKind } from '@/modules/raffle-win/screens/GiveStates';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 
 type View = { kind: 'loading' | 'error' | 'offer' | 'number' } | { kind: 'dead'; why: DeadKind };
