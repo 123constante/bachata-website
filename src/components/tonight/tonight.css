@@ -92,3 +92,11 @@
 .tn-sheet .ch{flex:0 0 auto;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:15px;color:#ff7f1f;box-shadow:-3px -3px 7px rgba(255,255,255,.055),4px 4px 9px rgba(0,0,0,.6)}
 .tn :focus-visible{outline:3px solid #ffb45c;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.tn *{transition:none!important}}
+.tn p{line-height:1.35}
+/* "This week" list (shared LiveEventsSection) drawn as the mockup's plain rows. It sits outside .tn. */
+.tn-wk{margin-top:26px;padding:0 16px;line-height:1.35;color:#eef1f5}
+.tn-wk section>:not([hidden])~:not([hidden]){margin:0}
+.tn-wk h2{font-size:18px;font-weight:800;line-height:1.35;letter-spacing:normal;color:#eef1f5}
+.tn-wk ul>li:not([hidden]):not([data-x]){margin:0;padding:9px 0;border:0;border-bottom:1px solid rgba(255,255,255,.07);border-radius:0}
+.tn-wk li a>div:first-child{font-size:14px;font-weight:700;line-height:1.35}
+.tn-wk li a>div:last-child{margin:0;font-size:12px;line-height:1.35;color:#9aa3b2}
