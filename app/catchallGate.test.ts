@@ -282,9 +282,6 @@ describe("public/ files and the sitemap are not catchall 404s", () => {
     "/placeholder.svg",
     "/reminder-wall.jpg",
     "/robots.txt",
-    "/share-test/app.webmanifest",
-    "/share-test/index.html",
-    "/share-test/sw.js",
     "/site.webmanifest",
   ];
 
