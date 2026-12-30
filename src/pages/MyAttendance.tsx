@@ -22,6 +22,7 @@ import {
   fullDate,
   goingUpcomingCount,
   statusLabel,
+  isFestivalNight,
   type Night,
 } from '@/modules/dancer-app/screens/nights/nightsModel';
 // NOT LevelRatingPrompt: importing it here (a lazy chunk) would split it out of
@@ -40,8 +41,8 @@ const statusBadgeClass = (n: Night) => {
   return 'border-emerald-400/40 bg-emerald-500/15 text-emerald-100';
 };
 
-/** A past night that went ahead, on a still-listed event, offers its event page's rating card. */
-const canRate = (n: Night) => n.past && n.status === 'ended' && n.listed && n.href !== null;
+/** A past night that went ahead, on a still-listed event, offers its event page's rating card. A festival has no level to rate. */
+const canRate = (n: Night) => n.past && n.status === 'ended' && n.listed && n.href !== null && !isFestivalNight(n);
 
 const NightCard = ({ night }: { night: Night }) => {
   const navigate = useNavigate();

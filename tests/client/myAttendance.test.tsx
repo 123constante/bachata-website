@@ -123,6 +123,32 @@ describe('My attendance x every get_my_going_v1 shape', () => {
     expect(screen.getByTestId('attendance-past').textContent).not.toContain('Yankee');
   });
 
+  it('a past festival night has no rating link; a party or class night keeps it; a missing series_format keeps it', async () => {
+    h.reply = {
+      upcoming: [],
+      past: [
+        { ...night('f', 'Festy', -2), series_format: 'festival' },
+        { ...night('p', 'Party', -3), series_format: 'party' },
+        { ...night('k', 'Class', -4), series_format: 'class' },
+        night('m', 'Missing', -5),
+        { ...night('n', 'Null', -6), series_format: null },
+      ],
+    };
+    mount();
+    await screen.findAllByTestId('attendance-night');
+    const past = cards('attendance-past');
+    expect(past).toHaveLength(5);
+    expect(within(past[0]).queryByTestId('attendance-rate')).toBeNull();
+    expect(within(past[0]).queryByText('Rate the dancing level')).toBeNull();
+    expect(within(past[1]).getByTestId('attendance-rate')).toBeTruthy();
+    expect(within(past[2]).getByTestId('attendance-rate')).toBeTruthy();
+    expect(within(past[3]).getByTestId('attendance-rate')).toBeTruthy();
+    expect(within(past[4]).getByTestId('attendance-rate')).toBeTruthy();
+    expect(screen.queryAllByTestId('attendance-rate')).toHaveLength(4);
+    expect(past[0].textContent).toContain('Festy');
+    expect(past[0].textContent).toContain(GOING_COPY.tagWent);
+  });
+
   it('a failed read says so and offers Try again', async () => {
     h.fail = true;
     mount();

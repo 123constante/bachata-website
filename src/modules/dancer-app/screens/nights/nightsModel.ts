@@ -33,6 +33,8 @@ export type Night = {
   past: boolean;
   /** The event (series) is live: only a listed night is the hero, nudged or voted on. */
   listed: boolean;
+  /** The event's format from get_my_going_v1 (series_format); null or absent = not known to be a festival. */
+  format?: string | null;
 };
 
 export type MappedNights = { upcoming: Night[]; past: Night[] };
@@ -58,6 +60,7 @@ const mapMyNight = (n: MyGoingNight, past: boolean): Night => {
     href: n.event_path ?? (n.public_event_id ? `/event/${n.public_event_id}` : null),
     past,
     listed,
+    format: n.series_format ?? null,
   };
 };
 
@@ -85,6 +88,9 @@ export const nightNote = (n: Pick<Night, 'status' | 'past'>): string | null => {
   if (n.status === 'not_live' && !n.past) return GOING_COPY.notLive;
   return null;
 };
+
+/** A festival is a whole event, not one night of a series: it has no dancing level to rate. */
+export const isFestivalNight = (n: Pick<Night, 'format'>): boolean => n.format === 'festival';
 
 /** The hero: the next upcoming night that is going ahead (not cancelled, event live). */
 export const nextNight = (upcoming: readonly Night[]): Night | null =>
