@@ -19,10 +19,10 @@ function FestivalRow({ title, sub, onOpen }: { title: string; sub: string; onOpe
   );
 }
 
-export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive }: {
+export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onSheet, onDay, today, busy, canAdd, liveWhy, liveFailed, moveWhy, onOpenCopy, onPictures, onAddDay, onMove, onCopy, onLink, onLive, onBringBack }: {
   days: Day[]; photos: number; link: string; draft: boolean; readOnly: boolean;
   sheet: Sheet; onSheet: (s: Sheet) => void; onDay: (i: number) => void; onPictures: () => void;
-  onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void;
+  onAddDay: () => void; onMove: (to: string) => void; onCopy: (to: string) => void; onLink: (v: string) => void; onLive: () => void; onBringBack: () => void;
   today: string; busy: boolean; canAdd: boolean; onOpenCopy: () => void;
   /** Why it cannot go live yet (the button is off), and why the last try did not. */ liveWhy: string | null; liveFailed: string | null;
   /** Why the first day cannot move (the row is off and says so). */ moveWhy: string | null;
@@ -32,7 +32,7 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
   const tooEarly = (to: string) => !!to && to < today;
   return (
     <div className="fe-stack">
-      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly"><span /></StateCard>}
+      {readOnly && <StateCard title="Cancelled. You can look, but not change anything." testId="fe-readonly"><button type="button" className="as-go" onClick={() => onSheet({ kind: 'back' })}>Bring it back</button></StateCard>}
       {draft && !readOnly && (
         <div className="p3-card fe-stack">
           <p className="p3-row-t">Draft. Dancers cannot see it yet.</p>
@@ -60,6 +60,15 @@ export function FestivalPage({ days, photos, link, draft, readOnly, sheet, onShe
         </ul>
       )}
 
+      <V2Sheet open={sheet.kind === 'back'} title="Bring it back" onClose={close}>
+        {sheet.kind === 'back' && (
+          <>
+            <p className="as-ask">{draft ? 'It is no longer cancelled. It stays a draft, so dancers cannot see it yet.' : 'It is no longer cancelled. Dancers see it as on again.'}</p>
+            {sheet.failed && <p className="p3-note p3-danger-t" role="alert">{sheet.failed}</p>}
+            <button type="button" className="as-go" disabled={sheet.busy || busy} onClick={onBringBack}>{sheet.busy ? 'Saving\u2026' : sheet.failed ? 'Try again' : 'Bring it back'}</button>
+          </>
+        )}
+      </V2Sheet>
       <V2Sheet open={sheet.kind === 'addDay'} title="Add a day" onClose={close}>
         <p className="as-ask">{last && `${dayWord(addDays(last, 1))} is added after the last day.`}</p>
         <button type="button" className="as-go" disabled={busy} onClick={onAddDay}>Add {last && dayWord(addDays(last, 1))}</button>

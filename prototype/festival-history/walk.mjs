@@ -1,0 +1,22 @@
+// node walk.mjs <outDir>: Dell only. Cancelled festival, the Bring it back sheet, then brought back.
+import { chromium } from "@playwright/test";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+const out = path.resolve(process.argv[2]);
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(pathToFileURL(path.join(out, "page.html")).href);
+await page.getByTestId("admin-history").waitFor();
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(out, "1-cancelled.png"), fullPage: true });
+await page.getByRole("button", { name: "Bring it back" }).click();
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(out, "2-sheet.png") });
+await page.getByRole("button", { name: "Bring it back" }).last().click();
+await page.getByTestId("fe-readonly").waitFor({ state: "detached" });
+await page.waitForTimeout(600);
+await page.screenshot({ path: path.join(out, "3-back.png"), fullPage: true });
+console.log(JSON.stringify({ wide: await page.evaluate(() => document.documentElement.scrollWidth), errors }));
+await browser.close();

@@ -13,11 +13,12 @@ import { linkProblem } from '../../shared/linkRules';
 import { invalidatePublicEventCaches } from '../../shared/publicCache';
 import { eventWorkspaceQueryKey } from '../../shared/runCommands';
 import { isServerRefusal } from '../../shared/selfServeErrors';
-import { lifecycleCommand, setProgramCommand } from '../../shared/seriesCommands';
+import { lifecycleCommand, setProgramCommand, uncancelCommand } from '../../shared/seriesCommands';
 import type { Photos } from '../model/photoOrder';
 import { R4FestivalTop } from '../r4/R4FestivalTop';
 import { P3_PATHS } from '../shell/paths';
 import { AdminBar } from '../v2/AdminBar';
+import { AdminOnly } from '../v2/AdminOnly';
 import { V2Toast } from '../v2/V2Toast';
 import { useSaveNow } from '../v2/saveNow';
 import type { OnSave } from '../v2/WhenSheet';
@@ -225,11 +226,21 @@ export function FestivalAdminPage({ ws }: { ws: EventWorkspace }) {
           const out = await save(`link-${v}`, (w) => (v === (w.series.default_ticket_url ?? '') ? null : upsertFor(w, { default_ticket_url: v })));
           if (out.ok) setSheet({ kind: 'closed' }); else if (!out.busy) setSheet({ kind: 'link', failed: notSaved(out.error) });
         }}
+        onBringBack={async () => {
+          const d = ws.dates.find((x) => x.lifecycle_status === 'cancelled');
+          if (!d) return;
+          setSheet({ kind: 'back', busy: true });
+          const out = await saveStatus([{ part: 'Brought back', target: 'occurrence', id: d.id, version: d.version, command: uncancelCommand(), order: 1 }], [], 'It is back on', { noUndo: true });
+          setSheet(out.ok ? { kind: 'closed' } : { kind: 'back', failed: out.error ?? 'Not saved. Try again.' });
+        }}
         onLive={async () => {
           setLiveFailed(null);
           const out = await save('live', () => lifecycleCommand('live'));
           if (!out.ok && !out.busy) { setLiveFailed(notSaved(out.error)); void check.refetch(); }
         }} />
+      <div className="ev2 ev2-look">
+        <AdminOnly ws={ws} />
+      </div>
     </div>
   );
 }
