@@ -645,7 +645,7 @@ function AdminCreate({ mine, mineLoading }: { mine: HomeOrganiser[]; mineLoading
   const kind = at === 'kind' ? null : buildableKind(params.get('kind'));
   // The course screens say "For X" themselves. Each course is kept under its organiser, so Change would only leave it behind.
   if (params.get('at') === 'course' || (params.get('kind') === 'course' && flyerCourse())) {
-    return <Suspense fallback={<KitLoading layout="form" testId="p3-new-loading" />}><CourseNew key={page.id} organiser={organiser} many /></Suspense>;
+    return <Suspense fallback={<KitLoading layout="form" onRetry={() => window.location.reload()} testId="p3-new-loading" />}><CourseNew key={page.id} organiser={organiser} many /></Suspense>;
   }
   const lineError = error ?? (claimed && !kind ? NO_PAGE_DRAFT : null);
   const line = (
