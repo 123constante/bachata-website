@@ -4,26 +4,26 @@ import { createPortal } from 'react-dom';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { flags } from '@/lib/featureFlags';
-import type { HomeOrganiser } from '../../shared/selfServeApi';
-import { MONTH_NAMES, WEEKDAY_NAMES, fullDate } from '../../shared/dateWords';
-import { NoSignalBanner } from '../../ui/StateKit';
-import { Sheet } from '../screens/Sheet';
-import { P3Link, RetryButton, StateCard } from '../screens/parts';
-import { P3_PATHS, p3StartReview } from '../shell/paths';
-import { DELETE_DRAFT_TO, QUOTA_COPY } from './serverDraft';
-import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, draftBlock, kindInfo, leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from './model';
-import { LANDED_PARAM, ROUTE_STORE_KEY as ROUTE_KEY, forgetStoredDraft, useCreateSave } from './useCreateSave';
-import { ForContext, useSaySending } from './forStore';
-import { bootDraft } from './CreateStepsV2';
-import { pushLeaveGuard, useSpentGuard, storedDraft } from './CreateStepsV2.parts';
-import { NewNightSheets } from './newNightSheets';
-import { gaps } from './SheetGaps';
-import { NightTimeline } from './SheetSession';
-import { heldCover, setHeldCover } from './sheetsD';
-import { forgetWhen, keptWhen } from './whenKept';
-import { useKeptFlyer } from './flyerStore';
-import { flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from './useFlyerRead';
-import './newNight.css';
+import type { HomeOrganiser } from '@/modules/organiser/shared/selfServeApi';
+import { MONTH_NAMES, WEEKDAY_NAMES, fullDate } from '@/modules/organiser/shared/dateWords';
+import { NoSignalBanner } from '@/modules/organiser/ui/StateKit';
+import { Sheet } from '@/modules/organiser/p3/screens/Sheet';
+import { P3Link, RetryButton, StateCard } from '@/modules/organiser/p3/screens/parts';
+import { P3_PATHS, p3StartReview } from '@/modules/organiser/p3/shell/paths';
+import { DELETE_DRAFT_TO, QUOTA_COPY } from '@/modules/organiser/p3/new/serverDraft';
+import { DRAFT_STORE_KEY, RESULT_COPY, chosenDates, draftBlock, kindInfo, leaveSheetNeeded, leaveWords, liveBlock, notSavedLine, type CreateDraft, type CreateKind, type KindInfo } from '@/modules/organiser/p3/new/model';
+import { LANDED_PARAM, ROUTE_STORE_KEY as ROUTE_KEY, forgetStoredDraft, useCreateSave } from '@/modules/organiser/p3/new/useCreateSave';
+import { ForContext, useSaySending } from '@/modules/organiser/p3/new/forStore';
+import { bootDraft } from '@/modules/organiser/p3/new/CreateStepsV2';
+import { pushLeaveGuard, useSpentGuard, storedDraft } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
+import { NewNightSheets } from '@/modules/organiser/p3/new/newNightSheets';
+import { gaps } from '@/modules/organiser/p3/new/SheetGaps';
+import { NightTimeline } from '@/modules/organiser/p3/new/SheetSession';
+import { heldCover, setHeldCover } from '@/modules/organiser/p3/new/sheetsD';
+import { forgetWhen, keptWhen } from '@/modules/organiser/p3/new/whenKept';
+import { useKeptFlyer } from '@/modules/organiser/p3/new/flyerStore';
+import { flyerHandoffFor, forgetFlyerHandoff, recordFlyerSave } from '@/modules/organiser/p3/new/useFlyerRead';
+import '@/modules/organiser/p3/new/newNight.css';
 
 /** Which bottom sheet is open. Parts B to E build the sheets; part A only opens the id. */
 export type SheetId = 'name' | 'date' | 'session' | 'place' | 'price' | 'flyer' | 'video' | 'words' | 'gaps';
@@ -132,6 +132,8 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
   useKeptFlyer({ seriesId: live.seriesId, cover, off: !!boot.open, setCover: (f) => { setHeldCover(f, live.seriesId); redraw((x) => x + 1); } });
   const flyerOn = flags.organiserMatchCreate && flags.organiserFlyerReader;
   const [handoff] = useState(() => (flyerOn && !boot.open ? flyerHandoffFor(boot.draft.seriesId) : null));
+  // NEW (F): the same form, filled from a link, says "link" and not "flyer".
+  const fromLink = !!handoff?.notes.some((n) => n.code === 'from_link');
   const liveRef = useRef(live);
   liveRef.current = live;
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
@@ -231,7 +233,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
           <span className="nn-tag">Draft</span>
         </div>
         {forPage?.line}
-        {handoff && <p className="nn-flyer-line" data-testid="nn-flyer-line">Read from your flyer. Please check.</p>}
+        {handoff && <p className="nn-flyer-line" data-testid="nn-flyer-line">{fromLink ? 'Read from your link. Please check.' : 'Read from your flyer. Please check.'}</p>}
         <div className="nn-head">
           <button type="button" className={dates.length ? 'nn-dt' : 'nn-dt nn-empty'} onClick={open('date')} disabled={busy} data-testid="nn-date">{headDate(live, dates, today)}</button>
           <button type="button" className={name ? 'nn-nm' : 'nn-nm nn-empty'} onClick={open('name')} disabled={busy} data-testid="nn-name">{name || 'Name your event'}</button>
@@ -240,7 +242,7 @@ export function NewNightPage({ kind, organiser }: { kind: KindInfo; organiser: H
         {handoff && (handoff.notes.length > 0 || (handoff.venueSaid && !live.venue)) && (
           <div className="nn-notes" data-testid="nn-flyer-notes">
             {handoff.notes.map((n) => <p key={n.code + n.text}>{n.text}</p>)}
-            {handoff.venueSaid && !live.venue && <p>Flyer says: {handoff.venueSaid}</p>}
+            {handoff.venueSaid && !live.venue && <p>{fromLink ? 'The link says' : 'Flyer says'}: {handoff.venueSaid}</p>}
           </div>
         )}
         <NightTimeline sessions={live.sessions} onOpen={openSession} disabled={busy} />
