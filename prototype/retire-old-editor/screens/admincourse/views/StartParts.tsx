@@ -23,12 +23,10 @@ export interface StartProps {
   onBack: () => void;
   /** NEW (A): admin only. Absent = the line every organiser sees today. */
   onFestival?: () => void;
-  /** NEW (F): fill the form from a link. Absent = no button. */
-  onLink?: () => void;
 }
 
 /** Step 1's frame, Next and flyer button. The header never changes on a tap: how many steps there are is only said once a kind is chosen. */
-export function StartFrame({ ready, status, stop, left, forPage, onNext, onFlyer, onBack, onSignIn, onFestival, onLink, children }: Omit<StartProps, 'value' | 'onChange'> & { ready: boolean; children: ReactNode }) {
+export function StartFrame({ ready, status, stop, left, forPage, onNext, onFlyer, onBack, onSignIn, onFestival, children }: Omit<StartProps, 'value' | 'onChange'> & { ready: boolean; children: ReactNode }) {
   const busy = status === 'saving';
   return (
     <main className="p3-main" data-testid="p3-new-kind">
@@ -56,7 +54,6 @@ export function StartFrame({ ready, status, stop, left, forPage, onNext, onFlyer
           : <p className="p3-ask-fest">Festival over several days? Coming soon.</p>}
         <button type="button" className="p3-start-main p3-ask-next" data-testid="p3-ask-next" disabled={!ready || busy || !!stop || status === 'signedout'} aria-busy={busy} onClick={onNext}>{busy ? 'Opening\u2026' : 'Next'}</button>
         {onFlyer && <button type="button" className="nb-add" data-testid="p3-new-flyer" disabled={busy} onClick={onFlyer}>Start from a flyer</button>}
-        {onLink && <button type="button" className="nb-add" data-testid="p3-new-link" disabled={busy} onClick={onLink}>Paste a link</button>}
       </WeekShell>
     </main>
   );
