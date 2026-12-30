@@ -1,6 +1,6 @@
 // Organiser front door: pure logic only (no React, no network). The server's shape is docs/briefs/organiser-doors-build-contract.md.
 import { isRealDateKey, keyToUtcNoon, londonTodayKey } from '@/lib/londonDate';
-import { currencyOfCountry, isCurrency, priceCap } from '../shared/currencies';
+import { currencyOfCountry, decimalPoint, isCurrency, priceCap } from '../shared/currencies';
 import { TOWN_LIMITED_LINE, isAbroad, type Town } from '../shared/towns';
 import { SECOND_EMAIL, isSignedOutAnswer } from './accessWords';
 
@@ -76,7 +76,7 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const HTTPS_RE = /^https:\/\/\S+$/i;
 /** null = no price typed; NaN = not a price; else the number (0 to the currency's cap, at most 2 decimals). A typed currency sign is fine. */
 export function parsePrice(text: string, currency = 'GBP'): number | null {
-  const t = text.trim().replace(/^\p{Sc}\s*|\s*\p{Sc}$/u, '');
+  const t = decimalPoint(text.trim().replace(/^\p{Sc}\s*|\s*\p{Sc}$/u, ''));
   if (!t) return null;
   if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return NaN;
   const n = Number(t);
@@ -89,8 +89,8 @@ export function priceCurrency(a: Pick<Answers, 'currency' | 'venue' | 'town'>): 
   if (!v) return currencyOfCountry(a.town?.code);
   if (v.country) return currencyOfCountry(v.country);
   if (!('lat' in v)) return null;
-  const away = isAbroad(null, v);
-  return away === isAbroad(a.town?.code) ? currencyOfCountry(a.town?.code ?? 'GB') : away ? null : 'GBP';
+  // Where the pin and the picked town do not agree, nothing is claimed.
+  return isAbroad(null, v) === isAbroad(a.town?.code) ? currencyOfCountry(a.town?.code ?? 'GB') : null;
 }
 
 export interface Refusal { reason: string; detail?: string }

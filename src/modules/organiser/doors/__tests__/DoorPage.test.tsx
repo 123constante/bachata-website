@@ -307,7 +307,7 @@ describe('the final save', () => {
     const FAR = { id: null, name: 'Far Barn', lat: 19.9, lng: 72.1, address: '1 Track', postcode: '', city_name: '' } as const;
     saves = [refuse('town_needed'), ok(LIVE)];
     seed('pay', { venue: FAR, town: { id: 'geo:1275339', name: 'Mumbai', code: 'IN', country: 'India' }, townText: 'Mumbai', price: '500' }); open(); await title('How do dancers pay?');
-    expect(screen.getByRole('button', { name: /Currency INR/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Currency INR/ })); tap(/Dollar/);
     tap('Make my page live');
     await screen.findByText('Which town is it in? Your event cannot go public without it.');
     expect(screen.queryByText(FAIL)).toBeNull();
@@ -319,7 +319,9 @@ describe('the final save', () => {
     await waitFor(() => expect((screen.getByTestId('venue-add-save') as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
     fireEvent.click(screen.getByTestId('venue-add-save'));
     await title('How do dancers pay?'); tap('Make my page live'); await title(/live/);
-    expect(saveCalls()[0].p_setup.pay).toEqual({ methods: ['door'], price: 500, currency: 'INR' });
+    expect(saveCalls()[0].p_setup.pay).toEqual({ methods: ['door'], price: 500, currency: 'USD' });
+    // The town question does not undo the currency chosen.
+    expect(saveCalls()[1].p_setup.pay).toEqual(saveCalls()[0].p_setup.pay);
     expect(saveCalls()[1].p_setup.venue).toEqual({ name: 'Far Barn', lat: 19.9, lng: 72.1, address: '1 Track', city_name: 'geo:1275339' });
     expect(saveCalls()[1].p_setup_key).toBe(saveCalls()[0].p_setup_key);
   });
@@ -331,6 +333,7 @@ describe('the final save', () => {
     tap(/Dollar/); expect(screen.getByRole('button', { name: 'Currency USD, change' })).toBeTruthy();
     fireEvent.change(screen.getByRole('textbox', { name: 'Price' }), { target: { value: '\u20ac12' } });
     expect(screen.getByRole('button', { name: 'Currency EUR, change' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Price' }) as HTMLInputElement).value).toBe('12');
     tap('Make my page live'); await title(/live/);
     expect(saveCalls()[0].p_setup.pay).toEqual({ methods: ['door'], price: 12, currency: 'EUR' });
   });

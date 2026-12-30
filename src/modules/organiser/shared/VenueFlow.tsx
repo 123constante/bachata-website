@@ -10,7 +10,7 @@ import { venueOptionsQueryKey, type VenueOption } from './publicVenues';
 import { PHOTO_TIMEOUT_MS, lookupErrorCopy, lookupPostcode, lookupSearch, nearbyAddress, classifyVenueInput, setVenueSaveInFlight, venueSaveInFlight, withTimeout, type NearbyVenue, type PickedVenue } from './venueAdd';
 import { uploadVenuePhoto } from './venuePhotoApi';
 import {
-  askAround, cardFromMap, editFact, emptyCard, fetchOwnVenue, findVenues, fixDraft, keepDraft, mergeCard, newRequestId, newVenueDraft, ownVenueKey, readDraft, saveVenue, venuePayload, withAround,
+  askAround, cardFromMap, editFact, emptyCard, fetchOwnVenue, findVenues, fixDraft, keepDraft, mergeCard, newRequestId, newVenueDraft, ownVenueKey, readDraft, saveVenue, unpickTown, venuePayload, withAround,
   type Attempt, type Candidate, type FactKey, type FlowDraft, type OwnVenue, type SavedVenue, type VenueCard,
 } from './venueLookup';
 import '../p3/v2/venueFind.css';
@@ -276,7 +276,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew: pi
         return;
       }
       if (gone.current) { keep(); return; }
-      if (r.kind === 'nearby' && r.venues?.length) setDup(r.venues); else if (r.kind === 'town') { setDup(null); setTownRefused(true); setError(r.message ?? null); } else { setError(r.message ?? null); if (r.kind !== 'error') setError('Couldn\u2019t save the venue. What you typed is kept. Try again.'); }
+      if (r.kind === 'nearby' && r.venues?.length) setDup(r.venues); else if (r.kind === 'town') { setDup(null); setTownRefused(true); setCard((c) => c && unpickTown(c)); setError(r.message ?? null); } else { setError(r.message ?? null); if (r.kind !== 'error') setError('Couldn\u2019t save the venue. What you typed is kept. Try again.'); }
     } finally { lock.current = false; if (flagged) setVenueSaveInFlight(false); if (!gone.current && !finished.current) setSaving(false); }
   };
   const retryPhoto = async () => {
@@ -292,7 +292,7 @@ export function VenueFlow({ initialText = '', paste, onPickListed, onPickNew: pi
     onRestart?.();
   };
 
-  if (townFor) return <TownNeeded venue={townFor} typed={card?.facts.city.value} country={card?.country} onDone={pickedNew} />;
+  if (townFor) return <TownNeeded venue={townFor} typed={card?.facts.city.value} country={card?.country} onDone={(v) => { void qc.invalidateQueries({ queryKey: venueOptionsQueryKey }); pickedNew(v); }} />;
   if (saved) {
     return (
       <Sheet title="Add a venue" onClose={() => onPickNew(saved)}>
@@ -355,6 +355,7 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
   const keep = () => keepDraft(key, !finished.current && (mine || sent.current) ? { card, requestId: req.current, sent: sent.current } satisfies FixDraft : null);
   useEffect(keep);
 
+  const refresh = () => [venueOptionsQueryKey, ownVenueKey(from.id), ['event-page-snapshot']].forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
   const save = async () => {
     if (lock.current) return;
     lock.current = true; setState((s) => ({ ...s, saving: true, error: null }));
@@ -376,9 +377,10 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
       if (r.uncertain) sent.current ??= p.facts;
       if (r.kind === 'ok') {
         finished.current = true; keepDraft(key, null);
-        [venueOptionsQueryKey, ownVenueKey(from.id), ['event-page-snapshot']].forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
+        refresh();
         if (!gone.current) { if (r.venue?.town_needed) setTownFor(r.venue); else onClose(); }
-      } else if (r.kind === 'town') next = { town: true, error: r.message ?? null };
+      } else if (r.kind === 'town' && state.shared) next = { error: 'This venue has no town we know, and its address is locked. Message us on WhatsApp.' };
+      else if (r.kind === 'town') { setCard(unpickTown); next = { town: true, error: r.message ?? null }; }
       else if (r.kind === 'stale') next = { stale: true };
       else if (r.kind === 'shared') {
         // The server names the lock: put the locked facts back, keep the rest as typed.
@@ -398,7 +400,7 @@ export function VenueFix({ venue, onClose }: { venue: OwnVenue; onClose: () => v
       setState((s) => ({ shared: s.shared }));
     } catch { setState((s) => ({ ...s, saving: false, stale: true })); }
   };
-  if (townFor) return <TownNeeded venue={townFor} typed={card.facts.city.value} country={card.country} onDone={onClose} />;
+  if (townFor) return <TownNeeded venue={townFor} typed={card.facts.city.value} country={card.country} onDone={() => { refresh(); onClose(); }} />;
   return (
     <VenueFactsCard mode="fix" where={cardWhere(card)} townRefused={state.town} facts={withPhoto(card, photo.url)} pin={card.pin} shared={state.shared} saving={state.saving} changed={state.stale} saveFailed={!!state.error} saveError={state.error}
       onEdit={(k, value, town) => { if (k === 'photo') photo.clear(); setCard((c) => editFact(c, k, value, town)); }} onPin={(lat, lng) => setCard((c) => ({ ...c, pin: { lat, lng }, pinHand: true }))}

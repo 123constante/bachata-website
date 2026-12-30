@@ -153,9 +153,16 @@ describe('the payload', () => {
     expect(priceCurrency({ ...FULL, town: { ...FULL.town!, code: 'GB' }, venue: inMumbai })).toBeNull();
     expect(pay({ town: { ...FULL.town!, code: 'GB' }, venue: inMumbai })).toEqual({ methods: ['door'], price: 500 });
   });
+  it('Dublin with an unnamed country is euros; a pin that disagrees with the town claims nothing', () => {
+    const at = (lat: number, lng: number) => ({ ...held, name: 'Hall', lat, lng, city_name: '' });
+    const town = { id: 'geo:2964574', name: 'Dublin', code: 'IE' };
+    expect(priceCurrency({ ...FULL, town, venue: at(53.35, -6.26) })).toBe('EUR');
+    expect(priceCurrency({ ...FULL, town, venue: at(51.5, -0.12) })).toBeNull();
+    expect([at(54.6, -5.93), at(50.27, -5.05), at(55.86, -4.25), at(51.62, -3.94)].map((venue) => priceCurrency({ ...FULL, venue }))).toEqual(['GBP', 'GBP', 'GBP', 'GBP']);
+  });
   it('the currency a person chose wins, pounds too', () => expect(pay({ currency: 'GBP', venue: { id: 'v9', name: 'Sala', country: 'ES' } })).toEqual({ methods: ['door'], price: 500, currency: 'GBP' }));
   it('the town picked after town_needed goes as venue.city_name', () => expect(setupPayload({ ...FULL, venue: { ...inMumbai, city_name: 'Powai', town_key: 'geo:1275339' } }).venue).toMatchObject({ city_name: 'geo:1275339' }));
-  it.each([['20000', 'INR', 20000], ['20000', 'EUR', NaN], ['999999', 'INR', 999999], ['\u20b9500', 'INR', 500], ['12 \u20ac', 'EUR', 12]])('cap and sign: %s %s', (t, c, want) => expect(parsePrice(t as string, c as string)).toEqual(want));
+  it.each([['20000', 'INR', 20000], ['20000', 'EUR', NaN], ['999999', 'INR', 999999], ['\u20b9500', 'INR', 500], ['12 \u20ac', 'EUR', 12], ['12,50', 'EUR', 12.5], ['1,500', 'INR', NaN]])('cap and sign: %s %s', (t, c, want) => expect(parsePrice(t as string, c as string)).toEqual(want));
   it('a reload keeps the picked town, the venue country and the currency', () => {
     const m = memory(); const a: Answers = { ...FULL, town: { ...MUMBAI, city: 'Mumbai', cityId: 'c9' }, venue: { ...inMumbai, country: 'IN', town_key: 'geo:1' }, currency: 'INR' };
     writeStored(m, { ...freshStored('u1'), a }); expect(readStored(m)?.a).toEqual(a);

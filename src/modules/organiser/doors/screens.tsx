@@ -57,6 +57,8 @@ export interface P {
     pick: (v: DoorVenue) => void; nearby: (lat: number, lng: number) => Promise<NearVenue[]>;
     /** The town picked, when it is not London. */
     where?: VenueWhere;
+    /** The list has not come yet (or could not): nothing is said about what it holds. */
+    waiting?: boolean;
     /** Handed to the add-venue sheet as it is. */
     sheet?: Pick<Parameters<typeof VenueAddSheet>[0], 'where' | 'initialPlace' | 'openDetails' | 'townRefused' | 'townSeed'>;
   };
@@ -282,7 +284,7 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
             </button>
           ))}
           {v.noMatch && <Err>{`No venue called ${v.q.trim()}.`}</Err>}
-          {v.where?.abroad && v.where.city && !v.noMatch && !a.venue && v.list.length === 0 && <p className="d-note">No venues in {cityCountry(v.where)} yet. Add yours below.</p>}
+          {v.where?.abroad && v.where.city && !v.noMatch && !v.waiting && !a.venue && v.list.length === 0 && <p className="d-note">No venues in {cityCountry(v.where)} yet. Add yours below.</p>}
           <button type="button" className="d-add" onClick={() => v.setAdding(true)}>+ Add a venue</button>
           {lines()}
           {v.adding && (

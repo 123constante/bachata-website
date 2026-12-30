@@ -194,7 +194,7 @@ function PhotosSheet(p: FieldProps & KeptProps) {
 function PriceSheet(p: FieldProps & KeptProps) {
   const base = datePriceRows(p.ws, p.detail);
   const [rows, setRows] = useState<PriceRow[]>(base);
-  const local = currencyOfCountry(useVenueCountry(p.ws.series.default_venue_id));
+  const local = currencyOfCountry(useVenueCountry(p.detail?.venueOverride ?? p.ws.series.default_venue_id));
   return (
     <FieldSheet title={L.datePrice} base={base} draft={rows} setDraft={setRows} patch={datePricesPatch(p.ws, p.detail, rows)}
       problem={datePricesProblem(rows)} {...p}>

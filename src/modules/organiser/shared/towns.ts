@@ -38,8 +38,8 @@ const REGIONS = (() => { try { return new Intl.DisplayNames(['en'], { type: 'reg
 export const countryName = (code: string | null | undefined): string | undefined => {
   try { return code && /^[A-Z]{2}$/.test(code) ? REGIONS?.of(code) : undefined; } catch { return undefined; }
 };
-/** Roughly the UK: only for a pin whose country nobody named. */
-const nearUk = (p: { lat: number; lng: number }) => p.lat > 49.8 && p.lat < 61 && p.lng > -8.7 && p.lng < 1.8;
+/** Roughly the UK, without most of the Republic of Ireland: only for a pin whose country nobody named. */
+const nearUk = (p: { lat: number; lng: number }) => p.lat > 49.8 && p.lat < 61 && p.lng > -8.7 && p.lng < 1.8 && !(p.lat < 54 && p.lng < -5.6 && !(p.lat < 50.5));
 export const isAbroad = (code: string | null | undefined, pin?: { lat: number | null; lng: number | null } | null): boolean =>
   code ? code !== 'GB' : !!pin && pin.lat !== null && pin.lng !== null && !nearUk({ lat: pin.lat, lng: pin.lng });
 /** Where a place is, for the venue screens; undefined = in the UK with nothing to add, so the screen is as it was. */

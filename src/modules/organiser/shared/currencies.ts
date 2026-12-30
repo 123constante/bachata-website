@@ -18,6 +18,8 @@ export function currencySign(code: string): string {
 }
 /** "\u20ac12", and "CHF 12" where the sign is letters. */
 export const withSign = (code: string, amount: string): string => { const s = currencySign(code); return /[A-Za-z]$/.test(s) ? `${s} ${amount}` : `${s}${amount}`; };
+/** "12,50" is 12.50: many phones have only a comma on the number keys. "1,500" stays as it is, and is refused. */
+export const decimalPoint = (t: string): string => t.replace(/^(\d+),(\d{1,2})$/, '$1.$2');
 /** The server's highest price. */
 export const priceCap = (code: string): number => (['GBP', 'EUR', 'USD'].includes(code) ? 10000 : 999999);
 const TYPED: Record<string, string> = { '\u00a3': 'GBP', '\u20ac': 'EUR', '\u20b9': 'INR' };

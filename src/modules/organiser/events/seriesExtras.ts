@@ -6,7 +6,7 @@
 
 import { upsertCommand, type CoursePassKind, type OwnerCommand } from '@/modules/organiser/shared/seriesCommands';
 import { TEAM } from '@/modules/organiser/shared/eventState';
-import { isCurrency, withSign } from '@/modules/organiser/shared/currencies';
+import { decimalPoint, isCurrency, withSign } from '@/modules/organiser/shared/currencies';
 import type { EventWorkspace } from './eventModel';
 
 const same = (a: string[], b: string[]) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -89,14 +89,14 @@ export function pricesProblem(rows: PriceRow[]): string | null {
   for (const r of rows) {
     if (!r.name.trim()) return 'Give every price a name';
     if (r.name.trim().length > 120) return 'Keep each name under 120 characters';
-    if (r.price.trim() && !PRICE.test(r.price.trim())) return 'Use a price like 12 or 12.50';
+    if (r.price.trim() && !PRICE.test(decimalPoint(r.price.trim()))) return 'Use a price like 12 or 12.50';
   }
   return null;
 }
 
 /** A row as sent (trimmed, the price a number); P3 W3a compares drafts with it. */
 export const toPass = (r: PriceRow) => ({
-  id: r.id, name: r.name.trim(), price: r.price.trim() ? Number(r.price.trim()) : null, currency: r.currency,
+  id: r.id, name: r.name.trim(), price: r.price.trim() ? Number(decimalPoint(r.price.trim())) : null, currency: r.currency,
   ...(r.description?.trim() ? { description: r.description.trim() } : {}),
   // The server refuses a kind without a price, so an emptied one goes back to a plain entry.
   ...(r.kind && r.price.trim() ? { kind: r.kind } : {}),

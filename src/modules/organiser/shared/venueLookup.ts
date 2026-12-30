@@ -10,7 +10,7 @@ export type FactKey = 'photo' | 'name' | 'street' | 'postcode' | 'city' | 'stati
 interface Fact { value: string; check?: boolean; failed?: boolean; hand?: boolean; /** The listed town picked for the city: sent in its place. */ town?: string }
 export type FactSet = Record<FactKey, Fact>;
 export interface Pin { lat: number; lng: number }
-export interface VenueCard { facts: FactSet; pin: Pin | null; pinHand?: boolean; placeRef?: string; /** ISO country code, when the lookup or the venue named it. */ country?: string; lines?: string[]; /** Station, parking or postcode were not part of the answer yet: ask for them. */ ask?: boolean }
+export interface VenueCard { facts: FactSet; pin: Pin | null; pinHand?: boolean; placeRef?: string; /** ISO country code, when the lookup or the venue named it (`countryPicked`: a picked town did, so another town replaces it). */ country?: string; countryPicked?: boolean; lines?: string[]; /** Station, parking or postcode were not part of the answer yet: ask for them. */ ask?: boolean }
 export interface Candidate { key: string; venueId: string | null; strong: boolean; closed: boolean; card: VenueCard }
 
 type Obj = Record<string, unknown>;
@@ -26,7 +26,7 @@ export const emptyCard = (values: Partial<Record<FactKey, string>> = {}, hand = 
   facts: Object.fromEntries(KEYS.map((k) => [k, values[k] ? { value: values[k], ...(hand ? { hand: true } : {}) } : { value: '' }])) as FactSet, pin: null,
 });
 export const editFact = (c: VenueCard, k: FactKey, value: string, town?: Town): VenueCard => ({
-  ...c, ...(town?.code && !c.country ? { country: town.code } : {}), facts: { ...c.facts, [k]: { value, hand: true, ...(town ? { town: town.id } : {}) } },
+  ...c, ...(k === 'city' && c.countryPicked ? { country: undefined, countryPicked: undefined } : {}), ...(town?.code && (!c.country || c.countryPicked) ? { country: town.code, countryPicked: true } : {}), facts: { ...c.facts, [k]: { value, hand: true, ...(town ? { town: town.id } : {}) } },
 });
 /** New answers for the facts the person has not touched. */
 const mergeFacts = (old: FactSet, fresh: Partial<FactSet>): FactSet => {
@@ -34,6 +34,8 @@ const mergeFacts = (old: FactSet, fresh: Partial<FactSet>): FactSet => {
   const station = STATION.some((k) => old[k].hand);
   return Object.fromEntries(KEYS.map((k) => [k, old[k].hand || (station && STATION.includes(k)) ? old[k] : fresh[k] ?? old[k]])) as FactSet;
 };
+/** The save refused the town that was picked: the words stay, the pick goes, so the question is asked again. */
+export const unpickTown = (c: VenueCard): VenueCard => ({ ...c, facts: { ...c.facts, city: { value: c.facts.city.value, hand: true } } });
 export const mergeCard = (typed: FactSet, fresh: VenueCard): VenueCard => ({ ...fresh, facts: mergeFacts(typed, fresh.facts) });
 
 // ---- the lookup ----

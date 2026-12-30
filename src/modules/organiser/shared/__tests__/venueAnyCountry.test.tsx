@@ -16,6 +16,7 @@ import { currencyChoices, newPriceRow, nextCurrency, priceLabel, priceRows, pric
 import { VenueFix, VenueFlow } from '../VenueFlow';
 import { currencyOfCountry, currencyTyped } from '../currencies';
 import { whereOf } from '../towns';
+import { pickTown } from '../venueAdd';
 import { cardFromMap, editFact, newVenueDraft, venuePayload, type OwnVenue } from '../venueLookup';
 
 const MUMBAI = { town_key: 'geo:1275339', town_name: 'Mumbai', country_code: 'IN', country_name: 'India', big_city: null, city_id: null };
@@ -51,6 +52,17 @@ describe('where a place is', () => {
     expect(venuePayload(picked).facts.city_name).toBe('geo:1275339');
     expect(venuePayload(editFact(picked, 'city', 'Thane')).facts.city_name).toBe('Thane');
   });
+});
+
+it('a second town replaces the first one\u2019s country, but never the lookup\u2019s', () => {
+  const us = { id: 'geo:1', name: 'Paris', code: 'US' }; const fr = { id: 'geo:2', name: 'Paris', code: 'FR' };
+  const blank = { ...barn, country: undefined };
+  expect(editFact(editFact(blank, 'city', 'Paris', us), 'city', 'Paris', fr).country).toBe('FR');
+  expect(editFact(editFact(blank, 'city', 'Paris', us), 'city', 'Pari').country).toBeUndefined();
+  expect(editFact(barn, 'city', 'Paris', fr).country).toBe('IN');
+  const p = { name: 'X', street: '', city: '', postcode: '', lat: 1, lng: 1 };
+  expect(pickTown(pickTown(p, us), fr)).toMatchObject({ cityKey: 'geo:2', country: 'FR' });
+  expect(pickTown({ ...p, country: 'IN' }, fr).country).toBe('IN');
 });
 
 describe('a new venue', () => {

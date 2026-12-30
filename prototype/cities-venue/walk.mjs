@@ -14,8 +14,11 @@ const { CASES } = await server.ssrLoadModule('/data.ts');
 const cases = only.length ? only : Object.keys(CASES);
 let bad = 0;
 
-for (const [w, h] of [[390, 844], [320, 640]]) {
-  for (const c of ['', ...cases]) {
+// Six pages at a time: one after another took over two minutes.
+const jobs = [[390, 844], [320, 640]].flatMap(([w, h]) => ['', ...cases].map((c) => [w, h, c]));
+await Promise.all(Array.from({ length: 6 }, async () => {
+  for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const [w, h, c] = job;
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
     // No real network call from the drawing.
     await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
@@ -56,7 +59,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     if (more) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(here, 'shots', `${name}-more.jpg`), type: 'jpeg', quality: 70 }); }
     await page.close();
   }
-}
+}));
 console.log(`${cases.length} cases, ${bad} with a problem`);
 await browser.close();
 await server.close();

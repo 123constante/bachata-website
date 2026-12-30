@@ -8,7 +8,7 @@ import { flags } from '@/lib/featureFlags';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { acceptTerms } from '@/lib/termsConsent';
 import { claimOrganisersAtSignIn, stashClaimNotice } from '@/lib/claimMyOrganisers';
-import { londonTodayKey } from '@/lib/londonDate';
+import { dateKeyInTz, londonTodayKey } from '@/lib/londonDate';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { isPlausibleEmail } from '../shared/emailShape';
@@ -59,7 +59,8 @@ export default function DoorPage() {
   const saving = useRef(false);
   /** Funnel steps counted in this sitting (`fired` in the stored answers covers a reload). */
   const counted = useRef(new Set<string>());
-  const today = londonTodayKey();
+  // West of London it is still yesterday for a while: the phone's own day counts there. The server checks the day where the venue is.
+  const today = [londonTodayKey(), dateKeyInTz(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)].sort()[0];
 
   // Open with what this phone holds, for whoever is signed in now (another account starts clean). Runs again when a sign-in lands.
   const authReady = authStatus !== 'resolving';
@@ -102,7 +103,7 @@ export default function DoorPage() {
   useEffect(() => { latest.current = st; if (st && !done) writeStored(store.current, st); }, [st, done]);
   /** Signed out, or the email is not proven: the email step, then back to `resume` with every answer kept. */
   const toEmail = (resume: KeptStep) => {
-    setDir('back'); setProblems([]); setNear([]); setAdding(false);
+    setDir('back'); setProblems([]); setNear([]); setAdding(false); setTownAsk(false);
     setSt((s) => (s ? proveAgain(s, resume, email, uid ? (user?.last_sign_in_at ?? '') : null) : s));
   };
 
@@ -157,13 +158,14 @@ export default function DoorPage() {
   };
   const go = (to: DoorStep, back = false, patch: Partial<Stored> = {}) => {
     setDir(back ? 'back' : 'fwd');
-    setProblems([]); setNear([]);
+    setProblems([]); setNear([]); setTownAsk(false); setMoneyOpen(false);
     setSt((s) => (s ? { ...s, ...patch, step: to } : s));
   };
   const set = (given: Partial<Answers>) => {
     // A currency sign typed in the price box is the person choosing it.
     const typed = given.price ? currencyTyped(given.price, priceCurrency(a)) : null;
-    const patch = typed ? { ...given, currency: typed } : given;
+    // Once a currency is chosen the box holds the number alone: a sign left in it would contradict the button beside it.
+    const patch = typed || given.currency !== undefined ? { ...given, ...(typed ? { currency: typed } : {}), price: (given.price ?? a.price).replace(/\p{Sc}/gu, '').trim() } : given;
     const next = { ...a, ...patch };
     setSt((s) => (s ? { ...s, a: { ...s.a, ...patch } } : s));
     // A line stays only while its mistake does: after an edit the phone's own check decides again.
@@ -305,8 +307,8 @@ export default function DoorPage() {
   const money = priceCurrency(a);
   const pickVenue = (x: DoorVenue) => {
     const row = 'lat' in x ? null : venues.data?.venues.find((r) => r.id === x.id);
-    // Another venue may be in another country: its own currency again.
-    set({ venue: row?.country ? { id: row.id, name: row.name, country: row.country, ...(row.city_name ? { city: row.city_name } : {}) } : x, ...(a.currency ? { currency: '' } : {}) });
+    // Another venue may be in another country: its own currency again. The same place back from the town question keeps the one chosen.
+    set({ venue: row?.country ? { id: row.id, name: row.name, country: row.country, ...(row.city_name ? { city: row.city_name } : {}) } : x, ...(!townAsk && (a.currency || /\p{Sc}/u.test(a.price)) ? { currency: '' } : {}) });
     if (townAsk) { setTownAsk(false); setAdding(false); go('pay'); }
   };
   const pageUrl = done ? `/organisers/${done.slug}` : '';
@@ -346,7 +348,7 @@ export default function DoorPage() {
     venue: {
       q: venueQ, setQ: (venueText) => set({ venueText }), list, noMatch: !!settledVenueQ && settledVenueQ === venueQ.trim() && venues.isSuccess && list.length === 0, adding,
       setAdding: (on) => { setAdding(on); if (!on) setTownAsk(false); },
-      where: venueWhere,
+      where: venueWhere, waiting: !venues.isSuccess || settledVenueQ !== venueQ.trim(),
       sheet: townAsk && held
         ? { where: venueWhere ?? { city: held.city_name }, townRefused: true, townSeed: a.town?.city ?? a.town?.name, openDetails: true, initialPlace: { name: held.name, street: held.address, city: held.city_name, postcode: held.postcode, lat: held.lat, lng: held.lng, ...(held.country ? { country: held.country } : {}) } }
         : { where: townWhere },
