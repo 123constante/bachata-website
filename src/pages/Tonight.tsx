@@ -5,6 +5,7 @@ import { useCity } from '@/contexts/CityContext';
 import { resolvePageCity } from '@/lib/pageCity';
 import { buildCityPath } from '@/lib/cityPath';
 import EmptyCityNote from '@/components/listing/EmptyCityNote';
+import { publicCancelReason } from '@/lib/cancelLabel';
 import { resolveEventImage } from '@/lib/utils';
 import { Link, useParams } from 'react-router-dom';
 import { useListImpressions } from '@/lib/listImpressions';
@@ -116,6 +117,7 @@ const EventRow = forwardRef<HTMLAnchorElement, EventRowProps>(({ event, now, tod
   // Suppressed when cancelled: "On now" would be a lie.
   const countdown = event.isCancelled ? null : computeCountdown(nightWindow(event), now);
   const starts = [event.classStart, event.partyStart].filter((t): t is string => Boolean(t)).sort();
+  const cancelReason = publicCancelReason(event.cancellationReasonLabel);
   return (
     <Link
       to={eventHref({ slug: event.slug, event_id: event.id }, event.occurrenceId)}
@@ -130,7 +132,7 @@ const EventRow = forwardRef<HTMLAnchorElement, EventRowProps>(({ event, now, tod
         {event.isCancelled && (
           <>
             <span className="cx">CANCELLED</span>
-            <p className="cxs">{event.cancellationReasonLabel || 'Event cancelled by organiser'}</p>
+            {cancelReason && <p className="cxs">{cancelReason}</p>}
           </>
         )}
         <RowLines course={event.course} today={todayKey} />

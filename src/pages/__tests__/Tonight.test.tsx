@@ -184,6 +184,13 @@ describe('compact rows', () => {
     expect(off.textContent).not.toContain('On now');
     expect(screen.getByRole('link', { name: 'Open Later' }).textContent).toContain('Starts in 1hr 30min');
   });
+  it.each([null, ' Other '])('a cancelled night with reason %j shows no reason line', async (reason) => {
+    h.get.mockResolvedValue([row({ is_cancelled: true, cancellation_reason_label: reason })]);
+    show();
+    const off = await screen.findByRole('link', { name: 'Open Mambo Night' });
+    expect(off.textContent).toContain('CANCELLED');
+    expect(off.querySelector('.cxs')).toBeNull();
+  });
   it('a moved time shows the old one struck through', async () => {
     h.get.mockResolvedValue([row({ original_party_start: '19:00', original_party_end: '22:00' })]);
     show();

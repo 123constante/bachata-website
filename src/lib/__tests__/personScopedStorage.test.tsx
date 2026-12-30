@@ -119,6 +119,7 @@ describe('clearPersonScopedStorage (the one key list)', () => {
     expect(mod.PERSON_SCOPED_LOCAL_KEYS).toContain(PENDING_LEVEL_RATING_KEY);
     const { RAFFLE_POOL_ENTRY_KEY } = await import('@/hooks/useRaffleEventBox');
     expect(mod.PERSON_SCOPED_LOCAL_KEYS).toContain(RAFFLE_POOL_ENTRY_KEY);
+    expect(mod.PERSON_SCOPED_LOCAL_KEYS).toContain('tonight_tap_v1');
     expect(POST_LOGIN_PROMPT_KEY.startsWith('finish_profile_')).toBe(true);
     expect(SKIP_FINISH_PROFILE_KEY.startsWith('finish_profile_')).toBe(true);
     expect(mod.PERSON_SCOPED_SESSION_PREFIXES).toContain('finish_profile_');

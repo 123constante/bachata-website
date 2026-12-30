@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import { OFFLINE_LINE, openFinishProfile } from '@/lib/finishProfileChunk';
 import { joinPartyDate, leavePartyDate } from './dancerAppSeam';
-import { fetchMeetCity, fetchTonightMeet } from './meetApi';
+import { fetchMeetCity, fetchTonightMeet, type TonightMeet } from './meetApi';
 import { clearTonightTap, readTonightTap, writeTonightTap, type TonightTap } from './tonightTap';
 
 export const FULL_WORDS = 'This chat is full right now.';
@@ -63,13 +63,19 @@ export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: str
       if (r.error !== 'call_failed') clearTonightTap();
       if (!r.ok && !SAID_BY_BOX.includes(r.error ?? '') && !(auto && r.error === 'not_today')) setError(JOIN_FAILED);
       if (r.error === 'call_failed') return;
-      const mine = (await refetch()).data?.mine;
+      const fresh = await refetch();
+      if (r.ok && fresh.isError) {
+        // Joined, but the re-read failed: never offer Join again.
+        qc.setQueriesData<TonightMeet | undefined>({ queryKey: ['tonight-meet', tap.cityId, userId] }, (m) => m && { ...m, joined: m.joined + 1, mine: { ...m.mine, state: 'joined' } });
+        return;
+      }
+      const mine = fresh.data?.mine;
       if (r.ok && wasOpen && mine?.state === 'open' && mine.chatId && !mine.otherCity) navigate(`/app/party-chat/${mine.chatId}`);
     } finally {
       sending = false;
       setBusy(null);
     }
-  }, [userId, finishProfile, onSignIn, refetch, navigate]);
+  }, [userId, finishProfile, onSignIn, refetch, navigate, qc]);
 
   const join = () => {
     if (!data || !cityId) return;

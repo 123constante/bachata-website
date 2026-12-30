@@ -197,6 +197,27 @@ describe('join and leave', () => {
     expect(screen.queryByTestId('tonight-join-error')).toBeNull();
   });
 
+  it('join saved but the re-read fails: still shows as in, no second Join', async () => {
+    h.user = me;
+    show();
+    await box();
+    const base = h.rpc.getMockImplementation() as (fn: string) => Promise<unknown>;
+    h.rpc.mockImplementation(async (fn: string) => {
+      const out = await base(fn);
+      if (fn === JOIN) h.meet = null as unknown as Record<string, unknown>;
+      return out;
+    });
+    tap('tonight-join');
+    await screen.findByTestId('tonight-leave');
+    expect(joinBtn()).toBeNull();
+  });
+
+  it('an open chat with no week read is a failed read, never last night\'s chat as tonight\'s', async () => {
+    h.meet = meet({ chat_open: true, mine: mine('open', { chat_id: 'old' }) });
+    h.week = null;
+    await expect(fetchTonightMeet('c-lon')).rejects.toThrow('week read failed');
+  });
+
   it('a failed leave says so', async () => {
     h.user = me;
     h.meet = meet({ mine: mine('joined') });

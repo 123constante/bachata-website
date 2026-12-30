@@ -59,7 +59,10 @@ export const fetchTonightMeet = async (cityId: string): Promise<TonightMeet> => 
   const meet = parseMeet(data);
   if (!meet) throw new Error('bad reply');
   if (meet.mine.state !== 'open' && !meet.mine.otherCity) return meet;
-  const day = (await fetchPartyWeek())?.days.find((x) => x.date === meet.date);
+  const week = await fetchPartyWeek();
+  // Without the week, an 'open' chat may be last night's: a failed read, not tonight's chat.
+  if (!week && meet.mine.state === 'open') throw new Error('week read failed');
+  const day = week?.days.find((x) => x.date === meet.date);
   if (!day) return meet;
   const mine = { ...meet.mine, otherCityName: meet.mine.otherCity ? day.cityName : null };
   if (mine.state === 'open' && day.chatId !== mine.chatId) {
