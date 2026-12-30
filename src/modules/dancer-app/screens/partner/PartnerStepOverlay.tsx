@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useAuth } from '@/hooks/useAuth';
 import { diffDelta } from '../../api/delta';
@@ -40,7 +41,7 @@ ${P} .poster-signup-mid .poster-signup-go { margin-top: 0; }
 ${P} .poster-signup-mid .poster-signup-why { text-align: left; }
 ${P} .partner-step-err.partner-step-err { margin: 4px 0; font-size: 14px; line-height: 18.9px; font-weight: 600; color: #b3200f; }
 ${P} .partner-step-card { flex: 1 0 auto; display: flex; flex-direction: column; margin: 4px -18px 0 -16px; padding: 10px 18px 18px; border-top: 2px solid #151311; border-radius: 22px 22px 0 0; background: #fffaf0; }
-${P} .poster-signup-sheet { position: static; max-width: none; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+${P} .poster-signup-sheet { position: static; flex: 1 0 auto; max-width: none; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
 ${P} .poster-signup-smid { flex: none; padding: 0; overflow: visible; }
 ${P} .poster-signup-smid .poster-signup-f { margin-bottom: 0; }
 ${P} .poster-signup-smid .poster-signup-chips { margin: 0; padding: 0; }
@@ -82,6 +83,9 @@ const Step = ({ profile, start, top, onDone, onClose }: { profile: MyDancerEdit;
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
+  // The sheet is aria-modal, so its error and Save are drawn inside it.
+  const [sheet, setSheet] = useState<Element | null>(null);
+  const card = useCallback((el: HTMLElement | null) => setSheet(el?.querySelector('[data-testid="partner-sheet"]') ?? null), []);
 
   const change = (next: PartnerDraftV3) => {
     setError(false);
@@ -112,15 +116,16 @@ const Step = ({ profile, start, top, onDone, onClose }: { profile: MyDancerEdit;
     return (
       <div className="poster-signup partner-step-page sheet">
         {top}
-        <div className="partner-step-card">
+        <div ref={card} className="partner-step-card">
           <PosterPartnerSheet draft={draft} busy={busy} onChange={(d) => !sending.current && change(d)} onClose={() => (start === 'sheet' ? onClose() : show('question'))} onSave={() => void send()} />
-          {error && <ErrorLine />}
-          {error && (
-            <a className="partner-step-help" data-testid="partner-step-help" href={HELP_URL} target="_blank" rel="noopener noreferrer">
-              Message us on WhatsApp
-            </a>
+          {sheet && createPortal(
+            <>
+              {error && <ErrorLine />}
+              {error && <a className="partner-step-help" data-testid="partner-step-help" href={HELP_URL} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
+              <Foot label={error ? 'Try again' : 'Save'} busy={busy} disabled={!ready} why={ready ? null : 'Pick a kind, their role and years dancing to save.'} onGo={() => void send()} />
+            </>,
+            sheet,
           )}
-          <Foot label={error ? 'Try again' : 'Save'} busy={busy} disabled={!ready} why={ready ? null : 'Pick a kind, their role and years dancing to save.'} onGo={() => void send()} />
         </div>
       </div>
     );
@@ -176,8 +181,13 @@ const PartnerStepOverlay = ({ start, backLabel, onSaved, onClose }: Props) => {
           data-look="poster"
           data-testid="partner-step"
           aria-describedby={undefined}
-          // The sheet answers Escape itself (back to the question).
-          onEscapeKeyDown={(e) => box.current?.querySelector('[data-testid="partner-sheet"]')?.contains(document.activeElement) && e.preventDefault()}
+          // Escape in the sheet is its Close.
+          onEscapeKeyDown={(e) => {
+            const sheetClose = box.current?.querySelector<HTMLElement>('[data-testid="partner-sheet-close"]');
+            if (!sheetClose) return;
+            e.preventDefault();
+            sheetClose.click();
+          }}
           onInteractOutside={(e) => e.preventDefault()}
         >
           <style>{CSS}</style>

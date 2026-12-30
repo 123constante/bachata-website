@@ -582,7 +582,7 @@ const EditForm = ({ profile }: { profile: MyDancerEdit }) => {
             <ChevronRight aria-hidden="true" className="h-[20px] w-[20px] flex-none" />
           </button>
           {profile.looking_for_partner && (
-            <p className="m-0 text-[14px] text-[var(--b-mute,var(--mut))]">Dancers looking for a partner can see you.</p>
+            <p className="m-0 text-[14px]" style={{ color: 'var(--b-mute, var(--mut))' }}>Dancers looking for a partner can see you.</p>
           )}
         </Field>
 

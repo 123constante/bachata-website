@@ -160,6 +160,11 @@ describe('partner step: the sheet', () => {
     expect(document.activeElement).toBe(go());
     fireEvent.click(go());
     expect(picked()).toEqual(['Classes']);
+    // Save is inside the aria-modal sheet, and Escape there is Close wherever the focus is.
+    expect(screen.getByTestId('partner-sheet').contains(go())).toBe(true);
+    fireEvent.keyDown(go(), { key: 'Escape' });
+    expect(await screen.findByTestId('poster-partner-yes')).toBeTruthy();
+    expect(first.onClose).not.toHaveBeenCalled();
     cleanup();
     const second = open(backendWith(NEVER), 'sheet');
     fireEvent.click(await screen.findByTestId('partner-sheet-close'));
