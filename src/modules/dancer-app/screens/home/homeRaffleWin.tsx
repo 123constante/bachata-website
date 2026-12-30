@@ -230,7 +230,7 @@ const GiveNews = ({ part, data, onChanged }: { part: 'gone' | 'waiting'; data: u
   const waiting = gives.filter((g) => part === 'waiting' && g.waiting && !away.includes(g.winId));
   if (gone.length === 0 && waiting.length === 0 && !note) return null;
   return (
-    <div data-testid="give-news" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, ...(part === 'gone' ? { marginBottom: 12 } : { marginTop: 12 }) }}>
+    <div data-testid="give-news" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 12, marginBottom: 12, ...(part === 'waiting' ? { marginTop: 12 } : {}) }}>
       {gone.map((g) => <GiveGone key={g.winId} card friend={g.givenTo ?? ''} night={g.night} onHome={() => { markGoneSeen(g.winId); setAway((a) => [...a, g.winId]); }} />)}
       {waiting.map((g) => (
         <GiveWaitingBox key={g.winId} give={g} onChanged={(how) => {
