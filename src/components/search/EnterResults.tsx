@@ -4,6 +4,7 @@ import { highlight } from './highlight';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { roleLine } from '@/lib/searchEntities';
 import type { SearchResult } from '@/lib/searchRpc';
+import { festivalCancelledLabel } from './festivalCancelledLabel';
 
 type Tab = 'all' | 'events' | 'orgs' | 'people';
 const PEOPLE_KINDS = ['teacher', 'dj', 'dancer', 'person'];
@@ -54,6 +55,7 @@ function EventCard({ r, i, term, onPick }: { r: SearchResult; i: number; term: s
       <p className={`m-0 px-[9px] pb-[9px] pt-[7px] text-[14px] font-bold leading-[1.25] text-[#f5f0fa] ${MARK}`}>
         {highlight(r.title, term)}
         {r.subtitle ? <small className="mt-[2px] block text-[12px] font-medium text-[#b4bbc6]">{r.subtitle}</small> : null}
+        {festivalCancelledLabel(r.cancelled)}
       </p>
     </button>
   );

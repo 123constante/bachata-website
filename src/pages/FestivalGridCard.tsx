@@ -9,13 +9,14 @@ type Props = {
   dateRaw: string | null;
   now: Date | null;
   href: string;
+  cancelled?: boolean;
   children?: React.ReactNode;
 };
 
 // Small poster card for the /festivals grid (flag festivalCardGrid). Explicit px sizes:
 // the site shrinks rem on phones. Name is never clamped. Whole card is the tap target:
 // a real link (so search engines follow it) stretched over the card, the going controls above it.
-export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, href, children }: Props) => {
+export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, href, cancelled, children }: Props) => {
   const [broken, setBroken] = useState(false);
   const { day, month } = festivalBadgeParts(dateRaw);
   const initial = name?.trim().charAt(0).toUpperCase() || "?";
@@ -48,7 +49,11 @@ export const FestivalGridCard = ({ name, city, posterUrl, dateRaw, now, href, ch
           <b className="block font-bold leading-[1.1] text-[13px] md:text-[16px]">{day}</b>
           {month}
         </div>
-        {now && (
+        {cancelled ? (
+          <div data-testid="festival-grid-cancelled" className="absolute left-1.5 right-1.5 bottom-1.5 md:left-2 md:right-2 md:bottom-2 text-center bg-destructive text-destructive-foreground font-bold leading-[1.2] rounded-lg px-1 py-[3px] md:px-1.5 md:py-1 text-[11px] md:text-[13px]">
+            Cancelled
+          </div>
+        ) : now && (
           <div className="absolute left-1.5 right-1.5 bottom-1.5 md:left-2 md:right-2 md:bottom-2 text-center bg-primary text-primary-foreground font-bold leading-[1.2] rounded-lg px-1 py-[3px] md:px-1.5 md:py-1 text-[9px] md:text-[11px]">
             {festivalCountdownText(dateRaw, now)}
           </div>

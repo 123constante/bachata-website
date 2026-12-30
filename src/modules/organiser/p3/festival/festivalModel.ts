@@ -20,7 +20,9 @@ export type NewState = { name: string; who: string; first: string; last: string;
 export type Sheet =
   | { kind: 'closed' } | { kind: 'move'; to: string; busy?: boolean; failed?: string }
   | { kind: 'copy'; to: string; busy?: boolean; done?: boolean; failed?: string; locked?: boolean } | { kind: 'link'; failed?: string }
-  | { kind: 'addDay'; failed?: string } | { kind: 'dropDay'; date: string; failed?: string };
+  | { kind: 'addDay'; failed?: string } | { kind: 'dropDay'; date: string; failed?: string }
+  | { kind: 'back'; busy?: boolean; failed?: string }
+  | { kind: 'cancel' };
 
 type Raw = Record<string, unknown>;
 interface RawItem { item: Raw; people: Raw[] }
