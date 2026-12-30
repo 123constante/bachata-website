@@ -22,11 +22,9 @@ const cases = [
 
 function Forward({ id }: { id: string }) {
   const what: What = id === 'from-time' ? 'time' : id === 'from-venue' ? 'venue' : 'price';
-  const [onwards, setOnwards] = useState(id !== 'from-price');
   const keeps = id === 'from-time' ? ['Tue 9 Feb'] : id === 'from-venue' ? ['Tue 26 Jan', 'Tue 9 Feb'] : [];
   return (
     <SiteFrame>
-      <WhichDatesSheet what={what} day={DAY} {...CHANGE[what]} onwards={onwards} keeps={keeps} booked={id === 'from-price' ? 0 : 7}
         busy={id === 'from-saving'} problem={id === 'from-error' ? 'Not saved. Your change is still here. Check your signal and try again.' : null}
         onPick={setOnwards} onSave={() => {}} onClose={() => {}} />
     </SiteFrame>
