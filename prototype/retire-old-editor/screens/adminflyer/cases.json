@@ -1,0 +1,7 @@
+[
+ {"id":"paste-replace","shows":["Your pasted flyer","Keep the old one"]},
+ {"id":"paste-first","shows":["no flyer yet","Not now"]},
+ {"id":"paste-saving","shows":["Saving"]},
+ {"id":"paste-failed","shows":["Your flyer is still here."]},
+ {"id":"paste-lost","shows":["Choose the picture here."],"gone":["Use this flyer"]}
+]

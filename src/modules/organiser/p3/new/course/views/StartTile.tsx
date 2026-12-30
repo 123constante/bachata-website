@@ -1,4 +1,4 @@
-import { Choice } from './parts';
+import { Choice } from '@/modules/organiser/p3/new/course/views/parts';
 import { EveryRow, StartFrame, type StartProps } from './StartParts';
 
 /** Step 1: "A course" is a fourth button beside the three of today. The question asks for a kind, so all four answer it. */
