@@ -533,6 +533,8 @@
     "src/modules/raffle-win/give/giveApi.ts",
     "src/modules/raffle-win/give/GiveFlow.tsx",
     "src/pages/RaffleGift.tsx",
+    "src/lib/clientErrorReporter.ts",
+    "src/lib/scrubPathSecrets.ts",
     "src/modules/raffle-win/give/__tests__/giveWinner.test.tsx",
     "src/pages/__tests__/RaffleGift.test.tsx"
   ],
@@ -1018,6 +1020,8 @@
     "src/modules/raffle-win/screens/GiveScreens.tsx": "raffle keep-me-in (docs/briefs/raffle-keep-me-in): reuses the dancer-app raffle card styles and poster fonts",
     "src/modules/raffle-win/give/giveApi.ts": "give a free night to a friend (docs/briefs/raffle-give-friend, owner \"build this\" 2026-12-29): the winner and the friend share the dancer-app win model and card",
     "src/modules/raffle-win/give/GiveFlow.tsx": "give a free night to a friend (docs/briefs/raffle-give-friend, owner \"build this\" 2026-12-29): the winner and the friend share the dancer-app win model and card",
+    "src/lib/clientErrorReporter.ts": "give a free night to a friend (docs/briefs/raffle-give-friend): the friend link token is hidden in error reports",
+    "src/lib/scrubPathSecrets.ts": "give a free night to a friend (docs/briefs/raffle-give-friend): the friend link token is hidden in error reports",
     "src/pages/RaffleGift.tsx": "give a free night to a friend (docs/briefs/raffle-give-friend, owner \"build this\" 2026-12-29): the winner and the friend share the dancer-app win model and card",
     "src/modules/raffle-win/give/__tests__/giveWinner.test.tsx": "give a free night to a friend (docs/briefs/raffle-give-friend): its tests",
     "src/pages/__tests__/RaffleGift.test.tsx": "give a free night to a friend (docs/briefs/raffle-give-friend): its tests"
