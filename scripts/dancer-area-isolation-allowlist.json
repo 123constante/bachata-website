@@ -527,7 +527,8 @@
     "src/modules/raffle-win/__tests__/model.test.ts",
     "src/modules/raffle-win/share/ShareStep.tsx",
     "src/modules/raffle-win/share/__tests__/ShareStep.test.tsx",
-    "src/modules/raffle-win/sharePoster.ts"
+    "src/modules/raffle-win/sharePoster.ts",
+    "src/modules/raffle-win/screens/GiveScreens.tsx"
   ],
   "seamNotes": {
     "src/components/account/profiles/__tests__/switchSheetV2.test.tsx": "teacher release 2 follow-ups (website#3877, owner click 2026-12-29 Option 2 and 3): one left-to-ask count and the leave-a-new-event sheet",
@@ -1007,7 +1008,8 @@
     "src/modules/raffle-win/__tests__/model.test.ts": "course raffle (website#3873, owner \"build this\" 2026-12-29): a course has one raffle, on class 1",
     "src/modules/raffle-win/share/ShareStep.tsx": "course raffle (website#3873, owner \"build this\" 2026-12-29): a course has one raffle, on class 1",
     "src/modules/raffle-win/share/__tests__/ShareStep.test.tsx": "course raffle (website#3873, owner \"build this\" 2026-12-29): a course has one raffle, on class 1",
-    "src/modules/raffle-win/sharePoster.ts": "course raffle (website#3873, owner \"build this\" 2026-12-29): a course has one raffle, on class 1"
+    "src/modules/raffle-win/sharePoster.ts": "course raffle (website#3873, owner \"build this\" 2026-12-29): a course has one raffle, on class 1",
+    "src/modules/raffle-win/screens/GiveScreens.tsx": "raffle keep-me-in (docs/briefs/raffle-keep-me-in): reuses the dancer-app raffle card styles and poster fonts"
   },
   "protected": [
     "src/pages/Account.tsx",

@@ -22,6 +22,7 @@ import { ExtraSteps } from '@/modules/raffle-win/profile/ExtraSteps';
 import { extrasFrom, type ExtraField } from '@/modules/raffle-win/profile/extraFields';
 import BeenBeforeTickList from '@/modules/raffle-win/screens/BeenBeforeTickList';
 import GateScreen from '@/modules/raffle-win/screens/GateScreen';
+import { KeepMeIn } from '@/modules/raffle-win/screens/GiveScreens';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import WonScreen from '@/modules/raffle-win/screens/WonScreen';
@@ -121,6 +122,40 @@ export default function RaffleWin() {
     try { void rpcLoose('raffle_win_link_opened_v1', { p_link_token: token }).catch(() => {}); } catch { /* swallowed */ }
   }, [token]);
 
+  // A link whose win ended with no night picked: one tap back into the draw, signed in or out.
+  // Asked before anything else; any answer but "ended and paused" leaves the page as it was.
+  // Kept with its token: an answer for another link never counts for this one.
+  const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'kept' } | null>(null);
+  const keep = keepFor?.token === token ? keepFor.is : 'checking';
+  const [keepFailed, setKeepFailed] = useState(false);
+  const keeping = useRef(false);
+  useEffect(() => {
+    let live = true;
+    setKeepFailed(false);
+    void (async () => {
+      let paused = false;
+      try {
+        const res = await rpcLoose('raffle_win_keep_in_state_v1', { p_link_token: token });
+        const d = res.data as { ok?: unknown; ended?: unknown; paused?: unknown } | null;
+        paused = !res.error && d?.ok === true && d.ended === true && d.paused === true;
+      } catch { /* the page as it was */ }
+      if (live) setKeepFor({ token, is: paused ? 'ask' : 'off' });
+    })();
+    return () => { live = false; };
+  }, [token]);
+
+  const keepMeIn = async () => {
+    if (keeping.current) return;
+    keeping.current = true; setKeepFailed(false);
+    let ok = false;
+    try {
+      const res = await rpcLoose('raffle_win_keep_in_v1', { p_link_token: token });
+      ok = !res.error && (res.data as { ok?: unknown } | null)?.ok === true;
+    } catch { /* band below */ }
+    keeping.current = false;
+    if (ok) setKeepFor({ token, is: 'kept' }); else setKeepFailed(true);
+  };
+
   const claim = useCallback(async () => {
     setStep('loading');
     const fromAuth = readFromAuth();
@@ -138,10 +173,10 @@ export default function RaffleWin() {
   }, [token, again, navigate]);
 
   useEffect(() => {
-    if (isLoading) return;
+    if (keep !== 'off' || isLoading) return;
     if (!signedIn) { setStep('claim'); return; }
     void claim();
-  }, [isLoading, signedIn, claim]);
+  }, [keep, isLoading, signedIn, claim]);
 
   // Photo notice: first time the pick list shows, peek at the profile (fire and forget).
   useEffect(() => {
@@ -284,7 +319,9 @@ export default function RaffleWin() {
   const backToDates = () => { resetBeen(); setStep('pick'); };
 
   let body;
-  if (step === 'loading') {
+  if (keep === 'ask' || keep === 'kept') {
+    body = <KeepMeIn kept={keep === 'kept'} failed={keepFailed} onKeep={() => void keepMeIn()} onHome={() => navigate('/')} />;
+  } else if (keep === 'checking' || step === 'loading') {
     body = <div className="flex min-h-[100dvh] items-center justify-center bg-[#150a1c] text-[15px] text-[#f7ecd9]">Loading&hellip;</div>;
   } else if (step === 'claim') body = <GateScreen token={token} />;
   else if (step === 'won') body = <WonScreen onChoose={() => setStep('pick')} daysLeft={daysLeft} />;
