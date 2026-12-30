@@ -7,7 +7,7 @@ import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { LevelVote } from './LevelVote';
 import { NIGHTS_OFF_LINE, placeAndTime } from './nightsDates';
 import { NightsOff } from './NightsOff';
-import type { Night } from './nightsModel';
+import { isFestivalNight, type Night } from './nightsModel';
 import { MoonArt } from '../art';
 import { ScreenTitle, SectionTitle } from '../blocks';
 import { DateBlock, StatusPill } from './nightsUi';
@@ -106,7 +106,7 @@ const NightRow = ({ night, profileComplete, focused, rate, onQr }: { night: Nigh
             {note}
           </div>
         )}
-        {rate && night.listed && night.seriesId !== null && night.status === 'ended' && (
+        {rate && night.listed && night.seriesId !== null && night.status === 'ended' && !isFestivalNight(night) && (
           <div className="nights-poster-rate mt-[6px]">
             <LevelVote seriesId={night.seriesId} profileComplete={profileComplete} />
           </div>
