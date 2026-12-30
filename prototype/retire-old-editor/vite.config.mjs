@@ -31,6 +31,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: [
     { find: '@/modules/organiser/p3/v2/CoursePricePage', replacement: path.join(here, 'screens/signup/views/CoursePricePage.tsx') },
+    { find: '@/modules/organiser/p3/v2/DatesSheet', replacement: path.join(here, 'screens/weeks/views/DatesSheet.tsx') },
     { find: '@', replacement: path.join(root, 'src') },
   ] },
   css: { postcss: root },
