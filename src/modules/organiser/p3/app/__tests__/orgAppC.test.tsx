@@ -8,7 +8,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const TODAY = '2027-01-08';
-const h = vi.hoisted(() => ({ series: {} as Record<string, unknown>, dates: [] as Record<string, unknown>[], money: [] as unknown[], stop: vi.fn() }));
+const h = vi.hoisted(() => ({ series: {} as Record<string, unknown>, dates: [] as Record<string, unknown>[], money: [] as unknown[], types: [] as unknown[], stop: vi.fn() }));
 vi.mock('@/lib/featureFlags', async (orig) => { const r = await orig<typeof import('@/lib/featureFlags')>(); return { ...r, flags: { ...r.flags, organiserTicketing: true, organiserCancelRefund: true } }; });
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: false }) }));
@@ -33,7 +33,12 @@ vi.mock('../../../tickets/ticketsBatch', () => ({ setTicketStatuses: (...a: unkn
 vi.mock('../../tickets/data', async (orig) => ({
   ...(await orig<typeof import('../../tickets/data')>()),
   useStripe: () => ({ state: null }),
-  useManagedTypes: () => ({ data: [{ id: 't1', name: 'Early bird', pricePence: 1000, status: 'on_sale' }], isError: false, isPending: false, refetch: async () => {} }),
+}));
+// The reads themselves, not the hook: a mocked hook hid that this screen read the wrong shape and crashed.
+vi.mock('../../../tickets/ticketsApi', async (orig) => ({
+  ...(await orig<typeof import('../../../tickets/ticketsApi')>()),
+  fetchSeriesTypes: async () => h.types,
+  fetchSalesSummary: async () => [],
 }));
 
 import { OrgEventScreen } from '../OrgEventScreen';
@@ -59,7 +64,8 @@ const mount = (el: ReactNode, path = '/x') => render(
 );
 const RUNNING = row('2027-01-07', '2027-01-09');
 
-beforeEach(() => { set([]); h.money = []; h.stop.mockReset(); });
+const type = (id: string, status: string) => ({ id, name: id, pricePence: 1000, status });
+beforeEach(() => { set([]); h.money = []; h.types = [type('Early bird', 'on_sale')]; h.stop.mockReset(); });
 afterEach(cleanup);
 
 describe('the server shapes', () => {
@@ -155,6 +161,21 @@ describe('Tickets: the date line and the default close', () => {
   });
 });
 
+describe('Tickets and prices', () => {
+  it('one row per ticket, each with its own status word', async () => {
+    h.types = ['on_sale', 'paused', 'sold_out', 'closed', 'draft'].map((s) => type(`T ${s}`, s));
+    mount(<OrgEventScreen draft={null} />, '/x?view=tickets');
+    await screen.findByText('T on_sale, \u00a310');
+    for (const w of ['On sale', 'Paused', 'Sold out', 'Closed', 'Not on sale yet']) expect(screen.getByText(w)).toBeTruthy();
+  });
+  it('none yet: says what to do, and offers no Stop selling', async () => {
+    h.types = [];
+    mount(<OrgEventScreen draft={null} />, '/x?view=tickets');
+    expect(await screen.findByText(/No tickets yet/)).toBeTruthy();
+    expect(screen.queryByTestId('oa-stop')).toBeNull();
+  });
+});
+
 describe('Stop selling', () => {
   const one = (o: Record<string, unknown>) => async () => [{ id: 't1', ok: false, saved: false, lost: false, reason: null, error: null, ...o }];
   it.each([
@@ -164,7 +185,7 @@ describe('Stop selling', () => {
   ])('%s', async (_n, answer, want) => {
     h.stop.mockImplementation(answer);
     mount(<OrgEventScreen draft={null} />, '/x?view=tickets');
-    fireEvent.click(screen.getByTestId('oa-stop'));
+    fireEvent.click(await screen.findByTestId('oa-stop'));
     await act(async () => { fireEvent.click(screen.getByTestId('oa-stop-yes')); });
     expect(screen.getByRole('alert').textContent).toBe(want);
   });

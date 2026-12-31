@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
 import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
 import { useSendOnce } from '../../shared/runCommands';
-import { formatPence } from '../../tickets/ticketModel';
+import { STATUS_LABEL, formatPence, seesMoney } from '../../tickets/ticketModel';
 import { setTicketStatuses } from '../../tickets/ticketsBatch';
 import { cancelPlan } from '../data/eventPage';
 import { orgDay, orgNightsOf } from '../data/home';
@@ -18,7 +18,7 @@ import { whoIsInOf, GUEST } from '../sheets/sheetsModel';
 import { WorkspaceGate } from '../screens/EventPage';
 import type { SendOnce } from '../screens/CancelEventSheet';
 import { useToast } from '../screens/Toast';
-import { useManagedTypes, organiserOfSeries } from '../tickets/data';
+import { useSeriesTypes, organiserOfSeries } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { useRowOnAnyPage } from '../r4/useRowOnAnyPage';
 import { useEventChoice } from '../r4/EventChoice';
@@ -205,7 +205,9 @@ function WhoIn({ id, door }: { id: string; door: DoorRead }) {
 }
 
 function Tickets({ id }: { id: string }) {
-  const q = useManagedTypes(id, true);
+  const home = useP3Home();
+  const org = organiserOfSeries(home.data, id)?.org;
+  const q = useSeriesTypes(org?.id, id, seesMoney(org?.role));
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -234,7 +236,7 @@ function Tickets({ id }: { id: string }) {
       {q.isPending && <KitLoading layout="list" onRetry={() => void q.refetch()} testId="oa-tickets-loading" />}
       {q.data && types.length === 0 && <p className="oa-note">No tickets yet. Add one to start selling.</p>}
       {types.map((t) => (
-        <Li key={t.id} to={`${base}/${t.id}`} title={`${t.name}, ${formatPence(t.pricePence)}`} end={t.status === 'on_sale' ? 'On sale' : t.status === 'paused' ? 'Paused' : 'Draft'} />
+        <Li key={t.id} to={`${base}/${t.id}`} title={`${t.name}, ${formatPence(t.pricePence)}`} end={STATUS_LABEL[t.status]} />
       ))}
       {q.data && <Link to={`${base}/new`} className="oa-pill">+ Add a ticket</Link>}
       {onSale.length > 0 && !ask && <Li onClick={() => setAsk(true)} title="Stop selling tickets" end={MORE} testId="oa-stop" />}
