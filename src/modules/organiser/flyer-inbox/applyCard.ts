@@ -4,12 +4,16 @@ import { londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../events/eventModel';
 import { uploadEventPicture } from '../events/media';
 import { cityForVenue } from '../p3/data/details';
+import { mapPauseError } from '../p3/data/pauseError';
 import { checkVenuePeople, type VenuePeople, type VenueTarget } from '../p3/data/venueChange';
 import { commandErrorMessage, isNetworkFailure, isServerRefusal, isVersionConflict, programmeErrorCopy } from '../shared/selfServeErrors';
 import type { CommandEnvelope } from '../shared/seriesCommands';
 import { fetchDateDetailBatched } from '../shared/selfServeApi';
+import { addDateProblem, sendAddDate } from '../shared/addDate';
+import { addRequest, dayPassed, type Adding } from './addDatePlan';
+import { backOnPassed, nightWords, pauseEnvelope, type OffJob } from './pausePlan';
 import type { DateDetail } from '../shared/seriesModel';
-import { cancelEnvelope, stillThere, type CancelJob } from './cancelPlan';
+import { cancelEnvelope, dayWord, stillThere, type CancelJob } from './cancelPlan';
 import { fetchCard, offline } from './cardData';
 import { commandsFor, type Plan, type PlanInput, type Ticked } from './changePlan';
 import { askId, nameKey, passedSince, programmeWith, type GuestRow, type PeopleDraft, type ProgrammeItem } from './guestPlan';
@@ -105,6 +109,21 @@ async function peopleFor(card: InboxCard, guests: GuestRow[], before: PeopleDraf
   return ids;
 }
 
+/** The flyer's own picture, copied to the event's folder. An answer instead of an address: nothing was uploaded. */
+async function coverFor(seriesId: string, picture: { path: string; uploaded: string | null }, onUploaded: (url: string) => void): Promise<string | Applied> {
+  if (picture.uploaded) return picture.uploaded;
+  // Downloaded here, not taken from the link on screen: that one stops working after an hour.
+  const { data, error } = await supabase.storage.from('flyer-inbox').download(picture.path);
+  if (error || !data) return { ok: false, say: offline() ? OFFLINE : 'The flyer picture could not be opened, so nothing was saved. Try again.' };
+  try {
+    const url = await uploadEventPicture(seriesId, new File([data], picture.path.split('/').pop() ?? 'flyer', { type: data.type }));
+    onUploaded(url);
+    return url;
+  } catch (e) {
+    return { ok: false, say: offline() ? OFFLINE : `${(e as Error).message} Nothing was saved.` };
+  }
+}
+
 /** Never throws. A refusal at any step means nothing on the calendar changed. */
 export async function saveCard({ card, input, plan, rows, ownPictures, picture, people, onUploaded, guests, who, onPeople }: SaveInput): Promise<Applied> {
   try {
@@ -116,18 +135,9 @@ export async function saveCard({ card, input, plan, rows, ownPictures, picture, 
       if (!samePeople(seen, people)) return { ok: false, say: 'Who has a place changed while you looked. Check the number, then save again.', reload: 'people' };
       cityId = await cityForVenue(plan.venueId, input.venues);
     }
-    let coverUrl = picture?.uploaded ?? null;
-    if (picture && !coverUrl) {
-      // Downloaded here, not taken from the link on screen: that one stops working after an hour.
-      const { data, error } = await supabase.storage.from('flyer-inbox').download(picture.path);
-      if (error || !data) return { ok: false, say: offline() ? OFFLINE : 'The flyer picture could not be opened, so nothing was saved. Try again.' };
-      try {
-        coverUrl = await uploadEventPicture(input.ws.series.id, new File([data], picture.path.split('/').pop() ?? 'flyer', { type: data.type }));
-      } catch (e) {
-        return { ok: false, say: offline() ? OFFLINE : `${(e as Error).message} Nothing was saved.` };
-      }
-      onUploaded(coverUrl);
-    }
+    const cover = picture && await coverFor(input.ws.series.id, picture, onUploaded);
+    if (cover && typeof cover !== 'string') return cover;
+    const coverUrl = typeof cover === 'string' ? cover : null;
     const commands = commandsFor(input, plan, { rows, coverUrl, cityId, ownPictures });
     const time = commands.some((c) => c.command.kind === 'occurrence.set_time') && plan.start ? { start: plan.start, end: plan.end } : null;
     const ids = await peopleFor(card, guests, who, onPeople);
@@ -163,7 +173,7 @@ export interface CancelInput {
 
 /** Cancels or moves the one date the button names. The server emails the people; nothing is sent from here. Never throws. */
 export async function saveCancel({ card, job, series, detail, shown }: CancelInput): Promise<Applied> {
-  if (offline()) return { ok: false, say: 'No signal, so nothing was sent. Try again when you have signal.' };
+  if (offline()) return { ok: false, say: NOT_SENT };
   const day = job.date?.date;
   const today = londonTodayKey();
   if (!day || day < today || (job.to && job.to < today)) return { ok: false, say: 'The date has passed, so nothing was saved.', reload: 'event' };
@@ -187,9 +197,86 @@ export async function saveCancel({ card, job, series, detail, shown }: CancelInp
   }
 }
 
+/** Pauses the event until the day on the flyer. Nobody is emailed. Never throws. */
+export async function savePause({ card, off, series }: { card: InboxCard; off: OffJob; series: EventWorkspace['series'] }): Promise<Applied> {
+  if (offline()) return { ok: false, say: NOT_SENT };
+  if (backOnPassed(off, londonTodayKey())) return { ok: false, say: 'The day it is back on has come, so nothing was saved.', reload: 'event' };
+  const command = pauseEnvelope(off, series);
+  if (!command) return { ok: false, ...REFUSED.stale_programme };
+  try {
+    return await sendReady(card, [command], [], pauseRefusal);
+  } catch (e) {
+    return pauseRefusal(e);
+  }
+}
+
+function pauseRefusal(e: unknown): Applied {
+  const why = mapPauseError(String((e as { message?: unknown } | null)?.message ?? ''));
+  if (why.kind === 'blocked' && why.nights?.length) {
+    return { ok: false, say: `People have booked ${nightWords(why.nights.map((n) => n.date), londonTodayKey())}, so it was not paused. Open the event to sort that out first.` };
+  }
+  if (why.kind === 'retry') return { ok: false, say: 'We could not check who has booked, so it was not paused. Try again.' };
+  if (why.kind === 'date') return { ok: false, say: `The back-on day must be ${why.why === 'tooFar' ? 'within a year' : 'after today'}, so it was not paused.`, reload: 'event' };
+  return cancelRefusal(e);
+}
+
+export interface AddDateInput {
+  card: InboxCard;
+  series: EventWorkspace['series'];
+  date: string;
+  picture: { path: string; uploaded: string | null };
+  adding: Adding | undefined;
+  onUploaded: (url: string) => void;
+  /** Kept on the phone before the date is asked for, so a lost answer is asked for again and not taken for somebody else's date. */
+  onAdding: (adding: Adding | undefined) => void;
+}
+
+/** Adds the date with the flyer as its picture, then closes the card. The second save never adds twice. Never throws. */
+export async function saveAddDate({ card, series, date, picture, adding, onUploaded, onAdding }: AddDateInput): Promise<Applied> {
+  if (offline()) return { ok: false, say: NOT_SENT };
+  const mine: Adding = { series: series.id, date };
+  let added = !!adding?.added && adding.series === series.id && adding.date === date;
+  const day = dayWord(date, londonTodayKey());
+  const stillOpen = `${day} is on the calendar with this picture, but the flyer is still open. Tap again to close it: no second date is added.`;
+  if (!added && dayPassed(date)) return { ok: false, say: `${day} has passed, so nothing was saved.`, reload: 'event' };
+  try {
+    // The add is a call of its own, so another phone's save of this card is looked for first.
+    const live = await fetchCard(card.id);
+    if (!live) return { ok: false, ...REFUSED.not_found };
+    if (live.status === 'done') return { ok: true, replay: true, card: live };
+    if (live.version !== card.version) return { ok: false, ...REFUSED.stale_version, card: live };
+    if (!added) {
+      const cover = await coverFor(series.id, picture, onUploaded);
+      if (typeof cover !== 'string') return cover;
+      onAdding(mine);
+      try {
+        const out = await sendAddDate(addRequest(card.id, series, date, cover));
+        if (!out.ok) return { ok: false, say: LOST };
+      } catch (e) {
+        if (isNetworkFailure(e) || !isServerRefusal(e)) return { ok: false, say: LOST };
+        onAdding(undefined);
+        if (isVersionConflict(e)) return { ok: false, ...REFUSED.stale_programme };
+        const why = addDateProblem(e, date);
+        // Somebody else's date keeps its own picture: nothing here writes to it.
+        if (why.action === 'open' || why.action === 'bring_back') return { ok: false, say: `${why.line.replace(/\.$/, '')} on the calendar, so nothing was saved and its picture stays. Open the event to change it.` };
+        return { ok: false, say: why.line.replace(/ Your changes are kept\./, ''), reload: 'event' };
+      }
+      added = true;
+      onAdding({ ...mine, added: true });
+    }
+    const closed = await sendReady(card, [], [], () => ({ ok: false, say: stillOpen }));
+    return closed.ok === true ? closed : { ...closed, say: stillOpen };
+  } catch {
+    return { ok: false, say: added ? stillOpen : 'This could not be checked first, so nothing was saved. Try again.' };
+  }
+}
+
+const NOT_SENT = 'No signal, so nothing was sent. Try again when you have signal.';
+const LOST = 'The answer never came back, so we cannot tell if it is saved. Try again: it is never done twice.';
+
 function cancelRefusal(e: unknown): Applied {
   // No code from the server (a dropped line, a gateway that gave up): it may have been saved all the same.
-  if (isNetworkFailure(e) || !isServerRefusal(e)) return { ok: false, say: 'The answer never came back, so we cannot tell if it is saved. Try again: it is never done twice.' };
+  if (isNetworkFailure(e) || !isServerRefusal(e)) return { ok: false, say: LOST };
   const out = refusal(e);
   // Every refusal here means the date is not as it was shown, so it is read again.
   return out.ok === true || out.reload ? out : { ...out, reload: 'event' };

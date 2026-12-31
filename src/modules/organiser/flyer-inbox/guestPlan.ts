@@ -132,8 +132,9 @@ export function planNight(night: Night, whos: readonly Who[]): NightPlan {
     else return true;
     return false;
   });
-  const roles = new Set<string>(fresh.flatMap((w) => (w.role ? [w.role] : ['djing', 'teaching'])));
-  const replaced = own.filter((p) => roles.has(p.role ?? '') && !wanted.some((w) => is(w, p)));
+  const roles = new Set<PeopleRole>(fresh.flatMap((w): PeopleRole[] => (w.role ? [w.role] : ['djing', 'teaching'])));
+  // Only on the session the new guest joins: nobody comes in for the others, so they keep who they have.
+  const replaced = own.filter((p) => [...roles].some((r) => r === p.role && sessionFor(rows, r)?.key === p.session) && !wanted.some((w) => is(w, p)));
   // Taking someone off a session takes off every line they have there, so a weekly line would go too.
   const twice = replaced.find((p) => live.filter((x) => x.session === p.session && x.id === p.id).length > 1);
   if (twice) return still(`${twice.name} is on it twice: change it on the event page`);
@@ -204,6 +205,17 @@ export interface GuestView {
 /** The server takes 100 dates in one save. */
 const MOST = 100;
 
+/**
+ * What was said about this date. A tick made when more people would go still holds when fewer do: saying DJ or Teacher, or
+ * a guest who left, only takes people off that list. Somebody new on the list needs a new tick.
+ */
+function saidFor(id: string, goes: readonly string[], ticks: Record<string, boolean>): boolean | undefined {
+  const exact = ticks[[id, ...goes].join('|')];
+  if (exact !== undefined) return exact;
+  const wider = Object.entries(ticks).filter(([key]) => { const [of, ...gone] = key.split('|'); return of === id && gone.length > goes.length && goes.every((g) => gone.includes(g)); });
+  return wider.length ? wider.every(([, on]) => on) : undefined;
+}
+
 /** `dates`: what the calendar has for each day on the flyer; `gone` says why a day is left alone. */
 export function guestView(dates: readonly { key: string; date: string; names: readonly FlyerName[]; gone: string | null; night: Night | null }[], found: Record<string, Found> | null, failed: boolean, d: PeopleDraft, ticks: Record<string, boolean>): GuestView {
   const rows = dates.map(({ key: id, date, names, gone, night }): GuestRow => {
@@ -211,9 +223,10 @@ export function guestView(dates: readonly { key: string; date: string; names: re
     const plan: NightPlan = gone || !night
       ? { state: 'still', note: `${gone ?? 'Not on the calendar'}: left alone`, now: [], already: [], fresh: [], replaced: [], hasOwn: false, same: false }
       : planNight(night, whos);
-    const tick = [id, ...plan.replaced.map((p) => p.id)].join('|');
+    const goes = plan.replaced.map((p) => p.id);
+    const tick = [id, ...goes].join('|');
     // The one-date row ('guest') starts unticked like every other row on that card; the many-dates card ticks empty dates, as drawn.
-    return { id, tick, date, night, plan, on: plan.state !== 'still' && (ticks[tick] ?? (id !== 'guest' && !plan.hasOwn)) };
+    return { id, tick, date, night, plan, on: plan.state !== 'still' && (saidFor(id, goes, ticks) ?? (id !== 'guest' && !plan.hasOwn)) };
   });
   const used = new Map(rows.filter((r) => r.on).flatMap((r) => r.plan.fresh).map((w) => [w.key, w]));
   // A name that was left out or picked stays on screen, so it can be put back or changed.

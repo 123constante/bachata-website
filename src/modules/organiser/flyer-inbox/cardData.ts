@@ -9,6 +9,8 @@ import { matchFlyer, sameVenue, settleDates, type FlyerFacts, type MatchDate, ty
 import { planCancel, type CancelJob } from './cancelPlan';
 import type { Scope } from './changePlan';
 import { mergeNames, type FlyerName, type PeopleDraft } from './guestPlan';
+import { missingDay, type Adding } from './addDatePlan';
+import { planOff, type OffJob } from './pausePlan';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -44,6 +46,8 @@ export interface Draft {
   cover?: { series: string; url: string };
   /** Who the names on the flyer are. Answered once per card, for every event and date on it. */
   people?: PeopleDraft;
+  /** A missing date that was asked for: the answer may be lost, or the flyer may still be open. */
+  adding?: Adding;
 }
 const draftKey = (userId: string, cardId: string) => `flyer-card:${userId}:${cardId}`;
 export function loadDraft(userId: string, cardId: string): Draft {
@@ -92,6 +96,8 @@ export interface About {
   date: MatchDate | null;
   /** The flyer did not settle the date, so it can be picked. */
   pickDate: boolean;
+  /** A coming day the calendar does not have, which this flyer could add. */
+  missing: string | null;
   /** Why the printed date is not used. */
   dateNote: string | null;
   /** "Friday", or null when it does not run every week. */
@@ -117,6 +123,7 @@ export type Stage =
   | { s: 'several'; names: string[] }
   | { s: 'ask'; why: 'unsure' | 'none' | 'gone' | 'unread'; near: MatchSeries[] }
   | { s: 'cancel'; about: About; job: CancelJob }
+  | { s: 'off'; about: About; off: OffJob }
   | { s: 'event' | 'dates'; about: About };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -140,8 +147,8 @@ export function usualWhen(series: MatchSeries): string | null {
 }
 
 const EMPTY: FlyerFacts = { title: null, organiser: null, venue: null, start: null, end: null, dates: [], yearGuessed: false };
-/** Cancelled, moved and paused flyers are never saved as an ordinary change. */
-const isLater = (kind: string | null) => !!kind && /^(cancel|move|pause)/i.test(kind);
+/** Cancelled, moved and paused flyers are never saved as an ordinary change. A pause with its day has a card of its own. */
+const isLater = (kind: string | null, pauseUntil: string | null = null) => !!kind && (/^(cancel|move)/i.test(kind) || (/^pause/i.test(kind) && !pauseUntil));
 const isUrgent = (kind: string | null) => kind === 'cancelled' || kind === 'moved';
 /** What a flyer for one event says happened to its date. null: neither, or something that comes later. */
 function urgentKind(card: InboxCard): 'cancelled' | 'moved' | null {
@@ -169,7 +176,7 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
   const today = londonDateKey(now);
   const read = parseRead(card.read);
   const urgent = urgentKind(card);
-  if (read && !urgent && (isLater(read.kind) || read.events.some((e) => isLater(e.kind)))) return { s: 'later' };
+  if (read && !urgent && (isLater(read.kind, read.events.find((e) => e.pauseUntil)?.pauseUntil) || read.events.some((e) => isLater(e.kind, e.pauseUntil)))) return { s: 'later' };
   const many = !!read && read.events.length > 1;
   const i = many ? eventIndex(card, draft) : 0;
   if (read && !read.events[i]) {
@@ -200,8 +207,14 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     const job = planCancel({ moved: urgent === 'moved', facts, lastDays: ev.lastDays, movedFrom: ev.movedFrom, movedTo: ev.movedTo }, series, draft.date, today);
     const day = weeklyDay(series);
     return { s: 'cancel', job, about: {
-      facts, words: null, recurring: false, series, dates: series.dates.filter((d) => !d.cancelled && d.date >= today), date: job.date, pickDate: job.pick, dateNote: null,
+      facts, words: null, recurring: false, series, dates: series.dates.filter((d) => !d.cancelled && d.date >= today), date: job.date, pickDate: job.pick, missing: null, dateNote: null,
       weekday: day === null ? null : DAYS[day], usual: usualWhen(series), people: [], nights: [], notCompared: false, restNotCompared: false,
+    } };
+  }
+  if (ev?.pauseUntil) {
+    return { s: 'off', off: planOff(ev.pauseUntil, facts.yearGuessed || !facts.dates.length, series, today), about: {
+      facts, words: null, recurring: true, series, dates: series.dates.filter((d) => !d.cancelled && d.date >= today), date: null, pickDate: false, missing: null, dateNote: null,
+      weekday: null, usual: usualWhen(series), people: [], nights: [], notCompared: false, restNotCompared: false,
     } };
   }
   const days = settleDates(facts, series, today);
@@ -230,12 +243,13 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     weekday: weekly === null ? null : DAYS[weekly], usual: usualWhen(series),
     people: ev?.people ?? [], nights, notCompared: !!ev?.notCompared, restNotCompared: !!ev?.restNotCompared,
   };
-  if (guestCard) return { s: 'dates', about: { ...named, date: null, pickDate: false, dateNote: null } };
+  if (guestCard) return { s: 'dates', about: { ...named, date: null, pickDate: false, missing: null, dateNote: null } };
   return {
     s: 'event',
     about: {
       ...named,
       date: printed ?? dates.find((d) => d.date === draft.date) ?? next, pickDate: !printed, dateNote,
+      missing: ev ? missingDay({ facts, lastDays: ev.lastDays, recurring: ev.recurring, hasPicture: !!card.image_paths?.[0] }, days, series, today, draft.adding) : null,
     },
   };
 }
@@ -244,8 +258,16 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
 export function canOpen(card: InboxCard, all: readonly MatchSeries[] | null, now: Date): boolean {
   if (!all || card.status === 'reading') return false;
   const stage = stageOf(card, all, { k: {} }, now);
-  return stage.s !== 'later' && !(stage.s === 'ask' && stage.why === 'none' && !urgentKind(card));
+  return stage.s !== 'later' && !(stage.s === 'ask' && stage.why === 'none' && !urgentKind(card) && !parseRead(card.read)?.events.some((e) => e.pauseUntil));
 }
+
+/** Another open flyer for the same event that came later, among the cards this phone has loaded. */
+export const newerFor = (seriesId: string, card: InboxCard, cards: readonly InboxCard[], all: readonly MatchSeries[], now: Date): boolean =>
+  cards.some((c) => {
+    if (c.id === card.id || c.status !== 'ready' || !(new Date(c.created_at) > new Date(card.created_at))) return false;
+    const stage = stageOf(c, all, { k: {} }, now);
+    return 'about' in stage && stage.about.series.series_id === seriesId;
+  });
 
 /** A row whose event was picked says so, instead of asking again. */
 export function withPicked(row: InboxRow, card: InboxCard, all: readonly MatchSeries[] | null): InboxRow {
