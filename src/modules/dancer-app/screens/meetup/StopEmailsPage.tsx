@@ -9,7 +9,6 @@ import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
-import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSeo } from '@/lib/seo';
 
 /** ask = not stopped yet; ok = emails stopped; already = they were before; old = the night is over; bad = the link is broken. */
@@ -58,7 +57,7 @@ const StopEmailsPage = () => {
   };
   const w = WORDS[kind];
   return (
-    <GlobalLayout breadcrumbs={buildBreadcrumbs('tonight')}>
+    <GlobalLayout showSubheader={false}>
       <section data-testid={`stop-emails-${kind}`} aria-live="polite" className="mx-auto grid max-w-[440px] gap-[12px] px-[16px] py-[36px] text-center text-foreground">
         <h1 className="m-0 text-[24px] font-extrabold leading-tight">{w.h}</h1>
         <p className="m-0 text-[15px] leading-snug text-muted-foreground">{w.p}</p>

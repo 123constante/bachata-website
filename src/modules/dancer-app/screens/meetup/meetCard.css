@@ -15,7 +15,8 @@
 .pmu .prog .bl u.y{background:#e23a24}
 .pmu .prog p{margin:7px 0 0;font-size:14px;font-weight:700}
 .pmu .prog small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#6b6257}
-.pmu .when{margin:0;padding:6px 14px;background:#e7dcc7;border-bottom:2px solid #151311;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6b6257}
+/* Not "when": the Home screens style that word themselves. */
+.pmu .closes{margin:0;padding:6px 14px;background:#e7dcc7;border-bottom:2px solid #151311;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6b6257}
 .pmu .card{padding:14px 12px 12px}
 .pmu .card h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:#151311}
 .pmu .card .sub{margin:3px 0 4px;font-size:13px;color:#6b6257}
@@ -56,7 +57,7 @@
 .pmu .after b{display:block;font-size:19px;font-weight:800}
 .pmu .after span{display:block;margin-top:4px;font-size:14px;color:#6b6257}
 /* Inside the chat's list and under Tonight's boxes. */
-.pmu{flex:0 0 auto}
+.pmu{flex:0 0 auto;min-width:0}
 .tn .pmu{margin:12px 0}
 .pmu .wait{display:grid;gap:8px;margin-top:8px}
 .pmu .wait i{display:block;height:52px;border:2px solid #d9cdb6;border-radius:12px;background:#e7dcc7}

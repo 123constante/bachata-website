@@ -182,7 +182,7 @@ const MyPicks = ({ night }: { night: Night }) => {
   return (
     <div className="pmu" data-testid="meet-my-picks">
       <div className="ph">
-        <p className="when">The chat opens at {OPENS_AT}</p>
+        <p className="closes">The chat opens at {OPENS_AT}</p>
         {card.body}
       </div>
     </div>

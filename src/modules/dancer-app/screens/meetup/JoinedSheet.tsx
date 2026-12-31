@@ -38,7 +38,7 @@ const JoinedSheet = ({ dateLine, joined, need, chatOpen, closes = 'tomorrow', ch
             <p>{joined > need ? <>{joined} in</> : <>{joined} of {need} in</>}</p>
             <small>The group chat opens at {need}.</small>
           </div>
-          <p className="when">Chat closes at noon {closes}</p>
+          <p className="closes">Chat closes at noon {closes}</p>
         </>
       )}
       {children}
