@@ -480,7 +480,10 @@ function useStepHistory(held: StepEntry | null) {
     handled.current = location.key;
     navigate(by);
   }, [stale, pushedBack, location.key, navigate]);
-  useLayoutEffect(() => window.scrollTo(0, 0), [entry.step]);
+  useLayoutEffect(() => {
+    // Braces matter: newer browsers return a promise here, and React would call it as the clean-up.
+    window.scrollTo(0, 0);
+  }, [entry.step]);
 
   /** One move per entry, so a double tap never jumps two steps. */
   const once = (move: () => void) => {

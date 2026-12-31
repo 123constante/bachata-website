@@ -458,6 +458,9 @@ describe('sign out everywhere: the other devices are never falsely reassured', (
 
 // The four steps (owner 2026-12-31): why, before you go, hide instead, type DELETE.
 describe('the delete steps', () => {
+  // As current Chrome does: scrollTo answers with a promise (it crashed step 2 when an effect returned it).
+  beforeEach(() => { vi.stubGlobal('scrollTo', () => Promise.resolve()); });
+  afterEach(() => { vi.unstubAllGlobals(); });
   const at = { current: null as null | ReturnType<typeof useLocation> };
   const Phone = () => {
     at.current = useLocation();
