@@ -36,7 +36,7 @@ Brief: `brief/course-everyone-wire-b:docs/briefs/course-everyone-wire-b.md`. Han
 | tsc (`tsconfig.app.json`) | 0 errors in `src/`; the 27 in `app/routes` are generated types missing in this sandbox |
 | knip, dancer-area isolation, mojibake | pass |
 | `check:rpc-typing` | red, no finding in this branch's files |
-| unit suite | UNITRESULT |
+| unit suite | 49,582 pass; 6 files fail, none of them about this branch: 4 contract tests get "Invalid API key" from the live database, `integrityCouldNotRun` (the same as in job A), and `accountDeletion.contract`, which reads the copy of the admin repo in this sandbox. Not compared with `main` in this run |
 | lint chain, `integrity` job, build, bundle budget, `check:lazy-route-css`, e2e smoke | not run here |
 
 Preview: not known from this session.

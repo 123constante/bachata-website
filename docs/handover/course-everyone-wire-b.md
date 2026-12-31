@@ -12,6 +12,7 @@ In `src/modules/organiser/course/`:
 Outside it: `NavV3Bar.tsx` (fifth button), `CourseCarryOn.tsx` on the home page, the mockup and its walk.
 
 ## Left
+0. The pull request is NOT open: this session may not (`gh pr create` is refused, `gh api` is off limits). Open it with the PR body file as its description, then add the preview address.
 1. Run the CI steps the PR body lists as not run; build once with the flag on.
 2. Walk in the running app: two pages, "same place?", level and teacher, Not finished yet, home "Carry on".
 3. Owner's choice: another teacher from Live needs a server change (the details call takes only "I teach it").
