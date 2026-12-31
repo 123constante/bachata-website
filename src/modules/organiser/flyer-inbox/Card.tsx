@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { shortLabel } from '../p3/v2/whenModel';
-import type { MatchSeries } from './match';
+import { flyerChanges, type MatchSeries } from './match';
 import { usualWhen, type About, type Draft, type Stage } from './cardData';
 import type { Plan, Scope } from './changePlan';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
@@ -150,13 +150,15 @@ function ArtCard({ kit, about, event }: { kit: Kit; about: About; event: EventVi
   const date = about.date ? shortLabel(about.date.date) : '';
   const words = event.plan.rows.some((r) => r.id === 'words');
   const { facts } = about;
+  // With no date picked nothing compared the time: say it matches only when it does on every date.
+  const timeMatches = !!about.date || about.dates.every((x) => !flyerChanges(facts, about.series, x).includes('time'));
   const allMatches = facts.title && facts.venue && facts.start && !words && !about.notCompared && !about.dateNote && !about.pickDate;
   const day = everyWord(about, event);
   return (
     <>
       <Verdict kit={kit} label="New picture" tone="grn" about={about} />
       <DatePick kit={kit} about={about} />
-      <p style={{ margin: 0 }}>{allMatches ? 'Everything on the flyer matches the calendar. Only the picture is new.' : READ_MATCHES}</p>
+      {timeMatches && <p style={{ margin: 0 }}>{allMatches ? 'Everything on the flyer matches the calendar. Only the picture is new.' : READ_MATCHES}</p>}
       {words && <TextLink onClick={() => kit.set({ ...kit.d, all: true, scope: undefined, k: {} })}>The flyer has other words too. See them</TextLink>}
       <div style={TWO}>
         {([['Now', event.plan.cover ?? undefined], ['Flyer', kit.pictures[0]]] as const).map(([cap, src]) => (
@@ -240,6 +242,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
     : kit.people.state === 'asking' ? 'Checking who has a place.'
     : kit.people.state === 'failed' ? 'Check who has a place first.' : undefined;
   const things = plan.rows.length;
+  const partly = about.notCompared || (scope !== 'every' && !about.date);
   const vals = (now: string, flyer: string) => (
     <>
       <span className="p3-mut" style={{ fontSize: 13 }}>Now</span><span className="p3-mut">{now}</span>
@@ -248,7 +251,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
   );
   return (
     <>
-      <Verdict kit={kit} label={things ? 'Something changed' : about.notCompared ? 'Not everything compared' : 'Nothing differs'} tone={things ? 'amb' : about.notCompared ? '' : 'grn'} about={about} />
+      <Verdict kit={kit} label={things ? 'Something changed' : partly ? 'Not everything compared' : 'Nothing differs'} tone={things ? 'amb' : partly ? '' : 'grn'} about={about} />
       {scope !== 'every' && <DatePick kit={kit} about={about} />}
       {event.canEvery && (
         <div style={TWO}>

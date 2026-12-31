@@ -333,6 +333,16 @@ describe('the picture', () => {
     show(); await text(all ? /^Everything on the flyer matches the calendar/ : /^The time, venue and name we could read match/);
     expect(/Everything on the flyer matches/.test(document.body.textContent ?? '')).toBe(all);
   });
+  it('another time on a date that is not on the calendar: it does not say the time matches, and the date picked then shows it', async () => {
+    const other = { start_time: '21:00', end_time: null, dates: [{ date_start: '2027-01-09', year_printed: true }] };
+    db.cards = [mk(C1, {}, other)];
+    show(); await btn('Use for one date only');
+    expect(document.body.textContent).not.toContain('match the calendar');
+    await tap('Fri 15 Jan'); await tap('Only Fri 15 Jan'); await text(/1 thing on the flyer differs/);
+    cleanup(); sessionStorage.clear(); db.cards = [mk(C1, { image_paths: [] }, other)];
+    show(); await text(/^Not everything compared$/);
+    expect(document.body.textContent).not.toContain('Nothing differs');
+  });
   it('no picture and a guest: it does not say nothing differs', async () => {
     db.cards = [mk(C1, { image_paths: [] }, { start_time: '19:00', end_time: '23:00', people: [{ name: 'Alex Example' }] })];
     show(); await text(/^Not everything compared$/);
