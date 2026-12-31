@@ -13,16 +13,16 @@ const base = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 let bad = 0;
 for (const [w, h] of [[390, 844], [320, 640]]) {
-  for (const c of ['home', 'list', 'search', 'nomatch', 'loading', 'error', 'many', 'mumbai']) {
+  for (const c of ['home', 'zoom', 'search', 'nomatch', 'loading', 'error', 'many', 'mumbai', 'mappage']) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
-    await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
+    await page.route((u) => !u.href.startsWith(base) && u.host !== 'server.arcgisonline.com', (r) => r.abort());
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${base}?case=${c}`, { waitUntil: 'load' });
     await page.waitForSelector('[data-testid="city-chip"]', { state: 'attached', timeout: 120000 }).catch(() => errors.push('city button did not appear'));
     if (c === 'search') await page.getByLabel('Search city or country').fill('mum');
     if (c === 'nomatch') await page.getByLabel('Search city or country').fill('Paris');
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(4000);
     const spill = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (spill > 0 || errors.length) bad++;
     console.log(`${w} ${c} spill=${Math.max(spill, 0)} errors=${errors.join(' | ') || 0}`);

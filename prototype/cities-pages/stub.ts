@@ -1,8 +1,8 @@
 // Drawing only: made-up cities and events, nothing leaves the page.
-export const CITIES = [
-  ['london-gb', 'London', 'United Kingdom'], ['birmingham-gb', 'Birmingham', 'United Kingdom'], ['dublin-ie', 'Dublin', 'Ireland'],
-  ['madrid-es', 'Madrid', 'Spain'], ['manchester-gb', 'Manchester', 'United Kingdom'], ['mumbai-in', 'Mumbai', 'India'], ['new-york-us', 'New York', 'United States'],
-].map(([slug, name, country]) => ({ slug, name, country }));
+export const CITIES = ([
+  ['london-gb', 'London', 'United Kingdom', 'gb', 51.51, -0.12, 14], ['birmingham-gb', 'Birmingham', 'United Kingdom', 'gb', 52.48, -1.9, 4], ['dublin-ie', 'Dublin', 'Ireland', 'ie', 53.35, -6.26, 3],
+  ['madrid-es', 'Madrid', 'Spain', 'es', 40.42, -3.7, 9], ['manchester-gb', 'Manchester', 'United Kingdom', 'gb', 53.48, -2.24, 5], ['mumbai-in', 'Mumbai', 'India', 'in', 19.07, 72.87, 3], ['new-york-us', 'New York', 'United States', 'us', 40.71, -74.0, 7],
+] as const).map(([slug, name, country, code, lat, lng, week]) => ({ slug, name, country, code, lat, lng, week }));
 
 const day = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const mumbai = new URLSearchParams(location.search).get('case') === 'mumbai';
