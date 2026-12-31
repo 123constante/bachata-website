@@ -32,7 +32,9 @@ import { resolvePageCity } from '@/lib/pageCity';
 import { cityPlace, fetchCityList, resetCityList, savedCityOrLondon } from '../cityList';
 import { matchCities } from '../matchCities';
 import { CityButton } from '../CityButton';
-import { OpenSavedCity } from '../openSavedCity';
+import { renderToString } from 'react-dom/server';
+import { NonceProvider } from '../../../../app/nonce';
+import { OpenSavedCity, SCRIPT } from '../openSavedCity';
 import CityMap from '@/pages/CityMap';
 
 const row = (slug: string, name: string, extra: Record<string, unknown> = {}) => ({
@@ -141,6 +143,25 @@ describe('button', () => {
 describe('a new visit to /', () => {
   const visit = () => { const go = vi.fn(); render(<OpenSavedCity go={go} />); return go; };
   afterEach(() => document.documentElement.removeAttribute('data-city-wait'));
+  it('the server HTML gives the script the CSP nonce', () => {
+    const html = renderToString(<NonceProvider value="abc"><OpenSavedCity /></NonceProvider>);
+    expect(html).toContain('<script nonce="abc">');
+  });
+  it('the script hides the page only for a saved city that is not London', () => {
+    const hidden = () => document.documentElement.hasAttribute('data-city-wait');
+    vi.useFakeTimers();
+    new Function(SCRIPT)();
+    expect(hidden()).toBe(false);
+    localStorage.setItem('activeCitySlug', 'london-gb');
+    new Function(SCRIPT)();
+    expect(hidden()).toBe(false);
+    localStorage.setItem('activeCitySlug', 'bristol-gb');
+    new Function(SCRIPT)();
+    expect(hidden()).toBe(true);
+    vi.advanceTimersByTime(8000);
+    expect(hidden()).toBe(false);
+    vi.useRealTimers();
+  });
   it('leaves for the saved city, the page still hidden', async () => {
     localStorage.setItem('activeCitySlug', 'bristol-gb');
     document.documentElement.setAttribute('data-city-wait', '');

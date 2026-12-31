@@ -90,7 +90,12 @@ export const CityProvider = ({
     setSaved(slug);
 
     if (slug) {
-      localStorage.setItem(SAVED_CITY_KEY, slug);
+      // Storage full or blocked: the tap must still change city, it is just not remembered.
+      try {
+        localStorage.setItem(SAVED_CITY_KEY, slug);
+      } catch {
+        /* not remembered */
+      }
       return;
     }
 
