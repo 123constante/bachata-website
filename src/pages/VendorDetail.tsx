@@ -26,7 +26,6 @@ type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<
 /** event_view_p5 as the public reads it, up to 100 events in one call. */
 const loadEventView = batchLoader<{ series_id: string }>(100, (targets) =>
   (supabase as unknown as UntypedRpc).rpc('event_view_batch_p5', { p_targets: targets, p_viewer: { role: 'anon', shape: 'snapshot_compat' } }));
-const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200&auto=format&fit=crop&q=80";
 
 type EventLinkItem = {
   id: string;
@@ -363,10 +362,12 @@ const VendorDetail = () => {
           </div>
 
           <div className="rounded-lg overflow-hidden bg-muted/60 min-h-[240px]">
-            <img
-              src={gallery[0] || FALLBACK_IMAGE}
-              alt={vendor.business_name || "Vendor"}
-              className="h-full w-full object-cover" loading="eager"/>
+            {gallery[0] && (
+              <img
+                src={gallery[0]}
+                alt={vendor.business_name || "Vendor"}
+                className="h-full w-full object-cover" loading="eager"/>
+            )}
           </div>
         </div>
 
