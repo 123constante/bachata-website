@@ -33,7 +33,7 @@ export const GO_LIVE_BLOCKERS: Readonly<Record<string, BlockerDef>> = {
   name: { label: 'Add an event name', section: 'basics' },
   country: { label: 'Pick a city with a country', section: 'venue' },
   organiser: { label: 'Link an active organiser', section: 'organisers' },
-  no_session_first_date: { label: 'Give the first day a session with a start and end time', section: 'programme' },
+  no_session_first_date: { label: 'Give the first day a session with a start and end time', section: 'programme', sameAs: 'session' },
   first_date_past: { label: 'Move the first date to today or later', section: 'dates' },
   bad_session_times: { label: 'Fix a session time: each needs a start and a different end', section: 'programme' },
   no_payment: { label: 'Say how dancers pay', section: 'payment' },
