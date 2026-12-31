@@ -77,16 +77,17 @@ async function extras(seriesId: string, p_extras: Record<string, unknown>): Prom
   const r = await ask('course_everyone_extras_v1', { p_series_id: seriesId, p_extras });
   if (!r.ok) throw new Error(r.reason || 'failed');
 }
+export const SIGNED_OUT = 'You are signed out.';
 /** What to add to "this did not save" for the refusals a person can act on; any other is only tried again. */
 const WHY: Record<string, string> = {
   date_past: 'That class date has passed.',
   date_cancelled: 'That class is cancelled.',
-  times_refused: 'Too many changes today: try again tomorrow.',
+  times_refused: 'It was not accepted: try again later.',
   view_only: 'Only the page owner can turn on the raffle.',
   raffle_locked: 'The raffle is locked for this course.',
   page_not_live: 'Your page is hidden at the moment.',
   signin_doorway_read_only: 'Sign in with your main email.',
-  signed_out: 'You are signed out.',
+  signed_out: SIGNED_OUT,
 };
 /** Does one leftover of a live course. Safe to do again. null = done, else why not ('' = no more to say). */
 export async function finishOne(todo: Todo, live: Live, client: QueryClient): Promise<string | null> {

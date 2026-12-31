@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { SAVE_TIMEOUT_MS, withTimeout } from '../shared/venueAdd';
 import { invalidatePublicEventCaches } from '../shared/publicCache';
 import type { Answers, Venue } from './answers';
 import { keptPhoto } from './phoneDraft';
-import { askToJoin, findPlace, findTown, finishOne, me, saveCourse, upload } from './publishApi';
+import { SIGNED_OUT, askToJoin, findPlace, findTown, finishOne, me, saveCourse, upload } from './publishApi';
 import { SAY, draftPart, oddTimes, pageReady, placeOf, refusalOf, townOf, venueKey, type Answer, type Live, type PageRow, type Pub, type Todo } from './publishModel';
 import { loadCourseState } from './reads';
 import { classes, gaps } from './screens';
@@ -174,7 +175,7 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
     if (!id) { act('sent', ''); go('go', 'email'); return; }
     let pages: PageRow[];
     try {
-      pages = (await client.fetchQuery({ queryKey: ['course-everyone-state', id], queryFn: loadCourseState, staleTime: 0 })).list;
+      pages = (await withTimeout(client.fetchQuery({ queryKey: ['course-everyone-state', id], queryFn: loadCourseState, staleTime: 0 }), SAVE_TIMEOUT_MS)).list;
     } catch { if (here()) { pub({ want: false, sending: false }); say(SAY.noReply); } return; }
     if (!here()) return;
     const pageId = pages.length === 1 ? pages[0].id : pages.find((p) => p.id === a.page)?.id ?? '';
@@ -224,9 +225,11 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
   const later = useRef(false);
   /** null = nothing failed; else the words about why. */
   const [stuck, setStuck] = useState<string | null>(null);
+  const clearNear = useCallback(() => setNear(null), []);
   const finish = useCallback(async () => {
     const first = nowRef.current.d.live;
-    if (later.current || !first?.todo.length || (await me()) !== first.owner) return;
+    if (later.current || !first?.todo.length) return;
+    if ((await me()) !== first.owner) { setStuck(SIGNED_OUT); return; }
     if (later.current) return;
     later.current = true;
     setStuck(null);
@@ -252,5 +255,5 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
     if (nowRef.current.d.pub.sending && ['check', 'pic', 'pick'].includes(nowRef.current.d.s)) void publish();
   }, [who, nowRef, publish]);
 
-  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck !== null && left > 0 ? live?.todo ?? [] : [], why: stuck ?? '', lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
+  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck !== null && left > 0 ? live?.todo ?? [] : [], why: stuck ?? '', lock, publish, named, join, same, keep, finish, clearNear };
 }

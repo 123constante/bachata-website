@@ -67,7 +67,8 @@ export function nearVenue(venues: readonly VenueOption[], name: string, post: st
 function open(reload: boolean, carry = false): CourseDraft {
   const d = loadDraft();
   if (!d) return newDraft();
-  if (carry && !isEmpty(d) && !PROVING.includes(d.s) && d.s !== 'read') return { ...d, s: 'check', hist: ['type'], chain: false };
+  // "Carry on" never publishes by itself: only a reload in the middle of a publish does.
+  if (carry && !isEmpty(d) && !PROVING.includes(d.s) && d.s !== 'read') return { ...d, s: 'check', hist: ['type'], chain: false, pub: { ...d.pub, sending: false } };
   if (reload || d.s === 'read' || PROVING.includes(d.s)) return d;
   // Live, with something of it not saved yet: that is shown first.
   return { ...d, s: d.live?.todo.length ? 'live' : 'type', hist: [], chain: false };
@@ -259,6 +260,8 @@ export default function CoursePage() {
     queryFn: () => (who ? loadVenueOptions() : fetchPublicVenuesList()) as Promise<VenueOption[]>,
   }), [who]);
   const { busy, said, near: nearNow, barred, badMail, stuck, why, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, seen: d, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
+  // The venue question lives only as long as its sheet (the phone\u2019s Back shuts it too), so a later venue never inherits it.
+  useEffect(() => { if (!v.sheet) clearNear(); }, [v.sheet, clearNear]);
   useEffect(() => { publishing.current = lock; }, [lock]);
   // The pages somebody runs: whose drafts these are, and what a manager may not do.
   const onPages = !!who && ['check', 'drafts', 'events', 'pick'].includes(d.s) && (state.data?.pages ?? 0) > 0;
