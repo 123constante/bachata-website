@@ -106,3 +106,49 @@ None.
 - Production data shapes: no query was run. The fake data follows the drawing's cases.
 - A real refund.
 - Error, loading and offline looks (left alone on purpose).
+
+## Review
+
+One independent quick review of the diff. One finding, fixed in 9a56feb: the new bar rule outranked `eventShell.css` and showed the tabs over the editor's Save bar. Checked in Chromium with both stylesheets: tabs hidden when the editor is on the page, shown otherwise.
+
+After that fix: tsc run on 9a56feb: 0 errors in branch files; organiser app tests 119 passed; knip, dancer-area isolation and mojibake pass. `scripts/prepush-check.mjs` does not exist here.
+
+Shape survey (production, read only): 56 organiser pages, none with an empty name, longest 34 characters. Event, night and ticket shapes were not queried.
+
+## PR body, ready to paste into #3965
+
+The worker could not edit the PR (GraphQL is refused in cloud sessions, and the job forbids `gh api`). Both section checkers pass on this text.
+
+````markdown
+## Summary
+The released organiser app screens now match the drawing at 390x844 (brief `organiser-app-match`). Look and words only: no change to reads, saves, refunds, permissions or routes. No database change, no feature switch: undo = revert this PR.
+
+Line heights and text sizes, the bar, chevrons, "Delete draft", "2 answers left", the no-photo bell words, "Your event is live.", and the refund messages as the dark strip. 51 cases: 32 match, 19 differ, each explained in `docs/handover/organiser-app-match.md`.
+
+**Still open:** a manager still sees Money in the very first loading bar. It is drawn by `ProfileLoading.tsx`, outside this job's file list; the fix is written in the handover.
+
+Preview: the Vercel comment on this PR.
+
+## Six situations
+No read, save, route or permission changed. Signed out, no signal, reload/Back and second save behave as before; owner sees money, a manager does not, except the word in the first loading bar (above).
+
+## Build rules
+1. Saves: n/a. 2. n/a. 3. n/a, error and loading looks unchanged. 4. n/a, look only. 5. Changed words: app look only; no test pinned them. 6. n/a. 7. n/a.
+
+## Review
+One independent quick review. It found the new bar rule showing the tabs over the event editor's Save bar; fixed and checked in Chromium (editor present: tabs hidden).
+
+## Verified on real data
+- Shapes surveyed: production, read only, organiser pages: 56, none with an empty name, longest name 34 characters. Event, night and ticket shapes were not queried; the fake data follows the drawing's cases.
+- Checks run: tsc (app and root) 0 errors; unit 49325 passed, 17 failed, the same 17 as clean main (before the last one-rule CSS fix; organiser app tests 119 passed after it); knip, dancer-area isolation, mojibake, integrity, build pass. Lint, image audit, several guards and 33 browser specs are red both here and on clean main.
+- NOT verified: signed in against live data; a real refund; document weight (needs a preview).
+
+## Phone QA
+- Sizes checked: 390x844 and 320 wide, Chromium, faked data.
+- Walked: all 51 drawn cases, each beside the drawing; no sideways spill.
+- Not verified: a real phone; Safari.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiCQ4v2cRGyXxHyCpTV
+````
