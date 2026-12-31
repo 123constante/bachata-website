@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PersonAvatar } from '@/components/account/profiles/PersonAvatar';
 import './meetCard.css';
 import type { MeetFace, MeetOption } from './meetTypes';
 
@@ -7,7 +8,7 @@ const SHARP_MAX = 8;
 
 /** A face. No photo: a plain circle with the first letter. */
 export const MeetPic = ({ face }: { face: MeetFace }) => (
-  <span className="pic" aria-hidden="true">{face.photo ? <img src={face.photo} alt="" width={36} height={36} loading="lazy" /> : <i>{face.name.slice(0, 1).toUpperCase()}</i>}</span>
+  <span className="pic" aria-hidden="true"><PersonAvatar photoUrl={face.photo} name={face.name} size={36} /></span>
 );
 
 /** Sharp faces with first names, then how many more. */
