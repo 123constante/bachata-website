@@ -145,7 +145,7 @@ export default function NewEventCard(props: Props) {
       <Bar why={v.cardWhy} problem={problem}>
         {!v.cardWhy && !ask && (
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>Organiser: {v.organiser?.name}.</span>
+            <span style={{ flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere' }}>Organiser: {v.organiser?.name}.</span>
             <TextLink disabled={busy} onClick={onWho}>Change</TextLink>
           </div>
         )}
