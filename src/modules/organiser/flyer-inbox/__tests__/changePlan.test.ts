@@ -4,7 +4,7 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } })
 
 import type { EventWorkspace } from '../../events/eventModel';
 import { parseDateDetail, type DateDetail } from '../../shared/seriesModel';
-import { canOpen, stageOf } from '../cardData';
+import { canOpen, stageOf, usualWhen } from '../cardData';
 import { commandsFor, planChanges, venueOnList, type PlanInput, type Scope } from '../changePlan';
 import type { InboxCard } from '../inboxApi';
 import type { FlyerFacts, MatchDate, MatchSeries } from '../match';
@@ -50,12 +50,15 @@ describe('what differs', () => {
   ])('%s', (_n, i, want) => expect(ids(i)).toEqual(want));
 
   it('shows the old value beside the new one, and an end that keeps the length', () => {
-    expect(planChanges(input('one', { start: '20:30', end: null })).rows).toEqual([{ id: 'time', title: 'Time', now: '19:00 to 23:00', flyer: '20:30 to 00:30' }]);
+    expect(planChanges(input('one', { start: '20:30', end: null })).rows).toEqual([{ id: 'time', title: 'Time', now: '7pm to 11pm', flyer: '8:30pm to 12:30am' }]);
   });
   it('a new start on a date with no end does not promise the end', () => {
     const i = input('one', { start: '20:00' }, { detail: detail({ end: null }) });
-    expect(planChanges(i).rows[0]).toMatchObject({ now: '19:00', flyer: '20:00' });
+    expect(planChanges(i).rows[0]).toMatchObject({ now: '7pm', flyer: '8pm' });
     expect(send(i)[0].command.payload).toEqual({ new_local_start: '20:00', new_local_end: null });
+  });
+  it.each([['19:00', '00:00', '7pm to 12am'], ['19:30', '00:30', '7:30pm to 12:30am'], ['12:00', '13:05', '12pm to 1:05pm'], ['19:00', null, '7pm']])('shows %s to %s as %s', (start, end, want) => {
+    expect(planChanges(input('one', { start: '21:00' }, { detail: detail({ start, end }) })).rows[0].now).toBe(want);
   });
   it('a pick made for one event on the flyer is not used for another', () => {
     const c = card([flyer(), flyer({ title: 'Mystery', dates: [] })], { picked: { series_id: 's1', ev: 0 } });
@@ -73,18 +76,18 @@ describe('a date with several sessions', () => {
   const night = (f: Partial<FlyerFacts>, d: Partial<DateDetail> = {}) => input('one', f, { detail: detail({ start: '20:00', end: '01:00', sessionCount: 2, ...d }) });
   const sent = (start: string) => [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: start, new_local_end: null } } }];
   it.each<[string, PlanInput, object | null, unknown[]]>([
-    ['start only', night({ start: '20:30', end: null }), { now: '20:00 to 01:00', flyer: '20:30', note: MOVES }, sent('20:30')],
-    ['start, and an end that moves with it', night({ start: '20:30', end: '01:30' }), { now: '20:00 to 01:00', flyer: '20:30', note: MOVES }, sent('20:30')],
-    ['start, and another end', night({ start: '20:30', end: '01:00' }), { now: '20:00 to 01:00', flyer: '20:30', note: MOVES, elsewhere: ELSEWHERE }, sent('20:30')],
-    ['a start past midnight', night({ start: '00:30', end: '04:00' }), { now: '20:00 to 01:00', flyer: '00:30', note: MOVES, elsewhere: ELSEWHERE }, sent('00:30')],
-    ['end only', night({ start: '20:00', end: '02:00' }), { now: '20:00 to 01:00', flyer: '20:00 to 02:00', why: ELSEWHERE }, []],
-    ['end only, no start on the flyer', night({ start: null, end: '02:00' }), { now: '20:00 to 01:00', flyer: '20:00 to 02:00', why: ELSEWHERE }, []],
-    ['no end on the date, end only', night({ start: '20:00', end: '02:00' }, { end: null }), { now: '20:00', flyer: '20:00 to 02:00', why: ELSEWHERE }, []],
-    ['no end on the date, start and end', night({ start: '20:30', end: '02:00' }, { end: null }), { now: '20:00', flyer: '20:30', note: MOVES, elsewhere: ELSEWHERE }, sent('20:30')],
+    ['start only', night({ start: '20:30', end: null }), { now: '8pm to 1am', flyer: '8:30pm', note: MOVES }, sent('20:30')],
+    ['start, and an end that moves with it', night({ start: '20:30', end: '01:30' }), { now: '8pm to 1am', flyer: '8:30pm', note: MOVES }, sent('20:30')],
+    ['start, and another end', night({ start: '20:30', end: '01:00' }), { now: '8pm to 1am', flyer: '8:30pm', note: MOVES, elsewhere: ELSEWHERE }, sent('20:30')],
+    ['a start past midnight', night({ start: '00:30', end: '04:00' }), { now: '8pm to 1am', flyer: '12:30am', note: MOVES, elsewhere: ELSEWHERE }, sent('00:30')],
+    ['end only', night({ start: '20:00', end: '02:00' }), { now: '8pm to 1am', flyer: '8pm to 2am', why: ELSEWHERE }, []],
+    ['end only, no start on the flyer', night({ start: null, end: '02:00' }), { now: '8pm to 1am', flyer: '8pm to 2am', why: ELSEWHERE }, []],
+    ['no end on the date, end only', night({ start: '20:00', end: '02:00' }, { end: null }), { now: '8pm', flyer: '8pm to 2am', why: ELSEWHERE }, []],
+    ['no end on the date, start and end', night({ start: '20:30', end: '02:00' }, { end: null }), { now: '8pm', flyer: '8:30pm', note: MOVES, elsewhere: ELSEWHERE }, sent('20:30')],
     ['the same times', night({ start: '20:00', end: '01:00' }), null, []],
     ['a festival', input('one', { start: '20:30' }, { ws: ws({ format: 'festival' }), detail: detail({ sessionCount: 5 }) }), { why: 'Festival times are not changed here.' }, []],
-    ['one session: start and end, as before', night({ start: '20:30', end: '02:00' }, { sessionCount: 1 }), { now: '20:00 to 01:00', flyer: '20:30 to 02:00' }, [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: '20:30', new_local_end: '02:00' } } }]],
-    ['one session: end only, as before', night({ start: '20:00', end: '02:00' }, { sessionCount: 1 }), { now: '20:00 to 01:00', flyer: '20:00 to 02:00' }, [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: '20:00', new_local_end: '02:00' } } }]],
+    ['one session: start and end, as before', night({ start: '20:30', end: '02:00' }, { sessionCount: 1 }), { now: '8pm to 1am', flyer: '8:30pm to 2am' }, [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: '20:30', new_local_end: '02:00' } } }]],
+    ['one session: end only, as before', night({ start: '20:00', end: '02:00' }, { sessionCount: 1 }), { now: '8pm to 1am', flyer: '8pm to 2am' }, [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: '20:00', new_local_end: '02:00' } } }]],
   ])('%s', (_n, i, row, commands) => {
     const { rows } = planChanges(i);
     if (row && 'why' in row) expect(rows).toEqual([expect.objectContaining(row)]);
@@ -158,6 +161,34 @@ describe('what a card is about', () => {
     const text = s.s === 'event' ? `event ${s.about.date?.date ?? 'ask'} ${s.about.dateNote ?? ''}` : s.s === 'ask' ? `ask ${s.why}` : s.s;
     for (const word of want.split(' ')) expect(text).toContain(word);
     expect(canOpen(c, all, NOW)).toBe(opens);
+  });
+  it.each<[string, string[], string | null]>([
+    ['weekly', ['2027-01-07', '2027-01-14', '2027-01-21'], 'Thursday'],
+    ['weekly, with weeks off', ['2027-01-07', '2027-01-28', '2027-02-04'], 'Thursday'],
+    ['first Thursday of the month', ['2027-01-07', '2027-02-04', '2027-03-04'], null],
+    ['every second week', ['2027-01-07', '2027-01-21', '2027-02-04'], null],
+    ['one date', ['2027-01-07'], null],
+    ['two days a week', ['2027-01-07', '2027-01-08', '2027-01-14'], null],
+    ['no dates', [], null],
+  ])('names a weekday only when it runs every week: %s', (_n, days, want) => {
+    const s = stageOf(card([], { picked: { series_id: 's1' } }), [series({ dates: days.map((x) => on(x)) })], { k: {} }, NOW);
+    expect(s.s === 'event' && s.about.weekday).toBe(want);
+    expect(usualWhen(series({ dates: days.map((x) => on(x)) }))).toBe(want && 'Thursdays, 7pm');
+  });
+  it('a cancelled week does not make it every second week, and the usual time is the one most dates have', () => {
+    const [a, b, c] = ['2027-01-07', '2027-01-14', '2027-01-21'];
+    expect(usualWhen(series({ dates: [on(a), on(b, { cancelled: true }), on(c)] }))).toBe('Thursdays, 7pm');
+    expect(usualWhen(series({ dates: [on(a, { start: '18:00' }), on(b, { start: '19:30' }), on(c, { start: '19:30' })] }))).toBe('Thursdays, 7:30pm');
+    expect(usualWhen(series({ dates: [on(a, { start: '18:00' }), on(b)] }))).toBe('Thursdays');
+    expect(usualWhen(series({ dates: [on(a, { start: null }), on(b, { start: null })] }))).toBe('Thursdays');
+  });
+  it('several events on one flyer: each row says its date', () => {
+    const date = (day: string) => ({ date_start: day, year_printed: true });
+    const s = stageOf(card([
+      flyer(), flyer(d([date('2027-01-08'), date('2027-01-15')])), flyer(d([])),
+      flyer({ kind: 'weekly', dates: [{ ...date('2026-09-04'), weekday_printed: 'Friday' }] }), flyer({ kind: 'monthly', dates: [{ weekday_printed: 'Friday' }] }),
+    ]), [series()], { k: {} }, NOW);
+    expect(s.s === 'several' && s.names).toEqual(['Friday Fusion, Fri 8 Jan', 'Friday Fusion, 2 dates', 'Friday Fusion', 'Friday Fusion, Fridays', 'Friday Fusion']);
   });
   it('a date picked on the card is used, and a printed one is not overruled', () => {
     const at = (c: InboxCard) => { const s = stageOf(c, [series()], { k: {}, date: '2027-01-15' }, NOW); return s.s === 'event' && s.about.date?.date; };

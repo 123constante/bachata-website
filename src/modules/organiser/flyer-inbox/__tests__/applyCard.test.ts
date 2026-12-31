@@ -35,7 +35,7 @@ const FRIDAY = { series_id: 's1', name: 'Friday Fusion', status: 'live', organis
 const OTHER = { ...FRIDAY, series_id: 's2', name: 'Sunday Social', dates: [date('2027-01-10')] };
 
 /** A small copy of the server's rules: one card, one version, done answers a replay. */
-let db: { program?: any[]; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
+let db: { program?: any[]; rule?: string; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
 let hook: ((fn: string, a: any) => any) | null;
 const ok = (data: unknown) => ({ data, error: null });
 async function server(fn: string, a: any): Promise<any> {
@@ -62,7 +62,7 @@ async function server(fn: string, a: any): Promise<any> {
   }
   if (fn === 'admin_event_workspace_p5') {
     const s = db.series.find((x) => x.series_id === a.p_series_id);
-    return ok({ series: { series: { id: a.p_series_id, name: s?.name, slug: 'x', format: 'recurring', version: 7, recurrence_rule: { mode: 'weekly' }, default_venue_id: 'v1', default_description: 'Old words' },
+    return ok({ series: { series: { id: a.p_series_id, name: s?.name, slug: 'x', format: 'recurring', version: 7, recurrence_rule: { mode: db.rule ?? 'weekly' }, default_venue_id: 'v1', default_description: 'Old words' },
       program: [{ day: { id: 'd' }, sections: [{ section: { id: 'x', kind: 'party' }, items: [{ item: { id: 'i', type: 'party', title: 'P', start_time: '19:00:00', end_time: '23:00:00' }, people: [] }] }] }] }, occurrences: [] });
   }
   if (fn === 'event_view_batch_p5' || fn === 'event_view_p5') {
@@ -233,7 +233,7 @@ describe('a date with a class and a party', () => {
     for (let i = 0; i < 2; i += 1) {
       show();
       const row = await screen.findByTestId('row-blocked');
-      expect(row.textContent).toContain('19:00 to 23:00');
+      expect(row.textContent).toContain('7pm to 11pm');
       expect(row.textContent).toContain('Change the end time on the event page');
       expect(row.querySelector('a')?.getAttribute('href')).toBe('/account/p3/events/s1');
       expect(screen.queryByRole('button', { name: /^Time/ })).toBeNull();
@@ -322,6 +322,34 @@ describe('the venue', () => {
 
 describe('the picture', () => {
   beforeEach(() => { db.cards = [mk(C1, {}, { start_time: '19:00', end_time: '23:00' })]; });
+  it.each<[string, object, boolean]>([
+    ['nothing else on it', {}, true],
+    ['a guest', { people: [{ name: 'Alex Example' }] }, false],
+    ['a price', { price: { text: '12' } }, false],
+    ['a date that is not on the calendar', { dates: [{ date_start: '2027-01-09', year_printed: true }] }, false],
+    ['no date', { dates: [] }, false],
+  ])('says everything matches only when it was all compared: %s', async (_n, e, all) => {
+    db.cards = [mk(C1, {}, { start_time: '19:00', end_time: '23:00', ...e })];
+    show(); await text(all ? /^Everything on the flyer matches the calendar/ : /^The time, venue and name we could read match/);
+    expect(/Everything on the flyer matches/.test(document.body.textContent ?? '')).toBe(all);
+  });
+  it('no picture and a guest: it does not say nothing differs', async () => {
+    db.cards = [mk(C1, { image_paths: [] }, { start_time: '19:00', end_time: '23:00', people: [{ name: 'Alex Example' }] })];
+    show(); await text(/^Not everything compared$/);
+    expect(document.body.textContent).not.toContain('Nothing differs');
+  });
+  it.each([['four weeks apart', ['2027-01-08', '2027-02-05', '2027-03-05']], ['some a week apart', ['2027-01-08', '2027-01-15', '2027-02-05']]])('a monthly event never says a weekday or every week: %s', async (_n, days) => {
+    db.rule = 'monthly'; db.series = [{ ...FRIDAY, dates: days.map((x) => date(x)) }];
+    db.cards = [mk(C1, {}, { start_time: '19:00', end_time: '23:00', dates: [] })];
+    show(); await tap('Use for every date'); await btn('Save for every date');
+    await tap('Back'); await text(/Pick the date first, or use it for every date/);
+    expect(document.body.textContent).not.toMatch(/every (Friday|week)|Fridays/);
+  });
+  it('a weekly event says its usual day and time under its name, and in the list to pick from', async () => {
+    show(); await text(/^Everything on the flyer matches/); await text(/Fridays, 7pm/);
+    await tap('Not this event?');
+    expect((await btn(/^Friday Fusion/)).textContent).toContain('Sample Hall \u00b7 Fridays, 7pm');
+  });
   it('one date; a save that fails after the upload does not upload again, also after a reload', async () => {
     hook = (fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { code: '', message: 'Failed to fetch' } } : null);
     show(); await text(/Only the picture is new/); await tap('Use for Fri 8 Jan only');
@@ -390,8 +418,8 @@ describe('which event', () => {
   it('several events on one flyer: one is picked first', async () => {
     db.cards = [mk(C1, { read: { events: [flyer(), flyer({ title: 'Sunday Social', dates: [{ date_start: '2027-01-10', year_printed: true }] })] } })];
     show(); await text(/Pick the one to save/);
-    await tap('Friday Fusion'); await tap(/^Time/); await tap('Choose another event from this flyer');
-    await tap('Sunday Social'); await tap(/^Time/); await tap('Save 1 change to Sun 10 Jan');
+    await tap('Friday Fusion, Fri 8 Jan'); await tap(/^Time/); await tap('Choose another event from this flyer');
+    await tap('Sunday Social, Sun 10 Jan'); await tap(/^Time/); await tap('Save 1 change to Sun 10 Jan');
     await waitFor(() => expect(db.writes[0][0].envelope.target_id).toBe('o-2027-01-10'));
   });
 });

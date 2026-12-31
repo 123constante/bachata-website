@@ -1,7 +1,8 @@
 /** One card: what it is about, its reads, and the ticks kept on this phone. */
-import { londonDateKey, weekdayOfKey } from '@/lib/londonDate';
+import { londonDateKey, londonDaysBetweenKeys, weekdayOfKey } from '@/lib/londonDate';
 import type { DateDetail } from '../shared/seriesModel';
 import { fetchDateDetailBatched } from '../shared/selfServeApi';
+import { timeWord } from '../p3/model/time';
 import { shortLabel } from '../p3/v2/whenModel';
 import { parseRead, saveStatus, type InboxCard, type InboxRow } from './inboxApi';
 import { matchFlyer, sameVenue, settleDates, type FlyerFacts, type MatchDate, type MatchSeries } from './match';
@@ -89,8 +90,12 @@ export interface About {
   pickDate: boolean;
   /** Why the printed date is not used. */
   dateNote: string | null;
-  /** "Friday", or null when the coming dates fall on different days. */
+  /** "Friday", or null when it does not run every week. */
   weekday: string | null;
+  /** "Fridays, 7pm", or null when it does not run every week. */
+  usual: string | null;
+  /** The flyer says things the calendar data here cannot be compared with. */
+  notCompared: boolean;
 }
 export type Stage =
   | { s: 'reading' | 'unread' | 'later' | 'done' | 'binned' }
@@ -99,6 +104,25 @@ export type Stage =
   | { s: 'event'; about: About };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** The day a weekly event runs on. Monthly, every second week, different days or one date: null. */
+function weeklyDay({ dates }: MatchSeries): number | null {
+  const on = dates.filter((d) => !d.cancelled);
+  const day = on.length > 1 ? weekdayOfKey(on[0].date) : null;
+  if (day === null || on.some((d) => weekdayOfKey(d.date) !== day)) return null;
+  // A cancelled week still counts, or a weekly event with a week off would look like every second week.
+  const keys = [...new Set(dates.map((d) => d.date))].filter((k) => weekdayOfKey(k) === day).sort();
+  return Math.min(...keys.slice(1).map((k, i) => londonDaysBetweenKeys(keys[i], k))) === 7 ? day : null;
+}
+/** "Sundays, 7pm" for a weekly event. No time when no one start is on most of its dates. */
+export function usualWhen(series: MatchSeries): string | null {
+  const day = weeklyDay(series);
+  if (day === null) return null;
+  const starts = series.dates.filter((d) => !d.cancelled).map((d) => d.start);
+  const usual = starts.find((t) => t && starts.filter((x) => x === t).length * 2 > starts.length);
+  return `${DAYS[day]}s${usual ? `, ${timeWord(usual)}` : ''}`;
+}
+
 const EMPTY: FlyerFacts = { title: null, organiser: null, venue: null, start: null, end: null, dates: [], yearGuessed: false };
 /** Cancelled, moved and paused flyers have their own cards, which come later. */
 const isLater = (kind: string | null) => !!kind && /^(cancel|move|pause)/i.test(kind);
@@ -122,7 +146,17 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
   if (read && (isLater(read.kind) || read.events.some((e) => isLater(e.kind)))) return { s: 'later' };
   const many = !!read && read.events.length > 1;
   const i = many ? eventIndex(card, draft) : 0;
-  if (read && !read.events[i]) return { s: 'several', names: read.events.map((e, n) => e.facts.title ?? `Event ${n + 1}`) };
+  if (read && !read.events[i]) {
+    return { s: 'several', names: read.events.map((e, n) => {
+      const match = matchFlyer(e.facts, all, today);
+      const days = settleDates(e.facts, match.kind === 'sure' ? match.series : null, today);
+      // "Every Friday from 4 September", read in December, is about Fridays, not that day.
+      const day = days.length === 1 && !(e.recurring && days[0] < today) ? shortLabel(days[0])
+        : days.length > 1 ? `${days.length} dates`
+        : e.recurring && e.kind !== 'monthly' && e.weekday !== null ? `${DAYS[e.weekday]}s` : null;
+      return [e.facts.title ?? `Event ${n + 1}`, day].filter(Boolean).join(', ');
+    }) };
+  }
   const ev = read?.events[i];
   const facts = ev?.facts ?? EMPTY;
 
@@ -149,13 +183,13 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     : said < today ? 'The date on this flyer has passed. Pick a coming date.'
     : series.dates.some((d) => d.date === said && d.cancelled) ? `${shortLabel(said)} is cancelled on the calendar.`
     : `${shortLabel(said)} is not on the calendar.`;
-  const weekdays = new Set(dates.map((d) => weekdayOfKey(d.date)));
+  const weekly = weeklyDay(series);
   return {
     s: 'event',
     about: {
       facts, words: wordsOf(card.read, i), recurring: !!ev?.recurring, series, dates,
       date: printed ?? dates.find((d) => d.date === draft.date) ?? next, pickDate: !printed, dateNote,
-      weekday: weekdays.size === 1 ? DAYS[[...weekdays][0]] : null,
+      weekday: weekly === null ? null : DAYS[weekly], usual: usualWhen(series), notCompared: !!ev?.notCompared,
     },
   };
 }

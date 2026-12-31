@@ -3,6 +3,7 @@ import { MAX_DESCRIPTION } from '../events/EditorSheet';
 import type { EventWorkspace } from '../events/eventModel';
 import { allItems, buildDays, parseTree, updateItem } from '../events/programmeSeriesModel';
 import { DATE_NAME_MAX } from '../p3/data/dateFields';
+import { timeWord } from '../p3/model/time';
 import { venueName, type VenueOption } from '../shared/publicVenues';
 import {
   envelope, overrideCommand, setProgramCommand, setTimeCommand, upsertCommand, type CommandEnvelope, type OverridePatch,
@@ -41,12 +42,14 @@ export interface Plan {
   start: string | null;
   end: string | null;
   cover: string | null;
+  /** Its rule is monthly, so it is never "every Friday", also when some of its dates are a week apart. */
+  monthly: boolean;
 }
 
 const END_ELSEWHERE = 'Change the end time on the event page.';
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const clock = (m: number) => { const x = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
-const span = (start: string | null, end: string | null) => (start ? (end ? `${start} to ${end}` : start) : 'Not set');
+const span = (start: string | null, end: string | null) => (start ? (end ? `${timeWord(start)} to ${timeWord(end)}` : timeWord(start)) : 'Not set');
 const flat = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
 /** Festivals and one-date events have no "every week". */
@@ -115,12 +118,12 @@ export function planChanges({ scope, facts, words, ws, detail, series, venues }:
     rows.push({ id: 'venue', title: 'Venue', now: nowVenue ?? 'Not set', flyer: venue?.name ?? facts.venue ?? '', ...(venue ? null : { why: 'We cannot tell which venue on the calendar this is.' }) });
   }
   if (flat(words) && flat(words) !== flat(now.words)) {
-    rows.push({ id: 'words', title: 'Words', now: flat(now.words) ? now.words ?? '' : 'No words', flyer: words ?? '', ...(flat(words).length > MAX_DESCRIPTION ? { why: 'The words are too long.' } : null) });
+    rows.push({ id: 'words', title: 'Description', now: flat(now.words) ? now.words ?? '' : 'No words', flyer: words ?? '', ...(flat(words).length > MAX_DESCRIPTION ? { why: 'The words are too long.' } : null) });
   }
   if (differs.includes('name')) {
     rows.push({ id: 'name', title: 'Name', now: now.name, flyer: facts.title ?? '', ...((facts.title ?? '').length > DATE_NAME_MAX ? { why: `The name is longer than ${DATE_NAME_MAX} letters.` } : null) });
   }
-  return { rows, venueId: venue?.id ?? null, start, end: endStays || several ? null : end, cover: now.cover };
+  return { rows, venueId: venue?.id ?? null, start, end: endStays || several ? null : end, cover: now.cover, monthly: (ws.series.recurrence_rule as { mode?: unknown } | null)?.mode === 'monthly' };
 }
 
 export interface Ticked {

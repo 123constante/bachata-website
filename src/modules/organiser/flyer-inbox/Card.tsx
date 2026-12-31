@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { shortLabel } from '../p3/v2/whenModel';
 import type { MatchSeries } from './match';
-import type { About, Draft, Stage } from './cardData';
+import { usualWhen, type About, type Draft, type Stage } from './cardData';
 import type { Plan, Scope } from './changePlan';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
 import type { Tone } from './inboxApi';
@@ -61,9 +61,10 @@ type Kit = CardProps & { zoom: () => void; tick: (key: string, on: boolean) => v
 
 const when = (s: MatchSeries) => {
   const next = s.dates.find((d) => !d.cancelled);
-  return [s.venue_name, next ? shortLabel(next.date) : 'No coming date'].filter(Boolean).join(' \u00b7 ');
+  return [s.venue_name, usualWhen(s) ?? (next ? shortLabel(next.date) : 'No coming date')].filter(Boolean).join(' \u00b7 ');
 };
-const everyWord = (about: About) => about.weekday ?? 'date';
+const everyWord = (about: About, event: EventView) => (event.plan.monthly ? null : about.weekday) ?? 'date';
+const READ_MATCHES = 'The time, venue and name we could read match the calendar. The picture is new.';
 
 function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: Tone; about?: About }) {
   const { event } = kit;
@@ -83,7 +84,7 @@ function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: T
               {event
                 ? <Link to={event.publicHref} style={{ ...BIG, ...LINK, textDecoration: 'underline', textUnderlineOffset: 3 }}>{about.series.name}</Link>
                 : <p style={{ ...BIG, margin: 0 }}>{about.series.name}</p>}
-              <p className="p3-note">{about.date?.venue_name ?? about.series.venue_name}<br />{about.date ? shortLabel(about.date.date) : 'No date picked'}</p>
+              <p className="p3-note">{about.date?.venue_name ?? about.series.venue_name}<br />{(event?.plan.monthly ? null : about.usual) ?? (about.date ? shortLabel(about.date.date) : 'No date picked')}</p>
               <TextLink disabled={kit.busy} onClick={() => kit.onPicking(true)}>Not this event?</TextLink>
             </>
           ) : (
@@ -97,7 +98,7 @@ function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: T
       {kit.sentWords && (
         <div className="p3-card">
           <p className="p3-note">Words sent with the flyer</p>
-          <p style={{ margin: 0, fontSize: 16, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>&ldquo;{kit.sentWords}&rdquo;</p>
+          <p style={{ margin: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>&ldquo;{kit.sentWords}&rdquo;</p>
         </div>
       )}
     </>
@@ -149,12 +150,13 @@ function ArtCard({ kit, about, event }: { kit: Kit; about: About; event: EventVi
   const date = about.date ? shortLabel(about.date.date) : '';
   const words = event.plan.rows.some((r) => r.id === 'words');
   const { facts } = about;
-  const allRead = facts.title && facts.venue && facts.start;
+  const allMatches = facts.title && facts.venue && facts.start && !words && !about.notCompared && !about.dateNote && !about.pickDate;
+  const day = everyWord(about, event);
   return (
     <>
       <Verdict kit={kit} label="New picture" tone="grn" about={about} />
       <DatePick kit={kit} about={about} />
-      <p style={{ margin: 0, fontSize: 16 }}>{allRead && !words ? 'Everything on the flyer matches the calendar. Only the picture is new.' : 'The time, venue and name we could read match the calendar. The picture is new.'}</p>
+      <p style={{ margin: 0 }}>{allMatches ? 'Everything on the flyer matches the calendar. Only the picture is new.' : READ_MATCHES}</p>
       {words && <TextLink onClick={() => kit.set({ ...kit.d, all: true, scope: undefined, k: {} })}>The flyer has other words too. See them</TextLink>}
       <div style={TWO}>
         {([['Now', event.plan.cover ?? undefined], ['Flyer', kit.pictures[0]]] as const).map(([cap, src]) => (
@@ -168,13 +170,13 @@ function ArtCard({ kit, about, event }: { kit: Kit; about: About; event: EventVi
       <Problem msg={kit.problem} />
       {every ? (
         <Bar>
-          <Btn disabled={kit.busy} onClick={() => kit.onSave('every', true)}>{kit.saving ? 'Saving' : `Save for every ${everyWord(about)}`}</Btn>
+          <Btn disabled={kit.busy} onClick={() => kit.onSave('every', true)}>{kit.saving ? 'Saving' : `Save for every ${day}`}</Btn>
           <Btn line disabled={kit.busy} onClick={() => kit.set({ ...kit.d, scope: undefined, k: {} })}>Back</Btn>
         </Bar>
       ) : (
-        <Bar why={date ? undefined : event.canEvery ? 'Pick the date first, or use it for every week.' : 'Pick the date first.'}>
+        <Bar why={date ? undefined : event.canEvery ? `Pick the date first, or use it for every ${day === 'date' ? 'date' : 'week'}.` : 'Pick the date first.'}>
           <Btn disabled={!date || kit.busy} onClick={() => kit.onSave('one', true)}>{kit.saving ? 'Saving' : `Use for ${date || 'one date'} only`}</Btn>
-          {event.canEvery && <Btn line disabled={kit.busy} onClick={() => kit.set({ ...kit.d, scope: 'every', k: {} })}>Use for every {everyWord(about)}</Btn>}
+          {event.canEvery && <Btn line disabled={kit.busy} onClick={() => kit.set({ ...kit.d, scope: 'every', k: {} })}>Use for every {day}</Btn>}
         </Bar>
       )}
     </>
@@ -227,12 +229,13 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
   const { d } = kit;
   const { scope, plan } = event;
   const date = about.date ? shortLabel(about.date.date) : '';
-  const every = `every ${everyWord(about)}`;
+  const day = everyWord(about, event);
+  const every = `every ${day}`;
   const target = scope === 'every' ? every : date;
   const ready = scope === 'every' || (scope === 'one' && !!date);
   const n = plan.rows.filter((r) => !r.why && d.k[r.id]).length + (kit.hasPicture && d.k.pic ? 1 : 0);
   const choose = (next: Scope) => kit.set({ ...d, scope: next, k: {} });
-  const why = !ready ? (scope === null ? 'Say if it is one date or every week.' : 'Pick the date first.')
+  const why = !ready ? (scope === null ? `Say if it is one date or every ${day === 'date' ? 'date' : 'week'}.` : 'Pick the date first.')
     : !n ? 'Tap what to use first.'
     : kit.people.state === 'asking' ? 'Checking who has a place.'
     : kit.people.state === 'failed' ? 'Check who has a place first.' : undefined;
@@ -245,22 +248,22 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
   );
   return (
     <>
-      <Verdict kit={kit} label={things ? 'Something changed' : 'Nothing differs'} tone={things ? 'amb' : 'grn'} about={about} />
+      <Verdict kit={kit} label={things ? 'Something changed' : about.notCompared ? 'Not everything compared' : 'Nothing differs'} tone={things ? 'amb' : about.notCompared ? '' : 'grn'} about={about} />
       {scope !== 'every' && <DatePick kit={kit} about={about} />}
       {event.canEvery && (
         <div style={TWO}>
           <Opt on={scope === 'one'} onClick={() => choose('one')}>{date ? `Only ${date}` : 'One date'}</Opt>
-          <Opt on={scope === 'every'} onClick={() => choose('every')}>Every {everyWord(about)}</Opt>
+          <Opt on={scope === 'every'} onClick={() => choose('every')}>Every {day}</Opt>
         </div>
       )}
       {ready && (
         <>
-          <p style={{ margin: 0, fontSize: 16 }}>
-            <b>{things ? `${plural(things, 'thing')} on the flyer ${things === 1 ? 'differs' : 'differ'} from the calendar${kit.hasPicture ? ', and the picture is new' : ''}.` : kit.hasPicture ? 'Only the picture is new.' : 'There is nothing to save from this flyer.'}</b>
+          <p style={{ margin: 0 }}>
+            <b>{things ? `${plural(things, 'thing')} on the flyer ${things === 1 ? 'differs' : 'differ'} from the calendar${kit.hasPicture ? ', and the picture is new' : ''}.` : kit.hasPicture ? (about.notCompared ? READ_MATCHES : 'Only the picture is new.') : 'There is nothing to save from this flyer.'}</b>
             {(things > 0 || kit.hasPicture) && <> Tap the ones to use. {scope === 'every' ? <>Changes {every}. A date with its own changes keeps them.</> : <>Only {date} changes.</>}</>}
           </p>
           {kit.hasPicture && <Pic src={kit.pictures[0]} title={kit.title} none="Loading the picture" />}
-          {kit.hasPicture && <TickRow href={event.editorHref} on={!!d.k.pic} title="Picture" onClick={() => kit.tick('pic', !d.k.pic)}>{vals(plan.cover ? 'The older picture' : 'No picture', 'This flyer')}</TickRow>}
+          {kit.hasPicture && <TickRow href={event.editorHref} on={!!d.k.pic} title="Picture" onClick={() => kit.tick('pic', !d.k.pic)}>{vals(plan.cover ? 'The older flyer' : 'No picture', 'This flyer')}</TickRow>}
           {scope === 'every' && d.k.pic && <OwnPictures kit={kit} dates={event.ownPictures} />}
           {plan.rows.map((c) => (
             <TickRow key={c.id} href={event.editorHref} why={c.why} note={c.note} elsewhere={c.elsewhere} on={!!d.k[c.id]} title={c.title} onClick={() => kit.tick(c.id, !d.k[c.id])}>{vals(c.now, c.flyer)}</TickRow>
