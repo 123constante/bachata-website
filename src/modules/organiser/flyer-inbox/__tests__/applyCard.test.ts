@@ -37,7 +37,7 @@ const FRIDAY = { series_id: 's1', name: 'Friday Fusion', status: 'live', organis
 const OTHER = { ...FRIDAY, series_id: 's2', name: 'Sunday Social', dates: [date('2027-01-10')] };
 
 /** A small copy of the server's rules: one card, one version, done answers a replay. */
-let db: { nights: Record<string, { type?: string; people?: any[]; own?: any[] }>; persons: any[]; made: any[]; programmes: any[]; program?: any[]; rule?: string; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
+let db: { counts: any; format?: string; gone?: boolean; nights: Record<string, { type?: string; people?: any[]; own?: any[] }>; persons: any[]; made: any[]; programmes: any[]; program?: any[]; rule?: string; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
 let hook: ((fn: string, a: any) => any) | null;
 const ok = (data: unknown) => ({ data, error: null });
 async function server(fn: string, a: any): Promise<any> {
@@ -82,15 +82,16 @@ async function server(fn: string, a: any): Promise<any> {
   }
   if (fn === 'admin_event_workspace_p5') {
     const s = db.series.find((x) => x.series_id === a.p_series_id);
-    return ok({ series: { series: { id: a.p_series_id, name: s?.name, slug: 'x', format: 'recurring', version: 7, recurrence_rule: { mode: db.rule ?? 'weekly' }, default_venue_id: 'v1', default_description: 'Old words' },
+    return ok({ series: { series: { id: a.p_series_id, name: s?.name, slug: 'x', format: db.format ?? 'recurring', version: 7, recurrence_rule: { mode: db.rule ?? 'weekly' }, default_venue_id: 'v1', default_description: 'Old words' },
       program: [{ day: { id: 'd' }, sections: [{ section: { id: 'x', kind: 'party' }, items: [{ item: { id: 'i', type: 'party', title: 'P', start_time: '19:00:00', end_time: '23:00:00' }, people: [] }] }] }] }, occurrences: [] });
   }
   if (fn === 'event_view_batch_p5' || fn === 'event_view_p5') {
-    const view = (id: string) => ({ event: { venue_id: 'v1' }, occurrence: { id, date: id.slice(2), version: db.dateVersion }, schedule: { local_start_time: '19:00', local_end_time: '23:00' }, program: db.program });
+    const view = (id: string) => ({ event: { venue_id: 'v1' }, occurrence: { id, date: id.slice(2), version: db.dateVersion, lifecycle_status: db.gone ? 'cancelled' : 'scheduled' }, schedule: { local_start_time: '19:00', local_end_time: '23:00' }, program: db.program });
     if (fn === 'event_view_p5') return ok(view(a.p_target.occurrence_id));
     return { data: null, error: { code: 'P0001', message: 'viewer_role_mismatch' } };
   }
   if (fn === 'get_organiser_venue_options_v1') return ok([{ id: 'v1', name: 'Sample Hall', city_name: 'London' }, { id: 'v2', name: 'Dance Loft', city_name: 'London' }]);
+  if (fn === 'flyer_inbox_date_people_v1') return ok({ ...db.counts });
   if (fn === 'organiser_venue_change_check_v1') { db.people += 1; return ok({ ok: true, holders: 0, guest_list: 0, holders_all: 0, own_venue_dates: 0, ...db.holders }); }
   return ok(null);
 }
@@ -106,7 +107,7 @@ const text = (t: RegExp) => screen.findByText(t);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T12:00:00Z') });
-  db = { nights: {}, persons: [], made: [], programmes: [], cards: [mk(C1), mk(C2, {}, { title: 'Sunday Social', dates: [{ date_start: '2027-01-10', year_printed: true }] })], series: [FRIDAY, OTHER], dateVersion: 3, holders: {}, writes: [], people: 0 };
+  db = { counts: { sold: 0, cancel_emails: 0, move_emails: 0 }, nights: {}, persons: [], made: [], programmes: [], cards: [mk(C1), mk(C2, {}, { title: 'Sunday Social', dates: [{ date_start: '2027-01-10', year_printed: true }] })], series: [FRIDAY, OTHER], dateVersion: 3, holders: {}, writes: [], people: 0 };
   hook = null; signal(true); sessionStorage.clear(); h.user = { id: 'u1' }; h.admin.isAdmin = true; window.scrollTo = vi.fn() as never;
   h.rpc.mockImplementation(server);
   h.download.mockResolvedValue({ data: new Blob(['x'], { type: 'image/webp' }), error: null });
@@ -699,5 +700,150 @@ describe('every week', () => {
     show(); await tap('Every Friday');
     expect((await screen.findByTestId('row-blocked')).textContent).toContain('Open the event');
     expect(screen.getByRole('link', { name: 'Open the event' }).getAttribute('href')).toBe('/account/p3/events/s1');
+  });
+});
+
+describe('a flyer that says cancelled or moved', () => {
+  const CANCEL = 'Cancel Fri 8 Jan and email 3 people';
+  const cancelled = (e: object = {}, o: any = {}) => { db.cards = [mk(C1, o, { kind: 'cancelled', ...e })]; };
+  const sent = () => db.writes.map((w) => w.map((i: any) => [i.envelope.target_id, i.envelope.expected_version, i.envelope.command]));
+  const red = () => screen.queryByRole('button', { name: /^(Cancel|Move it)/ });
+  const counts = () => h.rpc.mock.calls.filter(([fn]) => fn === 'flyer_inbox_date_people_v1').map(([, a]) => a.p_occurrence_id);
+  beforeEach(() => { cancelled(); db.counts = { sold: 0, cancel_emails: 3, move_emails: 2 }; });
+
+  it('two taps: one cancel, for the one date, with no email choice', async () => {
+    let free: () => void = () => undefined;
+    hook = (fn) => (fn === 'flyer_inbox_apply_v1' ? new Promise((done) => { free = () => done(null); }) : null);
+    show('');
+    await tap(/^(?!Bin).*Friday Fusion.*8 Jan/);
+    await text(/The flyer says Fri 8 Jan is cancelled/); await text(/Other dates of Friday Fusion stay as they are/);
+    const b = await btn(CANCEL);
+    expect((await screen.findByTestId('emails')).textContent).toBe('3 people have a place on Fri 8 Jan. We email them.');
+    expect(document.body.textContent).not.toMatch(/nobody|no email/i);
+    fireEvent.click(b); fireEvent.click(b);
+    await waitFor(() => expect(applies()).toHaveLength(1));
+    await act(async () => free());
+    await text(/Cancelled: Friday Fusion, Fri 8 Jan\. 3 people emailed\./);
+    expect(sent()).toEqual([[['o-2027-01-08', 3, { kind: 'occurrence.cancel', payload: { cancelled: true, reason: 'Other' } }]]]);
+  });
+  it('one person, and nobody', async () => {
+    db.counts.cancel_emails = 1; show();
+    await btn('Cancel Fri 8 Jan and email 1 person'); await text(/1 person has a place/); cleanup();
+    db.counts.cancel_emails = 0; show(); await btn('Cancel Fri 8 Jan');
+    expect(screen.queryByTestId('emails')).toBeNull();
+    await tap('Cancel Fri 8 Jan'); await text(/Fri 8 Jan\. Nobody emailed\./);
+  });
+  it('a one-off is cancelled on the event', async () => {
+    db.format = 'one_off'; db.series = [{ ...FRIDAY, dates: [date('2027-01-08')] }];
+    show(); await tap(CANCEL); await text(/Cancelled: Friday Fusion/);
+    expect(sent()).toEqual([[['s1', 7, { kind: 'series.cancel_one_off', payload: { reason: 'Other' } }]]]);
+  });
+  it('moved: its own count, and the new date', async () => {
+    cancelled({ kind: 'moved', moved_from: '2027-01-08', moved_to: '2027-01-09' });
+    show(); await text(/Moving keeps the same event page/);
+    await tap('Move it to Sat 9 Jan and email 2 people');
+    await text(/Moved: Friday Fusion from Fri 8 Jan to Sat 9 Jan\. 2 people emailed\./);
+    expect(sent()).toEqual([[['o-2027-01-08', 3, { kind: 'occurrence.move_date', payload: { to_date: '2027-01-09', acknowledge_people: true } }]]]);
+  });
+  it('moved onto a taken date, and with no new date: no button, and why', async () => {
+    cancelled({ kind: 'moved', moved_from: '2027-01-08', moved_to: '2027-01-15' });
+    show(); await text(/already has a date on Fri 15 Jan/); expect(red()).toBeNull(); cleanup();
+    cancelled({ kind: 'moved', moved_from: '2027-01-08' });
+    show(); await text(/does not say the new date/); expect(red()).toBeNull();
+    expect(screen.getByRole('link', { name: 'Open the event' }).getAttribute('href')).toBe('/account/p3/events/s1');
+  });
+  it('tickets sold: said, a link to the event, no red button', async () => {
+    db.counts.sold = 4; show();
+    await text(/4 tickets are sold for Fri 8 Jan/);
+    expect(red()).toBeNull(); await btn('It is not cancelled');
+    expect(screen.getByRole('link', { name: 'Open the event' }).getAttribute('href')).toBe('/account/p3/events/s1');
+  });
+  it.each([['fails', { data: null, error: { code: '42883', message: 'no function' } }], ['answers nothing', { data: null, error: null }]])('the count %s: no button, never 0, and Retry works', async (_n, answer) => {
+    hook = (fn) => (fn === 'flyer_inbox_date_people_v1' ? answer : null);
+    show(); await text(/could not check who has a place/); expect(red()).toBeNull();
+    hook = null; await tap('Retry'); await btn(CANCEL);
+  });
+  it('a ticket sold between the count and the save: refused, shown, not tried again', async () => {
+    hook = (fn) => { if (fn !== 'flyer_inbox_apply_v1') return null; db.counts.sold = 1; return { data: { ok: false, reason: 'paid_tickets', dates: [{ date: '2027-01-08' }] }, error: null }; };
+    show(); await tap(CANCEL);
+    await text(/Tickets are sold for Fri 8 Jan, so nothing was saved/); await text(/1 ticket is sold for Fri 8 Jan/);
+    expect(red()).toBeNull(); expect(applies()).toHaveLength(1);
+  });
+  it('someone booked meanwhile: nothing sent until the new number is seen', async () => {
+    show(); await btn(CANCEL); db.counts.cancel_emails = 4; await tap(CANCEL);
+    await text(/changed while you looked/); expect(applies()).toHaveLength(0);
+    await tap('Cancel Fri 8 Jan and email 4 people'); await waitFor(() => expect(db.writes).toHaveLength(1));
+  });
+  it('cancelled by someone else meanwhile: nothing sent, then no button', async () => {
+    show(); await btn(CANCEL);
+    db.gone = true; db.dateVersion = 4; db.series = [{ ...FRIDAY, dates: [date('2027-01-08', { cancelled: true }), date('2027-01-15')] }];
+    await tap(CANCEL);
+    await text(/The event changed since/); await text(/Fri 8 Jan is already cancelled/);
+    expect(red()).toBeNull(); expect(applies()).toHaveLength(0);
+  });
+  it('the date read is not the one on the list: no button until it is read again', async () => {
+    db.gone = true; show(); await text(/This date just changed/); expect(red()).toBeNull();
+    db.gone = false; await tap('Retry'); await btn(CANCEL);
+  });
+  it('the date passed while the card was open: nothing sent', async () => {
+    show(); await btn(CANCEL); vi.setSystemTime(new Date('2027-01-09T12:00:00Z')); await tap(CANCEL);
+    await text(/Fri 8 Jan has passed/); expect(applies()).toHaveLength(0); expect(red()).toBeNull();
+  });
+  it('saved on another phone, and an answer that got lost: a replay, one write', async () => {
+    show(); await btn(CANCEL); Object.assign(db.cards[0], { status: 'done', version: 5 }); await tap(CANCEL);
+    await text(/already saved/); expect(db.writes).toHaveLength(0); cleanup();
+    cancelled(); db.dateVersion = 3;
+    hook = async (fn, a) => { if (fn !== 'flyer_inbox_apply_v1') return null; hook = null; await server(fn, a); db.dateVersion = 4; db.gone = true; return { data: null, error: { code: '', message: 'Failed to fetch' } }; };
+    show(); await tap(CANCEL); await text(/cannot tell if it is saved/);
+    await tap(CANCEL); await text(/already saved/); expect(db.writes).toHaveLength(1);
+  });
+  it('a gateway gave up after it saved: not called a failure, and trying again is a replay', async () => {
+    hook = async (fn, a) => { if (fn !== 'flyer_inbox_apply_v1') return null; hook = null; await server(fn, a); return { data: null, error: { message: '<html>504</html>' } }; };
+    show(); await tap(CANCEL); await text(/cannot tell if it is saved/);
+    await tap(CANCEL); await text(/already saved/); expect(db.writes).toHaveLength(1);
+  });
+  it('a date picked again is counted again', async () => {
+    cancelled({ dates: [] }); show();
+    await tap('Fri 8 Jan'); await btn(CANCEL); await tap('Fri 15 Jan'); await btn(/^Cancel Fri 15 Jan/);
+    db.counts.cancel_emails = 5; await tap('Fri 8 Jan'); await btn('Cancel Fri 8 Jan and email 5 people');
+  });
+  it('no signal: said, nothing sent, and it works again after', async () => {
+    show(); await btn(CANCEL); signal(false); await tap(CANCEL);
+    await text(/No signal, so nothing was sent/); expect(applies()).toHaveLength(0);
+    signal(true); await tap(CANCEL); await text(/3 people emailed/);
+  });
+  it('"It is not cancelled" bins the card and the calendar stays', async () => {
+    show(); await tap('It is not cancelled');
+    await text(/Left as it is\. The flyer is binned\./);
+    expect(db.cards[0].status).toBe('binned'); expect(db.writes).toHaveLength(0);
+  });
+  it('another event picked by hand: its own date is counted and named', async () => {
+    db.series = [FRIDAY, { ...OTHER, dates: [date('2027-01-08', { occurrence_id: 'x-2027-01-08' })] }];
+    show(); await btn(CANCEL); await tap('Not this event?'); await tap(/^Sunday Social/);
+    await tap(CANCEL); await text(/Cancelled: Sunday Social, Fri 8 Jan/);
+    expect(counts()).toContain('x-2027-01-08'); expect(sent()[0][0][0]).toBe('x-2027-01-08');
+  });
+  it('no date on the flyer: nothing until one is picked, and a reload keeps the pick', async () => {
+    cancelled({ dates: [] }); show();
+    await text(/Pick the date first/); expect(red()).toBeNull(); expect(counts()).toEqual([]);
+    await tap('Fri 15 Jan'); await btn('Cancel Fri 15 Jan and email 3 people'); cleanup();
+    show(); await btn('Cancel Fri 15 Jan and email 3 people');
+  });
+  it('several cancelled dates: listed, with a link and no button', async () => {
+    cancelled({ dates: ['2027-01-08', '2027-01-15'].map((x) => ({ date_start: x, year_printed: true })) }); show();
+    await text(/names 2 cancelled dates/); expect(red()).toBeNull(); expect(screen.getAllByText('On the calendar')).toHaveLength(2);
+  });
+  it('words only: as drawn; tonight only when it is today', async () => {
+    cancelled({}, { image_paths: [], words: 'Sorry all, heating is broken' }); show();
+    await text(/heating is broken/); await text(/A message with no picture/); await text(/^Cancelled\?$/);
+    await btn('It is not cancelled'); expect(screen.getAllByRole('button', { name: /^Cancel/ })).toHaveLength(1);
+    await tap(CANCEL); await text(/3 people emailed/); cleanup();
+    db.series = [{ ...FRIDAY, dates: [date('2026-12-31')] }];
+    cancelled({ dates: [{ date_start: '2026-12-31', year_printed: true }] }, { image_paths: [], words: 'Off' }); show();
+    await text(/^Cancelled tonight\?$/);
+  });
+  it('words only with no such event: asked which one', async () => {
+    cancelled({ title: 'Zumba Aqua', venue_name: 'Pool' }, { image_paths: [], words: 'Off tonight' }); show();
+    await text(/Which event is this flyer for/); expect(red()).toBeNull();
   });
 });

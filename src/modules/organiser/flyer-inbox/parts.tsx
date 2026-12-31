@@ -30,9 +30,9 @@ export function Pic({ src, title, none = 'No picture' }: { src?: string; title: 
     : <span className="p3-thumb-none p3-note" style={{ ...BLOCK, borderRadius: 10, padding: '32px 8px', textAlign: 'center' }}>{src ? 'The picture did not load' : none}</span>;
 }
 
-export function Btn({ children, onClick, line, disabled }: { children: ReactNode; onClick: () => void; line?: boolean; disabled?: boolean }) {
+export function Btn({ children, onClick, line, red, disabled }: { children: ReactNode; onClick: () => void; line?: boolean; red?: boolean; disabled?: boolean }) {
   return (
-    <button type="button" className={`p3-btn${line ? ' p3-btn-line' : ''}`} style={{ width: '100%', minHeight: 50 }} disabled={disabled} onClick={onClick}>{children}</button>
+    <button type="button" className={`p3-btn${line ? ' p3-btn-line' : ''}${red ? ' p3-btn-danger' : ''}`} style={{ width: '100%', minHeight: 50 }} disabled={disabled} onClick={onClick}>{children}</button>
   );
 }
 

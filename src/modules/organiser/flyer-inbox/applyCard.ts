@@ -1,14 +1,20 @@
 /** Saving one card: people check, picture upload, then one all-or-nothing call that also closes the card. */
 import { supabase } from '@/integrations/supabase/client';
+import { londonTodayKey } from '@/lib/londonDate';
+import type { EventWorkspace } from '../events/eventModel';
 import { uploadEventPicture } from '../events/media';
 import { cityForVenue } from '../p3/data/details';
 import { checkVenuePeople, type VenuePeople, type VenueTarget } from '../p3/data/venueChange';
-import { commandErrorMessage, isNetworkFailure, isVersionConflict, programmeErrorCopy } from '../shared/selfServeErrors';
+import { commandErrorMessage, isNetworkFailure, isServerRefusal, isVersionConflict, programmeErrorCopy } from '../shared/selfServeErrors';
 import type { CommandEnvelope } from '../shared/seriesCommands';
+import { fetchDateDetailBatched } from '../shared/selfServeApi';
+import type { DateDetail } from '../shared/seriesModel';
+import { cancelEnvelope, stillThere, type CancelJob } from './cancelPlan';
 import { fetchCard, offline } from './cardData';
 import { commandsFor, type Plan, type PlanInput, type Ticked } from './changePlan';
 import { askId, nameKey, passedSince, programmeWith, type GuestRow, type PeopleDraft, type ProgrammeItem } from './guestPlan';
 import { addNamedPerson, saveStatus, type InboxCard } from './inboxApi';
+import { fetchDatePeople, samePeople as sameCounts, type DatePeople } from './soldRead';
 import { shortLabel } from '../p3/v2/whenModel';
 
 type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
@@ -128,17 +134,65 @@ export async function saveCard({ card, input, plan, rows, ownPictures, picture, 
     if (!(ids instanceof Map)) return ids;
     const programmes = guests.flatMap((g) => (g.night ? [programmeWith(g.night, g.plan, ids, time)] : []));
     if (!commands.length && !programmes.length) return { ok: false, say: 'Nothing is ticked, so nothing was saved.' };
-    let ready = card;
-    if (card.status === 'failed') {
-      const out = await saveStatus(card, 'ready');
-      if (!out.ok) return { ok: false, ...REFUSED.stale_version, card: out.card ?? undefined };
-      ready = out.card;
-    }
-    const applied = await sendApply(ready, commands, programmes).catch((e: unknown) => refusal(e, guests));
-    return ready !== card && !applied.ok && !applied.card ? { ...applied, card: ready } : applied;
+    return await sendReady(card, commands, programmes, (e) => refusal(e, guests));
   } catch (e) {
     return refusal(e);
   }
+}
+
+/** A card whose reading failed is made ready first: the server saves nothing from it otherwise. */
+async function sendReady(card: InboxCard, commands: CommandEnvelope[], programmes: ProgrammeItem[], refused: (e: unknown) => Applied): Promise<Applied> {
+  let ready = card;
+  if (card.status === 'failed') {
+    const out = await saveStatus(card, 'ready');
+    if (!out.ok) return { ok: false, ...REFUSED.stale_version, card: out.card ?? undefined };
+    ready = out.card;
+  }
+  const applied = await sendApply(ready, commands, programmes).catch(refused);
+  return ready !== card && !applied.ok && !applied.card ? { ...applied, card: ready } : applied;
+}
+
+export interface CancelInput {
+  card: InboxCard;
+  job: CancelJob;
+  series: EventWorkspace['series'];
+  detail: DateDetail;
+  /** The counts the button was drawn from. */
+  shown: DatePeople;
+}
+
+/** Cancels or moves the one date the button names. The server emails the people; nothing is sent from here. Never throws. */
+export async function saveCancel({ card, job, series, detail, shown }: CancelInput): Promise<Applied> {
+  if (offline()) return { ok: false, say: 'No signal, so nothing was sent. Try again when you have signal.' };
+  const day = job.date?.date;
+  const today = londonTodayKey();
+  if (!day || day < today || (job.to && job.to < today)) return { ok: false, say: 'The date has passed, so nothing was saved.', reload: 'event' };
+  const command = cancelEnvelope(job, series, detail);
+  if (!command) return { ok: false, ...REFUSED.stale_programme };
+  let asked = false;
+  try {
+    const [now, people] = await Promise.all([fetchDateDetailBatched(detail.occurrenceId), fetchDatePeople(detail.occurrenceId)]);
+    if (now.version !== detail.version || !stillThere(job, now)) {
+      // It may be this very card that changed it: saved on another phone, or an answer that never came back.
+      const live = await fetchCard(card.id);
+      return live?.status === 'done' ? { ok: true, replay: true, card: live } : { ok: false, ...REFUSED.stale_programme };
+    }
+    if (!sameCounts(people, shown)) return { ok: false, say: 'Who has a place changed while you looked, so nothing was saved. Check the number, then try again.', reload: 'people' };
+    asked = true;
+    const out = await sendReady(card, [command], [], cancelRefusal);
+    // Tickets sold since the count: read it again, so the card shows them and the button goes.
+    return out.ok === false && /^Tickets are sold/.test(out.say) ? { ...out, reload: 'people' } : out;
+  } catch (e) {
+    return asked || isServerRefusal(e) ? cancelRefusal(e) : { ok: false, say: 'We could not check this date first, so nothing was saved. Try again.' };
+  }
+}
+
+function cancelRefusal(e: unknown): Applied {
+  // No code from the server (a dropped line, a gateway that gave up): it may have been saved all the same.
+  if (isNetworkFailure(e) || !isServerRefusal(e)) return { ok: false, say: 'The answer never came back, so we cannot tell if it is saved. Try again: it is never done twice.' };
+  const out = refusal(e);
+  // Every refusal here means the date is not as it was shown, so it is read again.
+  return out.ok === true || out.reload ? out : { ...out, reload: 'event' };
 }
 
 const OFFLINE = 'No signal, so this is not saved yet. Your ticks are kept: save again when you have signal.';
