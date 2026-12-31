@@ -19,6 +19,7 @@ import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
 
 const h = vi.hoisted(() => ({
   city: null as string | null,
+  saved: null as string | null,
   djs: [] as unknown[],
   venues: [] as unknown[],
   seo: [] as { title?: string }[],
@@ -29,7 +30,7 @@ vi.mock('@/hooks/useAuth', async (importOriginal) => ({
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }), toast: vi.fn() }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
-vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: h.city }) }));
+vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: h.city, savedCitySlug: h.saved }) }));
 vi.mock('@/components/EventCalendar', () => ({ EventCalendar: () => <div data-testid="calendar" /> }));
 vi.mock('@/lib/seo', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/seo')>()),
@@ -157,11 +158,12 @@ describe.each(CITIES)('Parties and Classes on /city/$city', ({ city, name, londo
     if (!london) expect(document.body.textContent).not.toContain('London');
   });
 
-  it('bare /parties stays London even when the visitor stored another city (prerender)', () => {
-    h.city = 'bristol-gb';
+  it('bare /parties shows the city the visitor picked, once in the browser', () => {
+    h.saved = 'bristol-gb';
     mount(<Parties />, '/parties', '/parties');
-    expect(lastTitle()).toBe('Bachata Socials & Parties in London');
-    expect(document.querySelector('a[href="/learn-bachata-london"]')).toBeTruthy();
+    expect(lastTitle()).toBe('Bachata Socials & Parties in Bristol');
+    expect(document.querySelector('a[href="/learn-bachata-london"]')).toBeNull();
+    h.saved = null;
   });
 });
 

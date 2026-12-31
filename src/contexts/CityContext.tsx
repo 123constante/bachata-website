@@ -9,15 +9,19 @@ import React, {
 import { useLocation } from "react-router-dom";
 import { isRealCitySlug } from "@/lib/cityValidity";
 import { HOME_ROOT_CITY_SLUG } from "@/lib/homeOnRoot";
+import { LONDON, SAVED_CITY_KEY, useCityList } from "@/modules/city-switch/cityList";
 
 type CityContextValue = {
+  /** The city being viewed: header and bottom-nav links stay on it. */
   citySlug: string | null;
+  /** The city the person picked. A shared link or "/" never changes it. */
+  savedCitySlug: string | null;
+  /** The person picked a city: view it and keep it on this device. */
   setCitySlug: (slug: string | null) => void;
 };
 
 const CityContext = createContext<CityContextValue | undefined>(undefined);
 
-const STORAGE_KEY = "activeCitySlug";
 const cityValidityCache = new Map<string, boolean>();
 
 // homeOnRoot (HOME_ON_ROOT switch, from the root loader): "/" IS the London home
@@ -42,18 +46,24 @@ export const CityProvider = ({
   checkedCitySlug?: string | null;
 }) => {
   const location = useLocation();
-  const [citySlug, setCitySlugState] = useState<string | null>(() => {
+  const [saved, setSaved] = useState<string | null>(() =>
+    typeof window !== "undefined" ? localStorage.getItem(SAVED_CITY_KEY) || null : null
+  );
+  const [viewed, setViewed] = useState<string | null>(() => {
     // On a /city/:slug URL the path IS the source of truth — derive it
     // synchronously so the FIRST render (server AND client) already has the slug.
     // This is what lets the home route prefetch + dehydrate its city-scoped
     // queries on the server: the effect below only re-anchors it post-mount, so
     // without this the server render sees citySlug=null, the city queries stay
-    // disabled, and the prerendered HTML is empty. Non-/city routes are
-    // unchanged: localStorage on the client, null on the server (as before).
-    const fromPath = getCityFromPath(location.pathname, homeOnRoot);
-    if (fromPath) return fromPath.toLowerCase();
-    return typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) || null : null;
+    // disabled, and the prerendered HTML is empty. Non-/city routes view the
+    // saved city (below): localStorage on the client, null on the server.
+    return getCityFromPath(location.pathname, homeOnRoot)?.toLowerCase() ?? null;
   });
+  // A saved city that left the list (emptied or hidden) reads as London. The pick stays stored.
+  const list = useCityList(!!saved && saved !== LONDON);
+  const savedCitySlug =
+    saved && list.state === "ready" && !list.cities.some((c) => c.slug === saved) ? LONDON : saved;
+  const citySlug = viewed ?? savedCitySlug;
   const isAuthRoute =
     location.pathname === "/auth" || location.pathname.startsWith("/auth/");
 
@@ -76,14 +86,20 @@ export const CityProvider = ({
   }, []);
 
   const setCitySlug = useCallback((slug: string | null) => {
-    setCitySlugState((current) => (current === slug ? current : slug));
+    setViewed(slug);
+    setSaved(slug);
 
     if (slug) {
-      localStorage.setItem(STORAGE_KEY, slug);
+      // Storage full or blocked: the tap must still change city, it is just not remembered.
+      try {
+        localStorage.setItem(SAVED_CITY_KEY, slug);
+      } catch {
+        /* not remembered */
+      }
       return;
     }
 
-    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(SAVED_CITY_KEY);
   }, []);
 
   useEffect(() => {
@@ -102,7 +118,7 @@ export const CityProvider = ({
         if (cancelled) return;
 
         if (valid) {
-          setCitySlug(fromPath.toLowerCase());
+          setViewed(fromPath.toLowerCase());
         }
         // Invalid slug: do nothing — no navigation, no default city forced
       }
@@ -113,14 +129,15 @@ export const CityProvider = ({
     return () => {
       cancelled = true;
     };
-  }, [checkedCitySlug, homeOnRoot, isAuthRoute, isValidCitySlug, location.pathname, setCitySlug]);
+  }, [checkedCitySlug, homeOnRoot, isAuthRoute, isValidCitySlug, location.pathname]);
 
   const value = useMemo(
     () => ({
       citySlug,
+      savedCitySlug,
       setCitySlug,
     }),
-    [citySlug, setCitySlug]
+    [citySlug, savedCitySlug, setCitySlug]
   );
 
   return <CityContext.Provider value={value}>{children}</CityContext.Provider>;

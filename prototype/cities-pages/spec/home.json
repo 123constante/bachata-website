@@ -1,0 +1,5 @@
+[
+{"tag": "button", "class": "", "text": "", "box": [27, 345, 212, 44], "font": "400 13.572px Inter", "colour": "rgb(255, 255, 255) on rgba(10, 10, 11, 0.92)", "padding": "0px 6px 0px 12px", "radius": "22px"},
+{"tag": "b", "class": "", "text": "🇬🇧 London", "box": [40, 355, 82, 24], "font": "700 16px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "0px", "radius": "0px"},
+{"tag": "span", "class": "", "text": "Change city ▾", "box": [132, 352, 99, 30], "font": "700 12px Inter", "colour": "rgb(255, 255, 255) on rgba(255, 255, 255, 0.12)", "padding": "6px 10px", "radius": "16px"}
+]

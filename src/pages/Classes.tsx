@@ -12,6 +12,7 @@ import RowLines from '@/components/course/RowLines';
 import { courseRowLabel } from '@/lib/courseRowLabel';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { resolvePageCity } from '@/lib/pageCity';
+import { useChosenCity } from '@/modules/city-switch/useChosenCity';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import ClassesTwoDoors from '@/components/seo/classes/ClassesTwoDoors';
 import { flags } from '@/lib/featureFlags';
@@ -29,10 +30,10 @@ import { flags } from '@/lib/featureFlags';
  * heading only.
  */
 const Classes = ({ serverTodayKey, startingSoon: fromServer }: { serverTodayKey?: string; startingSoon?: SoonCourse[] }) => {
-  // Only a /city/:slug URL names the city: bare /classes stays London (its
-  // server HTML never meets a stored city at hydration).
+  // The URL names the city; bare /classes shows the chosen one, after hydration (the server says London).
   const { slug } = useParams<{ slug?: string }>();
-  const city = resolvePageCity(slug);
+  const chosen = useChosenCity();
+  const city = resolvePageCity(slug ?? chosen);
   const todayKey = useLondonToday(serverTodayKey);
   useSeo(buildSeoForRoute('classes', { cityDisplay: city.name }));
   // The route loader sends London's list; a /city/:slug page asks for its own.

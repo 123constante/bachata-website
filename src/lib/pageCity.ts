@@ -34,7 +34,8 @@ const cache = new Map<string, PageCity>();
 /** Same slug, same object: safe as a hook dependency without a useMemo per page. */
 export function resolvePageCity(slug: string | null | undefined): PageCity {
   const s = (slug ?? '').trim().toLowerCase() || null;
-  const key = s ?? '';
+  // The name is part of the key: the city list can give a slug its real name later.
+  const key = s ? `${s}|${cityDisplayFromSlug(s)}` : '';
   const hit = cache.get(key);
   if (hit) return hit;
   let city: PageCity;
@@ -42,8 +43,8 @@ export function resolvePageCity(slug: string | null | undefined): PageCity {
     city = { slug: s, querySlug: DEFAULT_CITY_SLUG, name: DEFAULT_CITY_NAME, isLondon: true };
   } else {
     const name = cityDisplayFromSlug(s) ?? DEFAULT_CITY_NAME;
-    // By name, not slug: a bare 'london' slug (older links, fixtures) is London too.
-    const isLondon = name === DEFAULT_CITY_NAME;
+    // By slug, not name: London, Ontario is not London. A bare 'london' (older links) is.
+    const isLondon = s === 'london';
     city = { slug: s, querySlug: isLondon ? DEFAULT_CITY_SLUG : s, name, isLondon };
   }
   cache.set(key, city);

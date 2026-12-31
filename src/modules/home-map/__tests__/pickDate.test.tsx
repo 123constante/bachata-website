@@ -96,8 +96,7 @@ describe('Pick date', () => {
     expect(screen.getByText('Bristol Fest')).toBeTruthy();
     // A night that is off stays in the list but gets no pin (P828).
     expect([...lastMap().visible]).toEqual(['Wed Social']);
-    expect(screen.getByText('1 on Wed 30 Dec in London')).toBeTruthy();
-    expect(screen.getByText('1 venue')).toBeTruthy();
+    expect(screen.getByText('1 on Wed 30 Dec \u00b7 1 venue')).toBeTruthy();
     expect(screen.getByRole('link', { name: /Open the full map/ }).getAttribute('href')).toBe('/city/london-gb/map?day=2026-12-30');
     expect(h.tap.mock.calls.filter(([k]) => k === 'date_picked')).toHaveLength(1);
     fireEvent.click(screen.getByText('Wed 30 Dec', { selector: '.hm-poster-word' }));
@@ -212,7 +211,7 @@ it('search under All finds festivals in other cities, and the desktop count is t
 
 it('the "today" chip agrees with the list: a cancelled night and another city are not counted', () => {
   show('/', { events: [ev('Off', today, { is_cancelled: true }), ev('Fest', today, { type: 'festival', city_slug: 'leeds-gb' }), rows[1]] });
-  expect(screen.getByText('Nothing on today in London')).toBeTruthy();
+  expect(screen.getByText(/^Nothing on today \u00b7 /)).toBeTruthy();
   expect(screen.getByText('0 events')).toBeTruthy();
 });
 
