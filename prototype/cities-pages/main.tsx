@@ -12,7 +12,8 @@ import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import Index from '@/pages/Index';
 import CityMap from '@/pages/CityMap';
-import { CityZoom, flag } from './CityZoom';
+import { CityZoom } from '@/modules/city-switch/CityZoom';
+import { flag } from '@/modules/city-switch/cityList';
 import { CITIES } from './stub';
 
 const which = new URLSearchParams(location.search).get('case') ?? '';

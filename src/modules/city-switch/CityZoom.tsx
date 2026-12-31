@@ -4,16 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useKeyboardInset } from '@/lib/keyboard/useKeyboardInset';
 import { ATTR, TILE_REF_URL, TILE_URL } from '@/modules/home-map/basemapTiles';
-
-export type City = { slug: string; name: string; country: string; code: string; lat: number; lng: number; week: number };
+import { flag, type City } from './cityList';
+import { matchCities } from './matchCities';
 type Props = {
   open: boolean; onClose: () => void; cities: City[]; current: string;
   state: 'ready' | 'loading' | 'error'; onPick: (slug: string) => void; onRetry: () => void;
 };
 
-export const flag = (code: string) => String.fromCodePoint(...[...code.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
-const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const dot = (name: string, on: boolean, named: boolean) => L.divIcon({
@@ -27,6 +26,8 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
   const [query, setQuery] = useState('');
   // Set once the person has moved closer: the list then holds only the cities on the map.
   const [view, setView] = useState<L.LatLngBounds | null>(null);
+  // The results stay above the phone keyboard.
+  const { inset } = useKeyboardInset(open);
   const pick = useRef(onPick);
   pick.current = onPick;
 
@@ -65,8 +66,8 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
   if (!open) return null;
   const here = cities.find((c) => c.slug === current);
   const far = (c: City) => (here ? L.latLng(here.lat, here.lng).distanceTo([c.lat, c.lng]) : -c.week);
-  const asked = fold(query.trim());
-  const found = asked ? cities.filter((c) => fold(`${c.name} ${c.country}`).includes(asked)) : [];
+  const asked = query.trim();
+  const found = matchCities(cities, asked);
   const missed = !!asked && !found.length;
   const shown = found.length ? found
     : view && !asked ? cities.filter((c) => view.contains([c.lat, c.lng])).sort((a, b) => b.week - a.week)
@@ -75,7 +76,7 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
     : view && !asked ? count(shown.length, 'city on this map', 'cities on this map') : count(cities.length, 'city', 'cities');
   const order = found.length ? 'tap one' : view && !asked ? 'most events first' : here ? `closest to ${here.name} first` : 'most events first';
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Change city" style={{ position: 'fixed', inset: 0, zIndex: 9000, display: 'flex', flexDirection: 'column', background: '#171920', color: '#fff' }}>
+    <div role="dialog" aria-modal="true" aria-label="Change city" style={{ position: 'fixed', inset: 0, bottom: inset, zIndex: 9000, display: 'flex', flexDirection: 'column', background: '#171920', color: '#fff' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <b style={{ display: 'block', fontSize: 18 }}>Where are you dancing?</b>

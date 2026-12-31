@@ -30,3 +30,6 @@ export function cityBounds(slug: string | null | undefined): [LatLng, LatLng] {
     [lat + 0.22, lng + 0.45],
   ];
 }
+
+/** True when this slug has its own entry above (not the London fallback). */
+export const hasCentre = (slug: string): boolean => slug.toLowerCase() in CENTRES;

@@ -52,6 +52,7 @@ import { LocateControl } from './cards/LocateControl';
 import { FooterLinks } from '@/components/layout/FooterLinks';
 import { MAP_PLACEHOLDERS } from './mapPlaceholders';
 import { resolvePageCity } from '@/lib/pageCity';
+import { CityButton } from '@/modules/city-switch/CityButton';
 import EmptyCityNote from '@/components/listing/LazyEmptyCityNote';
 // The tile provider's required credit, for the pre-mount still. Safe to import
 // into this EAGER, server-rendered shell: basemapTiles.ts has no imports of its
@@ -414,6 +415,8 @@ export default function HomeMapShell({
         role="region"
         aria-label="Event map"
       >
+        {/* Outside the lazy map, so the city name is there while it loads and when it fails. */}
+        <CityButton slug={citySlug as string} />
         {/* Unconditional placeholder layer: renders identically on the server and
             the client's first render (there is no JS branch gating it), so it adds
             no new hydration surface. It sits BENEATH the mapMounted slot below in
@@ -481,6 +484,7 @@ export default function HomeMapShell({
                 whole block on it. The assertion is the narrowing TypeScript
                 cannot do across that boundary, not a claim about the data. */}
             <HomeMapCard
+              key={citySlug}
               state={state}
               cityName={cityName}
               citySlug={citySlug as string}

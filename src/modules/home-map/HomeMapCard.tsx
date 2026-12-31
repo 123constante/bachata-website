@@ -36,9 +36,17 @@ import { nearestVenues, type LatLng } from './nearFit';
 // rubber-bands back rather than drifting to empty ocean (EventMap applies
 // maxBoundsViscosity). The card cannot zoom out, so without this a hard drag
 // strands it on blank sea with no way back except reloading.
-import { cityBounds, cityCentre } from '@/lib/cityCentre';
+import { cityPlace, useCityList } from '@/modules/city-switch/cityList';
 
 const noop = () => {};
+
+function pinsPlace(pins: UseMapListResult['pins'], citySlug: string) {
+  const own = pins.filter((p) => p.lat != null && p.lng != null && p.city_slug === citySlug);
+  if (!own.length) return null;
+  const lat = own.reduce((n, p) => n + Number(p.lat), 0) / own.length;
+  const lng = own.reduce((n, p) => n + Number(p.lng), 0) / own.length;
+  return { centre: [lat, lng] as LatLng, bounds: [[lat - 0.22, lng - 0.45], [lat + 0.22, lng + 0.45]] as [LatLng, LatLng] };
+}
 
 /** Distinct venues among the pins the map is ACTUALLY drawing right now.
  *
@@ -76,6 +84,14 @@ export default function HomeMapCard({
   notReady?: 'loading' | 'error' | null;
 }) {
   const navigate = useNavigate();
+  const list = useCityList();
+  // The city list's centre; with the list down, the middle of this city's own pins.
+  const listed = cityPlace(citySlug, list.state, list.cities);
+  const place = useMemo(
+    () => listed ?? (list.state === 'loading' ? null : pinsPlace(state.pins, citySlug)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `listed` is a new object each render
+    [list.state, list.cities, state.pins, citySlug],
+  );
 
   // TONIGHT, WITH NOTHING ON. Some weeknights the tab's filter is empty, and an
   // empty map with no message is indistinguishable from a broken one -- which is
@@ -162,7 +178,7 @@ export default function HomeMapCard({
     // positioned canvas fills it, and it creates no stacking context of its own,
     // so the hook below still resolves against Leaflet's panes.
     <div className="absolute inset-0">
-      <EventMap
+      {place && <EventMap
         events={state.pins}
         visible={visible}
         glow={state.glow}
@@ -180,25 +196,19 @@ export default function HomeMapCard({
         onTeaserTap={openMap}
         popupMode="none"
         compact
-        center={cityCentre(citySlug)}
-        maxBounds={cityBounds(citySlug)}
+        center={place.centre}
+        maxBounds={place.bounds}
         minZoom={10}
         nearFit={nearFit}
-      />
+      />}
 
       {flags.homePolish ? (
         <>
-          {/* homePolish option 3 "Map only" (owner click 2026-11-19): one live chip at
-              the top, then a foot strip with the venue count + a 44px amber Open map.
-              Pins stay clear of the strip because it is a solid-ish bar at the foot. */}
-          {!notReady && (
-            <span className="pointer-events-none absolute left-2 top-2 z-[500] rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold text-white">
-              {day ? `${onDay} on ${dayWord(day)} in ${cityName}` : state.stats.tonight > 0 ? `${state.stats.tonight} today in ${cityName}` : `Nothing on today in ${cityName}`}
-            </span>
-          )}
+          {/* homePolish option 3 "Map only", with the city button top left (shell): the foot strip says
+              what is on and how many venues, beside a 44px amber Open map. */}
           <div className="hm-hook pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-center gap-2 px-2 pb-1.5 pt-4">
-            <p className="truncate text-[13px] font-bold text-white">
-              {notReady ? title : `${drawn} ${drawn === 1 ? 'venue' : 'venues'}`}
+            <p className="truncate text-[12px] text-white">
+              {notReady ? title : `${day ? `${onDay} on ${dayWord(day)}` : state.stats.tonight > 0 ? `${state.stats.tonight} today` : 'Nothing on today'} \u00b7 ${drawn} ${drawn === 1 ? 'venue' : 'venues'}`}
             </p>
             <Link
               to={mapHref}

@@ -1,3 +1,9 @@
+/** Real names from the city list, once the browser has read it. The server never has them. */
+const names = new Map<string, string>();
+export function registerCityNames(cities: { slug: string; name: string }[]) {
+  for (const c of cities) names.set(c.slug, c.name);
+}
+
 /**
  * Display name for a city slug.
  *
@@ -18,6 +24,8 @@
  */
 export function cityDisplayFromSlug(slug: string | null | undefined): string | null {
   if (!slug) return null;
+  const listed = names.get(slug);
+  if (listed) return listed;
   const parts = slug.split('-');
   if (parts.length > 1 && parts[parts.length - 1].length === 2) parts.pop();
   return parts.map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join(' ');
