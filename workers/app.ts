@@ -83,10 +83,14 @@ export default class Gateway extends WorkerEntrypoint<Env> {
   // Every answer, whatever path made it (redirect, middleware, image, asset
   // miss, api, 508 loop guard), leaves with HSTS as on Vercel.
   async fetch(request: Request): Promise<Response> {
-    return withHsts(withGeo(request, await this.#route(request)));
+    return withHsts(await this.#route(request));
   }
 
   async #route(request: Request): Promise<Response> {
+    return withGeo(request, await this.#answer(request));
+  }
+
+  async #answer(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const props = resolveHost(url, this.env.CF_HOST_OVERRIDE);
 
