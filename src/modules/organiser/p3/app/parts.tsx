@@ -29,12 +29,7 @@ export function AppToast() {
     setLive(true);
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [made, navigate, location.pathname, location.search]);
-  useEffect(() => {
-    if (!live) return;
-    const t = window.setTimeout(() => setLive(false), 6000);
-    return () => window.clearTimeout(t);
-  }, [live]);
-  return <>{live && <p className="r4-toast" role="status" data-testid="oa-live-toast">Your event is live.</p>}{!made && <RemovedToast />}</>;
+  return <>{live && <Strip text="Your event is live." say />}{!made && <RemovedToast />}</>;
 }
 
 /** The pushed screen's title with its way back: the previous screen, else `to` (opened from its address). */
@@ -50,18 +45,20 @@ export function Head({ title, back, to }: { title: string; back: string; to: str
 }
 
 /** The drawn dark strip above the bar, for a few seconds. The page says the same words, so a reader hears them once. */
-export function Strip({ text }: { text: string }) {
-  return <Toast key={text} text={text} />;
+export function Strip({ text, say }: { text: string; say?: boolean }) {
+  return <Toast key={text} text={text} say={say} />;
 }
 
 /** Mounted afresh for new words (the key above), so its seconds start again. */
-function Toast({ text }: { text: string }) {
+function Toast({ text, say }: { text: string; say?: boolean }) {
   const [on, setOn] = useState(true);
   useEffect(() => {
     const t = window.setTimeout(() => setOn(false), 6000);
     return () => window.clearTimeout(t);
   }, []);
-  return on ? <p className="r4-toast" aria-hidden="true" data-testid="oa-strip">{text}</p> : null;
+  if (!on) return null;
+  // `say`: the page has no other copy of the words, so the strip itself is read out.
+  return <p className="r4-toast" role={say ? 'status' : undefined} aria-hidden={say ? undefined : true} data-testid="oa-strip">{text}</p>;
 }
 
 /** A read that failed: the drawn state, with the way out. */
