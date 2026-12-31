@@ -224,7 +224,7 @@ function People({ id, door }: { id: string; door: DoorRead }) {
 }
 
 function WhoIn({ id, door }: { id: string; door: DoorRead }) {
-  if (!door.data) return <DoorState door={door} title="Who is in" id={id} />;
+  if (!door.data || door.data.result === 'not_allowed') return <DoorState door={door} title="Who is in" id={id} />;
   const m = whoIsInOf(door.data, { doorOnScreen: false });
   return (
     <div className="oa" data-testid="oa-whoin">
