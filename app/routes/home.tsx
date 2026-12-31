@@ -19,10 +19,10 @@ import {
   secondsUntilKeyRollsOver,
 } from "@/lib/londonDate";
 import { buildSeoForRoute } from "@/lib/seo";
-import Index from "@/pages/Index";
+import Index, { NearbyPage } from "@/pages/Index";
 import { stampHome } from "../cacheTags";
 import { cacheHeaders, taggedData, throwDetailNotFound } from "../detailLoader";
-import { isRealCitySlug } from "@/lib/cityValidity";
+import { cityNearby, isRealCitySlug, type CityNearby } from "@/lib/cityValidity";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
 import { data, redirectDocument } from "react-router";
 import { isSsrLoaderTimeoutError, withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
@@ -99,6 +99,17 @@ async function fetchHomeDay(
     }),
   ]);
   return keys;
+}
+
+// A real town with nothing on in 90 days shows what is closest instead of an empty feed (cities S3).
+// null = its normal home, also when the lookup fails: the page then behaves as before.
+async function nearbyIfEmpty(citySlug: string): Promise<CityNearby | null> {
+  try {
+    const found = await cityNearby({ slug: citySlug });
+    return found && found.has_events_90d === false ? found : null;
+  } catch {
+    return null;
+  }
 }
 
 // LONDON_301 (city-home 2, src/lib/homeOnRoot.ts): with BOTH switches on, the bare
@@ -238,6 +249,12 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
     seoEventLinks.push({ href: eventHref(e), name: e.name });
   }
 
+  // Asked only when the feed holds nothing to go to, so a city with events pays nothing and is unchanged.
+  const nearby =
+    citySlug !== HOME_ROOT_CITY_SLUG && mapRows.every((e) => e.is_cancelled === true)
+      ? await nearbyIfEmpty(citySlug)
+      : null;
+
   // stampHome = `home-feed,city-<slug>` (see ../cacheTags): `home-feed` is purged
   // on any event/festival write, `city-<slug>` is reserved for future per-city
   // precision. taggedData passes the unwrapped payload to the component + meta();
@@ -326,10 +343,11 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
       // isRealCitySlug said yes above. Root hands it to CityProvider so the browser does not ask
       // again; the degraded document below never carries it (nothing was proven there).
       checkedCitySlug: citySlug,
-      cityDisplay: cityDisplayFromSlug(citySlug),
+      cityDisplay: nearby?.city?.name ?? cityDisplayFromSlug(citySlug),
       seoEventLinks,
       todayKey,
       nowMs,
+      ...(nearby ? { nearby } : {}),
     },
     stampHome(citySlug),
     // Unclamped on purpose: edgeCacheControl is the single owner of the clamping
@@ -406,6 +424,8 @@ export async function loader(args: Route.LoaderArgs) {
   }
 }
 
+const nearbyOf = (d: unknown) => (d as { nearby?: CityNearby } | null | undefined)?.nearby;
+
 export const meta: Route.MetaFunction = ({ data, params, matches }) => {
   // The root loader's answer, when the root match exists: right on both server
   // and client, even on a client navigation before Root has recorded the flag.
@@ -419,6 +439,7 @@ export const meta: Route.MetaFunction = ({ data, params, matches }) => {
       entitySlug: data?.citySlug ?? (params.slug ? params.slug.toLowerCase() : undefined),
       // meta runs on the server (env) and on the client (root loader's answer).
       homeOnRoot: rootSays ?? (typeof document === "undefined" ? homeServedOnRoot() : homeOnRootOnClient()),
+      ...(nearbyOf(data) ? { noindex: true } : {}),
     }),
   );
 };
@@ -435,6 +456,14 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 }
 
 export default function HomeRoute({ loaderData, params }: Route.ComponentProps) {
+  const nearby = nearbyOf(loaderData);
+  if (nearby) {
+    return (
+      <InitialVisiblePageTransition key={loaderData.citySlug ?? params.slug}>
+        <NearbyPage data={nearby} />
+      </InitialVisiblePageTransition>
+    );
+  }
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       {/* key by slug so /city/a → /city/b fully remounts (matches today's

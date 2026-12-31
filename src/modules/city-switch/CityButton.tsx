@@ -9,14 +9,15 @@ import { flag, useCityList } from './cityList';
 // Lazy: leaflet must not land in the home page's first load.
 const CityZoom = lazyWithRetry(() => import('./CityZoom').then((m) => ({ default: m.CityZoom })));
 
-export function CityButton({ slug, onMap }: { slug: string; onMap?: boolean }) {
+/** `name` and `code`: for a town that is not in the picker's list (a guessed one has no slug either). */
+export function CityButton({ slug, onMap, name: givenName, code: givenCode }: { slug: string; onMap?: boolean; name?: string; code?: string }) {
   const { setCitySlug } = useCity();
   const { state, cities, retry } = useCityList();
   const location = useLocation();
   const navigate = useNavigate();
   const city = cities.find((c) => c.slug === slug);
-  const name = city?.name ?? cityDisplayFromSlug(slug) ?? '';
-  const code = city?.code || /-([a-z]{2})$/.exec(slug)?.[1] || '';
+  const name = givenName ?? city?.name ?? cityDisplayFromSlug(slug) ?? '';
+  const code = givenCode || city?.code || /-([a-z]{2})$/.exec(slug)?.[1] || '';
 
   // Open is a history entry, so the phone's Back closes the picker and not the page.
   const open = !!(location.state as { cityPicker?: boolean } | null)?.cityPicker;

@@ -2,7 +2,7 @@
 // Cities S2: one test per build fact of the city picker brief.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({ rows: [] as unknown[], fail: false, real: true }));
@@ -141,10 +141,10 @@ describe('button', () => {
 });
 
 describe('a new visit to /', () => {
-  const visit = () => { const go = vi.fn(); render(<OpenSavedCity go={go} />); return go; };
+  const visit = () => { const go = vi.fn(); render(<MemoryRouter><OpenSavedCity go={go} /></MemoryRouter>); return go; };
   afterEach(() => document.documentElement.removeAttribute('data-city-wait'));
   it('the server HTML gives the script the CSP nonce', () => {
-    const html = renderToString(<NonceProvider value="abc"><OpenSavedCity /></NonceProvider>);
+    const html = renderToString(<MemoryRouter><NonceProvider value="abc"><OpenSavedCity /></NonceProvider></MemoryRouter>);
     expect(html).toContain('<script nonce="abc">');
   });
   it('the script hides the page only for a saved city that is not London', () => {

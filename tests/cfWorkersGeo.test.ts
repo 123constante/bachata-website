@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkPage, geoServerTiming, withGeo } from '../workers/geo';
+import { geoServerTiming, withGeo } from '../workers/geo';
 
 const cf = { country: 'ES', city: 'M\u00e1laga', latitude: '36.72', longitude: '-4.42' };
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -26,12 +26,11 @@ describe('city guess header', () => {
     expect(geoServerTiming(undefined, IPHONE)).toBeNull();
   });
 
-  it('is added only to GET / and the check page, and never to the source response', () => {
+  it('is added only to GET /, and never to the source response', () => {
     const source = new Response('x');
     expect(withGeo(req('/'), source).headers.get('server-timing')).toContain('geo;desc=');
-    expect(withGeo(req('/guess-check'), source).headers.get('server-timing')).toContain('geo;desc=');
     expect(source.headers.get('server-timing')).toBeNull();
-    for (const r of [req('/parties'), req('/', { method: 'POST' }), req('/', undefined, null)]) {
+    for (const r of [req('/parties'), req('/guess-check'), req('/', { method: 'POST' }), req('/', undefined, null)]) {
       expect(withGeo(r, source).headers.get('server-timing')).toBeNull();
     }
   });
@@ -44,12 +43,7 @@ describe('city guess header', () => {
     expect(out.headers.get('cache-control')).toBe('private, max-age=0, must-revalidate');
     expect(out.headers.get('cloudflare-cdn-cache-control')).toBe('no-store');
     expect(out.headers.get('cache-tag')).toBeNull();
-    expect(withGeo(req('/guess-check'), checkPage()).headers.get('cache-control')).toBe('no-store');
-  });
-
-  it('check page is never cached or indexed', () => {
-    const res = checkPage();
-    expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(res.headers.get('x-robots-tag')).toBe('noindex');
+    const never = new Response('x', { headers: { 'cache-control': 'no-store' } });
+    expect(withGeo(req('/'), never).headers.get('cache-control')).toBe('no-store');
   });
 });

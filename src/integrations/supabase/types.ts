@@ -15431,6 +15431,10 @@ export type Database = {
       check_venue_coords_contract_v1: { Args: never; Returns: Json }
       check_venue_publish_gate_contract_v1: { Args: never; Returns: Json }
       check_walk_readonly_coverage_v1: { Args: never; Returns: Json }
+      city_nearby_v1: {
+        Args: { p_lat?: number; p_lng?: number; p_slug?: string }
+        Returns: Json
+      }
       claim_dancer_profile: { Args: { p_dancer_id: string }; Returns: string }
       claim_my_dancer_profile_v1: {
         Args: { p_instagram?: string }
