@@ -62,52 +62,56 @@ S60: font 12px/16.8px 600; color rgb(168, 70, 26); display block
 S61: font 12px/16.8px 400; color rgb(95, 82, 72); display inline
 S62: font 9px/12.6px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 12px; pad 8px; display block
 S63: font 15px/20.25px 400; color rgb(29, 10, 3); bg rgb(247, 244, 241); radius 12px; margin 0px 0px 10px; display block
-S64: font 17px/23.8px 400; color rgb(29, 10, 3); pad 8px 14px; gap 12px; display flex
-S65: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 50%; display grid
-S66: font 12px/16.8px 400; color rgb(95, 82, 72); display block
-S67: font 15px/21px 600; color rgb(168, 70, 26); display inline
-S68: font 15px/21px 400; color rgb(95, 82, 72); display block
-S69: font 17px/23.8px 400; color rgb(255, 255, 255); bg rgb(23, 102, 63); radius 50%; display grid
-S70: font 17px/23.8px 400; color rgb(255, 255, 255); display block
-S71: font 15px/21px 600; color rgb(29, 10, 3); display inline
-S72: font 17px/23.8px 400; color rgb(29, 10, 3); margin 0px 4px 0px 8px; gap 8px; display flex
-S73: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(228, 219, 210); radius 2px; display block
-S74: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 2px; display block
-S75: font 16px/22.4px 600; color rgb(255, 255, 255); radius 20px; display flex
-S76: font 16px/22.4px 600; color rgb(168, 70, 26); bg rgb(255, 255, 255); border 1px dashed rgb(168, 70, 26); radius 20px; display flex
-S77: font 13.572px/20.358px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 32px; pad 12px 16px 16px; gap 10px; display flex
-S78: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 8px; display flex
-S79: font 19px/20.9px 700; color rgb(29, 10, 3); display block
-S80: font 13.572px/20.358px 400; color rgb(29, 10, 3); bg rgb(241, 235, 229); radius 50%; display flex
-S81: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 2px; display flex
-S82: font 14px/19.6px 700; color rgb(95, 82, 72); display inline
-S83: font 17px/25.5px 700; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 999px; pad 0px 18px; gap 8px; display flex
-S84: font 14px/21px 700; color rgb(168, 70, 26); pad 0px 4px; display flex
-S85: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 24px; pad 16px; gap 6px; display flex
-S86: font 17px/23.8px 400; color rgb(29, 10, 3); gap 8px; display grid
-S87: font 16px/17.6px 700; color rgb(29, 10, 3); margin 6px 0px 0px; display block
-S88: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 10px; display inline-block
-S89: font 17px/23.8px 400; color rgb(29, 10, 3); gap 3px; display grid
-S90: font 12px/16.8px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 14px; display block
-S91: font 16px/22.4px 600; color rgb(168, 70, 26); bg rgb(255, 255, 255); border 1px dashed rgb(168, 70, 26); radius 15px; display block
-S92: font 12px/16.8px 600; color rgb(29, 10, 3); bg rgb(240, 112, 58); border 1px solid rgb(240, 112, 58); radius 14px; display block
-S93: font 17px/23.8px 400; color rgb(29, 10, 3); gap 18px; display flex
-S94: font 26px/36.4px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 50%; display block
-S95: font 46px/64.4px 700; color rgb(29, 10, 3); display block
-S96: font 17px/23.8px 400; color rgb(29, 10, 3); gap 8px; display flex
-S97: font 15px/21px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 16px; display block
-S98: font 15px/21px 600; color rgb(29, 10, 3); bg rgb(240, 112, 58); border 1px solid rgb(240, 112, 58); radius 999px; pad 0px 16px; display block
-S99: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 8px; display grid
-S100: font 17px/25.5px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 20px; display block
-S101: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 24px; pad 12px 18px; display block
-S102: font 15px/22.5px 600; color rgb(29, 10, 3); bg rgb(240, 112, 58); border 1px solid rgb(240, 112, 58); radius 999px; pad 0px 16px; display block
-S103: font 15px/22.5px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 16px; display block
-S104: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 18px; display flex
-S105: font 26px/39px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 50%; display block
-S106: font 46px/69px 700; color rgb(29, 10, 3); display block
-S107: font 20px/28px 700; color rgb(29, 10, 3); display block
-S108: font 17px/23.8px 400; color rgb(29, 10, 3); display flex
-S109: font 17px/23.8px 400; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); pad 14px 16px; gap 12px; display flex
-S110: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(238, 240, 244); display grid
-S111: font 13px/18.2px 700; color rgb(184, 74, 0); gap 4px; display flex
-S112: font 13px/18.2px 700; color rgb(85, 90, 102); gap 4px; display flex
+S64: font 17px/23.8px 400; color rgb(29, 10, 3); pad 8px 14px 8px 4px; gap 2px; display flex
+S65: font 17px/23.8px 400; color rgb(29, 10, 3); display grid
+S66: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 50%; display grid
+S67: font 12px/16.8px 400; color rgb(95, 82, 72); display block
+S68: font 15px/21px 600; color rgb(168, 70, 26); display inline
+S69: font 15px/21px 400; color rgb(95, 82, 72); display block
+S70: font 17px/23.8px 400; color rgb(255, 255, 255); bg rgb(23, 102, 63); radius 50%; display grid
+S71: font 17px/23.8px 400; color rgb(255, 255, 255); display block
+S72: font 15px/21px 600; color rgb(29, 10, 3); display inline
+S73: font 17px/23.8px 400; color rgb(29, 10, 3); margin 0px 4px 0px 8px; gap 8px; display flex
+S74: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(228, 219, 210); radius 2px; display block
+S75: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 2px; display block
+S76: font 16px/22.4px 600; color rgb(255, 255, 255); radius 20px; display flex
+S77: font 16px/22.4px 600; color rgb(168, 70, 26); bg rgb(255, 255, 255); border 1px dashed rgb(168, 70, 26); radius 20px; display flex
+S78: font 13.572px/20.358px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); radius 32px; pad 12px 16px 16px; gap 10px; display flex
+S79: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 8px; display flex
+S80: font 19px/20.9px 700; color rgb(29, 10, 3); display block
+S81: font 13.572px/20.358px 400; color rgb(29, 10, 3); bg rgb(241, 235, 229); radius 50%; display flex
+S82: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 2px; display flex
+S83: font 14px/19.6px 700; color rgb(95, 82, 72); display inline
+S84: font 17px/25.5px 700; color rgb(29, 10, 3); bg rgb(240, 112, 58); radius 999px; pad 0px 18px; gap 8px; display flex
+S85: font 14px/21px 700; color rgb(168, 70, 26); pad 0px 4px; display flex
+S86: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(228, 219, 210); radius 24px; pad 16px; gap 6px; display flex
+S87: font 17px/23.8px 400; color rgb(29, 10, 3); gap 8px; display grid
+S88: font 16px/17.6px 700; color rgb(29, 10, 3); margin 6px 0px 0px; display block
+S89: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 10px; display inline-block
+S90: font 17px/23.8px 400; color rgb(29, 10, 3); gap 3px; display grid
+S91: font 12px/16.8px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 14px; display block
+S92: font 16px/22.4px 600; color rgb(168, 70, 26); bg rgb(255, 255, 255); border 1px dashed rgb(168, 70, 26); radius 15px; display block
+S93: font 12px/16.8px 600; color rgb(29, 10, 3); bg rgb(240, 112, 58); border 1px solid rgb(240, 112, 58); radius 14px; display block
+S94: font 17px/23.8px 400; color rgb(29, 10, 3); gap 18px; display flex
+S95: font 26px/36.4px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 50%; display block
+S96: font 46px/64.4px 700; color rgb(29, 10, 3); display block
+S97: font 17px/23.8px 400; color rgb(29, 10, 3); gap 8px; display flex
+S98: font 15px/21px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 16px; display block
+S99: font 15px/21px 600; color rgb(29, 10, 3); bg rgb(240, 112, 58); border 1px solid rgb(240, 112, 58); radius 999px; pad 0px 16px; display block
+S100: font 14px/19.6px 400; color rgb(29, 10, 3); gap 4px; display flex
+S101: font 14px/19.6px 700; color rgb(29, 10, 3); display block
+S102: font 17px/25.5px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 20px; display block
+S103: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 8px; display grid
+S104: font 17px/25.5px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 20px; display inline-block
+S105: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 24px; pad 12px 18px; display block
+S106: font 15px/22.5px 600; color rgb(29, 10, 3); bg rgb(240, 112, 58); border 1px solid rgb(240, 112, 58); radius 999px; pad 0px 16px; display block
+S107: font 15px/22.5px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 999px; pad 0px 16px; display block
+S108: font 13.572px/20.358px 400; color rgb(29, 10, 3); gap 18px; display flex
+S109: font 26px/39px 600; color rgb(29, 10, 3); bg rgb(255, 255, 255); border 1px solid rgb(138, 125, 113); radius 50%; display block
+S110: font 46px/69px 700; color rgb(29, 10, 3); display block
+S111: font 20px/28px 700; color rgb(29, 10, 3); display block
+S112: font 17px/23.8px 400; color rgb(29, 10, 3); display flex
+S113: font 17px/23.8px 400; color rgb(29, 10, 3); border 1px solid rgb(228, 219, 210); pad 14px 16px; gap 12px; display flex
+S114: font 17px/23.8px 400; color rgb(29, 10, 3); bg rgb(238, 240, 244); display grid
+S115: font 13px/18.2px 700; color rgb(184, 74, 0); gap 4px; display flex
+S116: font 13px/18.2px 700; color rgb(85, 90, 102); gap 4px; display flex

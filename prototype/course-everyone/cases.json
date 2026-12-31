@@ -54,7 +54,7 @@
 {"k":"many-empty","cell":"dates, time / how many, empty","s":"many","a":{"days":[1],"t1s":"19:30","t1e":"20:30"},"chain":true},
 {"k":"many-list","cell":"dates, time / six classes listed","s":"many","full":true},
 {"k":"many-picked","cell":"dates, time / dates I pick","s":"many","full":true,"a":{"often":"Dates I pick","picked":["2027-01-12","2027-01-19","2027-01-30"]}},
-{"k":"one-class-sheet","cell":"dates, time / change one class","s":"many","full":true,"a":{"odd":[]},"sheet":"one"},
+{"k":"one-class-sheet","cell":"dates, time / change one class","s":"many","full":true,"a":{"odd":{}},"sheet":"one"},
 {"k":"level-empty","cell":"level, teacher / empty","s":"level"},
 {"k":"level-one","cell":"level, teacher / one","s":"level","full":true,"a":{"level":"Beginner"}},
 {"k":"teacher-empty","cell":"level, teacher / teacher empty","s":"teacher","full":true,"f":{"empty":true}},
@@ -117,4 +117,10 @@
 {"k":"edit","cell":"new screen / edit","s":"edit","full":true},
 {"k":"my-events","cell":"new screen / my events","s":"events","full":true},
 {"k":"my-events-manager","cell":"new screen / my events, manager","s":"events","full":true,"f":{"manager":true}}
+,{"k":"check-bad-answers","cell":"check page / answers that do not count","s":"check","full":true,"a":{"amt":"abc","link":"a b.c","own":true,"days2":[3],"t2s":"21:00"}},
+{"k":"page-name-signed","cell":"email code, setup / page name, signed in","s":"page","full":true,"f":{"signed":true},"a":{"pname":"","town":""}},
+{"k":"read-refused-kept","cell":"reading / refused, photo kept","s":"read","full":true,"a":{"photo":false},"f":{"from":"flyer","refused":"refused"}},
+{"k":"type-signed-draft","cell":"type card / signed in, not finished","s":"type","f":{"signed":true},"a":{"name":"Bachata for Beginners"}},
+{"k":"code-one-page","cell":"email code, setup / has one page","s":"code","full":true,"f":{"signed":false,"pages":1}},
+{"k":"code-two-pages","cell":"email code, setup / has two pages","s":"code","full":true,"f":{"signed":false,"pages":2}}
 ]

@@ -1,6 +1,6 @@
 // course-everyone-screens. These only show things: answers and flags come in, taps go out through `send`.
 // Real parts: ObShell's frame classes and ObSheet, the organiser ui kit, the organiser app's tab bar classes. Data is in data.ts.
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Camera, ChevronLeft, ChevronRight, Check, Plus } from 'lucide-react';
 import { ObSheet } from '@/modules/organiser/p3/onboarding/ObShell';
 import { Card, EmptyState, ErrorState, LoadingShapes, NoSignalBanner, SlowSignal, SummaryRow } from '@/modules/organiser/ui';
@@ -14,7 +14,13 @@ export interface Flags {
   noAccess?: boolean; refused?: '' | 'refused' | 'limit' | 'notcourse' | 'blurry'; past?: boolean; busy?: boolean; many?: boolean;
   empty?: boolean; resent?: boolean; expired?: boolean; taken?: boolean; surname?: boolean; from?: '' | 'flyer' | 'link'; adding?: boolean;
 }
-export interface P { a: Answers; f: Flags; chain: boolean; sheet: string; send: (act: string, value?: unknown) => void }
+export interface P {
+  a: Answers; f: Flags; chain: boolean; sheet: string; send: (act: string, value?: unknown) => void;
+  /** The date of the class whose sheet is open; the words of the note sheet. */
+  one: string; note: string;
+  /** A course has gone live; these screens are showing it, not the one being made. */
+  published: boolean; live: boolean;
+}
 
 const WHEN = (a: Answers) => {
   const t = (s: string, e: string) => (s ? (e ? `${s} to ${e}` : s) : '');
@@ -22,33 +28,82 @@ const WHEN = (a: Answers) => {
   return [...a.days.map((d) => `${DAYS[d]} ${t(a.t1s, a.t1e)}`), ...(a.own ? a.days2.map((d) => `${DAYS[d]} ${t(a.t2s, a.t2e)}`) : [])].join(' \u00b7 ');
 };
 export const day = (iso: string) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
-export const classes = (a: Answers) => {
-  const gap = a.often === 'Every 2 weeks' ? 14 : a.often === 'Every 4 weeks' ? 28 : 7;
-  if (a.often === 'Dates I pick') return a.picked.map((d) => ({ date: d, week: 0 }));
-  const out: { date: string; week: number }[] = [];
-  if (!a.start || !a.n) return out;
-  for (let w = 0; out.length < a.n && w < 40; w += 1) {
-    if (a.skips.includes(w)) continue;
-    out.push({ date: new Date(Date.parse(`${a.start}T12:00:00Z`) + w * gap * 864e5).toISOString().slice(0, 10), week: w });
+const DAY_MS = 864e5;
+const isoOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+/** The weeks of the course: the chosen days (and the second time's days) from the first class date on. A skipped week stays listed and its classes move to the end. */
+export const weeks = (a: Answers) => {
+  const gap = a.often === 'Every 2 weeks' ? 2 : a.often === 'Every 4 weeks' ? 4 : 1;
+  const cls = (date: string, week: number, second: boolean) => {
+    const c = a.odd[date];
+    return { date, week, at: c?.date ?? date, s: c?.s ?? (second ? a.t2s : a.t1s), e: c?.e ?? (second ? a.t2e : a.t1e), usual: { date, s: second ? a.t2s : a.t1s, e: second ? a.t2e : a.t1e }, changed: !!c };
+  };
+  const out: { week: number; from: string; skip: boolean; items: ReturnType<typeof cls>[] }[] = [];
+  if (a.often === 'Dates I pick') return a.picked.length ? [{ week: 0, from: a.picked[0], skip: false, items: a.picked.map((d) => cls(d, 0, false)) }] : out;
+  const second = a.own ? a.days2 : [];
+  const days = [...new Set([...a.days, ...second])].sort((x, y) => x - y);
+  if (!a.start || !a.n || !days.length) return out;
+  const first = Date.parse(`${a.start}T12:00:00Z`);
+  const dow = (new Date(first).getUTCDay() + 6) % 7;
+  const monday = first - dow * DAY_MS + (days.some((d) => d >= dow) ? 0 : 7 * DAY_MS);
+  let count = 0;
+  for (let w = 0; count < a.n && w < 60; w += 1) {
+    const skip = a.skips.includes(w);
+    const items: ReturnType<typeof cls>[] = [];
+    let from = '';
+    for (const d of days) {
+      const ms = monday + (w * gap * 7 + d) * DAY_MS;
+      if (ms < first || count >= a.n) continue;
+      from ||= isoOf(ms);
+      if (skip) continue;
+      count += 1;
+      items.push(cls(isoOf(ms), w, second.includes(d)));
+    }
+    out.push({ week: w, from, skip, items });
   }
   return out;
 };
+export const classes = (a: Answers) => weeks(a).flatMap((w) => w.items);
 const COST = (a: Answers) => (a.free ? 'Free' : a.amt ? `\u00a3${a.amt} for the whole course${a.one && a.amt1 ? `, \u00a3${a.amt1} one class` : ''}` : '');
-const MANYLINE = (a: Answers) => (a.often === 'Dates I pick' ? a.picked.map(day).join(', ') : a.n ? `${a.n} classes, ${a.often.toLowerCase()}${a.start ? `, from ${day(a.start)}` : ''}` : '');
+const MANYLINE = (a: Answers) => (a.often === 'Dates I pick' ? a.picked.map(day).join(', ') : a.n ? `${a.n} classes, ${a.often.toLowerCase()}${a.start ? `, from ${day(classes(a)[0]?.at ?? a.start)}` : ''}` : '');
+
+// The sketch's checks. One list: the question screens and the check page both ask it, so they cannot disagree.
+const letters = (s: string, n: number) => (s.match(/\p{L}/gu) ?? []).length >= n;
+const money = (s: string) => /^\d{1,4}(\.\d{1,2})?$/.test(s.trim()) && +s >= 1 && +s <= 1000;
+const web = (s: string) => /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(s.trim());
+const picks = (a: Answers) => a.often === 'Dates I pick';
+export const WHY = {
+  name: (a: Answers) => (letters(a.name, 3) ? '' : 'Type a name, at least 3 letters.'),
+  first: (a: Answers) => (!picks(a) && !a.days.length ? 'Tap at least one day.' : !a.t1s ? 'Add the start time.' : !a.t1e ? 'Add the end time.'
+    : a.own && !picks(a) && !a.days2.length ? 'Tap a day for the second time, or remove it.' : a.own && !picks(a) && (!a.t2s || !a.t2e) ? 'Add both times in the second box.' : ''),
+  many: (a: Answers) => (picks(a) ? (a.picked.length < 2 ? 'Add at least 2 dates.' : '') : !a.n ? 'Say how many classes.' : !a.start ? 'Pick the first class date.' : !classes(a).length ? 'Pick the class days first.' : ''),
+  venue: (a: Answers) => (a.venue ? '' : 'Choose a venue.'),
+  price: (a: Answers) => (a.free ? '' : !a.amt ? 'Type the amount, or tap Free.' : !money(a.amt) ? 'Numbers only, from 1 to 1000.' : a.one && !(money(a.amt1) && +a.amt1 <= +a.amt) ? 'One class must be a number, no more than the whole course.' : ''),
+  pay: (a: Answers) => (a.free || a.pay.length ? '' : 'Pick at least one way.'),
+  link: (a: Answers) => (a.free || web(a.link) ? '' : 'Type a web address, like example.com/book.'),
+  photo: (a: Answers) => (a.photo ? '' : 'Add a photo.'),
+};
 
 /** The lines of the check page. `need`: the orange "Add" words. */
 export const LINES = [
   { k: 'name', label: 'Name', need: 'Add the name', val: (a: Answers) => a.name },
-  { k: 'first', label: 'Days and times', need: 'Add days and times', val: (a: Answers) => (a.t1s && a.t1e && (a.days.length || a.often === 'Dates I pick') ? WHEN(a) : '') },
-  { k: 'many', label: 'Classes', need: 'Add how many classes', val: (a: Answers) => (a.often === 'Dates I pick' ? (a.picked.length > 1 ? MANYLINE(a) : '') : a.n && a.start ? MANYLINE(a) : '') },
+  { k: 'first', label: 'Days and times', need: 'Add days and times', val: WHEN },
+  { k: 'many', label: 'Classes', need: 'Add how many classes', val: MANYLINE },
   { k: 'venue', label: 'Venue', need: 'Add the venue', val: (a: Answers) => a.venue },
   { k: 'price', label: 'Whole course', need: 'Add what it costs', val: COST },
   { k: 'pay', label: 'How dancers pay', need: 'Say how they pay', val: (a: Answers) => a.pay.join(', ') },
   { k: 'link', label: 'Booking link', need: 'Add your booking link', val: (a: Answers) => a.link },
   { k: 'photo', label: 'Photo', need: 'Add a photo', val: (a: Answers) => (a.photo ? 'Added' : '') },
 ] as const;
+type Line = (typeof LINES)[number];
+/** The line's words when its answer is good, else empty. */
+const filled = (l: Line, a: Answers) => (WHY[l.k](a) ? '' : l.val(a));
 export const linesFor = (a: Answers) => LINES.filter((l) => !(a.free && (l.k === 'pay' || l.k === 'link')) && !(l.k === 'link' && a.pay.length && !a.pay.includes('Booking link')));
-export const gaps = (a: Answers) => linesFor(a).filter((l) => !l.val(a));
+export const gaps = (a: Answers) => linesFor(a).filter((l) => WHY[l.k](a));
+/** The answers behind each line: what unticking it takes away. */
+export const KEYS: Record<Line['k'], (keyof Answers)[]> = {
+  name: ['name'], first: ['days', 'days2', 'own', 't1s', 't1e', 't2s', 't2e', 'often'], many: ['n', 'start', 'picked', 'often', 'odd', 'skips'], venue: ['venue'],
+  price: ['amt', 'free', 'one', 'amt1'], pay: ['pay'], link: ['link'], photo: ['photo'],
+};
 export const PAST_START = '2026-11-03';
 
 // ---- small shared pieces (each one a real class or kit part) ----
@@ -129,13 +184,12 @@ function Ask({ id, p, title, why, children }: { id: string; p: P; title: string;
     <Frame id={id} p={p} title={title} foot={<>
       <Btn act="next" send={p.send} off={!!why}>{p.chain ? 'Next' : 'Save'}</Btn>
       {why && <p className="ce-why">{why}</p>}
-      {p.f.signed ? <Lnk act="go" v="drafts" send={p.send}>Finish later</Lnk> : !why && <p className="ce-why">Saved on this phone.</p>}
+      {p.live ? null : p.f.signed ? <Lnk act="go" v="drafts" send={p.send}>Finish later</Lnk> : !why && <p className="ce-why">Saved on this phone.</p>}
     </>}>
       {waiting(p) ? <State p={p} /> : children}
     </Frame>
   );
 }
-const need = (p: P, k: string, words: string) => (gaps(p.a).some((l) => l.k === k) ? words : '');
 
 // ---- the screens ----
 export const SCREENS: Record<string, (p: P) => JSX.Element> = {
@@ -148,6 +202,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   ),
   type: (p) => (
     <Frame id="type" p={p} title="What kind is it?">
+      {p.f.signed && (p.a.name || p.f.many) && <Row label="Not finished yet" sub={p.a.name || 'Courses you have not published'} act="go" v="drafts" send={p.send} />}
       {p.f.signed === false && p.a.name && <Card variant="padded"><b>{p.a.name}</b><M>Not published. Only on this phone.</M><Btn act="go" v="check" send={p.send}>Carry on</Btn><Lnk act="sheet" v="again" send={p.send}>Start again</Lnk></Card>}
       <Row label="Course" sub="Like 6 Tuesdays, booked together" act="go" v="start" on send={p.send} />
       {['One day only', 'Repeats', 'Dates I pick'].map((x) => <Row key={x} label={x} act="note" v="These go to the screens the app has today." send={p.send} />)}
@@ -188,14 +243,17 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   read: (p) => {
     const link = p.f.from === 'link';
     const stop = p.f.refused || (p.f.noAccess ? 'refused' : '');
+    const kept = link ? 'link' : 'photo';
     const WORDS = {
-      refused: ['We could not read it', 'We cannot read this one. Type it in instead. Your photo is kept.'],
-      limit: ['That is today\u2019s reading used up', 'You can read 2 a day. Type it in now, or try again tomorrow. Your photo is kept.'],
-      notcourse: ['This does not look like a course', 'Type it in, or try another. Your photo is kept.'],
-      blurry: ['The photo is too blurry', 'Type it in, or take a sharper one. Your photo is kept.'],
+      refused: ['We could not read it', `We cannot read this one. Type it in instead. Your ${kept} is kept.`],
+      limit: ['That is today\u2019s reading used up', `You can read 2 a day. Type it in now, or try again tomorrow. Your ${kept} is kept.`],
+      notcourse: ['This does not look like a course', `Type it in, or try another. Your ${kept} is kept.`],
+      blurry: ['The photo is too blurry', `Type it in, or take a sharper one. Your ${kept} is kept.`],
+      nothing: ['We found nothing to fill in', `Type it in, or try another. Your ${kept} is kept.`],
     } as const;
-    if (stop || p.f.err) {
-      const [title, words] = stop ? WORDS[stop] : WORDS.refused;
+    const why = stop || (p.f.err ? 'refused' : p.f.empty ? 'nothing' : '');
+    if (why) {
+      const [title, words] = WORDS[why];
       return (
         <Frame id="read" p={p} title={title} foot={<><Btn act="hand" send={p.send}>Type it in</Btn><Btn act="go" v="start" line send={p.send}>Try another</Btn></>}>
           {p.f.err ? <State p={p} /> : <M>{words}</M>}
@@ -211,7 +269,6 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
         {p.f.load && <Kit><LoadingShapes layout="form" /></Kit>}
         {p.f.slow && <Kit><SlowSignal onRetry={() => p.send('retry')} /></Kit>}
         {p.f.past && <M>The dates on it are over. We leave them out.</M>}
-        {p.f.empty && <M>We found nothing to fill in yet.</M>}
         <p className="ce-why">{p.f.off ? 'No signal. Try again when you are online.' : link ? 'This can take half a minute.' : 'This takes a few seconds.'}</p>
       </Frame>
     );
@@ -225,17 +282,32 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
         <p className="ce-why" role="status">{p.f.off ? 'No signal. Publish needs internet. Your course is kept.' : p.f.noAccess ? 'This page is blocked, so nothing can be published on it. Your course is kept.' : p.f.busy ? 'One tap is enough.' : p.f.past ? 'The first class has passed. Publish takes you to the date.' : g.length ? `${g.length} ${g.length === 1 ? 'thing' : 'things'} left. Publish takes you to the first.` : next}</p>
       </>}>
         {waiting(p) ? <State p={p} layout="list" /> : <>
-          {p.f.from && <M>From your {p.f.from}. Check each line.</M>}
+          {p.f.from && <M>From your {p.f.from}. Untick a line to leave it out.</M>}
           {p.f.past && <Err>The first class date is over. Pick a new one.</Err>}
           <Card>
             {linesFor(p.a).map((l) => {
-              const val = p.f.past && l.k === 'many' ? '' : l.val(p.a);
-              return (
-                <button key={l.k} type="button" className={`ce-f${val ? '' : ' gap'}`} data-line={l.k} onClick={() => p.send('edit', l.k === 'link' ? 'pay' : l.k)}>
-                  <span className={val ? 'ce-ok' : 'ce-add'} aria-hidden="true">{val ? <Check size={16} /> : <Plus size={16} />}</span>
-                  <span className="tx"><small>{l.label}</small><b>{val || l.need}</b></span>
+              const val = p.f.past && l.k === 'many' ? '' : filled(l, p.a);
+              const edit = () => p.send('edit', l.k === 'link' ? 'pay' : l.k);
+              const out = p.a.out[l.k];
+              const part = l.k === 'first' && !!p.a.t1s && !p.a.t1e && (p.a.days.length > 0 || p.a.often === 'Dates I pick');
+              if (out && !val) return (
+                <div key={l.k} className="ce-f out" data-line={l.k}>
+                  <button type="button" className="ce-tg" data-act="tg" aria-label={`Put ${l.label} back`} onClick={() => p.send('tg', l.k)}><span className="ce-off" /></button>
+                  <span className="tx"><small>{l.label} &middot; left out</small><b>{out.text}</b></span>
+                </div>
+              );
+              if (!val) return (
+                <button key={l.k} type="button" className="ce-f gap" data-line={l.k} onClick={edit}>
+                  <span className="ce-tg"><span className="ce-add" aria-hidden="true"><Plus size={16} /></span></span>
+                  <span className="tx"><small>{l.label}{part ? ` \u00b7 ${WHEN(p.a)}` : ''}</small><b>{part ? 'Add the end time' : l.need}</b></span>
                   <ChevronRight aria-hidden="true" size={18} />
                 </button>
+              );
+              return (
+                <div key={l.k} className="ce-f" data-line={l.k}>
+                  <button type="button" className="ce-tg" data-act="tg" aria-label={`Leave out ${l.label}`} onClick={() => p.send('tg', l.k)}><span className="ce-ok" aria-hidden="true"><Check size={16} /></span></button>
+                  <button type="button" className="ce-go" onClick={edit}><span className="tx"><small>{l.label}</small><b>{val}</b></span><ChevronRight aria-hidden="true" size={18} /></button>
+                </div>
               );
             })}
           </Card>
@@ -243,13 +315,14 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
           <Row label="Booking" value={p.a.book} act="sheet" v="book" send={p.send} />
           {!p.a.free && p.a.book.startsWith('Yes') && <Row label="Joining late" value={p.a.join} act="sheet" v="join" send={p.send} />}
           {!p.a.free && !p.f.noAccess && !p.f.manager && <Row label="Raffle" value={p.a.raffle === 'On' ? 'On, one free class' : 'Off'} act="sheet" v="raffle" send={p.send} />}
+          {p.f.from && <Lnk act="redo" send={p.send}>{p.f.from === 'flyer' ? 'Try another photo' : 'Try another link'}</Lnk>}
           {p.f.signed && <Lnk act="go" v="drafts" send={p.send}>Finish later</Lnk>}
         </>}
       </Frame>
     );
   },
   name: (p) => (
-    <Ask id="name" p={p} title="What is your course called?" why={need(p, 'name', 'Type a name, at least 3 letters.') || (p.a.name.length < 3 ? 'Type a name, at least 3 letters.' : '')}>
+    <Ask id="name" p={p} title="What is your course called?" why={WHY.name(p.a)}>
       <Box k="name" label="Course name" ph="For example Bachata for Beginners" p={p} />
     </Ask>
   ),
@@ -266,7 +339,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
       </Card>
     );
     return (
-      <Ask id="first" p={p} title={picks ? 'What time is class?' : 'Which days, and what time?'} why={!picks && !p.a.days.length ? 'Tap at least one day.' : !p.a.t1s ? 'Add the start time.' : !p.a.t1e ? 'Add the end time.' : p.a.own && (!p.a.days2.length || !p.a.t2s || !p.a.t2e) ? 'Finish the second time, or remove it.' : ''}>
+      <Ask id="first" p={p} title={picks ? 'What time is class?' : 'Which days, and what time?'} why={WHY.first(p.a)}>
         {p.f.past && <Err>The dates on your flyer are over. Say which days it runs now.</Err>}
         {card(1)}
         {!picks && (p.a.own ? card(2) : <button type="button" className="ce-dashed" onClick={() => p.send('own')}>+ A day at a different time</button>)}
@@ -277,7 +350,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     const picks = p.a.often === 'Dates I pick';
     const list = classes(p.a);
     return (
-      <Ask id="many" p={p} title={picks ? 'Which dates?' : 'How many classes?'} why={p.f.past ? 'Pick a first class date that has not passed.' : picks ? (p.a.picked.length < 2 ? 'Add at least 2 dates.' : '') : !p.a.n ? 'Say how many classes.' : !p.a.start ? 'Pick the first class date.' : ''}>
+      <Ask id="many" p={p} title={picks ? 'Which dates?' : 'How many classes?'} why={p.f.past ? 'Pick a first class date that has not passed.' : WHY.many(p.a)}>
         {!picks && <>
           <div className="ce-step"><button type="button" aria-label="One class fewer" disabled={p.a.n <= 2} onClick={() => p.send('num', p.a.n - 1)}>&minus;</button><b>{p.a.n || '?'}</b><button type="button" aria-label="One class more" disabled={p.a.n >= 16} onClick={() => p.send('num', Math.max(2, p.a.n + 1))}>+</button></div>
           <Chips list={['4', '6', '8', '12']} on={[String(p.a.n)]} act="num" send={p.send} />
@@ -291,10 +364,16 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
           {p.a.picked.map((d) => <Row key={d} label={day(d)} value="Remove" act="drop" v={d} send={p.send} />)}
           <button type="button" className="ce-dashed" disabled={p.a.picked.length >= 16} onClick={() => p.send('adddate', PICK_DATES.find((d) => !p.a.picked.includes(d)))}>+ Add a date</button>
         </>}
+        {!picks && !p.a.days.length && !p.a.days2.length && <><M>No class days yet.</M><Lnk act="go" v="first" send={p.send}>Pick the days</Lnk></>}
         {!picks && list.length > 0 && <>
           <H>Your classes</H>
           <M>Tap a class to change only that one.</M>
-          {list.map((c, i) => <Row key={c.date} label={`Class ${i + 1} \u00b7 ${day(c.date)}`} sub={p.a.odd.includes(c.date) ? 'Changed: 20:30 to 21:30' : `${p.a.t1s} to ${p.a.t1e}`} value="Change" act="one" v={c.date} send={p.send} />)}
+          {weeks(p.a).map((w) => (
+            <div key={w.week} className="ce-week">
+              <div className="ce-wk"><b>Week {w.week + 1} &middot; from {day(w.from)}</b><Lnk act="skipw" v={w.week} send={p.send}>{w.skip ? 'Put back' : 'Skip this week'}</Lnk></div>
+              {w.skip ? <M>No classes this week.</M> : w.items.map((c) => <Row key={c.date} label={`Class ${list.findIndex((x) => x.date === c.date) + 1} \u00b7 ${day(c.at)}`} sub={`${c.changed ? 'Changed: ' : ''}${c.s} to ${c.e}`} value="Change" act="one" v={c.date} send={p.send} />)}
+            </div>
+          ))}
         </>}
       </Ask>
     );
@@ -303,7 +382,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     const all = p.f.empty ? [] : p.f.many ? MANY_VENUES : VENUES;
     const hit = all.filter((v) => `${v.name} ${v.line}`.toLowerCase().includes(p.a.q.toLowerCase()));
     return (
-      <Ask id="venue" p={p} title="Where is it?" why={need(p, 'venue', 'Choose a venue.')}>
+      <Ask id="venue" p={p} title="Where is it?" why={WHY.venue(p.a)}>
         <Box k="q" label="Venue name or postcode" p={p} />
         {p.f.noAccess && <M>You can pick a venue now. A new one is made when you publish.</M>}
         {p.a.venue && !hit.some((v) => v.name === p.a.venue) && <Row label={p.a.venue} sub={p.a.vpost || 'Yours'} act="pickvenue" v={p.a.venue} on send={p.send} />}
@@ -321,7 +400,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   price: (p) => (
-    <Ask id="price" p={p} title="How much is the whole course?" why={need(p, 'price', 'Type the amount, or tap Free.') || (p.a.one && +p.a.amt1 > +p.a.amt ? 'One class must be no more than the whole course.' : '')}>
+    <Ask id="price" p={p} title="How much is the whole course?" why={WHY.price(p.a)}>
       {p.f.noAccess && <M>Only the page owner can add a raffle. Everything else here is yours.</M>}
       <div className="ce-two">
         {p.a.free ? <div className="p3-ob-inp ce-center">No charge</div> : <Box k="amt" label="&pound; amount" ph={'\u00a3 amount'} mode="decimal" p={p} />}
@@ -331,14 +410,14 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Ask>
   ),
   pay: (p) => (
-    <Ask id="pay" p={p} title="How do dancers pay?" why={!p.a.pay.length ? 'Pick at least one way.' : p.a.pay.includes('Booking link') && !p.a.link.includes('.') ? 'Type a web address, like example.com/book.' : ''}>
+    <Ask id="pay" p={p} title="How do dancers pay?" why={WHY.pay(p.a) || (p.a.pay.includes('Booking link') ? WHY.link(p.a) : '')}>
       <Chips list={PAY} on={p.a.pay} act="pay" send={p.send} />
       {p.a.pay.includes('Booking link') && <><H>Booking link</H><Box k="link" label="Booking link" ph="https://" mode="url" p={p} /><M>Your own link is free during launch. This may change later.</M></>}
       <M>Pick every way that works.</M>
     </Ask>
   ),
   photo: (p) => (
-    <Ask id="photo" p={p} title="Add a photo" why={need(p, 'photo', 'Add a photo.')}>
+    <Ask id="photo" p={p} title="Add a photo" why={WHY.photo(p.a)}>
       <button type="button" className={`ce-photo${p.a.photo ? ' got' : ''}`} onClick={() => p.send('photo', true)}>{p.f.busy ? <>Uploading&hellip;</> : p.a.photo ? 'Your photo' : '+ Add a photo'}</button>
       {p.a.photo && <Lnk act="photo" v={false} send={p.send}>Remove photo</Lnk>}
       <M>Your flyer or a class photo. Under 10 MB.</M>
@@ -387,7 +466,6 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
       <M>The name dancers see on the calendar.</M>
       <Box k="pname" label="Your name or school name" p={p} />
       <Box k="town" label="Town or city" p={p} />
-      {p.f.signed && <M>We need your dancer profile first: first name, city, role and photo. You come straight back here.</M>}
     </Frame>
   ),
   match: (p) => (
@@ -427,7 +505,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   drafts: (p) => {
-    const list = p.f.empty ? [] : p.f.many ? MANY_DRAFTS : p.a.name ? [p.a.name, ...DRAFTS.filter((d) => d !== p.a.name)].slice(0, p.f.signed === false ? 1 : 3) : DRAFTS.slice(0, 1);
+    const list = p.f.empty || (p.published && !p.a.name) ? [] : p.f.many ? MANY_DRAFTS : p.a.name ? [p.a.name, ...DRAFTS.filter((d) => d !== p.a.name)].slice(0, p.f.signed === false ? 1 : 3) : DRAFTS.slice(0, 1);
     return (
       <Frame id="drafts" p={p} title="Not finished yet">
         {waiting(p) ? <State p={p} layout="list" /> : list.length === 0 ? <Kit><EmptyState title="Nothing here." body="A course you have not published waits here." action={<Btn act="go" v="type" send={p.send}>Add a course</Btn>} /></Kit> : list.map((d, i) => (
@@ -444,14 +522,14 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   seepage: (p) => (
     <Frame id="seepage" p={p} title={p.a.name}>
       <CourseCard a={p.a} full />
-      {classes(p.a).map((c, i) => <Row key={c.date} label={`Class ${i + 1} \u00b7 ${day(c.date)}`} sub={`${p.a.t1s} to ${p.a.t1e}`} send={p.send} />)}
+      {classes(p.a).map((c, i) => <Row key={c.date} label={`Class ${i + 1} \u00b7 ${day(c.at)}`} sub={`${c.s} to ${c.e}`} send={p.send} />)}
       {p.a.pay.includes('Booking link') && <Btn act="note" v={`Opens ${p.a.link}`} send={p.send}>Book all classes</Btn>}
     </Frame>
   ),
   edit: (p) => (
     <Frame id="edit" p={p} title="Edit your course" foot={<Btn act="go" v="live" send={p.send}>Done</Btn>}>
       <Card>
-        {linesFor(p.a).map((l) => <SummaryRow key={l.k} label={l.label} sublabel={l.val(p.a) || l.need} affordance="pencil" onPress={() => p.send('edit', l.k === 'link' ? 'pay' : l.k)} />)}
+        {linesFor(p.a).map((l) => <SummaryRow key={l.k} label={l.label} sublabel={filled(l, p.a) || l.need} affordance="pencil" onPress={() => p.send('edit', l.k === 'link' ? 'pay' : l.k)} />)}
         <SummaryRow label="Level" sublabel={p.a.level || 'Add'} affordance="pencil" onPress={() => p.send('go', 'level')} />
         <SummaryRow label="Who teaches" sublabel={p.a.teachers.join(' and ') || 'Add'} affordance="pencil" onPress={() => p.send('go', 'teacher')} />
       </Card>
@@ -461,7 +539,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   events: (p) => (
     <Frame id="events" p={p} noBack>
       <T>Events</T>
-      <Card><SummaryRow label={p.a.name} sublabel={`${day(p.a.start)} \u00b7 ${p.a.venue}`} value="Live" onPress={() => p.send('go', 'live')} /></Card>
+      <Card><SummaryRow label={p.a.name} sublabel={`${day(classes(p.a)[0]?.at ?? p.a.start)} \u00b7 ${p.a.venue}`} value="Live" onPress={() => p.send('go', 'live')} /></Card>
       <Btn act="go" v="type" send={p.send}>Add</Btn>
       <nav className="r4-tabs r4-tabs-you ce-tabs" aria-label="Main" style={{ gridTemplateColumns: `repeat(${r4TabsFor(p.f.manager ? 'manager' : 'owner').length}, minmax(0, 1fr))` }}>
         {r4TabsFor(p.f.manager ? 'manager' : 'owner').map((t) => <button key={t} type="button" className="r4-tab" aria-current={t === 'events' ? 'page' : undefined} onClick={t === 'events' ? undefined : () => p.send('note', 'The organiser app has this screen today.')}>{R4_TAB_WORD[t]}</button>)}
@@ -486,6 +564,25 @@ function CodeAsk({ id, p }: { id: string; p: P }) {
   );
 }
 
+function OneClass({ p }: { p: P }) {
+  const list = classes(p.a);
+  const c = list.find((x) => x.date === p.one) ?? list[2] ?? list[0];
+  const [v, setV] = useState({ date: c?.at ?? '', s: c?.s ?? '', e: c?.e ?? '' });
+  if (!c) return <M>Pick the class days first.</M>;
+  const box = (k: 'date' | 's' | 'e', type: string, label: string) => <input className="p3-ob-inp" type={type} aria-label={label} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} />;
+  return (
+    <>
+      <M>Class {list.indexOf(c) + 1} &middot; {day(c.at)}. Only this class changes.</M>
+      <H>Day</H>
+      {box('date', 'date', 'This class day')}
+      <div className="ce-two"><label><H>Starts</H>{box('s', 'time', 'This class starts')}</label><label><H>Ends</H>{box('e', 'time', 'This class ends')}</label></div>
+      <Btn act="saveone" v={{ key: c.date, to: v, usual: c.usual }} off={!v.date || !v.s || !v.e} send={p.send}>Save this class</Btn>
+      {c.changed && <Lnk act="unodd" v={c.date} send={p.send}>Put it back</Lnk>}
+      {p.a.often !== 'Dates I pick' && <><Lnk act="skipw" v={c.week} send={p.send}>Skip this whole week</Lnk><M>Missed classes are added at the end.</M></>}
+    </>
+  );
+}
+
 export function Sheet({ p }: { p: P }) {
   const { a, send, sheet } = p;
   const shut = () => send('shut');
@@ -494,13 +591,13 @@ export function Sheet({ p }: { p: P }) {
     book: ['Do dancers need to book first?', <Chips list={['Yes, book first', 'No, just turn up']} on={[a.book]} act="set:book" send={send} />],
     join: ['Can people join after the first class?', <><Chips list={['Yes, any time', 'Yes, for the first few classes', 'No, from the first class only']} on={[a.join]} act="set:join" send={send} />{a.join.startsWith('Yes, for') && <><H>Up to class</H><div className="ce-step"><button type="button" aria-label="Earlier class" onClick={() => send('upto', -1)}>&minus;</button><b>{a.upto}</b><button type="button" aria-label="Later class" onClick={() => send('upto', 1)}>+</button></div></>}<M>Late joiners pay the full amount.</M></>],
     raffle: ['Raffle', <><Chips list={['On', 'Off']} on={[a.raffle]} act="set:raffle" send={send} /><M>A raffle winner can come to class 1 free.</M></>],
-    one: ['This class only', <><M>Only this class changes.</M><div className="ce-two"><input className="p3-ob-inp" type="time" aria-label="This class starts" defaultValue="20:30" /><input className="p3-ob-inp" type="time" aria-label="This class ends" defaultValue="21:30" /></div><Btn act="saveone" send={send}>Save this class</Btn><Lnk act="skipweek" send={send}>Skip this whole week</Lnk><M>Missed classes are added at the end.</M></>],
+    one: ['This class only', <OneClass p={p} />],
     again: ['Start again?', <><M>This clears everything you typed.</M><Btn act="wipe" send={send}>Yes, clear it</Btn></>],
     same: ['Is it the same place?', <><M><b>Example Dance Studio</b>, 1 Example Road, London is close to the address you typed.</M><Btn act="usesame" send={send}>Yes, use that one</Btn><Lnk act="addmine" send={send}>No, add mine</Lnk></>],
     share: ['Share your course', <>{p.f.err ? <Err>The link did not copy. Press and hold it below.</Err> : null}<M>{LINK}</M><Btn act="note" v="WhatsApp opens with your course name and link ready to send." send={send}>Send on WhatsApp</Btn><Lnk act="note" v="Link copied." send={send}>Copy link</Lnk></>],
     throw: ['Throw this course away?', <><M>This cannot be undone.</M><Btn act="thrown" send={send}>Yes, throw it away</Btn></>],
     stripe: ['Sell tickets in the app', <><M>Dancers pay by card. Money goes to your bank. About 5 minutes to set up.</M><Btn act="note" v={'Stripe\u2019s own pages open here.'} send={send}>Connect Stripe</Btn></>],
-    note: ['In the live app', <M>{a.q}</M>],
+    note: ['In the live app', <M>{p.note}</M>],
   } as Record<string, [string, ReactNode]>)[sheet];
   return <ObSheet title={title} theme="light" onClose={shut} testId="ce-sheet">{body}</ObSheet>;
 }

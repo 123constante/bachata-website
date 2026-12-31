@@ -4,7 +4,7 @@ No database was queried for this drawing. "NV" = not verified.
 
 ## Files here
 screens.tsx (only shows: answers and flags in, taps out) | data.ts (made-up data) | main.tsx (the pretend app: screen order) |
-course.css | cases.json (118 cases) | build.mjs > app.html | walk.mjs > spec/ | mock.ts, index.html (mockup plumbing).
+course.css | cases.json (124 cases) | build.mjs > app.html | walk.mjs > spec/ | mock.ts, index.html (mockup plumbing).
 Open `app.html` for the whole journey; `app.html#<case key>` for one case.
 
 ## Screen -> reuse -> missing
@@ -40,6 +40,5 @@ title, button), `modules/organiser/ui` (Card, SummaryRow, EmptyState, ErrorState
 
 ## Cannot match the sketch exactly
 - The sketch's own header is replaced by the real site header, as asked.
-- Untick-a-line ("left out") on the check page is not redrawn: a line opens its screen instead.
-- Skip-this-week, change-one-class are drawn; "Put it back" is not.
+- "Not finished yet" is also a row on the type card for a signed-in person with something unfinished (the sketch reaches it from "Finish later" only).
 - Date and time boxes are the phone's own pickers, so their format follows the phone.

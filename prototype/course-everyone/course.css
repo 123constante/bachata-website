@@ -48,6 +48,13 @@
 .ce-fly.scan::after { content: ""; position: absolute; left: 0; right: 0; top: 40%; height: 30%; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.55)); border-bottom: 2px solid #fff; }
 .ce-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--card2); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
 .ce-f:last-child { border-bottom: 0; }
+.ce-f.out { opacity: .6; cursor: default; }
+.ce-f:has(> .ce-tg) { padding-left: 4px; gap: 2px; }
+.ce-tg { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; padding: 0; cursor: pointer; }
+.ce-off { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line-strong); box-sizing: border-box; }
+.ce-go { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ce-week { display: flex; flex-direction: column; gap: 8px; }
+.ce-wk { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-size: 14px; }
 .ce-f .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ce-f small { display: block; color: var(--mut); font-size: 12px; }
 .ce-f b { font-size: 15px; font-weight: 600; }

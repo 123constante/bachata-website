@@ -63,6 +63,74 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   }
 }
 
+// One check for each defect of the screen review (fix-brief.md). Each failed on the screens before the fix.
+const REVIEW = {
+  '1 edit after live returns to Edit': ['edit', async ({ tap, on }) => { await on('edit'); await tap(/^Name/); await on('name'); await tap('Save'); await on('edit'); }],
+  '2 live course is done, the next starts blank': ['account-one-page', async ({ tap, on, page, no, has }) => {
+    await tap('Publish'); await on('live'); await has('Bachata for Beginners'); await tap('Edit'); await on('edit'); await has('Example Dance Studio'); await tap('Back');
+    await tap('My events'); await on('events'); await has('Bachata for Beginners'); await tap('Add'); await on('type'); await tap('Back'); await on('events'); await has('Bachata for Beginners');
+    await tap(/Bachata for Beginners/); await on('live'); await tap(/Home/); await on('home'); await no('Carry on with your course');
+    await tap('Add event'); await tap(/^Course/); await tap(/Type it in yourself/); await on('name');
+    if (await page.getByLabel('Course name').inputValue()) throw new Error('second course opens the old one');
+  }],
+  '3 classes follow the chosen days and times': ['dates-two-times', async ({ tap, on, has }) => {
+    await tap('Save'); await on('check'); await tap(/^Classes/); await on('many');
+    await has('Class 2 \u00b7 Thu 14 Jan'); await has('21:00 to 22:00'); await has('Class 3 \u00b7 Tue 19 Jan');
+    await tap('Every 2 weeks'); await has('Class 3 \u00b7 Tue 26 Jan'); await tap('Every 4 weeks'); await has('Class 3 \u00b7 Tue 9 Feb');
+  }],
+  '4 bad answers do not count': ['check-bad-answers', async ({ page }) => {
+    for (const k of ['first', 'price', 'link']) if (!(await page.locator(`.ce-f.gap[data-line="${k}"]`).count())) throw new Error(`${k} counts as done`);
+  }],
+  '4 amount of 0 is refused': ['money-one', async ({ page }) => {
+    await page.getByLabel('\u00a3 amount', { exact: true }).fill('0');
+    if ((await page.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')) !== 'true') throw new Error('0 counts as done');
+  }],
+  '5 no dancer profile first': ['page-name-signed', async ({ no }) => { await no('dancer profile'); }],
+  '6 one class: day, times, put it back, put the week back': ['one-class-sheet', async ({ tap, page, has, no }) => {
+    await page.getByLabel('This class day').fill('2027-01-27'); await page.getByLabel('This class starts').fill('18:00'); await tap('Save this class');
+    await has('Wed 27 Jan'); await has('Changed: 18:00 to 20:30');
+    await tap(/Class 3 /); await tap('Put it back'); await no('Changed:'); await has('Class 3 \u00b7 Tue 26 Jan');
+    await page.getByRole('button', { name: 'Skip this week' }).first().click(); await has('No classes this week.'); await has('Class 6 \u00b7 Tue 23 Feb');
+    await tap('Put back'); await no('No classes this week.');
+  }],
+  '7 the note does not fill the search boxes': ['my-events', async ({ tap, on, page }) => {
+    await tap('Money'); await tap('Close'); await tap(/Bachata for Beginners/); await on('live'); await tap(/Who teaches/); await on('teacher');
+    if (await page.getByLabel('Search for another teacher by name').inputValue()) throw new Error('note is in the search box');
+  }],
+  '8 failed read keeps the photo': ['read-refused-kept', async ({ tap, on, has }) => { await tap('Type it in'); await on('check'); await has('Added'); }],
+  '8 found nothing has two ways on': ['read-empty', async ({ tap, on }) => { await tap('Try another'); await on('start'); }],
+  '9 untick a line, put it back, try another': ['check-link-gaps', async ({ tap, on, has, no }) => {
+    await tap('Leave out Name'); await has('left out'); await tap('Put Name back'); await no('left out'); await tap('Try another link'); await on('start');
+  }],
+  '9 only the end time missing': ['check-one', async ({ has, no }) => { await has('Tue 19:30'); await has('Add the end time'); await no('Add days and times'); }],
+  '10 signed in: the way to Not finished yet': ['type-signed-draft', async ({ tap, on }) => { await tap(/Not finished yet/); await on('drafts'); }],
+  '10 one page goes straight on': ['code-one-page', async ({ tap, on, page }) => { await page.getByLabel('6 numbers').fill('123456'); await tap('Next'); await on('live'); }],
+  '10 two pages pick': ['code-two-pages', async ({ tap, on, page }) => { await page.getByLabel('6 numbers').fill('123456'); await tap('Next'); await on('pick'); }],
+};
+for (const [name, [key, run]] of Object.entries(REVIEW)) {
+  for (const [w, h] of [[390, 844], [320, 640]]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, locale: 'en-GB', isMobile: true, hasTouch: true });
+    page.on('pageerror', (e) => fail(`${name} ${w}: ${e.message}`));
+    const said = async () => { await page.waitForTimeout(100); return (await look(page)).text.replace(/\s+/g, ' '); };
+    try {
+      await page.goto(`${url}#${key}`);
+      await page.waitForSelector('#main-content [data-screen]', { timeout: 15000 });
+      await run({
+        page,
+        tap: (t) => page.getByRole('button', { name: t }).first().click({ timeout: 5000 }),
+        on: (s) => page.waitForSelector(`#main-content [data-screen="${s}"]`, { timeout: 5000 }).catch(() => { throw new Error(`not on ${s}`); }),
+        has: async (t) => { if (!(await said()).includes(t)) throw new Error(`missing "${t}"`); },
+        no: async (t) => { if ((await said()).includes(t)) throw new Error(`still says "${t}"`); },
+      });
+      const seen = await look(page);
+      if (seen.spill > 0) fail(`${name} ${w}: spills ${seen.spill}px`);
+    } catch (e) {
+      fail(`${name} ${w}: ${e.message.split('\n')[0]}`);
+    }
+    await page.close();
+  }
+}
+
 // The whole journey through one link: a new person, flyer first, to a live course, See page, Edit, My events.
 for (const [w, h] of [[390, 844], [320, 640]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, locale: 'en-GB', isMobile: true, hasTouch: true });

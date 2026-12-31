@@ -13,25 +13,41 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppChrome } from '@/components/AppChrome';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
-import { BLANK, FULL, READS, type Answers } from './data';
-import { SCREENS, Sheet, classes, gaps, type Flags, type P } from './screens';
+import { BLANK, FULL, READS, type Answers, type Changed } from './data';
+import { KEYS, LINES, SCREENS, Sheet, gaps, type Flags, type P } from './screens';
 import cases from './cases.json';
 
-interface State { s: string; a: Answers; f: Flags; hist: string[]; sheet: string; chain: boolean; one: string }
+// `a` is what the screen shows. Once a course is live there are two sets of answers: that course and the one being made;
+// `other` holds whichever is not on screen.
+interface State { s: string; a: Answers; other: Answers; published: boolean; live: boolean; f: Flags; hist: string[]; sheet: string; chain: boolean; one: string; note: string }
+const PUB_CASES = ['live', 'seepage', 'edit', 'events'];
+/** Which course the screens are on: decided by the last of these passed through, so Back follows. */
+const onLive = (v: State) => [...v.hist, v.s].reverse().find((s) => ['home', 'type', 'drafts', ...PUB_CASES].includes(s));
 const caseOf = () => cases.find((c) => c.k === decodeURIComponent(location.hash.slice(1)));
 
 function initial(): State {
   const c = caseOf();
   const a = { ...BLANK, ...(c && 'full' in c ? FULL : {}), ...((c && 'a' in c ? c.a : {}) as Partial<Answers>) };
   const f = { signed: false, pages: 0, ...((c && 'f' in c ? c.f : {}) as Flags) } as Flags;
-  return { s: c?.s ?? 'home', a, f, hist: c ? ['home'] : [], sheet: (c && 'sheet' in c ? c.sheet : '') as string, chain: !!(c && 'chain' in c), one: '' };
+  const live = PUB_CASES.includes(c?.s ?? '');
+  return { s: c?.s ?? 'home', a, other: BLANK, published: live, live, f, hist: c ? ['home'] : [], sheet: (c && 'sheet' in c ? c.sheet : '') as string, chain: !!(c && 'chain' in c), one: '', note: '' };
 }
 
 /** What the answers of a gap screen are called on the check page. */
 const SCREEN_OF: Record<string, string> = { link: 'pay' };
-const after = (f: Flags) => (f.pages === 2 ? 'pick' : f.pages === 1 ? 'live' : f.signed ? 'page' : 'email');
+/** Where Publish goes next: sign in first, then by how many pages the account has. */
+const after = (f: Flags) => (!f.signed ? 'email' : f.pages === 2 ? 'pick' : f.pages === 1 ? 'live' : 'page');
 
-function step(v: State, act: string, val?: unknown): State {
+/** The course goes live: its answers stay with the live screens, and the next course starts blank. */
+const golive = (v: State): State => ({
+  ...v, s: 'live', hist: ['home'], sheet: '', chain: false, published: true, live: true, other: BLANK,
+  f: { ...v.f, pages: v.f.pages || 1, signed: true, from: '', past: false, refused: '', noAccess: false, err: false, empty: false },
+});
+
+function step(was: State, act: string, val?: unknown): State {
+  // A read that failed still keeps the flyer photo (a pasted link is kept as typed).
+  const failed = was.s === 'read' && !!(was.f.refused || was.f.noAccess || was.f.err || was.f.empty);
+  const v = failed && was.f.from !== 'link' && ['hand', 'go', 'back'].includes(act) ? { ...was, a: { ...was.a, photo: true } } : was;
   const go = (s: string, extra: Partial<State> = {}): State => ({ ...v, sheet: '', ...extra, s, hist: s === v.s ? v.hist : [...v.hist, v.s] });
   const set = (patch: Partial<Answers>, extra: Partial<State> = {}): State => ({ ...v, ...extra, a: { ...v.a, ...patch } });
   const toggle = <X,>(list: X[], x: X) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
@@ -41,17 +57,18 @@ function step(v: State, act: string, val?: unknown): State {
     return set({ [k]: val } as Partial<Answers>, k === 'start' ? { f: { ...v.f, past: false } } : {});
   }
   switch (act) {
-    case 'go': return go(x, x === 'check' ? { chain: false } : {});
+    case 'go': return go(x, x === 'check' ? { chain: false } : x === 'type' ? { f: { ...v.f, empty: false } } : {});
     case 'edit': return go(SCREEN_OF[x] ?? x, { chain: false });
     case 'back': return { ...v, sheet: '', s: v.hist.at(-1) ?? 'home', hist: v.hist.slice(0, -1) };
     case 'home': return { ...v, s: 'home', hist: [], sheet: '' };
     case 'retry': return { ...v, f: { ...v.f, load: false, slow: false, err: false, off: false } };
     case 'sheet': return { ...v, sheet: x };
     case 'shut': return { ...v, sheet: '' };
-    case 'note': return set({ q: x }, { sheet: 'note' });
+    case 'note': return { ...v, note: x, sheet: 'note' };
     case 'hand': { const g = gaps(v.a)[0]?.k ?? 'check'; return go(SCREEN_OF[g] ?? g, { chain: g !== 'check', f: { ...v.f, from: '' } }); }
     case 'next': {
-      if (!v.chain) return go('check');
+      // Saved from Edit goes back to Edit, never to the check page with its Publish.
+      if (!v.chain) return v.hist.at(-1) === 'edit' ? { ...v, sheet: '', s: 'edit', hist: v.hist.slice(0, -1) } : go('check');
       const g = gaps(v.a)[0]?.k;
       return go(g ? SCREEN_OF[g] ?? g : 'check', { chain: !!g });
     }
@@ -60,30 +77,60 @@ function step(v: State, act: string, val?: unknown): State {
       // Only empty answers are filled: what the person typed stays.
       const found = READS[v.f.from || 'flyer'] as Partial<Answers>;
       const fill = Object.fromEntries(Object.entries(found).filter(([k]) => JSON.stringify(v.a[k as keyof Answers]) === JSON.stringify(BLANK[k as keyof Answers])));
-      return { ...v, a: { ...v.a, ...fill }, s: 'check', hist: v.hist.filter((s) => !['read', 'gate', 'gcode'].includes(s)) };
+      return { ...v, a: { ...v.a, ...fill, out: {} }, s: 'check', hist: v.hist.filter((s) => !['read', 'gate', 'gcode'].includes(s)) };
     }
     case 'publish': {
       const g = gaps(v.a)[0]?.k;
       if (v.f.past) return go('many', { chain: false });
       if (g) return go(SCREEN_OF[g] ?? g, { chain: true });
-      return go(after(v.f), after(v.f) === 'live' ? { chain: false } : {});
+      return after(v.f) === 'live' ? golive(v) : go(after(v.f));
     }
-    case 'authed': return x === 'gcode' ? { ...v, s: 'read', f: { ...v.f, signed: true }, hist: v.hist.filter((s) => s !== 'gate') } : { ...go('page'), f: { ...v.f, signed: true } };
+    case 'authed': {
+      if (x === 'gcode') return { ...v, s: 'read', f: { ...v.f, signed: true }, hist: v.hist.filter((s) => s !== 'gate') };
+      const f = { ...v.f, signed: true };
+      const to = after(f);
+      if (to === 'live') return golive({ ...v, f });
+      const next = { ...go(to), f };
+      return to === 'pick' ? { ...next, hist: next.hist.filter((s) => s !== 'email' && s !== 'code') } : next;
+    }
+    case 'tg': {
+      const k = val as keyof typeof KEYS;
+      const out = { ...v.a.out };
+      const left = out[k];
+      if (left) { delete out[k]; return set({ ...left.data, out }); }
+      const line = LINES.find((l) => l.k === k)!;
+      const data = Object.fromEntries(KEYS[k].map((key) => [key, v.a[key]])) as Partial<Answers>;
+      const blank = Object.fromEntries(KEYS[k].filter((key) => key !== 'often').map((key) => [key, BLANK[key]])) as Partial<Answers>;
+      return set({ ...blank, out: { ...out, [k]: { text: line.val(v.a), data } } });
+    }
+    case 'redo': {
+      // Takes back only what the read filled in; what the person typed or changed stays.
+      const read = READS[v.f.from || 'flyer'] as Partial<Answers>;
+      const same = (key: keyof Answers) => [read[key], BLANK[key]].some((y) => JSON.stringify(y) === JSON.stringify(v.a[key]));
+      const clear = Object.fromEntries(Object.values(KEYS).filter((keys) => keys.every(same)).flat().map((key) => [key, BLANK[key]])) as Partial<Answers>;
+      return go('start', { a: { ...v.a, ...clear, out: {} }, f: { ...v.f, from: '' } });
+    }
     case 'resend': return { ...v, f: { ...v.f, resent: true, expired: false, err: false } };
     case 'pagenext': return v.a.pname.trim() === 'Maria' && !v.f.taken ? go('match') : v.a.pname.trim() === 'Sam' ? go('page', { f: { ...v.f, surname: true } }) : go('pic');
     case 'rename': return { ...v, s: 'page', hist: v.hist.filter((s) => s !== 'page'), f: { ...v.f, taken: true, surname: true } };
-    case 'golive': return gaps(v.a).length ? go('check') : { ...go('live'), hist: ['home'], f: { ...v.f, pages: v.f.pages || 1, signed: true } };
+    case 'golive': return gaps(v.a).length ? go('check') : golive(v);
     case 'own': return set({ own: true, days2: [] });
     case 'same': return set({ own: false, days: [...v.a.days, ...v.a.days2].sort(), days2: [], t2s: '', t2e: '' });
-    case 'day1': return set({ days: toggle(v.a.days, val as number).sort(), days2: v.a.days2.filter((d) => d !== val) });
-    case 'day2': return set({ days2: toggle(v.a.days2, val as number).sort(), days: v.a.days.filter((d) => d !== val) });
+    case 'day1': return set({ days: toggle(v.a.days, val as number).sort(), days2: v.a.days2.filter((d) => d !== val), odd: {} });
+    case 'day2': return set({ days2: toggle(v.a.days2, val as number).sort(), days: v.a.days.filter((d) => d !== val), odd: {} });
     case 'num': return set({ n: Math.min(16, Math.max(2, Number(val))) });
-    case 'often': return set({ often: x, odd: [], skips: [] });
+    case 'often': return set({ often: x, odd: {}, skips: [] });
     case 'adddate': return set({ picked: [...v.a.picked, x].sort() });
     case 'drop': return set({ picked: v.a.picked.filter((d) => d !== x) });
     case 'one': return { ...v, sheet: 'one', one: x };
-    case 'saveone': return set({ odd: [...v.a.odd, v.one || classes(v.a)[2]?.date || ''] }, { sheet: '' });
-    case 'skipweek': { const w = classes(v.a).find((c) => c.date === v.one)?.week ?? 0; return set({ skips: [...v.a.skips, w] }, { sheet: '' }); }
+    case 'saveone': {
+      const { key, to, usual } = val as { key: string; to: Changed; usual: Changed };
+      const odd = { ...v.a.odd };
+      if (to.date === usual.date && to.s === usual.s && to.e === usual.e) delete odd[key]; else odd[key] = to;
+      return set({ odd }, { sheet: '' });
+    }
+    case 'unodd': { const odd = { ...v.a.odd }; delete odd[x]; return set({ odd }, { sheet: '' }); }
+    case 'skipw': return set({ skips: toggle(v.a.skips, val as number) }, { sheet: '' });
     case 'pickvenue': return set({ venue: x, q: '' });
     case 'usesame': case 'addmine': return set({ venue: act === 'usesame' ? 'Example Dance Studio' : v.a.vname.trim() }, { s: 'venue', sheet: '', hist: v.hist.filter((s) => s !== 'venue') });
     case 'free': return set({ free: !v.a.free });
@@ -100,15 +147,22 @@ function step(v: State, act: string, val?: unknown): State {
   }
 }
 
+/** One tap, then put the right course's answers on screen. */
+function run(v: State, act: string, val?: unknown): State {
+  const n = step(v, act, val);
+  const live = n.published && PUB_CASES.includes(onLive(n) ?? '');
+  return live === n.live ? n : { ...n, live, a: n.other, other: n.a };
+}
+
 function Stage() {
   const [v, setV] = useState(initial);
-  const send: P['send'] = (act, val) => { setV((p) => step(p, act, val)); if (!act.startsWith('set:') && ['go', 'edit', 'next', 'back', 'publish', 'golive', 'hand', 'found', 'authed', 'home'].includes(act)) scrollTo(0, 0); };
+  const send: P['send'] = (act, val) => { setV((p) => run(p, act, val)); if (!act.startsWith('set:') && ['go', 'edit', 'next', 'back', 'publish', 'golive', 'hand', 'found', 'authed', 'home', 'redo'].includes(act)) scrollTo(0, 0); };
   useEffect(() => {
     const add = () => { send('go', 'type'); };
     addEventListener('ce-add', add);
     return () => removeEventListener('ce-add', add);
   }, []);
-  const p: P = { a: v.a, f: v.f, chain: v.chain, sheet: v.sheet, send };
+  const p: P = { a: v.a, f: v.f, chain: v.chain, sheet: v.sheet, one: v.one, note: v.note, published: v.published, live: v.live, send };
   const Screen = SCREENS[v.s];
   return (
     <>
