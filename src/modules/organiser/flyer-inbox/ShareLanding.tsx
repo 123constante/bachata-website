@@ -22,7 +22,7 @@ function Bar({ children, why }: { children: ReactNode; why?: string }) {
 function Pic({ picture }: { picture: SharedPicture }) {
   const src = useMemo(() => URL.createObjectURL(new Blob([picture.bytes], { type: picture.type })), [picture]);
   useEffect(() => () => URL.revokeObjectURL(src), [src]);
-  return <img src={src} alt="The flyer you shared" style={{ width: 112, display: 'block', flex: 'none', borderRadius: 10 }} />;
+  return <img loading="eager" decoding="async" src={src} alt="The flyer you shared" style={{ width: 112, display: 'block', flex: 'none', borderRadius: 10 }} />;
 }
 
 const WAITS = 'You can go back to WhatsApp. It waits in your inbox, and nothing on the calendar changes until you say so.';

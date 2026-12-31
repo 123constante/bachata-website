@@ -82,6 +82,10 @@ describe('sendShare', () => {
     expect(adds()).toEqual([]);
     expect(h.disk.size).toBe(1);
   });
+  it.each(['413', '415'])('storage refuses the file (%s): stuck, not a signal problem', async (statusCode) => {
+    h.upload.mockResolvedValue({ error: { statusCode, message: 'x' } });
+    expect(await sendShare(share(), 'u1')).toMatchObject({ s: 'stuck' });
+  });
   it('4000 characters, counted as the server counts them, is fine', async () => {
     expect(await sendShare(share({ pictures: [], words: '\u{1F483}'.repeat(4000) }), 'u1')).toMatchObject({ s: 'sent' });
   });
@@ -94,6 +98,7 @@ describe('sendShare', () => {
   });
   it.each([
     ['upload fails', () => h.upload.mockResolvedValue({ error: { statusCode: '500', message: 'x' } }), /still on this phone/],
+    ['storage says not allowed', () => h.upload.mockResolvedValue({ error: { statusCode: '403', message: 'row-level security' } }), /Only admins/],
     ['add fails', () => { add = () => ({ data: null, error: { message: 'Failed to fetch' } }); }, /still on this phone/],
     ['an unknown refusal', () => { add = () => ({ data: { ok: false, reason: 'new_one' }, error: null }); }, /still on this phone/],
     ['no longer an admin', () => { add = () => ({ data: null, error: { code: '42501' } }); }, /Only admins/],
@@ -209,6 +214,18 @@ describe('the page', () => {
     expect(await screen.findByTestId('inbox-empty')).toBeTruthy();
     expect(adds()).toEqual([]);
     expect(h.disk.size).toBe(0);
+  });
+  it('a link waiting behind another share keeps its own screen, and leaves it even when the phone will not delete', async () => {
+    put(share({ key: 'ig', pictures: [], words: 'https://www.instagram.com/p/x' }), share({ at: 2 }));
+    show('/account/flyer-inbox?share=k1');
+    await screen.findByText('Reading it now.');
+    h.disk.delete = () => { throw new Error('refused'); };
+    try {
+      fireEvent.click(screen.getByRole('button', { name: 'Open the inbox' }));
+      await screen.findByTestId('share-instagram');
+      fireEvent.click(screen.getByRole('button', { name: 'Open the inbox' }));
+      expect(await screen.findByTestId('inbox-empty')).toBeTruthy();
+    } finally { delete (h.disk as { delete?: unknown }).delete; }
   });
   it('a share that can never be sent waits above the list until Remove; one that failed goes with Try again', async () => {
     put(share({ words: 'x'.repeat(4001) }), share({ key: 'k2', at: 2 }));

@@ -45,7 +45,8 @@ function AdminInbox({ userId }: { userId: string }) {
   const landed = shares?.find((x) => x.key === key) ?? (key ? undefined : links.at(-1));
 
   const toInbox = () => {
-    for (const link of links) void remove(link.key);
+    // Its screen speaks for every link waiting. Behind another screen they stay, and theirs comes next.
+    if (landed && onlyInstagram(landed)) for (const link of links) void remove(link.key);
     setParams({}, { replace: true });
   };
   const open = <button type="button" className="p3-btn p3-btn-line" onClick={toInbox}>Open the inbox</button>;

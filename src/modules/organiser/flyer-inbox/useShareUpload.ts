@@ -77,10 +77,9 @@ function within<T>(call: PromiseLike<T>): Promise<T> {
 }
 
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
-const alreadyThere = (e: unknown): boolean => {
-  const { statusCode, message } = e as { statusCode?: unknown; message?: unknown };
-  return String(statusCode) === '409' || /already exists/i.test(String(message));
-};
+/** The storage server's own number, sent as text. */
+const codeOf = (e: unknown): string => String((e as { statusCode?: unknown } | null)?.statusCode);
+const alreadyThere = (e: unknown): boolean => codeOf(e) === '409' || /already exists/i.test(String((e as { message?: unknown }).message));
 
 /**
  * One share. Every step can be done twice: a picture that is already there counts as uploaded, and the same key gives
@@ -124,7 +123,8 @@ export async function sendShare(share: Share, userId: string, live: () => boolea
   } catch (e) {
     if (e instanceof FlyerError) return { s: 'stuck', why: pictureWords(e.problem) };
     if (offline()) return { s: 'offline' };
-    return { s: 'retry', why: isNoAccess(e) ? NO_ACCESS : NOT_SENT };
+    if (['413', '415'].includes(codeOf(e))) return { s: 'stuck', why: REFUSED.bad_pictures };
+    return { s: 'retry', why: isNoAccess(e) || codeOf(e) === '403' ? NO_ACCESS : NOT_SENT };
   }
 }
 
@@ -178,11 +178,10 @@ export function useShareUpload(userId: string, landing: string | null) {
 
   const retry = useCallback(() => start.current(), []);
   const remove = useCallback(async (key: string) => {
-    try {
-      await removeShare(key);
-      settled.current.add(key);
-      setShares((all) => (all ?? []).filter((x) => x.key !== key));
-    } catch { setBroken(true); }
+    settled.current.add(key);
+    setShares((all) => (all ?? []).filter((x) => x.key !== key));
+    // The phone refused: it is off this screen, and back the next time the inbox opens.
+    await removeShare(key).catch(() => undefined);
   }, []);
   return { shares, states, broken, retry, remove };
 }
