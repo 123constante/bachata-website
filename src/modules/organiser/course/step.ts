@@ -61,7 +61,8 @@ export function fillEmpty(a: Answers, fill: Partial<Answers>): Partial<Answers> 
   const typedWhen = WHEN_KEYS.some((k) => !isBlank(a, k));
   const keep = (k: keyof Answers) => fill[k] !== undefined && isBlank(a, k)
     && !(typedWhen && (WHEN_KEYS as readonly string[]).includes(k))
-    && !(k === 'venueId' && a.venue) && !((k === 'amt') && a.free);
+    && !(k === 'venueId' && a.venue) && !((k === 'amt') && a.free)
+    && !Object.values(a.out).some((left) => k in left.data);
   return Object.fromEntries((Object.keys(fill) as (keyof Answers)[]).filter(keep).map((k) => [k, fill[k]]));
 }
 
@@ -69,10 +70,18 @@ export function fillEmpty(a: Answers, fill: Partial<Answers>): Partial<Answers> 
 function takeBack(d: CourseDraft): CourseDraft {
   const same = (k: keyof Answers) => isBlank(d.a, k) || JSON.stringify(d.filled[k]) === JSON.stringify(d.a[k]);
   // One line of the check page is one answer: a line with anything changed in it stays whole.
-  const lineOf = (k: keyof Answers) => Object.values(KEYS).find((keys) => keys.includes(k)) ?? [k];
-  const clear = Object.fromEntries((Object.keys(d.filled) as (keyof Answers)[]).filter((k) => lineOf(k).every(same)).map((k) => [k, BLANK[k]])) as Partial<Answers>;
+  // `often` sits on two lines, so every line that holds a key has to be unchanged.
+  const linesOf = (k: keyof Answers) => [k, ...Object.values(KEYS).filter((keys) => keys.includes(k)).flat()];
+  const own = (k: keyof Answers) => k === 'photo' && d.photoFrom === 'own';
+  const free = (k: keyof Answers) => linesOf(k).every(same);
+  // The dates go with `often`: keeping one and taking the other would leave a list with no dates in it.
+  const held = (k: keyof Answers) => ['n', 'start', 'picked'].includes(k) && !free('often');
+  const clear = Object.fromEntries((Object.keys(d.filled) as (keyof Answers)[]).filter((k) => !own(k) && !held(k) && free(k)).map((k) => [k, BLANK[k]])) as Partial<Answers>;
   // An answer left out with its tick was the read's too: it does not come back with the next one.
-  return { ...d, a: { ...d.a, ...clear, out: {} }, filled: {}, oldDates: false, photoFrom: clear.photo === false ? '' : d.photoFrom };
+  // One the person typed and then left out keeps its "Put back".
+  const out = Object.fromEntries(Object.entries(d.a.out).filter(([, left]) => (Object.keys(left.data) as (keyof Answers)[])
+    .some((k) => !isBlank(left.data as Answers, k) && JSON.stringify(left.data[k]) !== JSON.stringify(d.filled[k])))) as Answers['out'];
+  return { ...d, a: { ...d.a, ...clear, out }, filled: {}, oldDates: false, photoFrom: clear.photo === false ? '' : d.photoFrom };
 }
 
 const toggle = <X,>(list: X[], x: X): X[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);

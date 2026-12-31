@@ -130,6 +130,15 @@ describe('steps', () => {
     expect(v.d.photoFrom).toBe('own');
     expect(step(v, 'redo').d.a.photo).toBe(true);
   });
+  it('"Try another" keeps a photo picked after the flyer, an added date and a typed line left out', () => {
+    const read = step(step(at({ s: 'start' }), 'flyer', {}), 'found', { fill: { often: 'Dates I pick', picked: ['2099-01-13'] }, oldDates: false });
+    const photo = step(step(read, 'photo', true), 'redo');
+    expect(photo.d).toMatchObject({ photoFrom: 'own', a: { photo: true } });
+    const dated = step(step(read, 'set:picked', ['2099-01-13', '2099-01-20']), 'redo');
+    expect(dated.d.a).toMatchObject({ often: 'Dates I pick', picked: ['2099-01-13', '2099-01-20'] });
+    const off = step(step(read, 'set:venue', 'My Hall'), 'tg', 'venue');
+    expect(step(off, 'redo').d.a.out).toHaveProperty('venue');
+  });
   it('Back is one screen and empties nothing; the email and the read are left for good', () => {
     let v = at({ hist: [] }, FULL);
     for (const [a, x] of [['go', 'start'], ['begin', { to: 'gate', from: 'link' }], ['go', 'gcode'], ['authed'], ['found', { fill: {}, oldDates: false }], ['edit', 'name']] as const) v = step(v, a, x);
