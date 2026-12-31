@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Nights poster card W2: the switch on both Nights screens, and the picker wiring (join / leave / city pick / errors). */
+/** Nights poster card W2: the switch on both Nights screens, and the picker wiring (join / city pick / errors). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -130,7 +130,8 @@ describe('picker wiring, switch on', () => {
     fireEvent.click(screen.getByTestId('poster-join'));
     await waitFor(() => expect(joins()).toHaveLength(1));
     expect(joins()[0].args).toEqual({ p_city_id: 'c-lon', p_party_date: DATES[1] });
-    await waitFor(() => expect(screen.getByTestId('poster-leave').textContent).toBe('Leave Sunday'));
+    await waitFor(() => expect(screen.getByTestId('poster-note').textContent).toContain('tell you when it opens'));
+    expect(screen.queryByTestId('poster-leave')).toBeNull();
     expect(screen.getByTestId(`poster-day-${DATES[0]}`).className).toContain('in');
     expect(screen.getByTestId(`poster-day-${DATES[1]}`).className).toContain('in');
   });
@@ -144,7 +145,7 @@ describe('picker wiring, switch on', () => {
     expect(screen.getByTestId('poster-note').textContent).toContain('in for Saturday, Monday and Tuesday.');
   });
 
-  it('leave shows while joined and is hidden once the chat is open', async () => {
+  it('no Leave, neither while joined nor once the chat is open', async () => {
     h.week = [wk({ 0: inLon, 1: { state: 'open', city_id: 'c-lon', city_name: 'London', chat_id: 'c0ffee00-1111-4222-8333-444455556666', joined: 7 } })];
     mount();
     // Default night is the open chat: Open the chat, no Leave.
@@ -152,7 +153,8 @@ describe('picker wiring, switch on', () => {
     expect(screen.queryByTestId('poster-leave')).toBeNull();
     fireEvent.click(screen.getByTestId('poster-more'));
     fireEvent.click(screen.getByTestId(`poster-day-${DATES[0]}`));
-    expect(screen.getByTestId('poster-leave').textContent).toBe('Leave Saturday');
+    expect(screen.getByTestId('poster-note').textContent).toContain('tell you when it opens');
+    expect(screen.queryByTestId('poster-leave')).toBeNull();
   });
 
   it.each([

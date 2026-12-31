@@ -13,14 +13,13 @@ type Props = {
   away: string[];
   err: string | null;
   onJoin: () => void;
-  onLeave: () => void;
   onToggleMore: () => void;
   onPickDay: (date: string) => void;
   cityPick?: PosterCityPick;
 };
 
 /** Home chat row (Look D): left text, one control on the right. Same data and handlers as PartyPosterCard. */
-const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onLeave, onToggleMore, onPickDay, cityPick }: Props) => {
+const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onToggleMore, onPickDay, cityPick }: Props) => {
   const nav = useNavigate();
   const wd = dateParts(day.date).fullWeekday;
   const when = tonight ? 'tonight' : wd;
@@ -57,12 +56,9 @@ const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onLe
           {!closed && (
             <p className="pq-small">
               {day.state === 'none' && away.length > 0 && <>You&rsquo;re in for {listNames(away)}. </>}
-              {day.state === 'in' && <>We&rsquo;ll email you when it opens. </>}
+              {day.state === 'in' && <>We&rsquo;ll tell you when it opens. </>}
               {day.state === 'none' && <>Only chat members see your name. </>}
               {open && <>Only chat members see your name. Mute or report anytime. </>}
-              {day.state === 'in' && (
-                <button type="button" className="pq-lnk" disabled={busy} onClick={onLeave} data-testid="poster-leave">Leave {wd}</button>
-              )}
               {moreBtn}
             </p>
           )}

@@ -14,7 +14,6 @@ type Props = {
   /** Full weekday names of the OTHER nights the dancer is in, in date order ("Saturday", "Sunday"). */
   away: string[];
   onJoin: () => void;
-  onLeave: () => void;
   onToggleMore: () => void;
   onPickDay: (date: string) => void;
   cityPick?: PosterCityPick;
@@ -35,9 +34,9 @@ const Big = ({ text }: { text: string }) => {
 
 /**
  * Nights poster card (W1: component only, nothing mounts it). Presentational: the caller owns the
- * week query, the selected night, join / leave and the city list. Mockup idea B, spec n1..n4.
+ * week query, the selected night, join and the city list. Mockup idea B, spec n1..n4.
  */
-const PartyPosterCard = ({ day, days, tonight, more, busy, away, onJoin, onLeave, onToggleMore, onPickDay, cityPick }: Props) => {
+const PartyPosterCard = ({ day, days, tonight, more, busy, away, onJoin, onToggleMore, onPickDay, cityPick }: Props) => {
   const nav = useNavigate();
   const wd = dateParts(day.date).fullWeekday;
   const open = day.state === 'open';
@@ -73,7 +72,7 @@ const PartyPosterCard = ({ day, days, tonight, more, busy, away, onJoin, onLeave
           )}
           <p className="msg sm" data-testid="poster-note">
             {day.state === 'in' ? (
-              <>We&rsquo;ll email you when it opens in this app.</>
+              <>We&rsquo;ll tell you when it opens.</>
             ) : (
               <>
                 {!inNight && away.length > 0 ? <>You&rsquo;re in for {listNames(away)}. </> : null}
@@ -90,12 +89,7 @@ const PartyPosterCard = ({ day, days, tonight, more, busy, away, onJoin, onLeave
             {moreBtn('btn ghost sm')}
           </>
         )}
-        {day.state === 'in' && (
-          <>
-            {moreBtn('btn')}
-            <button type="button" className="lnk" disabled={busy} onClick={onLeave} data-testid="poster-leave">Leave {wd}</button>
-          </>
-        )}
+        {day.state === 'in' && moreBtn('btn')}
         {day.state === 'none' && !cityPick && (
           <>
             <button type="button" className="btn" disabled={busy} onClick={onJoin} data-testid="poster-join">

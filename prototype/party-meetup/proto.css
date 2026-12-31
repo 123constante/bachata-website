@@ -1,0 +1,26 @@
+/* Mockup chrome only: the demo bar and the phone frame. Not part of the app. */
+html,body{margin:0}
+body{overflow-x:hidden}
+#pm-app.phone{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.pm-bar{position:sticky;top:0;z-index:2000;flex:0 0 auto;background:#111;color:#fff;font-family:system-ui,sans-serif;font-size:13px;padding:4px 0 5px;border-bottom:2px solid #e23a24}
+.pm-bar .r{display:flex;gap:6px;overflow-x:auto;padding:3px 8px;scrollbar-width:none}
+.pm-bar button{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #555;background:#222;color:#fff;font-family:inherit;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.pm-bar button[aria-pressed="true"]{background:#e23a24;border-color:#e23a24}
+.pm-bar .r.c button{background:#fff;color:#111;border-color:#fff}
+.pm-bar .r.c button[aria-pressed="true"]{background:#ffd9d2;border-color:#e23a24;box-shadow:inset 0 0 0 2px #e23a24}
+#stage{position:relative;transform:translateZ(0);min-width:0;overflow-x:hidden}
+#pm-app.flow #stage{min-height:calc(100dvh - 92px)}
+#pm-app.phone #stage{flex:1 1 auto;min-height:0;overflow:hidden}
+#stage [data-testid="party-chat"]{height:100% !important}
+#stage .pmu{flex:0 0 auto}
+#stage .tn .pmu{margin:12px 0}
+/* The week's bar has 5 blocks now, not 7. */
+#stage .dancer-app[data-look="poster"] .pwk .seg{grid-template-columns:repeat(5,1fr)}
+.pm-note{max-width:420px;margin:0 auto;padding:36px 16px;text-align:center;font-family:system-ui,sans-serif;font-size:15px;line-height:1.4}
+.pm-note h1{margin:0 0 8px;font-size:22px;font-weight:800}
+.pm-note button{display:block;width:100%;min-height:48px;margin-top:14px;border:0;border-radius:12px;background:#e23a24;color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.pm-admin{min-height:100%;background:#0f172a}
+.pm-bar button.bk{background:#2b2b2b;border-style:dashed}
+.pm-cap{margin:0 0 10px;font-family:system-ui,sans-serif;font-size:13px;color:#6b6257}
+.pm-home{padding:12px}
+#stage .nights-poster-ptitle{color:#151311 !important}

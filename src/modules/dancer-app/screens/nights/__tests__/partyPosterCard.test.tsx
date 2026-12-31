@@ -22,7 +22,7 @@ type Opts = { days?: PartyDay[]; sel?: number; more?: boolean; busy?: boolean; a
 const draw = (o: Opts = {}) => {
   const days = o.days ?? mk();
   const day = days[o.sel ?? 0];
-  const fn = { onJoin: vi.fn(), onLeave: vi.fn(), onToggleMore: vi.fn(), onPickDay: vi.fn() };
+  const fn = { onJoin: vi.fn(), onToggleMore: vi.fn(), onPickDay: vi.fn() };
   render(
     <MemoryRouter initialEntries={['/app/nights']}>
       <Routes>
@@ -38,11 +38,11 @@ const buttons = () => Array.from(document.querySelectorAll('.acts button')).map(
 
 describe('joinedLine', () => {
   it.each([
-    ['not in the night', false, 5, { sticker: { num: '7', label: 'to open' }, big: 'Plan it together. Opens at 7 dancers', count: null }],
-    ['in, 3 joined (n3)', true, 3, { sticker: { num: '4', label: 'to go' }, big: '4 more dancers and it opens', count: '3 of 7 joined' }],
-    ['in, 6 joined', true, 6, { sticker: { num: '1', label: 'to go' }, big: '1 more dancer and it opens', count: '6 of 7 joined' }],
-    ['in, 2 joined: no small count', true, 2, { sticker: { num: '7', label: 'to open' }, big: `You${RQ}re in. Opens at 7 dancers`, count: null }],
-    ['in, count unknown', true, null, { sticker: { num: '7', label: 'to open' }, big: `You${RQ}re in. Opens at 7 dancers`, count: null }],
+    ['not in the night', false, 5, { sticker: { num: '5', label: 'to open' }, big: 'Plan it together. Opens at 5 dancers', count: null }],
+    ['in, 3 joined (n3)', true, 3, { sticker: { num: '2', label: 'to go' }, big: '2 more dancers and it opens', count: '3 of 5 joined' }],
+    ['in, 4 joined', true, 4, { sticker: { num: '1', label: 'to go' }, big: '1 more dancer and it opens', count: '4 of 5 joined' }],
+    ['in, 2 joined: no small count', true, 2, { sticker: { num: '5', label: 'to open' }, big: `You${RQ}re in. Opens at 5 dancers`, count: null }],
+    ['in, count unknown', true, null, { sticker: { num: '5', label: 'to open' }, big: `You${RQ}re in. Opens at 5 dancers`, count: null }],
   ])('%s', (_n, inNight, joined, want) => expect(joinedLine(inNight, joined)).toEqual(want));
 });
 
@@ -56,17 +56,17 @@ describe('parsePartyWeek joined', () => {
 describe('spec cases n1..n4 (390x844 mockup text)', () => {
   const IN3: Partial<PartyDay>[] = [{ state: 'in', joined: 3 }];
   it.each([
-    ['n1 not joined', { more: false }, null, 'Plan it together. Opens at 7 dancers', ['7', 'to open'], null, 'Only chat members see your name. Mute or report anytime.', ['Count me in', 'Other nights']],
-    ['n2 not joined + other nights', { more: true }, 7, 'Plan it together. Opens at 7 dancers', ['7', 'to open'], null, 'Only chat members see your name. Mute or report anytime.', ['Count me in', 'Hide nights']],
-    ['n3 joined', { more: false, days: mk(IN3) }, null, '4 more dancers and it opens', ['4', 'to go'], '3 of 7 joined', `We${RQ}ll email you when it opens in this app.`, ['Other nights', 'Leave Saturday']],
-    ['n4 joined + other nights', { more: true, days: mk(IN3) }, 7, '4 more dancers and it opens', ['4', 'to go'], '3 of 7 joined', `We${RQ}ll email you when it opens in this app.`, ['Hide nights', 'Leave Saturday']],
+    ['n1 not joined', { more: false }, null, 'Plan it together. Opens at 5 dancers', ['5', 'to open'], null, 'Only chat members see your name. Mute or report anytime.', ['Count me in', 'Other nights']],
+    ['n2 not joined + other nights', { more: true }, 7, 'Plan it together. Opens at 5 dancers', ['5', 'to open'], null, 'Only chat members see your name. Mute or report anytime.', ['Count me in', 'Hide nights']],
+    ['n3 joined', { more: false, days: mk(IN3) }, null, '2 more dancers and it opens', ['2', 'to go'], '3 of 5 joined', `We${RQ}ll tell you when it opens.`, ['Other nights']],
+    ['n4 joined + other nights', { more: true, days: mk(IN3) }, 7, '2 more dancers and it opens', ['2', 'to go'], '3 of 5 joined', `We${RQ}ll tell you when it opens.`, ['Hide nights']],
   ] as const)('%s', (_n, o, nDays, big, sticker, count, note, acts) => {
     draw(o as Opts);
     expect(text('h4')).toBe(`Tonight${RQ}s group chat`);
     expect(text('.sticker b')).toBe(sticker[0]);
     expect(text('.sticker .mono')).toBe(sticker[1]);
     expect(text('.big')).toBe(big);
-    expect(text('.big span')).toBe(big.startsWith('4') ? '4 more' : '7');
+    expect(text('.big span')).toBe(big.startsWith('2') ? '2 more' : '5');
     expect(text('.yes')).toBe(count ? 'In' : null);
     expect(text('.crowd .mono')).toBe(count);
     expect(text('.msg.sm')).toBe(note);
@@ -87,22 +87,21 @@ describe('states', () => {
     fireEvent.click(screen.getByText('Join Monday too'));
     expect(fn.onJoin).toHaveBeenCalledTimes(1);
   });
-  it('busy disables day buttons, join and leave', () => {
+  it('busy disables day buttons and join; once in there is no Leave', () => {
     draw({ more: true, busy: true });
     for (const b of Array.from(document.querySelectorAll('.days .day'))) expect((b as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByTestId('poster-join') as HTMLButtonElement).disabled).toBe(true);
     cleanup();
     draw({ days: mk([{ state: 'in', joined: 4 }]), busy: true });
-    expect((screen.getByTestId('poster-leave') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('poster-leave')).toBeNull();
+    expect(screen.queryByText(/leave/i)).toBeNull();
   });
-  it('day pick, more toggle and leave call their handlers', () => {
+  it('day pick and more toggle call their handlers', () => {
     const fn = draw({ more: true, days: mk([{ state: 'in', joined: 3 }]) });
     fireEvent.click(screen.getByTestId(`poster-day-${DATES[3]}`));
     expect(fn.onPickDay).toHaveBeenCalledWith(DATES[3]);
     fireEvent.click(screen.getByTestId('poster-more'));
     expect(fn.onToggleMore).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByText('Leave Saturday'));
-    expect(fn.onLeave).toHaveBeenCalledTimes(1);
   });
   it('chat open: Open the chat goes to the chat route; no Leave, no sticker, no count', () => {
     draw({ days: mk([{ state: 'open', chatId: 'chat-1', joined: 7, chatExists: true }]) });
@@ -115,8 +114,8 @@ describe('states', () => {
   it.each([[null], [0], [2]])('joined %s: no count shown, "You\u2019re in" line', (joined) => {
     draw({ days: mk([{ state: 'in', joined }]) });
     expect(screen.queryByTestId('poster-count')).toBeNull();
-    expect(text('.big')).toBe(`You${RQ}re in. Opens at 7 dancers`);
-    expect(text('.sticker b')).toBe('7');
+    expect(text('.big')).toBe(`You${RQ}re in. Opens at 5 dancers`);
+    expect(text('.sticker b')).toBe('5');
   });
   it('closed night: closed line, no join or leave', () => {
     draw({ days: mk([{ state: 'closed' }]) });

@@ -101,4 +101,5 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/app/me/photo',
   '/app/options',
   '/app/party-chat/:chatId',
+  '/party-chat/stop-emails',
 ];

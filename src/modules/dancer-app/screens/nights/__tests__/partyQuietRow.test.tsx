@@ -74,13 +74,13 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 const IN = (joined?: number): D => ({ state: 'in', city_id: 'c-lon', city_name: 'London', ...(joined === undefined ? {} : { joined }) });
 describe('state table (tonight)', () => {
   it.each([
-    ['not joined', {}, 'Meet dancers tonight', 'Join the group chat. It opens when 7 dancers are in.', 'Count me in'],
-    ['in, joined null', IN(), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
-    ['in, joined 0', IN(0), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
-    ['in, joined 2', IN(2), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
-    ['in, joined 3', IN(3), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', '4 more to open'],
-    ['in, joined 6', IN(6), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', '1 more to open'],
-    ['in, joined 7', IN(7), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 7 dancers are in.', 'Waiting for 7'],
+    ['not joined', {}, 'Meet dancers tonight', 'Join the group chat. It opens when 5 dancers are in.', 'Count me in'],
+    ['in, joined null', IN(), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 5 dancers are in.', 'Waiting for 5'],
+    ['in, joined 0', IN(0), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 5 dancers are in.', 'Waiting for 5'],
+    ['in, joined 2', IN(2), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 5 dancers are in.', 'Waiting for 5'],
+    ['in, joined 3', IN(3), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 5 dancers are in.', '2 more to open'],
+    ['in, joined 4', IN(4), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 5 dancers are in.', '1 more to open'],
+    ['in, joined 5', IN(5), `\u2713 You${RQ}re in tonight${RQ}s chat`, 'Opens when 5 dancers are in.', 'Waiting for 5'],
     ['open', { state: 'open', chat_id: 'ch1', city_id: 'c-lon', city_name: 'London' }, `Tonight${RQ}s chat is open`, 'Chat is open!', 'Open the chat'],
     ['closed', { state: 'closed' }, `Tonight${RQ}s chat`, `This night${RQ}s chat has closed for you.`, null],
     ['left', { state: 'left' }, `Tonight${RQ}s chat`, `This night${RQ}s chat has closed for you.`, null],
@@ -100,9 +100,9 @@ describe('state table (tonight)', () => {
     await screen.findByTestId('party-poster-card');
     expect(q('.pq-small')).toContain('Only chat members see your name.');
     cleanup(); h.week = wk(IN(4)); mount();
-    await screen.findByTestId('poster-leave');
-    expect(q('.pq-small')).toContain(`We${RQ}ll email you when it opens.`);
-    expect(screen.getByTestId('poster-leave').textContent).toBe('Leave Saturday');
+    await screen.findByTestId('party-poster-card');
+    expect(q('.pq-small')).toContain(`We${RQ}ll tell you when it opens.`);
+    expect(screen.queryByTestId('poster-leave')).toBeNull();
     cleanup(); h.week = wk({ state: 'open', chat_id: 'c' }); mount();
     await screen.findByTestId('party-open-chat');
     expect(q('.pq-small')).toContain('Only chat members see your name. Mute or report anytime.');
@@ -121,7 +121,7 @@ describe('state table (tonight)', () => {
 
 describe('another day uses the weekday', () => {
   it('Sunday', async () => {
-    h.week = { ...wk(), days: wk().days.map((d, i) => (i === 1 ? { ...d, state: 'in', city_id: 'c-lon', joined: 5 } : d)) };
+    h.week = { ...wk(), days: wk().days.map((d, i) => (i === 1 ? { ...d, state: 'in', city_id: 'c-lon', joined: 3 } : d)) };
     mount();
     await screen.findByTestId('party-poster-card');
     expect(q('h4')).toBe(`Meet dancers tonight`);
@@ -144,13 +144,13 @@ describe('errors replace the line', () => {
     expect(q('h4')).toBe('Meet dancers tonight');
     expect(screen.getByTestId('poster-join')).toBeTruthy();
   });
-  it('leave fails', async () => {
+  it('once in there is nothing to leave with, so nothing to fail', async () => {
     h.week = wk(IN(1));
-    h.leave = { ok: false, error: 'boom' };
     mount();
-    fireEvent.click(await screen.findByTestId('poster-leave'));
-    expect((await screen.findByTestId('party-week-error')).textContent).toBe('Could not leave. Try again.');
-    expect(quiet()?.querySelector('.pq-pill')?.textContent).toBe('Waiting for 7');
+    await screen.findByTestId('party-poster-card');
+    expect(screen.queryByText(/leave/i)).toBeNull();
+    expect(screen.queryByTestId('party-week-error')).toBeNull();
+    expect(quiet()?.querySelector('.pq-pill')?.textContent).toBe('Waiting for 5');
   });
 });
 

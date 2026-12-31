@@ -71,15 +71,6 @@ export const joinPartyDate = async (cityId: string, date: string): Promise<Party
   }
 };
 
-export const leavePartyDate = async (date: string): Promise<PartyAction> => {
-  try {
-    const { data, error } = await rpcLoose('leave_party_date_v1', { p_party_date: date });
-    return error ? { ok: false, error: 'call_failed' } : readAction(data);
-  } catch {
-    return { ok: false, error: 'call_failed' };
-  }
-};
-
 /** not_today / date_out_of_range: the week moved under the dancer. */
 export const weekMoved = (error: string | null): boolean => error === 'not_today' || error === 'date_out_of_range';
 
@@ -90,13 +81,13 @@ export const defaultDay = (w: PartyWeek, startDate?: string | null): string =>
   (w.days.some((d) => d.date === w.today) ? w.today : w.days[0]?.date ?? '');
 
 export type JoinedLine = { sticker: { num: string; label: string }; big: string; count: string | null };
-export const OPENS_AT = 7;
+export const OPENS_AT = 5;
 /** How many more dancers open the chat; null until three are in, or once it is full. */
 export const moreToOpen = (joined: number | null): number | null =>
   joined !== null && joined >= 3 && joined < OPENS_AT ? OPENS_AT - joined : null;
 /**
  * Poster card copy for one night. A count is shown only on a night the dancer is in, and only once
- * 3 to 6 have joined (never a small count); otherwise the card says it opens at 7.
+ * 3 or 4 have joined (never a small count); otherwise the card says it opens at 5.
  */
 export const joinedLine = (inNight: boolean, joined: number | null): JoinedLine => {
   if (!inNight) return { sticker: { num: String(OPENS_AT), label: 'to open' }, big: `Plan it together. Opens at ${OPENS_AT} dancers`, count: null };

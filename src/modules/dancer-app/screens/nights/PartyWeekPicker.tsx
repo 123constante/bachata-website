@@ -5,13 +5,15 @@ import { useAuth } from '@/hooks/useAuth';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { dateParts } from './nightsDates';
 import { UNREAD_KEY, fetchActiveCities, fetchPartyUnreadBatched } from './partyChatApi';
-import { DANCER_GROUP_BOX_ENABLED, NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED, defaultDay, fetchPartyWeek, joinPartyDate, leavePartyDate, weekMoved } from './partyWeekApi';
+import { DANCER_GROUP_BOX_ENABLED, NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED, OPENS_AT, defaultDay, fetchPartyWeek, joinPartyDate, weekMoved } from './partyWeekApi';
 import type { PartyDay, PartyWeek } from './partyWeekApi';
 import { DANCER_RATE_ENABLED } from './heldRatings';
 import PartyPosterCard from './PartyPosterCard';
 import PartyQuietRow from './PartyQuietRow';
 import { HOME_QUIET_ENABLED } from '../home/homeQuiet';
 import type { PosterCityPick } from './partyCardParts';
+import { MeetUnder } from '../meetup/meetHosts';
+import { openJoined } from '../meetup/meetUpApi';
 import './partyWeekPicker.css';
 
 type Props = { where: 'home' | 'nights'; ticketDates?: string[]; startDate?: string | null };
@@ -51,7 +53,7 @@ const Shell = ({ children, gb = false }: { children: React.ReactNode; gb?: boole
   </section>
 );
 
-const NEED = 7;
+const NEED = OPENS_AT;
 const CONFETTI_COLOURS = ['#e23b26', '#f0a51e', '#1f7a4d', '#151311'];
 const reducedMotion = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const weekdayOf = (d: Date, tz: string): string => new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: tz }).format(d);
@@ -95,7 +97,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const profile = useMyDancerEdit();
   const [sel, setSel] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
-  const [busy, setBusy] = useState<null | 'join' | 'leave'>(null);
+  const [busy, setBusy] = useState<null | 'join'>(null);
   const [err, setErr] = useState<string | null>(null);
   const sending = useRef(false);
   const [burst, setBurst] = useState(false);
@@ -206,24 +208,10 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
     // Drawn from the refetched week, never the join reply: already in that night in another city (no move).
     const after = qc.getQueryData<PartyWeek>(['party-week', user.id])?.days.find((d) => d.date === date);
     if (after && after.cityId && after.cityId !== cityId && after.cityName) setErr(`You\u2019re already in the ${after.cityName} group that night.`);
-  };
-
-  const leave = async () => {
-    if (sending.current) return;
-    sending.current = true;
-    setBusy('leave');
-    setErr(null);
-    const r = await leavePartyDate(day.date);
-    await refresh();
-    sending.current = false;
-    setBusy(null);
-    if (r.ok || r.error === 'chat_open') return;
-    if (weekMoved(r.error)) {
-      setSel(null);
-      setErr('That night has passed. Pick another.');
-      return;
+    else if (after && after.cityId && (after.state === 'in' || after.state === 'open')) {
+      // The meet-up card, once, right after joining.
+      void openJoined(qc, { cityId: after.cityId, cityName: after.cityName ?? '', date, uid: user.id, joined: after.joined ?? 1, chatId: after.state === 'open' ? after.chatId : null });
     }
-    setErr('Could not leave. Try again.');
   };
 
   const pickDay = (date: string) => {
@@ -252,6 +240,9 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
   const mine = day.state === 'in' || day.state === 'open';
   const when = tonight ? 'tonight' : p.fullWeekday;
 
+  // Under the card: what this person is up for that night, until the chat opens, and the sheet right after joining.
+  const meet = <MeetUnder night={day.state === 'in' && day.cityId ? { cityId: day.cityId, cityName: day.cityName ?? '', date: day.date } : null} />;
+
   if (poster || quiet) {
     // Join silently uses the home city (or the only city). No home city, home city not in the
     // active list, or the cities query failed: the inline city picker, so nobody is stuck.
@@ -271,20 +262,22 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
       .map((d) => dateParts(d.date).fullWeekday);
     if (quiet) {
       return (
-        <PartyQuietRow
-          day={day}
-          days={w.days}
-          tonight={tonight}
-          more={more}
-          busy={!!busy}
-          away={away}
-          err={err}
-          onJoin={() => { if (silent) void join(silent); }}
-          onLeave={() => void leave()}
-          onToggleMore={() => setMore((m) => !m)}
-          onPickDay={pickDay}
-          cityPick={cityPick}
-        />
+        <>
+          <PartyQuietRow
+            day={day}
+            days={w.days}
+            tonight={tonight}
+            more={more}
+            busy={!!busy}
+            away={away}
+            err={err}
+            onJoin={() => { if (silent) void join(silent); }}
+            onToggleMore={() => setMore((m) => !m)}
+            onPickDay={pickDay}
+            cityPick={cityPick}
+          />
+          {meet}
+        </>
       );
     }
     return (
@@ -297,17 +290,18 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           busy={!!busy}
           away={away}
           onJoin={() => { if (silent) void join(silent); }}
-          onLeave={() => void leave()}
           onToggleMore={() => setMore((m) => !m)}
           onPickDay={pickDay}
           cityPick={cityPick}
         />
         {err && <p className="m-0 text-[13px] font-bold text-[color:var(--b-red)]" role="alert" data-testid="party-week-error">{err}</p>}
+        {meet}
       </>
     );
   }
 
   return (
+    <>
     <Shell gb={gb}>
       <div className="days" role="group" aria-label="Pick a night">
         {w.days.map((d) => {
@@ -340,7 +334,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
             {chatOpen ? (
               <div className="big"><em>Chat is open!</em></div>
             ) : joined === null ? (
-              <p>The chat opens when 7 dancers join.</p>
+              <p>The chat opens when 5 dancers join.</p>
             ) : joined === 0 ? (
               <div className="big">Be the <em>first</em> in</div>
             ) : (
@@ -348,7 +342,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
             )}
             {joined !== null && (
               <>
-                <div className="seg" aria-hidden="true" data-testid="party-blocks">
+                <div className="seg" style={{ gridTemplateColumns: `repeat(${NEED},1fr)` }} aria-hidden="true" data-testid="party-blocks">
                   {Array.from({ length: NEED }, (_, i) => {
                     const cls = i < filled ? (mine && i === filled - 1 ? `f me${pop === day.date ? ' pop' : ''}` : 'f') : i === filled && !chatOpen ? 'next' : '';
                     return <i key={i} className={cls} />;
@@ -357,7 +351,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
                 <div className="sub" data-testid="party-count">{joined > NEED || (chatOpen && joined < NEED) ? `${joined} joined` : `${joined} of ${NEED} joined`}</div>
               </>
             )}
-            <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> We&rsquo;ll email you when the chat opens.</> : null}</p>
+            <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> We&rsquo;ll tell you when the chat opens.</> : null}</p>
             {day.state === 'none' && (
               <>
                 {cities.isPending && (
@@ -390,11 +384,6 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
                 )}
               </>
             )}
-            {day.state === 'in' && !day.chatExists && (
-              <button type="button" className="btn ghost" disabled={!!busy} onClick={() => void leave()} data-testid="party-leave">
-                {busy === 'leave' ? <>Leaving&hellip;</> : <>Leave the group</>}
-              </button>
-            )}
             {day.state === 'open' && (
               <button type="button" className="btn" onClick={() => nav(`/app/party-chat/${day.chatId}`)} data-testid="party-open-chat">Open the chat</button>
             )}
@@ -403,7 +392,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
         {!gb && day.state === 'none' && (
           <>
             <p>
-              {groupName ? <>Join the {groupName} group.</> : <>Join your city&rsquo;s group.</>} The chat opens when 7 dancers join, then you plan where to go together.
+              {groupName ? <>Join the {groupName} group.</> : <>Join your city&rsquo;s group.</>} The chat opens when 5 dancers join, then you plan where to go together.
             </p>
             {only && (
               <button type="button" className="btn" disabled={!!busy} onClick={() => void join(only.id)} data-testid="party-join-only">
@@ -437,10 +426,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
         {!gb && day.state === 'in' && (
           <>
             <span className="in2">You&rsquo;re in</span>
-            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 7 dancers have joined. We&rsquo;ll email you when it does.</p>
-            <button type="button" className="btn ghost" disabled={!!busy} onClick={() => void leave()} data-testid="party-leave">
-              {busy === 'leave' ? <>Leaving&hellip;</> : <>Leave this night</>}
-            </button>
+            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 5 dancers have joined. We&rsquo;ll tell you when it does.</p>
           </>
         )}
         {!gb && day.state === 'open' && (
@@ -455,5 +441,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
       </div>
       {burst && <Confetti />}
     </Shell>
+    {meet}
+    </>
   );
 };

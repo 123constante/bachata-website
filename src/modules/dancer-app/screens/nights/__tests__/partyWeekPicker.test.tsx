@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   week: [] as unknown[],
   join: [] as unknown[],
   leave: [] as unknown[],
+  card: null as unknown,
   unread: {} as Record<string, unknown>,
   cities: [] as unknown[],
   home: { id: 'c-lon', name: 'London' } as { id: string; name: string } | null,
@@ -29,6 +30,7 @@ vi.mock('@/integrations/supabase/rpcLoose', async () => {
     if (fn === 'get_party_week_v1') return reply(await next(h.week));
     if (fn === 'register_party_interest_v1') { if (h.hold) await h.hold; const v = next(h.join); if (v === 'THROW') throw new Error('network down'); return reply(v); }
     if (fn === 'leave_party_date_v1') { if (h.hold) await h.hold; return reply(next(h.leave)); }
+    if (fn === 'get_party_meetup_v1' && h.card) return reply(h.card);
     if (fn === 'get_party_chat_unread_v1') return reply(h.unread[args?.p_chat_id as string] ?? { ok: true, muted: false, unread: 0 });
     return { data: null, error: { message: `unexpected ${fn}` } };
   }),
@@ -82,7 +84,7 @@ const day = (i: number) => screen.getByTestId(`party-day-${DATES[i]}`);
 
 beforeEach(() => {
   h.calls = []; h.week = [wk()]; h.join = [{ ok: true }]; h.leave = [{ ok: true, already: false }];
-  h.unread = {}; h.cities = [[LON, MAN]]; h.home = LON; h.user = { id: 'u1' }; h.hold = null; h.citiesHold = null;
+  h.card = null; h.unread = {}; h.cities = [[LON, MAN]]; h.home = LON; h.user = { id: 'u1' }; h.hold = null; h.citiesHold = null;
   flags(true);
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
@@ -94,6 +96,21 @@ describe('flags', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(container.querySelector('.pwk')).toBeNull();
     expect(h.calls).toHaveLength(0);
+  });
+});
+
+describe('the meet-up card', () => {
+  it.each([['tonight', 0], ['a later night', 3]])('joining %s shows it once, for that date and city', async (_n, i) => {
+    h.card = { ok: true, joined: true, options: [{ id: 'after', label: 'After-party', count: 0, faces: [], on: false }], parties: [], wheres: [] };
+    h.week = [wk(), wk({ [i]: inLon })];
+    mount();
+    await ready();
+    fireEvent.click(day(i));
+    fireEvent.click(await screen.findByTestId('party-join-home'));
+    expect(await screen.findByTestId('meet-opt-after')).toBeTruthy();
+    expect(document.querySelectorAll('.pmu-sheet')).toHaveLength(1);
+    expect(h.calls.find((c) => c.fn === 'get_party_meetup_v1')?.args).toEqual({ p_city_id: 'c-lon', p_party_date: DATES[i] });
+    expect(count('register_party_interest_v1')).toBe(1);
   });
 });
 
@@ -114,8 +131,8 @@ describe('parsePartyWeek', () => {
 
 describe('every state x where', () => {
   const CASES: [string, D, RegExp, string[]][] = [
-    ['none', {}, /Join the London group\. The chat opens when 7 dancers join/, ['party-join-home', 'party-other-city']],
-    ['in', inLon, /London group\. The chat opens when 7 dancers have joined\. We\u2019ll email you when it does\./, ['party-leave']],
+    ['none', {}, /Join the London group\. The chat opens when 5 dancers join/, ['party-join-home', 'party-other-city']],
+    ['in', inLon, /London group\. The chat opens when 5 dancers have joined\. We\u2019ll tell you when it does\./, []],
     ['open', openLon, /Plan your pre-party or after-party with the group\./, ['party-open-chat']],
     ['left', { state: 'left', city_id: 'c-lon', city_name: 'London' }, /This night\u2019s chat has closed for you\./, []],
     ['closed', { state: 'closed', city_id: 'c-lon', city_name: 'London', chat_id: CHAT }, /This night\u2019s chat has closed for you\./, []],
@@ -132,10 +149,10 @@ describe('every state x where', () => {
       expect(pick.querySelectorAll('button')).toHaveLength(buttons.length);
       if (state === 'in') expect(screen.getByText('You\u2019re in')).toBeTruthy();
       if (state === 'open') expect(screen.getByRole('heading', { name: 'London group is open' })).toBeTruthy();
-      // No head count anywhere: the only digit next to "dancers" is the fixed 7 threshold.
+      // No head count anywhere: the only digit next to "dancers" is the fixed 5 threshold.
       const all = document.body.textContent ?? '';
-      expect(all).not.toMatch(/people|going|\d+\s*(\/|of)\s*7/i);
-      expect((all.match(/\d+\s+dancers/g) ?? []).every((m) => m === '7 dancers')).toBe(true);
+      expect(all).not.toMatch(/people|going|\d+\s*(\/|of)\s*5/i);
+      expect((all.match(/\d+\s+dancers/g) ?? []).every((m) => m === '5 dancers')).toBe(true);
     });
   }
   it('open button goes to the chat', async () => {
@@ -164,11 +181,13 @@ describe('start day', () => {
     h.week = [wk({ 4: inLon })];
     mount();
     await ready();
-    const before = h.calls.length;
+    // A night this person is in reads its meet-up card; nothing else is asked.
+    const others = () => h.calls.filter((c) => c.fn !== 'get_party_meetup_v1').length;
+    const before = others();
     fireEvent.click(day(4));
     expect(day(4).className).toMatch(/\bsel\b/);
     expect(day(4).className).toMatch(/\bin\b/);
-    expect(h.calls.length).toBe(before);
+    expect(others()).toBe(before);
     expect(day(4).getAttribute('aria-label')).toBe("Saturday 5 December, you're in London");
     expect(day(0).getAttribute('aria-label')).toBe('Tuesday 1 December');
     expect(day(0).textContent).toBe('Tue1');
@@ -313,16 +332,16 @@ describe('day buttons while sending', () => {
 
 describe('day buttons re-enable after every kind of settle', () => {
   it.each([
-    ['leave ok', 'leave', { ok: true, already: false }, wk({ 0: inLon })],
+    ['join ok', 'join', { ok: true }, wk()],
     ['join ok:false', 'join', { ok: false, error: 'city_not_found' }, wk()],
     ['join throws', 'join', 'THROW', wk()],
-  ] as const)('%s: disabled while pending, enabled after', async (_n, kind, r, week) => {
+  ] as const)('%s: disabled while pending, enabled after', async (_n, _kind, r, week) => {
     let release!: () => void;
     h.hold = new Promise<void>((res) => { release = res; });
     h.week = [week];
-    if (kind === 'leave') h.leave = [r]; else h.join = [r];
+    h.join = [r];
     mount();
-    fireEvent.click(await screen.findByTestId(kind === 'leave' ? 'party-leave' : 'party-join-home'));
+    fireEvent.click(await screen.findByTestId('party-join-home'));
     await waitFor(() => expect((day(0) as HTMLButtonElement).disabled).toBe(true));
     for (let i = 0; i < 7; i++) expect((day(i) as HTMLButtonElement).disabled).toBe(true);
     release();
@@ -331,22 +350,18 @@ describe('day buttons re-enable after every kind of settle', () => {
   });
 });
 
-describe('leave', () => {
+describe('no way to leave', () => {
   it.each([
-    ['ok', { ok: true, already: false }, wk(), null, 'none'],
-    ['fail', { ok: false, error: 'boom' }, wk({ 0: inLon }), 'Could not leave. Try again.', 'in'],
-    ['network', new Error('net'), wk({ 0: inLon }), 'Could not leave. Try again.', 'in'],
-    ['chat_open', { ok: false, error: 'chat_open' }, wk({ 0: openLon }), null, 'open'],
-  ])('%s', async (_n, r, after, line, state) => {
-    h.week = [wk({ 0: inLon }), after];
-    h.leave = [r];
+    ['in', inLon],
+    ['open', openLon],
+    ['in, the chat exists already', { ...inLon, chat_exists: true }],
+  ])('%s', async (_n, d) => {
+    h.week = [wk({ 0: d as D })];
     mount();
-    fireEvent.click(await screen.findByTestId('party-leave'));
-    await screen.findByTestId(`party-pick-${state}`);
-    expect(h.calls.find((c) => c.fn === 'leave_party_date_v1')?.args).toEqual({ p_party_date: DATES[0] });
-    expect(count('get_party_week_v1')).toBe(2);
-    if (line) expect((await screen.findByRole('alert')).textContent).toBe(line);
-    else expect(screen.queryByRole('alert')).toBeNull();
+    await ready();
+    expect(screen.queryByTestId('party-leave')).toBeNull();
+    expect(screen.queryByText(/leave/i)).toBeNull();
+    expect(count('leave_party_date_v1')).toBe(0);
   });
 });
 
@@ -413,10 +428,10 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
   });
 
   it.each([
-    [0, /Be the first in/, '0 of 7 joined', 0],
-    [4, /Only 3 more and it opens/, '4 of 7 joined', 4],
-    [7, /Chat is open!/, '7 of 7 joined', 7],
-    [9, /Chat is open!/, '9 joined', 7],
+    [0, /Be the first in/, '0 of 5 joined', 0],
+    [4, /Only 1 more and it opens/, '4 of 5 joined', 4],
+    [5, /Chat is open!/, '5 of 5 joined', 5],
+    [9, /Chat is open!/, '9 joined', 5],
   ])('%s joined', async (n, big, line, filled) => {
     gbOn();
     h.week = [withJoined(0, n)];
@@ -427,7 +442,7 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     const b = blocks(container as HTMLElement);
     expect(b.filter((c) => c.includes('f'))).toHaveLength(filled);
     expect(b.filter((c) => c.includes('me'))).toHaveLength(0);
-    expect(b.filter((c) => c === 'next')).toHaveLength(n >= 7 ? 0 : 1);
+    expect(b.filter((c) => c === 'next')).toHaveLength(n >= 5 ? 0 : 1);
     expect(screen.getByText('Pre-party or after-party?').tagName).toBe('H4');
     expect(screen.getByText('Pick a day this week')).toBeTruthy();
     expect(container.querySelector('.tag')?.textContent).toMatch(/closes tomorrow at 12 noon/);
@@ -438,7 +453,7 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     h.week = [withJoined(0, undefined)];
     const { container } = mount();
     await ready();
-    expect(screen.getByText('The chat opens when 7 dancers join.')).toBeTruthy();
+    expect(screen.getByText('The chat opens when 5 dancers join.')).toBeTruthy();
     expect(container.querySelector('.big, .seg, .sub')).toBeNull();
   });
 
@@ -450,15 +465,15 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     expect(container.querySelector('.big')?.textContent).toBe('Chat is open!');
   });
 
-  it('amber block only when I am in; leave hidden once chatExists', async () => {
+  it('amber block only when I am in; no Leave before or after the chat exists', async () => {
     gbOn();
     h.week = [withJoined(0, 3, {}, inLon)];
     const a = mount();
     await ready();
     expect(blocks(a.container as HTMLElement)[2]).toContain('me');
     expect(screen.getByText('You\u2019re in')).toBeTruthy();
-    expect(screen.getByTestId('party-leave').textContent).toBe('Leave the group');
-    expect(screen.getByText(/We\u2019ll email you when the chat opens/)).toBeTruthy();
+    expect(screen.queryByTestId('party-leave')).toBeNull();
+    expect(screen.getByText(/We\u2019ll tell you when the chat opens/)).toBeTruthy();
     cleanup();
     h.week = [withJoined(0, 3, { chat_exists: true }, inLon)];
     mount();
@@ -580,7 +595,7 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     expect(screen.getByText('London group is open')).toBeTruthy();
   });
 
-  it('fix 3: chat open with fewer than 7 says N joined, no dashed or pulsing block', async () => {
+  it('fix 3: chat open with fewer than 5 says N joined, no dashed or pulsing block', async () => {
     gbOn();
     h.week = [withJoined(0, 2, { chat_exists: true })];
     const { container } = mount();

@@ -1,0 +1,174 @@
+[
+ {
+  "case": "t-none",
+  "elements": 125
+ },
+ {
+  "case": "t-one",
+  "elements": 147
+ },
+ {
+  "case": "t-many",
+  "elements": 152
+ },
+ {
+  "case": "t-out",
+  "elements": 147
+ },
+ {
+  "case": "t-back",
+  "elements": 193
+ },
+ {
+  "case": "n-join",
+  "elements": 41
+ },
+ {
+  "case": "n-in",
+  "elements": 88
+ },
+ {
+  "case": "n-open",
+  "elements": 39
+ },
+ {
+  "case": "h-join",
+  "elements": 37
+ },
+ {
+  "case": "h-in",
+  "elements": 82
+ },
+ {
+  "case": "h-open",
+  "elements": 37
+ },
+ {
+  "case": "c-none",
+  "elements": 67
+ },
+ {
+  "case": "c-one",
+  "elements": 108
+ },
+ {
+  "case": "c-many",
+  "elements": 206
+ },
+ {
+  "case": "c-closed",
+  "elements": 98
+ },
+ {
+  "case": "c-menu",
+  "elements": 111
+ },
+ {
+  "case": "c-draft",
+  "elements": 134
+ },
+ {
+  "case": "c-same",
+  "elements": 134
+ },
+ {
+  "case": "wp-none",
+  "elements": 167
+ },
+ {
+  "case": "wp-one",
+  "elements": 180
+ },
+ {
+  "case": "wp-many",
+  "elements": 196
+ },
+ {
+  "case": "wp-hidden",
+  "elements": 188
+ },
+ {
+  "case": "w-none",
+  "elements": 117
+ },
+ {
+  "case": "w-one",
+  "elements": 132
+ },
+ {
+  "case": "w-many",
+  "elements": 206
+ },
+ {
+  "case": "w-closed",
+  "elements": 139
+ },
+ {
+  "case": "p-one",
+  "elements": 146
+ },
+ {
+  "case": "p-many",
+  "elements": 234
+ },
+ {
+  "case": "p-closed",
+  "elements": 154
+ },
+ {
+  "case": "e-where",
+  "elements": 26
+ },
+ {
+  "case": "e-other",
+  "elements": 26
+ },
+ {
+  "case": "e-plan",
+  "elements": 29
+ },
+ {
+  "case": "s-ok",
+  "elements": 99
+ },
+ {
+  "case": "s-old",
+  "elements": 98
+ },
+ {
+  "case": "s-bad",
+  "elements": 98
+ },
+ {
+  "case": "a-none",
+  "elements": 61
+ },
+ {
+  "case": "a-one",
+  "elements": 94
+ },
+ {
+  "case": "a-many",
+  "elements": 174
+ },
+ {
+  "case": "a-past",
+  "elements": 175
+ },
+ {
+  "case": "a-list",
+  "elements": 40
+ },
+ {
+  "case": "a-reports",
+  "elements": 47
+ },
+ {
+  "case": "a-load",
+  "elements": 22
+ },
+ {
+  "case": "a-error",
+  "elements": 22
+ }
+]
