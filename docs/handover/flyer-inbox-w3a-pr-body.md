@@ -90,6 +90,41 @@ The review found that a one-date time save on a night with a class and a party c
 - **Still open:** if a session is added to the weekly programme while a card with one session is open, the save can still send an end. That edit does not appear to raise the date's version, so nothing refuses the save (read in the live functions, not run). Closing it needs `applyCard.ts` or the server, both outside this brief.
 - An added session with no start time counts as a session here and not on the server. The end is then blocked when it need not be. The count lives in `shared/seriesModel.ts`, outside this brief.
 
+## Walk fix 2
+Brief `flyer-inbox-w3a-fix2` (dt_e8619013c02a). Code in `Card.tsx`, `cardData.ts`, `changePlan.ts`, `parts.tsx`. What is sent to the server did not change.
+
+- **"Everything on the flyer matches the calendar"** shows only when the read event has nothing that could not be compared (guest, price, ticket link, class times) and its printed date is on the calendar. Otherwise the card's other sentence. With no picture, such a flyer now says "Not everything compared" (the list's words), not "Nothing differs".
+- **No date picked, and the flyer's time is not the time of every coming date:** neither sentence shows, because "the time ... we could read match" would be false. The drawing shows no sentence there either. This goes one step past the brief, which asked for the other sentence.
+- **"every Friday"** needs at least two coming dates, all on that weekday, with 7 days as the smallest gap. A cancelled week still counts as a week. An event whose repeat rule is monthly never gets a weekday, because one live monthly event has dates 7 days apart. "every week" in the two hints became "every date" for those events.
+- **Times** show as "7pm to 12am", with the existing `timeWord`.
+- **As drawn:** "Sundays, 7pm" under the name of a weekly event and in "Which event is it?" rows; the date on each row of a flyer with several events; "Bin" at the right edge; intro and sent words at the drawn size (11.9px at 390 wide, measured in both); "The older flyer"; "Description".
+
+Drawn, but left out:
+- "First Thursday, 8pm" and "One date: Sat 23 Jan": the calendar data has no repeat rule and only coming dates. These rows show the next date.
+- The "New picture" line and "New event" tag on rows of a flyer with several events, and the city after the venue name.
+
+### Verified
+- 23 new tests, 265 in the folder. Before the last fix, the new and changed tests were run on the old code: 35 failed there. 14 of those are older tests that expected the old wording ("19:00 to 23:00", rows without a date); only their expected words changed.
+- Production, read-only, 55 live or paused events, coming dates: 22 weekly with gaps of 7 only; 1 weekly on two days (says "every date"); 8 monthly (smallest gap 7 in one, 14 to 28 in the others); 12 with no coming date; 12 with one.
+- Browser, production build with a stand-in server, 390x844 and 320x640: matching flyer, guest, missing date, monthly, changes, several events, unsure event. Nothing spills sideways. At 390 the text sizes and the place of "Bin" equal the drawing built from ac7fe4a97. This was before the "no date picked" fix, which only hides a sentence and changes a label; tests cover it.
+- One independent review: no change to what is sent, no loosened test. Its first point is the "no date picked" fix; the other three are listed below.
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p .` on 7bae94c | 0 errors in branch files |
+| flyer-inbox tests on 7bae94c | 265 pass |
+| `test:unit` | 48,838 pass, 17 fail, in 5 files this PR does not touch: `integrityCouldNotRun` and four contract files that call the live database. The same 5 files and count were red on `main` (822aee8e0) in the last run above; not re-run on `main` today. Started on 1bae501, so the last fix came in during it; the flyer-inbox folder was run again after |
+| knip, dancer isolation, mojibake, integrity (on 1bae501) | pass |
+| eslint on the folder | 0 errors, 3 warnings in `parts.tsx` that were there before |
+
+Build rules: 4 (shapes: "names a weekday only when it runs every week", "says everything matches only when it was all compared"), 5 (changed words: old test values updated, `timeWord` reused). 1, 2, 3, 6, 7: n/a, saving, loading, kept ticks and guards did not change.
+
+### Not verified, and still open
+- A real phone, the Vercel preview, a real save, and the CI jobs not listed above.
+- **After saving a monthly event for every date, the message still says "every week".** It is in `CardPage.tsx`, outside this brief.
+- A flyer with another organiser's name can still say "Everything on the flyer matches": the organiser is read but never compared.
+- In "Which event is it?" rows, a monthly event with dates 7 days apart can still say "Fridays, 7pm": that list has no repeat rule.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WoGkiBoyJuz9nc9P5Wt4Ye
