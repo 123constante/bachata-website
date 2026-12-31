@@ -20,6 +20,10 @@ interface ChangeRow {
   flyer: string;
   /** Why it cannot be ticked here. */
   why?: string;
+  /** What else ticking it does. */
+  note?: string;
+  /** The part of it that is changed on the event page instead. */
+  elsewhere?: string;
 }
 export interface PlanInput {
   scope: Scope;
@@ -39,6 +43,7 @@ export interface Plan {
   cover: string | null;
 }
 
+const END_ELSEWHERE = 'Change the end time on the event page.';
 const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const clock = (m: number) => { const x = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
 const span = (start: string | null, end: string | null) => (start ? (end ? `${start} to ${end}` : start) : 'Not set');
@@ -91,11 +96,17 @@ export function planChanges({ scope, facts, words, ws, detail, series, venues }:
   const noEnd = readable && !!now.start && !now.end && !!printedEnd;
   // The server moves the end a date has and cannot give it a first one: it would say saved and keep none.
   const endStays = noEnd && !every;
+  // Given an end, the server writes it on the session with the latest clock time: past midnight that is the class, not the party.
+  // So a date with several sessions gets a start only, which moves them all by the same amount.
+  const several = (own?.sessionCount ?? 0) > 1;
+  const moves = start !== now.start;
+  const otherEnd = several && !!printedEnd && printedEnd !== (moves ? kept : now.end);
   const rows: ChangeRow[] = [];
   if (differs.includes('time') || noEnd || (readable && !now.start && !!facts.start)) {
     rows.push({
-      id: 'time', title: 'Time', now: span(now.start, now.end), flyer: span(start, endStays && start !== now.start ? null : end),
-      ...(endStays && start === now.start ? { why: 'This date has no end time yet. Add it on the event page.' } : null),
+      id: 'time', title: 'Time', now: span(now.start, now.end), flyer: span(start, (endStays || several) && moves ? null : end),
+      ...(several ? (moves ? { note: 'All sessions on this date move by the same amount.', ...(otherEnd ? { elsewhere: END_ELSEWHERE } : null) } : { why: END_ELSEWHERE })
+        : endStays && !moves ? { why: 'This date has no end time yet. Add it on the event page.' } : null),
       ...(ws.series.format === 'festival' || ws.series.festival_id ? { why: 'Festival times are not changed here.' }
         : every && !session ? { why: 'This event has more than one session, or a date at its own time.' } : null),
     });
@@ -109,7 +120,7 @@ export function planChanges({ scope, facts, words, ws, detail, series, venues }:
   if (differs.includes('name')) {
     rows.push({ id: 'name', title: 'Name', now: now.name, flyer: facts.title ?? '', ...((facts.title ?? '').length > DATE_NAME_MAX ? { why: `The name is longer than ${DATE_NAME_MAX} letters.` } : null) });
   }
-  return { rows, venueId: venue?.id ?? null, start, end: endStays ? null : end, cover: now.cover };
+  return { rows, venueId: venue?.id ?? null, start, end: endStays || several ? null : end, cover: now.cover };
 }
 
 export interface Ticked {

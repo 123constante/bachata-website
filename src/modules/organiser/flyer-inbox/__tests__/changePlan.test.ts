@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn() } }));
 
 import type { EventWorkspace } from '../../events/eventModel';
-import type { DateDetail } from '../../shared/seriesModel';
+import { parseDateDetail, type DateDetail } from '../../shared/seriesModel';
 import { canOpen, stageOf } from '../cardData';
 import { commandsFor, planChanges, venueOnList, type PlanInput, type Scope } from '../changePlan';
 import type { InboxCard } from '../inboxApi';
@@ -63,6 +63,38 @@ describe('what differs', () => {
   });
   it('an exact venue name wins over a longer one', () => {
     expect(venueOnList('Dance Loft', [...venues, { id: 'v9', name: 'Dance Loft Annex' } as (typeof venues)[number]])?.id).toBe('v2');
+  });
+});
+
+describe('a date with several sessions', () => {
+  const MOVES = 'All sessions on this date move by the same amount.';
+  const ELSEWHERE = 'Change the end time on the event page.';
+  // A 20:00 to 21:00 class, then a party from 21:00 to 01:00.
+  const night = (f: Partial<FlyerFacts>, d: Partial<DateDetail> = {}) => input('one', f, { detail: detail({ start: '20:00', end: '01:00', sessionCount: 2, ...d }) });
+  const sent = (start: string) => [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: start, new_local_end: null } } }];
+  it.each<[string, PlanInput, object | null, unknown[]]>([
+    ['start only', night({ start: '20:30', end: null }), { now: '20:00 to 01:00', flyer: '20:30', note: MOVES }, sent('20:30')],
+    ['start, and an end that moves with it', night({ start: '20:30', end: '01:30' }), { now: '20:00 to 01:00', flyer: '20:30', note: MOVES }, sent('20:30')],
+    ['start, and another end', night({ start: '20:30', end: '01:00' }), { now: '20:00 to 01:00', flyer: '20:30', note: MOVES, elsewhere: ELSEWHERE }, sent('20:30')],
+    ['a start past midnight', night({ start: '00:30', end: '04:00' }), { now: '20:00 to 01:00', flyer: '00:30', note: MOVES, elsewhere: ELSEWHERE }, sent('00:30')],
+    ['end only', night({ start: '20:00', end: '02:00' }), { now: '20:00 to 01:00', flyer: '20:00 to 02:00', why: ELSEWHERE }, []],
+    ['end only, no start on the flyer', night({ start: null, end: '02:00' }), { now: '20:00 to 01:00', flyer: '20:00 to 02:00', why: ELSEWHERE }, []],
+    ['no end on the date, end only', night({ start: '20:00', end: '02:00' }, { end: null }), { now: '20:00', flyer: '20:00 to 02:00', why: ELSEWHERE }, []],
+    ['no end on the date, start and end', night({ start: '20:30', end: '02:00' }, { end: null }), { now: '20:00', flyer: '20:30', note: MOVES, elsewhere: ELSEWHERE }, sent('20:30')],
+    ['the same times', night({ start: '20:00', end: '01:00' }), null, []],
+    ['a festival', input('one', { start: '20:30' }, { ws: ws({ format: 'festival' }), detail: detail({ sessionCount: 5 }) }), { why: 'Festival times are not changed here.' }, []],
+    ['one session: start and end, as before', night({ start: '20:30', end: '02:00' }, { sessionCount: 1 }), { now: '20:00 to 01:00', flyer: '20:30 to 02:00' }, [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: '20:30', new_local_end: '02:00' } } }]],
+    ['one session: end only, as before', night({ start: '20:00', end: '02:00' }, { sessionCount: 1 }), { now: '20:00 to 01:00', flyer: '20:00 to 02:00' }, [{ target_id: 'o-2027-01-08', expected_version: 3, command: { kind: 'occurrence.set_time', payload: { new_local_start: '20:00', new_local_end: '02:00' } } }]],
+  ])('%s', (_n, i, row, commands) => {
+    const { rows } = planChanges(i);
+    if (row && 'why' in row) expect(rows).toEqual([expect.objectContaining(row)]);
+    else expect(rows).toEqual(row ? [{ id: 'time', title: 'Time', ...row }] : []);
+    expect(send(i)).toEqual(commands);
+  });
+  it('counts the sessions the date really has: added ones yes, cancelled and untimed ones no', () => {
+    const item = (o: object = {}) => ({ start_time: '20:00:00', end_time: '21:00:00', ...o });
+    const count = (program: unknown, added: unknown) => parseDateDetail({ program, added_sessions: added }).sessionCount;
+    expect([count([item(), item({ cancelled: true })], []), count([item()], [item()]), count([item(), item({ start_time: null })], null), count(null, null)]).toEqual([1, 2, 1, 0]);
   });
 });
 

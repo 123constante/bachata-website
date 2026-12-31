@@ -35,7 +35,7 @@ const FRIDAY = { series_id: 's1', name: 'Friday Fusion', status: 'live', organis
 const OTHER = { ...FRIDAY, series_id: 's2', name: 'Sunday Social', dates: [date('2027-01-10')] };
 
 /** A small copy of the server's rules: one card, one version, done answers a replay. */
-let db: { cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
+let db: { program?: any[]; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
 let hook: ((fn: string, a: any) => any) | null;
 const ok = (data: unknown) => ({ data, error: null });
 async function server(fn: string, a: any): Promise<any> {
@@ -66,7 +66,7 @@ async function server(fn: string, a: any): Promise<any> {
       program: [{ day: { id: 'd' }, sections: [{ section: { id: 'x', kind: 'party' }, items: [{ item: { id: 'i', type: 'party', title: 'P', start_time: '19:00:00', end_time: '23:00:00' }, people: [] }] }] }] }, occurrences: [] });
   }
   if (fn === 'event_view_batch_p5' || fn === 'event_view_p5') {
-    const view = (id: string) => ({ event: { venue_id: 'v1' }, occurrence: { id, date: id.slice(2), version: db.dateVersion }, schedule: { local_start_time: '19:00', local_end_time: '23:00' } });
+    const view = (id: string) => ({ event: { venue_id: 'v1' }, occurrence: { id, date: id.slice(2), version: db.dateVersion }, schedule: { local_start_time: '19:00', local_end_time: '23:00' }, program: db.program });
     if (fn === 'event_view_p5') return ok(view(a.p_target.occurrence_id));
     return { data: null, error: { code: 'P0001', message: 'viewer_role_mismatch' } };
   }
@@ -213,6 +213,41 @@ describe('saving', () => {
     await text(words);
     expect(db.writes).toHaveLength(0);
     expect(where).toBe(`?card=${C1}`);
+  });
+});
+
+describe('a date with a class and a party', () => {
+  beforeEach(() => { db.program = [{ start_time: '19:00:00', end_time: '20:00:00' }, { start_time: '20:00:00', end_time: '23:00:00' }]; });
+  it('a new start and end: only the start is sent, and the card says where the end is changed', async () => {
+    show(); const row = await btn(/^Time/);
+    expect(row.textContent).toContain('All sessions on this date move by the same amount.');
+    expect(row.textContent).not.toContain('23:30');
+    await text(/The end is not changed here\. Change the end time on the event page\./);
+    expect(screen.getByRole('link', { name: 'Open the event' }).getAttribute('href')).toBe('/account/p3/events/s1');
+    await tap(/^Time/); await tap(/^Save 1/);
+    await waitFor(() => expect(db.writes).toHaveLength(1));
+    expect(db.writes[0].map((i: any) => i.envelope.command)).toEqual([{ kind: 'occurrence.set_time', payload: { new_local_start: '20:00', new_local_end: null } }]);
+  });
+  it('only the end differs: it cannot be ticked, also after a reload, and nothing can be saved', async () => {
+    db.cards = [mk(C1, {}, { start_time: '19:00' })];
+    for (let i = 0; i < 2; i += 1) {
+      show();
+      const row = await screen.findByTestId('row-blocked');
+      expect(row.textContent).toContain('19:00 to 23:00');
+      expect(row.textContent).toContain('Change the end time on the event page');
+      expect(row.querySelector('a')?.getAttribute('href')).toBe('/account/p3/events/s1');
+      expect(screen.queryByRole('button', { name: /^Time/ })).toBeNull();
+      expect((await btn(/^Save/) as HTMLButtonElement).disabled).toBe(true);
+      cleanup();
+    }
+    expect(applies()).toHaveLength(0);
+  });
+  it('a second session was added meanwhile: the old tick is not kept', async () => {
+    db.program = undefined; db.cards = [mk(C1, {}, { start_time: '19:00' })];
+    show(); await tap(/^Time/); cleanup();
+    db.program = [{ start_time: '19:00:00' }, { start_time: '20:00:00' }];
+    show(); await screen.findByTestId('row-blocked'); await tap(/^Picture/); await btn('Save 1 change to Fri 8 Jan');
+    expect(Object.values(sessionStorage).join()).not.toContain('"time":true');
   });
 });
 

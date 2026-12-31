@@ -181,7 +181,7 @@ function ArtCard({ kit, about, event }: { kit: Kit; about: About; event: EventVi
   );
 }
 
-function TickRow({ on, title, onClick, children, why, href }: { on: boolean; title: string; onClick: () => void; children: ReactNode; why?: string; href: string }) {
+function TickRow({ on, title, onClick, children, why, note, elsewhere, href }: { on: boolean; title: string; onClick: () => void; children: ReactNode; why?: string; note?: string; elsewhere?: string; href: string }) {
   const values = <span style={{ display: 'grid', gridTemplateColumns: '48px minmax(0, 1fr)', gap: '2px 8px', fontSize: 15, marginTop: 6, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{children}</span>;
   if (why) {
     return (
@@ -192,12 +192,20 @@ function TickRow({ on, title, onClick, children, why, href }: { on: boolean; tit
       </div>
     );
   }
-  return (
+  const row = (
     <button type="button" aria-pressed={on} onClick={onClick} className="p3-card" style={{ width: '100%', textAlign: 'left', ...(on ? { borderColor: 'var(--fg)' } : null) }}>
       <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, fontWeight: 700 }}>{title}<Box on={on} /></span>
       {values}
+      {note && <span className="p3-note" style={{ display: 'block', marginTop: 6 }}>{note}</span>}
     </button>
   );
+  return elsewhere ? (
+    <div>
+      {row}
+      <p className="p3-note" style={{ marginTop: 6 }}>The end is not changed here. {elsewhere}</p>
+      <Link className="p3-link" style={LINK} to={href}>Open the event</Link>
+    </div>
+  ) : row;
 }
 
 /** People with a place are always emailed, so this only says so. */
@@ -255,7 +263,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
           {kit.hasPicture && <TickRow href={event.editorHref} on={!!d.k.pic} title="Picture" onClick={() => kit.tick('pic', !d.k.pic)}>{vals(plan.cover ? 'The older picture' : 'No picture', 'This flyer')}</TickRow>}
           {scope === 'every' && d.k.pic && <OwnPictures kit={kit} dates={event.ownPictures} />}
           {plan.rows.map((c) => (
-            <TickRow key={c.id} href={event.editorHref} why={c.why} on={!!d.k[c.id]} title={c.title} onClick={() => kit.tick(c.id, !d.k[c.id])}>{vals(c.now, c.flyer)}</TickRow>
+            <TickRow key={c.id} href={event.editorHref} why={c.why} note={c.note} elsewhere={c.elsewhere} on={!!d.k[c.id]} title={c.title} onClick={() => kit.tick(c.id, !d.k[c.id])}>{vals(c.now, c.flyer)}</TickRow>
           ))}
           <People kit={kit} where={scope === 'every' ? 'the coming dates' : date} />
         </>
@@ -348,7 +356,10 @@ function Zoom({ kit, onClose }: { kit: Kit; onClose: () => void }) {
 export default function Card(props: CardProps) {
   const [zoomed, setZoomed] = useState(false);
   const { stage, d, set } = props;
-  const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...d.k, [key]: on } }) };
+  // A tick from before a row was blocked is dropped, so it cannot come back later.
+  const blocked = props.event?.plan.rows.flatMap((r): string[] => (r.why ? [r.id] : [])) ?? [];
+  const ticks = Object.fromEntries(Object.entries(d.k).filter(([key]) => !blocked.includes(key)));
+  const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...ticks, [key]: on } }) };
   const [close] = useState(() => () => setZoomed(false));
   const inBar = stage.s === 'event' && !!props.event; // these cards say a problem right above their buttons
   return (
