@@ -6,6 +6,7 @@ import { timeWord } from '../p3/model/time';
 import { shortLabel } from '../p3/v2/whenModel';
 import { parseRead, saveStatus, type InboxCard, type InboxRow } from './inboxApi';
 import { matchFlyer, sameVenue, settleDates, type FlyerFacts, type MatchDate, type MatchSeries } from './match';
+import { planCancel, type CancelJob } from './cancelPlan';
 import type { Scope } from './changePlan';
 import { mergeNames, type FlyerName, type PeopleDraft } from './guestPlan';
 
@@ -115,6 +116,7 @@ export type Stage =
   | { s: 'reading' | 'unread' | 'later' | 'done' | 'binned' }
   | { s: 'several'; names: string[] }
   | { s: 'ask'; why: 'unsure' | 'none' | 'gone' | 'unread'; near: MatchSeries[] }
+  | { s: 'cancel'; about: About; job: CancelJob }
   | { s: 'event' | 'dates'; about: About };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -138,8 +140,17 @@ export function usualWhen(series: MatchSeries): string | null {
 }
 
 const EMPTY: FlyerFacts = { title: null, organiser: null, venue: null, start: null, end: null, dates: [], yearGuessed: false };
-/** Cancelled, moved and paused flyers have their own cards, which come later. */
+/** Cancelled, moved and paused flyers are never saved as an ordinary change. */
 const isLater = (kind: string | null) => !!kind && /^(cancel|move|pause)/i.test(kind);
+const isUrgent = (kind: string | null) => kind === 'cancelled' || kind === 'moved';
+/** What a flyer for one event says happened to its date. null: neither, or something that comes later. */
+function urgentKind(card: InboxCard): 'cancelled' | 'moved' | null {
+  const read = parseRead(card.read);
+  if (read?.events.length !== 1) return null;
+  const own = read.events[0].kind;
+  const kind = isUrgent(own) ? own : isLater(own) ? null : read.kind;
+  return kind === 'cancelled' || kind === 'moved' ? kind : null;
+}
 
 /** The flyer's description of each event, in the order parseRead gives them. */
 function wordsOf(raw: unknown, i: number): string | null {
@@ -157,7 +168,8 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
   if (card.read === null || card.read === undefined) return { s: 'unread' };
   const today = londonDateKey(now);
   const read = parseRead(card.read);
-  if (read && (isLater(read.kind) || read.events.some((e) => isLater(e.kind)))) return { s: 'later' };
+  const urgent = urgentKind(card);
+  if (read && !urgent && (isLater(read.kind) || read.events.some((e) => isLater(e.kind)))) return { s: 'later' };
   const many = !!read && read.events.length > 1;
   const i = many ? eventIndex(card, draft) : 0;
   if (read && !read.events[i]) {
@@ -183,6 +195,14 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     const days = settleDates(facts, null, today);
     const near = all.filter((s) => s.dates.some((d) => days.includes(d.date)) || sameVenue(facts.venue, s.venue_name) === true).slice(0, 5);
     return { s: 'ask', near, why: id ? 'gone' : !read ? 'unread' : match.kind === 'none' ? 'none' : 'unsure' };
+  }
+  if (urgent && ev) {
+    const job = planCancel({ moved: urgent === 'moved', facts, movedFrom: ev.movedFrom, movedTo: ev.movedTo }, series, draft.date, today);
+    const day = weeklyDay(series);
+    return { s: 'cancel', job, about: {
+      facts, words: null, recurring: false, series, dates: series.dates.filter((d) => !d.cancelled && d.date >= today), date: job.date, pickDate: job.pick, dateNote: null,
+      weekday: day === null ? null : DAYS[day], usual: usualWhen(series), people: [], nights: [], notCompared: false, restNotCompared: false,
+    } };
   }
   const days = settleDates(facts, series, today);
   const nights = (ev?.guests ?? []).map(({ date: printedDay, names }) => {
@@ -220,11 +240,11 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
   };
 }
 
-/** Which rows open: cancelled, moved, paused, several dates without guests and new events come later. */
+/** Which rows open: paused, several dates without guests and new events come later. A cancelled date is never a new event. */
 export function canOpen(card: InboxCard, all: readonly MatchSeries[] | null, now: Date): boolean {
   if (!all || card.status === 'reading') return false;
   const stage = stageOf(card, all, { k: {} }, now);
-  return stage.s !== 'later' && !(stage.s === 'ask' && stage.why === 'none');
+  return stage.s !== 'later' && !(stage.s === 'ask' && stage.why === 'none' && !urgentKind(card));
 }
 
 /** A row whose event was picked says so, instead of asking again. */

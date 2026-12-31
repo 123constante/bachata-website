@@ -4,9 +4,12 @@ import { Link } from 'react-router-dom';
 import { shortLabel } from '../p3/v2/whenModel';
 import { flyerChanges, type MatchSeries } from './match';
 import { everyWord, namesOn, usualWhen, type About, type Draft, type Stage } from './cardData';
+import { emailsFor, type CancelJob } from './cancelPlan';
 import type { Plan, Scope } from './changePlan';
 import DatesCard, { WhoAreThey } from './DatesCard';
 import { nameKey, type GuestView } from './guestPlan';
+import { WordsOnly } from './NewSituations';
+import type { DatePeople } from './soldRead';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
 import type { Tone } from './inboxApi';
 
@@ -32,6 +35,16 @@ export interface EventView {
   /** Something on the flyer was not compared with the calendar. */
   notCompared: boolean;
 }
+/** A date the flyer says is cancelled or moved, as it stands. */
+export interface CancelView {
+  publicHref: string;
+  editorHref: string;
+  today: string;
+  /** Why there is no button, once the event is known. */
+  stop: string | null;
+  /** changed: the date read now is not the one the calendar list gave. */
+  people: { state: 'asking' | 'failed' | 'changed' } | ({ state: 'known' } & DatePeople);
+}
 export interface CardProps {
   stage: Stage;
   title: string;
@@ -43,6 +56,7 @@ export interface CardProps {
   hasPicture: boolean;
   d: Draft;
   event: EventView | null;
+  cancel: CancelView | null;
   /** Who has a place, when the venue is ticked. */
   people: { state: 'none' | 'asking' | 'failed' } | { state: 'known'; holders: number; guestList: number };
   all: readonly MatchSeries[];
@@ -60,6 +74,10 @@ export interface CardProps {
   /** Set when the flyer shows several events. */
   onOther?: () => void;
   onSave: (scope: Scope, onlyPicture: boolean) => void;
+  onCancel: () => void;
+  /** The flyer is wrong: binned, and the calendar stays as it is. */
+  onLeave: () => void;
+  onRecount: () => void;
   onReadAgain: () => void;
   onRetryPeople: () => void;
   onLookAgain: () => void;
@@ -75,6 +93,7 @@ const READ_MATCHES = 'The time, venue and name we could read match the calendar.
 
 function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: Tone; about?: About }) {
   const { event } = kit;
+  const href = event?.publicHref ?? kit.cancel?.publicHref;
   return (
     <>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -88,8 +107,8 @@ function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: T
           <span className={`p3-tag ${TONE[tone]}`} style={{ whiteSpace: 'normal', height: 'auto', minHeight: 24 }}>{label}</span>
           {about ? (
             <>
-              {event
-                ? <Link to={event.publicHref} style={{ ...BIG, ...LINK, textDecoration: 'underline', textUnderlineOffset: 3 }}>{about.series.name}</Link>
+              {href
+                ? <Link to={href} style={{ ...BIG, ...LINK, textDecoration: 'underline', textUnderlineOffset: 3 }}>{about.series.name}</Link>
                 : <p style={{ ...BIG, margin: 0 }}>{about.series.name}</p>}
               <p className="p3-note">{about.date?.venue_name ?? about.series.venue_name}<br />{(event?.plan.monthly ? null : about.usual) ?? (about.date ? shortLabel(about.date.date) : kit.stage.s === 'dates' ? plural(about.nights.length, 'date') : 'No date picked')}</p>
               <TextLink disabled={kit.busy} onClick={() => kit.onPicking(true)}>Not this event?</TextLink>
@@ -324,6 +343,81 @@ function EventCard({ kit, about }: { kit: Kit; about: About }) {
   return onlyArt ? <ArtCard kit={kit} about={about} event={event} /> : <ChangedCard kit={kit} about={about} event={event} />;
 }
 
+const peopleWord = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+
+function CancelMoveCard({ kit, about, job }: { kit: Kit; about: About; job: CancelJob }) {
+  const { cancel } = kit;
+  const { moved, to } = job;
+  const wordsOnly = !kit.hasPicture && !moved;
+  const top = wordsOnly && cancel
+    ? <WordsOnly words={kit.sentWords} about={about} today={cancel.today} busy={kit.busy} onOther={() => kit.onPicking(true)} />
+    : <Verdict kit={kit} label={moved ? 'Flyer says moved' : 'Flyer says cancelled'} tone="red" about={about} />;
+  if (!cancel) return top;
+  const date = about.date ? shortLabel(about.date.date) : '';
+  const stop = job.stop ?? cancel.stop;
+  const open = <Link className="p3-btn" style={{ width: '100%', minHeight: 50 }} to={cancel.editorHref}>Open the event</Link>;
+  const leaveIt = <Btn line disabled={kit.busy} onClick={kit.onLeave}>{moved ? 'Do not move it' : 'It is not cancelled'}</Btn>;
+  if (stop) {
+    return (
+      <>
+        {top}
+        {job.pick && <DatePick kit={kit} about={about} />}
+        <p className="p3-warn">{stop}</p>
+        {job.many.length > 0 && (
+          <ul className="p3-card p3-list">
+            {job.many.map((x) => <li key={x.date} className="p3-row"><span className="p3-grow"><span className="p3-row-t" style={BLOCK}>{shortLabel(x.date)}</span><span className="p3-row-s" style={BLOCK}>{x.note}</span></span></li>)}
+          </ul>
+        )}
+        <Problem msg={kit.problem} />
+        <Bar>{open}</Bar>
+      </>
+    );
+  }
+  const p = cancel.people;
+  const emails = p.state === 'known' ? emailsFor(job, p) : 0;
+  return (
+    <>
+      {top}
+      {job.pick && <DatePick kit={kit} about={about} />}
+      {date && moved && to && (
+        <div className="p3-card">
+          <p className="p3-note">The flyer says this date has moved</p>
+          <p style={{ ...BIG, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 10 }}><s className="p3-mut">{date}</s><span aria-hidden="true">&rarr;</span><span>{shortLabel(to)}</span></p>
+          <p className="p3-note" style={{ marginTop: 6 }}>Moving keeps the same event page and the people on it.</p>
+        </div>
+      )}
+      {date && !moved && !wordsOnly && (
+        <>
+          <p className="p3-error" style={{ fontWeight: 600 }}>{job.pick ? 'The flyer says it is cancelled, but not which date.' : `The flyer says ${date} is cancelled.`}</p>
+          {about.dates.length > 1 && <p className="p3-note">Other dates of {about.series.name} stay as they are.</p>}
+        </>
+      )}
+      {date && p.state === 'asking' && <p className="p3-note" role="status">Checking who has a place&hellip;</p>}
+      {date && (p.state === 'failed' || p.state === 'changed') && (
+        <div>
+          <Problem msg={p.state === 'changed' ? 'This date just changed on the calendar.' : `We could not check who has a place, so it cannot be ${moved ? 'moved' : 'cancelled'} yet.`} />
+          <TextLink disabled={kit.busy} onClick={kit.onRecount}>Retry</TextLink>
+        </div>
+      )}
+      {date && p.state === 'known' && p.sold > 0 && (
+        <p className="p3-warn"><b>{p.sold === 1 ? '1 ticket is' : `${p.sold} tickets are`} sold for {date}.</b> It cannot be {moved ? 'moved' : 'cancelled'} from here. Open the event to sort out the tickets first.</p>
+      )}
+      {date && p.state === 'known' && !p.sold && emails > 0 && (
+        <div className="p3-card" data-testid="emails"><strong>{emails === 1 ? '1 person has' : `${emails} people have`} a place{wordsOnly ? '' : ` on ${date}`}.</strong> We email them.</div>
+      )}
+      <Problem msg={kit.problem} />
+      <Bar why={date ? undefined : 'Pick the date first.'}>
+        {date && p.state === 'known' && (p.sold > 0 ? open : (
+          <Btn red disabled={kit.busy} onClick={kit.onCancel}>
+            {kit.saving ? 'Saving' : `${moved && to ? `Move it to ${shortLabel(to)}` : `Cancel ${date}`}${emails ? ` and email ${peopleWord(emails)}` : ''}`}
+          </Btn>
+        ))}
+        {leaveIt}
+      </Bar>
+    </>
+  );
+}
+
 function GuestCard({ kit, about }: { kit: Kit; about: About }) {
   const { event } = kit;
   const top = <Verdict kit={kit} label={event ? `Guests for ${plural(about.nights.length, 'date')}` : 'Checking the calendar'} tone="" about={about} />;
@@ -407,7 +501,7 @@ export default function Card(props: CardProps) {
   });
   const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...d.k, [key]: on } }) };
   const [close] = useState(() => () => setZoomed(false));
-  const inBar = (stage.s === 'event' || stage.s === 'dates') && !!props.event; // these cards say a problem right above their buttons
+  const inBar = stage.s === 'cancel' ? !!props.cancel : (stage.s === 'event' || stage.s === 'dates') && !!props.event; // these cards say a problem right above their buttons
   return (
     <div className="p3-stack">
       {zoomed && props.pictures.length > 0 && <Zoom kit={kit} onClose={close} />}
@@ -420,6 +514,7 @@ export default function Card(props: CardProps) {
           <fieldset disabled={props.saving} style={{ display: 'contents' }}>
           {props.onOther && <TextLink disabled={props.busy} onClick={props.onOther}>Choose another event from this flyer</TextLink>}
           {stage.s === 'event' && <EventCard kit={kit} about={stage.about} />}
+          {stage.s === 'cancel' && <CancelMoveCard kit={kit} about={stage.about} job={stage.job} />}
           {stage.s === 'dates' && <GuestCard kit={kit} about={stage.about} />}
           {stage.s === 'ask' && <AskCard kit={kit} why={stage.why} near={stage.near} />}
           {stage.s === 'several' && (
@@ -440,7 +535,7 @@ export default function Card(props: CardProps) {
           {stage.s === 'later' && (
             <>
               <Verdict kit={kit} label="Do this one on the event page" tone="" />
-              <p className="p3-warn">Flyers that say cancelled, moved or paused, or that list several dates with no guests, cannot be saved from here yet.</p>
+              <p className="p3-warn">Flyers that say paused, that show several events with one cancelled or moved, or that list several dates with no guests, cannot be saved from here yet.</p>
             </>
           )}
           </fieldset>

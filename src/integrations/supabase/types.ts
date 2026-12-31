@@ -15579,6 +15579,10 @@ export type Database = {
         }
         Returns: Json
       }
+      flyer_inbox_date_people_v1: {
+        Args: { p_occurrence_id: string }
+        Returns: Json
+      }
       flyer_inbox_list_v1: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: Json
