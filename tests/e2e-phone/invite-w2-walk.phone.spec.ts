@@ -60,8 +60,8 @@ test('fix 4: Home to-do quotes the event\'s Go live count', async ({ page }) => 
   await as(page, { eventMissing: EVERY_CODE });
   await page.goto('/account/o');
   const row = page.getByTestId('home-job').filter({ hasText: `Finish and go live: ${GOLIVE_EVENT_NAME}` });
-  // 9 codes, the flyer twins counted once: 8 rows.
-  await expect(row.getByTestId('home-job-sub')).toHaveText('8 things left');
+  // 9 codes, the flyer twins and the session twins each counted once: 7 rows.
+  await expect(row.getByTestId('home-job-sub')).toHaveText('7 things left');
   await screenChecks(page, 'home to-do');
   await shot(page, 'walk-home-todo');
 });
