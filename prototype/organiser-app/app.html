@@ -1,0 +1,238 @@
+<title>Organiser app: the whole app, tappable</title><style>body{margin:0;background:#e4e6eb;font-family:system-ui,sans-serif;color:#23262e;padding:12px}
+.top{display:flex;flex-wrap:wrap;gap:8px;max-width:366px;margin:0 auto 6px}.top button{flex:1;min-height:48px;border-radius:24px;border:1px solid #b9bdc8;background:#eef0f4;font:700 14px system-ui}
+.top button[aria-pressed=true]{border-color:#b84a00;color:#b84a00}.say{max-width:366px;margin:12px auto;line-height:1.4;font-weight:600}
+.ph{max-width:366px;margin:0 auto 18px;background:#eef0f4;border:1px solid #cfd2da;border-radius:32px;padding:14px 16px}
+h2{margin:0 0 10px;display:flex;justify-content:space-between;font-size:22px}h2 em{font-style:normal;font-size:15px;border:1px solid #b9bdc8;border-radius:20px;padding:6px 14px}
+.card,.li{border:1px solid #cfd2da;border-radius:22px;box-shadow:4px 4px 10px #cfd2da,-4px -4px 10px #fff;background:#eef0f4;padding:14px;margin-bottom:10px}
+.card{display:flex;flex-direction:column;gap:6px;text-align:center}.big{font-size:22px}.li{display:flex;justify-content:space-between;gap:8px}
+.hot,.li.hot span{color:#b84a00;font-weight:800}.li.hot{border-color:#b84a00}.lab{display:block;margin:0 0 6px;font-weight:800}
+.go,.pill{border-radius:26px;padding:13px;font-weight:700;border:1px solid #b9bdc8;text-align:center}.go{background:#b84a00;border-color:#b84a00;color:#fff}.pill{margin-bottom:10px}
+.nav{display:flex;justify-content:space-around;border-top:1px solid #cfd2da;padding-top:10px;font-size:13px;font-weight:700;color:#555a66}.nav i{font-style:normal}.nav .on{color:#b84a00}
+.off{color:#555a66;background:#e4e6eb}.hole{border:2px dashed #b84a00;border-radius:22px;padding:18px 14px;margin-bottom:10px;text-align:center;color:#b84a00;font-weight:800}.note{display:block;text-align:center;margin:0 0 10px;color:#555a66}
+h2{align-items:center}h2 em.hot{border-color:#b84a00}h2 svg{vertical-align:-2px}.li span{white-space:nowrap}.three{display:flex;gap:8px}.three div{flex:1;padding:13px 4px;margin-bottom:10px}.sheet{border:2px solid #23262e;border-radius:22px;padding:12px 12px 2px;margin-bottom:10px;background:#f6f7f9}.del{color:#b3261e}.card small.row{font-size:15px}
+[hidden]{display:none!important}*{box-sizing:border-box}.top{gap:5px}.top button{font-size:12px;padding:4px 2px;line-height:1.15;color:#23262e;flex:1 1 22%}.say{font-size:14px;min-height:40px}
+.ph{min-height:640px;display:flex;flex-direction:column;position:relative}.nav{margin-top:auto}.nav i{padding:8px 22px}
+[data-go],[data-none],[data-act],[data-tab],[data-back],[data-k]{cursor:pointer;-webkit-tap-highlight-color:transparent}.go{margin-bottom:10px}
+h2 span{display:flex;gap:6px}.find{width:100%;border:1px solid #cfd2da;border-radius:22px;box-shadow:inset 3px 3px 8px #cfd2da,inset -3px -3px 8px #fff;background:#eef0f4;padding:14px;margin-bottom:10px;font:600 16px system-ui;color:#23262e;text-align:center}
+.picked{border:2px solid #23262e}.toast{background:#23262e;color:#fff;border-radius:16px;padding:10px 14px;margin:0 0 10px;font-size:14px;font-weight:600;text-align:center}</style>
+<div class="top"><button data-k="day" aria-pressed="true">Event day</button><button data-k="ordinary" aria-pressed="false">Ordinary day</button><button data-k="after" aria-pressed="false">Day after</button><button data-k="draft" aria-pressed="false">Draft</button><button data-k="none" aria-pressed="false">First time</button><button data-k="two" aria-pressed="false">Two tonight</button><button data-k="cancelled" aria-pressed="false">Cancelled</button><button data-k="error" aria-pressed="false">Load error</button></div>
+<div class="top"><button data-who="owner" aria-pressed="true">Seen by the owner</button><button data-who="manager" aria-pressed="false">Seen by a manager</button></div>
+<p class="say" id="say"></p>
+<div class="ph" id="ph"></div>
+<script>
+var BELL='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+var SAY={day:'Event day. Friday Sensual is on today. You are the owner of Sabor Nights.',ordinary:'Ordinary day. The next event is days away, so nothing is urgent.',after:'The day after Friday Sensual.',draft:'An ordinary day, with one event still a draft.',none:'A brand new organiser page, just set up. No events yet.',two:'Event day with two events on the same night.',cancelled:'Friday Sensual on Fri 8 Jan has been cancelled.',error:'The page could not load.'};
+var MGR=false;
+function isDay(){return S.kind==='day'||S.kind==='two'}
+function asks(){return !MGR&&S.kind!=='none'?S.asks.length:0}
+var ASK={b:['Bea Lindqvist','1 ticket &middot; &pound;10 &middot; asked 2 days ago','Friday Sensual'],c:['Carl Okafor','2 tickets &middot; &pound;20 &middot; asked today','Friday Sensual']};
+var FIRST=['Alex','Bea','Carl','Dina','Eli','Fay','Gus','Hana','Ivo','Jade','Kofi','Lena','Milo','Nora','Omar','Pia','Quin','Rosa','Sam','Tess','Uma','Vik','Wren','Xan','Yara','Zed','Abel','Bree','Cy','Dot','Ed','Flo','Gil','Hope','Ian','Jo','Kit','Liv','Max','Nell'];
+var LAST=['Moran','Lindqvist','Okafor','Petrov','Hart','Nolan','Silva','Kim','Banda','Reyes'];
+function person(i){return FIRST[i]+' '+LAST[i%10]}
+function kindOf(i){return i===1?'Guest list':i%5===4?'On the door':'Early bird'}
+var S;
+function reset(k){S={kind:k,tab:'events',stack:[],sheet:null,date:false,photo:false,draft:k==='draft'?'draft':'no',role:'',del:false,toast:'',asks:['b','c'],ask:null,refunded:false,first:false}}
+reset('day');
+function li(b,small,right,attr,hot){return '<div class="li'+(hot?' hot':'')+'" '+attr+'><b>'+b+(small?'<br><small>'+small+'</small>':'')+'</b><span>'+right+'</span></div>'}
+function none(what){return 'data-none="'+what+'"'}
+function head(t,back){return '<h2>'+t+(back?'<em data-back>&lsaquo; '+back+'</em>':'')+'</h2>'}
+function sold(id){return id==='sun'?6:id==='roof'?9:isDay()||S.kind==='after'?40:12}
+
+function events(){
+ var k=S.kind,n=k==='none'?0:(k==='after'||k==='cancelled'?1:2)+(asks()?1:0),h='';
+ h+='<h2>Events<span><em '+(n?'class="hot" ':'')+'data-act="bell">'+BELL+(n?' '+(n+1):'')+'</em> <em '+(k==='after'?'class="hot" ':'')+'data-act="switch">Switch'+(k==='after'?' &bull;':'')+'</em></span></h2>';
+ if(S.sheet==='bell'){
+  h+='<div class="sheet"><small class="lab">WAITING FOR YOU</small>';
+  if(!n)h+='<small class="note">Nothing waiting for you.</small>';
+  else{
+   if(asks())h+=li(askWords(),'','Answer','data-go="refunds"',1);
+   h+=li('Sunday Social','No photo yet. It is the first thing dancers see.','Add photo',none('Add photo'),1);
+   if(k!=='after'&&k!=='cancelled')h+=li('Maria hasn\'t joined yet','Teaching Beginners at Friday Sensual on Fri 8 Jan.','Resend',none('Resend the invite to Maria'),1);
+   h+=li('Bachata Brighton page','1 thing needs you there.','Open',none('Open the Bachata Brighton page'),1);
+  }
+  h+='</div>';
+ }
+ if(S.sheet==='switch'){
+  h+='<div class="sheet"><small class="lab">SWITCH PROFILE</small>'
+   +li('Sabor Nights','Organiser','Showing','data-act="switch"')
+   +li('2 details missing','Organisation logo, About','Add',none('Add the 2 missing details'),1)
+   +li('Ana','Dancer. Finish your profile, 2 answers left.','Finish',none('Finish the dancer profile'),1)
+   +'<small class="lab">ADD A PROFILE</small>'
+   +li('Teacher','Get booked for classes','&rsaquo;',none('Add a teacher profile'))
+   +li('DJ','Get booked for events','&rsaquo;',none('Add a DJ profile'))+'</div>';
+ }
+ if(k==='none')return h+(S.first?'<div class="card" data-go="event:mine"><small class="lab">NEXT EVENT, FRI 8 JAN</small><b class="big">Your first event is live</b><span>Send it to your group chats.</span></div><div class="go" '+none('Share this event')+'>Share this event</div><div class="pill" data-go="new">+ New event</div>':'<div class="card"><b class="big">Add your first event</b><span>Dancers see it once you put it live.</span></div><div class="go" data-go="new">+ New event</div>');
+ if(k==='two'){
+  h+='<div class="card" data-go="event:fri"><small class="lab hot">TODAY, 20:00</small><b class="big">Friday Sensual</b><span>12 are in, 40 expected.</span></div><div class="go" '+none('Door mode for Friday Sensual')+'>Check people in: Friday Sensual</div>'
+   +'<div class="card" data-go="event:roof"><small class="lab hot">TODAY, 21:30</small><b class="big">Rooftop Social</b><span>0 are in, 9 expected.</span></div><div class="pill" '+none('Door mode for Rooftop Social')+'>Check people in: Rooftop Social</div>';
+ }else if(k==='cancelled'){
+  h+='<div class="card" data-go="event:sun"><small class="lab">NEXT EVENT, SUN 10 JAN</small><b class="big">Sunday Social</b><span>6 coming</span></div><div class="pill" '+none('Share this event')+'>Share this event</div>';
+ }else if(k==='day'){
+  h+='<div class="card" data-go="event:fri"><small class="lab hot">TODAY</small><b class="big">Friday Sensual</b><span>12 are in, 40 expected.</span></div>'
+   +'<div class="go" '+none('Door mode')+'>Check people in</div><div class="pill" '+none('Share this event')+'>Share this event</div>'
+   +'<small class="lab">TODAY\'S CLASSES</small>'
+   +li('20:00 &nbsp;Beginners','to 21:00 &middot; Maria','&rsaquo;','data-go="event:fri"')
+   +li('21:00 &nbsp;Improvers','to 22:00 &middot; Maria','&rsaquo;','data-go="event:fri"')
+   +li('22:00 &nbsp;Party','till late &middot; DJ Leo','&rsaquo;','data-go="event:fri"');
+ }else if(k==='after'){
+  h+='<div class="card" data-go="event:fri"><small class="lab">FRIDAY SENSUAL, YESTERDAY</small><b class="big">38 came in</b><span>Send the next one to your group chats.</span></div>'
+   +'<div class="pill" '+none('Share your next event')+'>Share your next event</div>';
+ }else{
+  h+='<div class="card" data-go="event:fri"><small class="lab">NEXT EVENT, FRI 8 JAN</small><b class="big">Friday Sensual</b><span>12 coming</span></div>'
+   +'<div class="pill" '+none('Share this event')+'>Share this event</div>';
+  if(S.draft==='draft')h+='<small class="lab">NOT LIVE YET</small>'+li('Summer Party','Draft. Dancers cannot see it.','Finish it &rsaquo;','data-go="draft"',1);
+ }
+ h+='<small class="lab">COMING UP</small>';
+ if(k==='cancelled')h+=li('Friday Sensual','Fri 8 Jan'+(MGR||S.refunded?'':'<br><span class="hot">2 orders to refund</span>'),'<b class="del">Cancelled</b> &rsaquo;','data-go="event:fri"');
+ else h+=li('Sunday Social','Sun 10 Jan','&rsaquo;','data-go="event:sun"');
+ if(S.draft==='live')h+=li('Summer Party','Live','&rsaquo;',none('The live Summer Party event'));
+ return h+'<div class="pill" data-go="new">+ New event</div>';
+}
+function eventScreen(id){
+ var k=S.kind,h;
+ if(id==='mine'){return head('Your first event','Events')+'<div class="card"><small class="lab">FRI 8 JAN</small><b class="big">Your first event</b><span>0 coming</span></div><div class="go" '+none('Share this event')+'>Share this event</div>'+li('Edit','Name, date, venue, photo','&rsaquo;',none('Opens today\'s editor. Its look does not change'))+li('Tickets and prices','','&rsaquo;','data-go="tickets"');}
+ if(id==='roof'){h=head('Rooftop Social','Events')+'<div class="card"><small class="lab hot">TODAY, 21:30</small><b class="big">Rooftop Social</b><span>0 are in, 9 expected.</span></div><div class="go" '+none('Door mode for Rooftop Social')+'>Check people in</div>';}
+ else if(id==='sun'){
+  h=head('Sunday Social','Events')+'<div class="card"><small class="lab">SUN 10 JAN</small><b class="big">Sunday Social</b><span>6 coming</span></div><div class="pill" '+none('Share this event')+'>Share this event</div>';
+ }else{
+  h=head('Friday Sensual','Events');
+  if(k==='cancelled'){
+   h+='<div class="card"><small class="lab del">CANCELLED</small><b class="big">Friday Sensual</b><span>Fri 8 Jan is off. Dancers see it as cancelled.</span></div>';
+   if(S.refunded)h+='<small class="note">Refunds started.</small>';
+   else if(S.sheet==='all')h+='<div class="sheet"><small class="lab">REFUND EVERYONE?</small><small class="note">'+(MGR?'Only the owner handles money.':'2 paid orders, &pound;30, go back to the buyers. Stripe keeps its payment fee.')+'</small>'+(MGR?'':'<div class="go" data-act="allyes">Refund everyone</div>')+'<div class="pill" data-act="allno">Not now</div></div>';
+   else if(MGR)h+='<small class="note">Only the owner handles money.</small>';
+   else h+='<small class="note hot">2 paid orders to refund, &pound;30</small><div class="go" data-act="all">Refund everyone</div>';
+   return h+li('Edit','Name, date, venue, photo','&rsaquo;',none('Opens today\'s editor. Its look does not change'))+li('People coming','','12','data-go="people:fri"')+li('Past events','','&rsaquo;','data-go="past"');
+  }
+  if(k==='two')h+='<div class="card"><small class="lab hot">TODAY, 20:00</small><b class="big">Friday Sensual</b><span>12 are in, 40 expected.</span></div><div class="go" '+none('Door mode')+'>Check people in</div><div class="pill" data-go="whoin">See who is in</div>';
+  else if(k==='day')h+='<div class="card"><small class="lab hot">TODAY</small><b class="big">Friday Sensual</b><span>12 are in, 40 expected.</span></div><div class="go" '+none('Door mode')+'>Check people in</div><div class="pill" data-go="whoin">See who is in</div>';
+  else if(k==='after')h+='<div class="card"><small class="lab">YESTERDAY</small><b class="big">Friday Sensual</b><span>38 came in</span></div>';
+  else h+='<div class="card"><small class="lab">NEXT EVENT, FRI 8 JAN</small><b class="big">Friday Sensual</b><span>12 coming</span></div><div class="pill" '+none('Share this event')+'>Share this event</div>';
+ }
+ h+=li('Edit','Name, date, venue, photo','&rsaquo;',none('Opens today\'s editor. Its look does not change'))+li('Tickets and prices','','&rsaquo;','data-go="tickets"')+li('People coming','',sold(id),'data-go="people:'+id+'"');
+ if(id==='fri')h+=li('Guest list','','&rsaquo;',none('Guest list. Same screen as today'))+li('Raffle','','&rsaquo;',none('Raffle. Same screen as today'));
+ if(k!=='after'||id==='sun')h+=li('Cancel this night','','&rsaquo;',none('Cancel this night'));
+ if(id==='fri')h+=li('Past events','','&rsaquo;','data-go="past"');
+ return h;
+}
+function tickets(){
+ return head('Tickets and prices','Event')
+  +li('Early bird, &pound;10','','On sale',none('Change the Early bird ticket'))
+  +li('On the door, &pound;12','','On sale',none('Change the On the door ticket'))
+  +'<div class="pill" '+none('Add a ticket')+'>+ Add a ticket</div>'
+  +li('Stop selling tickets','','&rsaquo;',none('Stop selling tickets'));
+}
+function peopleRows(id,q){
+ var from=id==='sun'?12:0,n=sold(id),h='';
+ for(var i=from;i<from+n;i++){var nm=person(i);if(!q||nm.toLowerCase().indexOf(q.toLowerCase())>=0)h+=li(nm,'',kindOf(i-from),none('One person and their ticket'))}
+ return h||'<small class="note">No name like that here.</small>';
+}
+function people(id){return head('People coming','Event')+'<input class="find" id="find" data-id="'+id+'" placeholder="Find a name" aria-label="Find a name"><div id="rows">'+peopleRows(id,'')+'</div>'}
+function whoin(){
+ return head('Who is in','Event')+'<div class="card"><b class="big">12 people in</b><span>40 expected &middot; 28 still to arrive</span></div>'
+  +'<div class="card" style="text-align:left"><b>Checked in</b><span>'+FIRST.slice(0,12).join(', ')+'</span></div><div class="go" '+none('Door mode')+'>Check people in</div>';
+}
+function past(){
+ var rows=[['Fri 18 Dec','8 came, 10 tickets'],['Fri 11 Dec','14 came, 16 tickets'],['Fri 4 Dec','11 came, 15 tickets']];
+ if(S.kind==='after')rows.unshift(['Fri 8 Jan','38 came, 40 tickets']);
+ var h=head('Past events','Event')+'<small class="lab">FRIDAY SENSUAL</small><small class="lab">NEWEST FIRST</small>';
+ rows.forEach(function(r,i){h+=li(r[0],r[1],'&rsaquo;',none('Who came and who did not on one date'))});
+ return h+'<small class="note">Cancelled events are left out.</small>';
+}
+function draft(){
+ var left=(S.date?0:1)+(S.photo?0:1),h=head('Summer Party','Events');
+ if(left){
+  h+='<div class="card"><small class="hot">DRAFT</small><b class="big">'+(left===2?'2 things left':'1 thing left')+'</b><span>Not live yet. Dancers cannot see this event.</span></div><small class="lab">LEFT TO DO</small>';
+  if(!S.date)h+=li('Add a date','No date yet.','Add','data-act="date"',1);
+  if(!S.photo)h+=li('Add a cover photo','Dancers see it before anything else.','Add','data-act="photo"',1);
+  h+='<div class="pill off" data-act="notyet">Put it live</div><small class="note">Do the '+(left===2?'2 things':'1 thing')+' above first.</small>';
+ }else h+='<div class="card"><small class="hot">DRAFT</small><b class="big">Ready to go live</b><span>Not live yet. Dancers cannot see this event.</span></div><div class="go" data-act="live">Put it live</div>';
+ h+=li('Name and details','','&rsaquo;',none('Name and details'));
+ if(S.del)h+='<div class="sheet"><small class="lab">DELETE THIS DRAFT?</small><small class="note">Summer Party will be removed from your events.</small><div class="pill del" style="border-color:#b3261e" data-act="delyes">Yes, delete it</div><div class="pill" data-act="delno">Keep it</div></div>';
+ else h+=MGR?'<small class="note">Only the owner can delete a draft.</small>':'<small class="note del" data-act="del"><b>Delete draft</b></small>';
+ return h;
+}
+function askWords(){var n=S.asks.length;return n===1?'1 person wants money back':n+' people want money back'}
+function refunds(){
+ var h=head('Refund requests','Back');
+ if(!S.asks.length)return h+'<small class="note">Nobody is waiting for money back.</small>';
+ h+='<small class="lab">FRIDAY SENSUAL, FRI 8 JAN</small>';
+ S.asks.forEach(function(x){var a=ASK[x];
+  h+='<div class="card" style="text-align:left"><b>'+a[0]+'</b><span>'+a[1]+'</span>';
+  if(S.ask==='no:'+x)h+='<small>Decline this request? The buyer is not refunded.</small><div class="pill" data-act="noyes:'+x+'">Decline</div><div class="pill" data-act="askoff">Keep it</div>';
+  else if(S.ask==='pay:'+x)h+='<small>Refund '+a[0]+'? The ticket stops working at the door. Stripe keeps its payment fee.</small><div class="go" data-act="payyes:'+x+'">Refund</div><div class="pill" data-act="askoff">Keep the order</div>';
+  else h+='<div class="go" data-act="pay:'+x+'">Refund</div><div class="pill" data-act="no:'+x+'">Decline</div>';
+  h+='</div>';
+ });
+ return h;
+}
+function money(){
+ var h='<h2>Money</h2>';
+ if(S.kind==='none')return h+li('Payouts to your bank','','Set up',none('Set up payouts'));
+ return h+(S.asks.length?li(askWords(),'','Answer','data-go="refunds"',1):'')
+  +li('Payouts to your bank','','Set up',none('Set up payouts'))
+  +li('Friday Sensual','','&pound;408',none('Money for Friday Sensual'))
+  +li('Sunday Social','','&pound;60',none('Money for Sunday Social'))
+  +li('Download buyer list','','&rsaquo;',none('Download buyer list'));
+}
+function more(){
+ return '<h2>More</h2><small class="lab">SABOR NIGHTS</small>'+li('Team','','&rsaquo;','data-go="team"')+li('My public page','','&rsaquo;',none('My public page'))+(MGR?'':li('Get paid','Payouts to your bank','&rsaquo;',none('Get paid')))
+  +'<small class="lab">YOU</small>'+li('My details','','&rsaquo;',none('My details'))+li('Help','','&rsaquo;',none('Help'))
+  +'<div class="pill" '+none('Go to the public site')+'>Go to the public site</div><div class="pill" '+none('Sign out')+'>Sign out</div>';
+}
+function team(){
+ return head('Team','More')+li('Ana Reyes'+(MGR?'':' (you)'),'','Owner','')+li('Bea Lindqvist'+(MGR?' (you)':''),'','Manager',none('One team member'))+li('Carl Okafor','','Door',none('One team member'))
+  +'<div class="pill" data-go="add">+ Add someone</div>'+li('Door link','','&rsaquo;',none('Door link'))+(MGR?'':li('Hand the page over','','&rsaquo;',none('Hand the page over')))+li('Leave this page','','&rsaquo;',none('Leave this page'));
+}
+function add(){
+ function r(n,s){return '<div class="li'+(S.role===n?' picked':'')+'" data-act="role:'+n+'"><b>'+n+'<br><small>'+s+'</small></b><span>'+(S.role===n?'Picked':'')+'</span></div>'}
+ return head('Add someone','Team')+'<small class="lab">WHAT WILL THEY DO?</small>'+r('Manager','Runs events, sees no money')+r('Door','Checks people in, sees no money')
+  +'<div class="card" '+none('Find them by name')+'>Find them by name</div><div class="go" '+none('Invite by WhatsApp link')+'>Invite by WhatsApp link</div><div class="pill" '+none('Copy link instead')+'>Copy link instead</div>';
+}
+function newEvent(){return head('New event','Events')+'<div class="card"><b class="big">Making an event</b><span>This part is drawn in another drawing.</span></div>'+(S.kind==='none'&&!S.first?'<div class="go" data-act="made">Pretend it is made and live</div>':'')}
+
+function render(){
+ var top=S.stack[S.stack.length-1],h;
+ if(top){var p=top.split(':');h={event:eventScreen,tickets:tickets,people:people,whoin:whoin,past:past,draft:draft,team:team,add:add,'new':newEvent,refunds:refunds}[p[0]](p[1])}
+ else h=S.tab==='money'?money():S.tab==='more'?more():events();
+ if(S.kind==='error')h='<h2>'+(S.tab==='money'?'Money':S.tab==='more'?'More':'Events')+'</h2><div class="card"><b class="big">We could not load this</b><span>Nothing was changed.</span></div><div class="go" data-act="retry">Try again</div>';
+ if(S.toast)h+='<div class="toast" style="margin-top:auto">'+S.toast+'</div>';
+ h+='<div class="nav"'+(S.toast?' style="margin-top:0"':'')+'><i data-tab="events"'+(S.tab==='events'?' class="on"':'')+'>Events</i>'+(MGR?'':'<i data-tab="money"'+(S.tab==='money'?' class="on"':'')+'>Money</i>')+'<i data-tab="more"'+(S.tab==='more'?' class="on"':'')+'>More</i></div>';
+ document.getElementById('ph').innerHTML=h;
+ document.getElementById('say').textContent=(MGR?SAY[S.kind].replace(' You are the owner of Sabor Nights.',''):SAY[S.kind])+(MGR?' Seen by a manager: no Money.':'');
+ document.querySelectorAll('[data-who]').forEach(function(b){b.setAttribute('aria-pressed',(b.dataset.who==='manager')===MGR)});
+ document.querySelectorAll('[data-k]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.k===S.kind)});
+ var f=document.getElementById('find');
+ if(f)f.oninput=function(){document.getElementById('rows').innerHTML=peopleRows(f.dataset.id,f.value)};
+}
+document.addEventListener('click',function(e){
+ var t=e.target.closest('[data-who],[data-k],[data-tab],[data-back],[data-go],[data-act],[data-none]');
+ if(!t)return;
+ var d=t.dataset;S.toast='';
+ if(d.who){MGR=d.who==='manager';reset(S.kind);scrollTo(0,0)}
+ else if(d.k){reset(d.k);scrollTo(0,0)}
+ else if(d.tab){S.tab=d.tab;S.stack=[];S.sheet=null;S.del=false}
+ else if('back' in d){S.stack.pop();S.del=false}
+ else if(d.go){S.sheet=null;S.stack.push(d.go)}
+ else if(d.none){S.toast='Not drawn yet: '+d.none+'.'}
+ else if(d.act==='bell'||d.act==='switch'){S.sheet=S.sheet===d.act?null:d.act}
+ else if(d.act==='date'){S.date=true;S.toast='Adding a date is drawn elsewhere. Counted as added here.'}
+ else if(d.act==='photo'){S.photo=true;S.toast='Adding a photo is drawn elsewhere. Counted as added here.'}
+ else if(d.act==='notyet'){S.toast='Do the things above first.'}
+ else if(d.act==='live'){S.draft='live';S.stack=[];S.toast='Summer Party is live.'}
+ else if(d.act==='retry'){reset('ordinary')}
+ else if(d.act==='made'){S.first=true;S.stack=[];S.toast='Your event is live.'}
+ else if(d.act==='all'){S.sheet='all'}
+ else if(d.act==='allno'){S.sheet=null}
+ else if(d.act==='allyes'){S.sheet=null;S.refunded=true;S.asks=[];S.toast='Refunds started.'}
+ else if(d.act==='askoff'){S.ask=null}
+ else if(/^(pay|no):/.test(d.act)){S.ask=d.act}
+ else if(/^(pay|no)yes:/.test(d.act)){var who=d.act.split(':')[1];S.asks=S.asks.filter(function(x){return x!==who});S.ask=null;S.toast=d.act[0]==='p'?'Refund started.':'Request declined.'}
+ else if(d.act==='del'){S.del=true}
+ else if(d.act==='delno'){S.del=false}
+ else if(d.act==='delyes'){S.draft='no';S.del=false;S.stack=[];S.toast='Summer Party is deleted.'}
+ else if(d.act.indexOf('role:')===0){S.role=d.act.slice(5)}
+ render();
+});
+render();
+</script>

@@ -1,0 +1,27 @@
+# Spec: app/event-roof (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,390,844: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); pad 14px 16px; display flex; align start
+- h2 "Rooftop Social" @ 16,14,358,34: font 22px/normal w700 ls normal; color rgb(35, 38, 46); margin 0px 0px 10px; display flex; align start
+- em "‹ Events" @ 289.1,14,84.9,34: font 15px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 20px; pad 6px 14px; display block; align start
+- div.card @ 16,58,358,116: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 6px; display flex; align center
+- small.lab.hot "TODAY, 21:30" @ 31,73,328,17: font 13.3333px/normal w800 ls normal; color rgb(184, 74, 0); margin 0px 0px 6px; display block; align center
+- b.big "Rooftop Social" @ 31,102,328,30: font 22px/normal w700 ls normal; color rgb(35, 38, 46); display block; align center
+- span "0 are in, 9 expected." @ 31,138,328,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align center
+- div.go "Check people in" @ 16,184,358,49: font 16px/normal w700 ls normal; color rgb(255, 255, 255); bg rgb(184, 74, 0); border 1px solid rgb(184, 74, 0); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- div.li @ 16,243,358,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Edit" @ 31,258,162.1,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Name, date, venue, photo" @ 31,279,162.1,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "›" @ 353.9,258,5.1,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,321,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Tickets and prices" @ 31,336,133.5,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,336,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,382,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "People coming" @ 31,397,111.6,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "9" @ 350.4,397,8.6,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,443,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Cancel this night" @ 31,458,125.4,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,458,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.nav @ 16,786,358,44: font 13px/normal w700 ls normal; color rgb(85, 90, 102); border 1px solid rgb(207, 210, 218); pad 10px 0px 0px; margin 282px 0px 0px; display flex; align start
+- i.on "Events" @ 34.6,797,83.5,33: font 13px/normal w700 ls normal; color rgb(184, 74, 0); pad 8px 22px; display block; align start
+- i "Money" @ 155.3,797,86.3,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start
+- i "More" @ 278.8,797,76.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start

@@ -1,0 +1,48 @@
+# Spec: app/switch (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,390,942: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); pad 14px 16px; display flex; align start
+- h2 "Events" @ 16,14,358,34: font 22px/normal w700 ls normal; color rgb(35, 38, 46); margin 0px 0px 10px; display flex; align start
+- span @ 220.4,14,153.6,34: font 22px/normal w700 ls normal; color rgb(35, 38, 46); gap 6px; display flex; align start
+- em.hot "3" @ 220.4,14,58.2,34: font 15px/normal w800 ls normal; color rgb(184, 74, 0); border 1px solid rgb(184, 74, 0); radius 20px; pad 6px 14px; display block; align start
+- svg @ 235.4,24,15,15: font 15px/normal w800 ls normal; color rgb(184, 74, 0); display inline; align start
+- path @ 237.9,25.9,10,8.1: font 15px/normal w800 ls normal; color rgb(184, 74, 0); display inline; align start
+- path @ 241.6,36.5,2.5,1.3: font 15px/normal w800 ls normal; color rgb(184, 74, 0); display inline; align start
+- em.hot "Switch •" @ 284.5,14,89.5,34: font 15px/normal w800 ls normal; color rgb(184, 74, 0); border 1px solid rgb(184, 74, 0); radius 20px; pad 6px 14px; display block; align start
+- div.sheet @ 16,58,358,471: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(246, 247, 249); border 2px solid rgb(35, 38, 46); radius 22px; pad 12px 12px 2px; margin 0px 0px 10px; display block; align start
+- small.lab "SWITCH PROFILE" @ 30,72,330,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align start
+- div.li @ 30,95,330,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Sabor Nights" @ 45,110,98.1,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Organiser" @ 45,131,61,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "Showing" @ 284.2,110,60.8,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li.hot @ 30,173,330,68: font 16px/normal w800 ls normal; color rgb(184, 74, 0); bg rgb(238, 240, 244); border 1px solid rgb(184, 74, 0); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "2 details missing" @ 45,188,167,38: font 16px/normal w900 ls normal; color rgb(184, 74, 0); display block; align start
+- small "Organisation logo, About" @ 45,209,167,17: font 13.3333px/normal w900 ls normal; color rgb(184, 74, 0); display inline; align start
+- span "Add" @ 312.5,188,32.5,38: font 16px/normal w800 ls normal; color rgb(184, 74, 0); display block; align start
+- div.li.hot @ 30,251,330,85: font 16px/normal w800 ls normal; color rgb(184, 74, 0); bg rgb(238, 240, 244); border 1px solid rgb(184, 74, 0); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Ana" @ 45,266,245.9,55: font 16px/normal w900 ls normal; color rgb(184, 74, 0); display block; align start
+- small "Dancer. Finish your profile, 2 answers left." @ 45,287,190.1,34: font 13.3333px/normal w900 ls normal; color rgb(184, 74, 0); display inline; align start
+- span "Finish" @ 298.9,266,46.1,55: font 16px/normal w800 ls normal; color rgb(184, 74, 0); display block; align start
+- small.lab "ADD A PROFILE" @ 30,346,330,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align start
+- div.li @ 30,369,330,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Teacher" @ 45,384,140.9,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Get booked for classes" @ 45,405,140.9,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "›" @ 339.9,384,5.1,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 30,447,330,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "DJ" @ 45,462,139.4,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Get booked for events" @ 45,483,139.4,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "›" @ 339.9,462,5.1,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.card @ 16,539,358,116: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 6px; display flex; align center
+- small.lab "FRIDAY SENSUAL, YESTERDAY" @ 31,554,328,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align center
+- b.big "38 came in" @ 31,583,328,30: font 22px/normal w700 ls normal; color rgb(35, 38, 46); display block; align center
+- span "Send the next one to your group chats." @ 31,619,328,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align center
+- div.pill "Share your next event" @ 16,665,358,49: font 16px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- small.lab "COMING UP" @ 16,724,358,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align start
+- div.li @ 16,747,358,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Sunday Social" @ 31,762,104,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Sun 10 Jan" @ 31,783,67.3,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "›" @ 353.9,762,5.1,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.pill "+ New event" @ 16,825,358,49: font 16px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- div.nav @ 16,884,358,44: font 13px/normal w700 ls normal; color rgb(85, 90, 102); border 1px solid rgb(207, 210, 218); pad 10px 0px 0px; display flex; align start
+- i.on "Events" @ 34.6,895,83.5,33: font 13px/normal w700 ls normal; color rgb(184, 74, 0); pad 8px 22px; display block; align start
+- i "Money" @ 155.3,895,86.3,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start
+- i "More" @ 278.8,895,76.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start

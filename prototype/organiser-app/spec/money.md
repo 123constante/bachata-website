@@ -1,0 +1,23 @@
+# Spec: app/money (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,390,844: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); pad 14px 16px; display flex; align start
+- h2 "Money" @ 16,14,358,30: font 22px/normal w700 ls normal; color rgb(35, 38, 46); margin 0px 0px 10px; display flex; align start
+- div.li.hot @ 16,54,358,51: font 16px/normal w800 ls normal; color rgb(184, 74, 0); bg rgb(238, 240, 244); border 1px solid rgb(184, 74, 0); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "2 people want money back" @ 31,69,210.3,21: font 16px/normal w900 ls normal; color rgb(184, 74, 0); display block; align start
+- span "Answer" @ 299.8,69,59.2,21: font 16px/normal w800 ls normal; color rgb(184, 74, 0); display block; align start
+- div.li @ 16,115,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Payouts to your bank" @ 31,130,159.7,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "Set up" @ 313.9,130,45.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,176,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Friday Sensual" @ 31,191,108,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "£408" @ 324.5,191,34.5,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,237,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Sunday Social" @ 31,252,104,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "£60" @ 333.1,252,25.9,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,298,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Download buyer list" @ 31,313,151,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,313,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.nav @ 16,786,358,44: font 13px/normal w700 ls normal; color rgb(85, 90, 102); border 1px solid rgb(207, 210, 218); pad 10px 0px 0px; margin 427px 0px 0px; display flex; align start
+- i "Events" @ 34.6,797,83.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start
+- i.on "Money" @ 155.3,797,86.3,33: font 13px/normal w700 ls normal; color rgb(184, 74, 0); pad 8px 22px; display block; align start
+- i "More" @ 278.8,797,76.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start

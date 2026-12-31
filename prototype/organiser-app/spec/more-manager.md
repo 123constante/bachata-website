@@ -1,0 +1,23 @@
+# Spec: app/more-manager (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,390,844: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); pad 14px 16px; display flex; align start
+- h2 "More" @ 16,14,358,30: font 22px/normal w700 ls normal; color rgb(35, 38, 46); margin 0px 0px 10px; display flex; align start
+- small.lab "SABOR NIGHTS" @ 16,54,358,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align start
+- div.li @ 16,77,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Team" @ 31,92,39.9,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,92,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,138,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "My public page" @ 31,153,116,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,153,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- small.lab "YOU" @ 16,199,358,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align start
+- div.li @ 16,222,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "My details" @ 31,237,77.9,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,237,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,283,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Help" @ 31,298,35.4,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,298,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.pill "Go to the public site" @ 16,344,358,49: font 16px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- div.pill "Sign out" @ 16,403,358,49: font 16px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- div.nav @ 16,786,358,44: font 13px/normal w700 ls normal; color rgb(85, 90, 102); border 1px solid rgb(207, 210, 218); pad 10px 0px 0px; margin 324px 0px 0px; display flex; align start
+- i "Events" @ 65.5,797,83.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start
+- i.on "More" @ 248,797,76.5,33: font 13px/normal w700 ls normal; color rgb(184, 74, 0); pad 8px 22px; display block; align start

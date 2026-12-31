@@ -1,0 +1,25 @@
+# Spec: app/events-cancelled-manager (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,390,844: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); pad 14px 16px; display flex; align start
+- h2 "Events" @ 16,14,358,34: font 22px/normal w700 ls normal; color rgb(35, 38, 46); margin 0px 0px 10px; display flex; align start
+- span @ 233.3,14,140.7,34: font 22px/normal w700 ls normal; color rgb(35, 38, 46); gap 6px; display flex; align start
+- em.hot "2" @ 233.3,14,58.2,34: font 15px/normal w800 ls normal; color rgb(184, 74, 0); border 1px solid rgb(184, 74, 0); radius 20px; pad 6px 14px; display block; align start
+- svg @ 248.3,24,15,15: font 15px/normal w800 ls normal; color rgb(184, 74, 0); display inline; align start
+- path @ 250.8,25.9,10,8.1: font 15px/normal w800 ls normal; color rgb(184, 74, 0); display inline; align start
+- path @ 254.6,36.5,2.5,1.3: font 15px/normal w800 ls normal; color rgb(184, 74, 0); display inline; align start
+- em "Switch" @ 297.5,14,76.5,34: font 15px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 20px; pad 6px 14px; display block; align start
+- div.card @ 16,58,358,116: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 6px; display flex; align center
+- small.lab "NEXT EVENT, SUN 10 JAN" @ 31,73,328,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align center
+- b.big "Sunday Social" @ 31,102,328,30: font 22px/normal w700 ls normal; color rgb(35, 38, 46); display block; align center
+- span "6 coming" @ 31,138,328,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align center
+- div.pill "Share this event" @ 16,184,358,49: font 16px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- small.lab "COMING UP" @ 16,243,358,17: font 13.3333px/normal w800 ls normal; color rgb(35, 38, 46); margin 0px 0px 6px; display block; align start
+- div.li @ 16,266,358,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Friday Sensual" @ 31,281,108,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Fri 8 Jan" @ 31,302,52.2,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "›" @ 277.3,281,81.7,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- b.del "Cancelled" @ 277.3,281,72.3,21: font 16px/normal w700 ls normal; color rgb(179, 38, 30); display inline; align start
+- div.pill "+ New event" @ 16,344,358,49: font 16px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 26px; pad 13px; margin 0px 0px 10px; display block; align center
+- div.nav @ 16,786,358,44: font 13px/normal w700 ls normal; color rgb(85, 90, 102); border 1px solid rgb(207, 210, 218); pad 10px 0px 0px; margin 383px 0px 0px; display flex; align start
+- i.on "Events" @ 65.5,797,83.5,33: font 13px/normal w700 ls normal; color rgb(184, 74, 0); pad 8px 22px; display block; align start
+- i "More" @ 248,797,76.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start
