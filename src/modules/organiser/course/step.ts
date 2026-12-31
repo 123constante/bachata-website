@@ -130,7 +130,8 @@ function tapped(v: View, act: string, val?: unknown): View {
   if (act.startsWith('set:')) return set({ [act.slice(4)]: val } as Partial<Answers>);
   switch (act) {
     case 'go': return go(x, x === 'check' ? { chain: false } : d.live && ['level', 'teacher'].includes(x) ? { live: { ...d.live, was: { level: d.live.a.level, teachers: d.live.a.teachers } } } : {});
-    case 'edit': return go(screenOf(x), { chain: false });
+    // Changing an answer ends a publish cut off by a reload: it must not send itself again.
+    case 'edit': return go(screenOf(x), { chain: false, pub: { ...d.pub, sending: false } });
     case 'back': return put({ s: d.hist.at(-1) ?? 'type', hist: d.hist.slice(0, -1), ...(d.live?.was && ['level', 'teacher'].includes(d.s) ? { live: { ...d.live, was: undefined, a: { ...d.live.a, ...d.live.was } } } : {}) }, { sheet: '' });
     case 'sheet': return { ...v, sheet: x };
     case 'shut': return { ...v, sheet: '' };

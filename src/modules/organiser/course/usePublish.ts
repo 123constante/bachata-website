@@ -187,12 +187,16 @@ export function usePublish({ now: nowRef, act, go, photo, who }: PublishHost) {
     if (!here()) return;
     if (!id) { pub({ want: true }); act('sent', ''); go('go', 'email'); return; }
     if (!(await town(here))) return;
+    // A draft kept by another account is moved first, so its uploads are not sent with this one.
+    const moved = await move(id, '');
+    if (!here()) return;
+    if (moved) { refuse(moved, id); return; }
     const { d } = nowRef.current;
     const r = await saveCourse(d.key, draftPart(d.a, d.key, d.pub, ''), false);
     if (!here()) return;
     if (r.ok) { pub({ owner: id, taken: '', twin: null }); go('go', 'pic'); return; }
     refuse(r, id);
-  }), [act, alone, go, nowRef, pub, refuse, town]);
+  }), [act, alone, go, move, nowRef, pub, refuse, town]);
 
   const join = useCallback(() => alone(async (here) => {
     const { twin } = nowRef.current.d.pub;

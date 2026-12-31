@@ -207,6 +207,14 @@ describe('publish', () => {
     expect(loadDraft()?.a.name).toBe('Tuesday Steps');
   });
 
+  it('page name, Next on a draft another account kept: moved first, without its uploads', async () => {
+    pages = []; keep({ s: 'page' }, NEW, { owner: 'somebody', cover: 'https://img.example/old.webp' });
+    render(ui()); await on('page'); tap('Next'); await on('pic');
+    expect(saves()).toHaveLength(2);
+    expect(JSON.stringify(saves())).not.toContain('old.webp');
+    expect(loadDraft()?.pub).toMatchObject({ owner: 'u1', cover: '' });
+  });
+
   it.each([['Yes, use that one', { id: 'near1' }], ['No, add mine', { name: 'My Hall', confirm_new: true }]])('a venue close by: %s', async (choice, venue) => {
     keep({}, { venue: 'My Hall', venueId: '', vname: 'My Hall', vpost: 'E1 6AN' });
     let asked = false;
@@ -313,6 +321,11 @@ describe('every refusal says something or goes somewhere', () => {
     expect([to('invalid_payload: past_date: x'), to('invalid_payload: dates_too_far: x'), to('invalid_payload: name_required: x'), to('else')]).toEqual(['many', 'many', 'name', '']);
     expect(refusalOf({ ok: false, reason: 'not_ready', body: { missing: ['cover'] } }).to).toBe('photo');
   });
+});
+
+it('changing an answer drops a publish cut off by a reload', () => {
+  const d = { ...newDraft(), s: 'check', a: { ...FULL }, pub: { ...NO_PUB, sending: true } };
+  expect(step({ d, sheet: '', one: '' }, 'edit', 'name').d.pub.sending).toBe(false);
 });
 
 it('own photo unticked, then Try another: Put back is still there', () => {

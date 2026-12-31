@@ -497,7 +497,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   page: (p) => (
-    <Frame id="page" p={p} title="Name your page" foot={<Btn act="pagenext" send={p.send} busy={p.f.busy} off={p.f.off || p.a.pname.length < 2 || p.a.town.length < 2}>Next</Btn>}>
+    <Frame id="page" p={p} title="Name your page" foot={<Btn act="pagenext" send={p.send} busy={p.f.busy} off={p.f.off || p.a.pname.trim().length < 2 || p.a.town.trim().length < 2}>Next</Btn>}>
       {p.f.surname && <Err>That name is taken. Try adding your surname.</Err>}
       <M>The name dancers see on the calendar.</M>
       <Box k="pname" label="Your name or school name" p={p} />
