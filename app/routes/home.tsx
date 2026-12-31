@@ -11,6 +11,7 @@ import { createServerQueryClient } from "@/App";
 import { getCalendarEvents, getMapEvents, type CalendarEventRow } from "@/integrations/supabase/eventRpcs";
 import { soonestLiveStatusChangeMs, type MapEvent } from "@/modules/home-map/mapTypes";
 import { eventHref } from "@/lib/seo/eventHref";
+import { isFestivalByFormat } from "@/lib/eventFormat";
 import {
   LONDON_TZ,
   addDaysToKey,
@@ -19,10 +20,10 @@ import {
   secondsUntilKeyRollsOver,
 } from "@/lib/londonDate";
 import { buildSeoForRoute } from "@/lib/seo";
-import Index from "@/pages/Index";
+import Index, { NearbyPage } from "@/pages/Index";
 import { stampHome } from "../cacheTags";
 import { cacheHeaders, taggedData, throwDetailNotFound } from "../detailLoader";
-import { isRealCitySlug } from "@/lib/cityValidity";
+import { cityNearby, isRealCitySlug, type CityNearby } from "@/lib/cityValidity";
 import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
 import { data, redirectDocument } from "react-router";
 import { isSsrLoaderTimeoutError, withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
@@ -99,6 +100,23 @@ async function fetchHomeDay(
     }),
   ]);
   return keys;
+}
+
+// A real town with nothing on in 90 days shows what is closest instead of an empty feed (cities S3).
+// null = its normal home, also when the lookup fails: the page then behaves as before.
+// So does one that hangs: the feed is already here and must not be lost to the loader's own deadline.
+const NEARBY_TIMEOUT_MS = 2_500;
+async function nearbyIfEmpty(citySlug: string): Promise<CityNearby | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), NEARBY_TIMEOUT_MS); });
+    const found = await Promise.race([cityNearby({ slug: citySlug }), late]);
+    return found && found.has_events_90d === false ? found : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // LONDON_301 (city-home 2, src/lib/homeOnRoot.ts): with BOTH switches on, the bare
@@ -238,6 +256,13 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
     seoEventLinks.push({ href: eventHref(e), name: e.name });
   }
 
+  // Asked only when the feed holds no night to go to, so a city with events pays nothing and is unchanged.
+  // Festivals do not count: the feed carries other cities' ones, and has_events_90d leaves them out too.
+  const nearby =
+    citySlug !== HOME_ROOT_CITY_SLUG && mapRows.every((e) => e.is_cancelled === true || isFestivalByFormat(e))
+      ? await nearbyIfEmpty(citySlug)
+      : null;
+
   // stampHome = `home-feed,city-<slug>` (see ../cacheTags): `home-feed` is purged
   // on any event/festival write, `city-<slug>` is reserved for future per-city
   // precision. taggedData passes the unwrapped payload to the component + meta();
@@ -326,10 +351,11 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
       // isRealCitySlug said yes above. Root hands it to CityProvider so the browser does not ask
       // again; the degraded document below never carries it (nothing was proven there).
       checkedCitySlug: citySlug,
-      cityDisplay: cityDisplayFromSlug(citySlug),
+      cityDisplay: nearby?.city?.name ?? cityDisplayFromSlug(citySlug),
       seoEventLinks,
       todayKey,
       nowMs,
+      ...(nearby ? { nearby } : {}),
     },
     stampHome(citySlug),
     // Unclamped on purpose: edgeCacheControl is the single owner of the clamping
@@ -406,6 +432,8 @@ export async function loader(args: Route.LoaderArgs) {
   }
 }
 
+const nearbyOf = (d: unknown) => (d as { nearby?: CityNearby } | null | undefined)?.nearby;
+
 export const meta: Route.MetaFunction = ({ data, params, matches }) => {
   // The root loader's answer, when the root match exists: right on both server
   // and client, even on a client navigation before Root has recorded the flag.
@@ -419,6 +447,7 @@ export const meta: Route.MetaFunction = ({ data, params, matches }) => {
       entitySlug: data?.citySlug ?? (params.slug ? params.slug.toLowerCase() : undefined),
       // meta runs on the server (env) and on the client (root loader's answer).
       homeOnRoot: rootSays ?? (typeof document === "undefined" ? homeServedOnRoot() : homeOnRootOnClient()),
+      ...(nearbyOf(data) ? { noindex: true } : {}),
     }),
   );
 };
@@ -435,6 +464,14 @@ export function headers({ loaderHeaders }: Route.HeadersArgs) {
 }
 
 export default function HomeRoute({ loaderData, params }: Route.ComponentProps) {
+  const nearby = nearbyOf(loaderData);
+  if (nearby) {
+    return (
+      <InitialVisiblePageTransition key={loaderData.citySlug ?? params.slug}>
+        <NearbyPage data={nearby} />
+      </InitialVisiblePageTransition>
+    );
+  }
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
       {/* key by slug so /city/a → /city/b fully remounts (matches today's

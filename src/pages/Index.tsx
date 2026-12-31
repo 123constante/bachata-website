@@ -1,11 +1,11 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ErrorBoundary, PageErrorBoundary } from '@/components/ErrorBoundary';
 import { useCity } from '@/contexts/CityContext';
 import { useCalendarEvents } from '@/hooks/useCalendarEventsRpc';
 import { useMapEvents } from '@/hooks/useMapEvents';
 import { useMapList } from '@/modules/home-map/useMapList';
-import { loadFailure } from '@/modules/home-map/cards/RetryNotice';
+import { RetryNotice, loadFailure } from '@/modules/home-map/cards/RetryNotice';
 import { remoteFestivalRange } from '@/modules/home-map/mapListDerivations';
 import { flags } from '@/lib/featureFlags';
 import { HomeClockProvider } from '@/modules/home-map/homeClock';
@@ -34,7 +34,7 @@ import HomeMapShell from '@/modules/home-map/HomeMapShell';
 import HomeAnnounceBanner from '@/components/HomeAnnounceBanner';
 import JoinAsk from '@/components/JoinAsk';
 import { useAuth } from '@/hooks/useAuth';
-import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { lazyWithRetry, safeDynamicImport } from '@/lib/lazyWithRetry';
 import { homeOnRootOnClient } from '@/lib/homeOnRoot';
 
 // Stable empty fallback so useMapList's memoised derivations don't churn while
@@ -78,6 +78,34 @@ const HomePopupDoor = () => {
     <ErrorBoundary fallback={<span hidden />}>
       <Suspense fallback={null}><HomeJoinPopup onClose={() => setOpen(false)} /></Suspense>
     </ErrorBoundary>
+  );
+};
+
+type NearbyHomeProps = ComponentProps<typeof import('@/modules/city-switch/NearbyView').NearbyHome>;
+let nearbyHome: ComponentType<NearbyHomeProps> | null = null;
+/** Its own chunk: it brings Leaflet, which no other home page's first load may carry. */
+export const loadNearbyHome = () =>
+  safeDynamicImport(() => import('@/modules/city-switch/NearbyView')).then((m) => { nearbyHome = m.NearbyHome; });
+
+/** The home of a town with nothing on: the same popup as any city home, then the closest cities and festivals. */
+export const NearbyPage = (props: NearbyHomeProps) => {
+  const [Home, setHome] = useState(() => nearbyHome);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    loadNearbyHome().then(() => setHome(() => nearbyHome), () => setFailed(true));
+  }, []);
+  // The server never has it, so its HTML is the line below.
+  useEffect(() => { if (!nearbyHome) load(); }, [load]);
+  const town = props.guess?.city ?? props.data.city?.name;
+  return (
+    <PageErrorBoundary>
+      <HomeAnnounceBanner />
+      {!flags.teacherWayIn && <JoinAsk />}
+      {flags.teacherWayIn && <HomePopupDoor />}
+      {Home ? <Home {...props} />
+        : failed ? <RetryNotice onRetry={() => { setFailed(false); load(); }} failure={navigator.onLine ? 'error' : 'offline'} />
+        : <p role="status" className="px-4 py-10 text-center text-sm text-muted-foreground">Finding the closest bachata to {town}&hellip;</p>}
+    </PageErrorBoundary>
   );
 };
 

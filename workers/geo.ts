@@ -8,7 +8,6 @@ type Cf = { country?: unknown; city?: unknown; latitude?: unknown; longitude?: u
 
 // Crawlers isbot lets through.
 const CRAWLER = /google-inspectiontool|googleother|mediapartners|bingpreview|slurp|whatsapp/i;
-export const CHECK_PATH = "/guess-check";
 
 /** `geo;desc="..."` or null. desc is URI-encoded JSON: header values must be ASCII. */
 export function geoServerTiming(cf: Cf | undefined, userAgent: string | null): string | null {
@@ -20,10 +19,10 @@ export function geoServerTiming(cf: Cf | undefined, userAgent: string | null): s
   return `geo;desc="${encodeURIComponent(JSON.stringify(desc))}"`;
 }
 
-/** Adds the guess to the home page and the check page; everything else is untouched. */
+/** Adds the guess to the home page; everything else is untouched. */
 export function withGeo(request: Request, res: Response): Response {
   const { pathname } = new URL(request.url);
-  if (request.method !== "GET" || (pathname !== "/" && pathname !== CHECK_PATH)) return res;
+  if (request.method !== "GET" || pathname !== "/") return res;
   const cf = (request as Request & { cf?: Cf }).cf;
   const value = geoServerTiming(cf, request.headers.get("user-agent"));
   if (!value) return res;
@@ -36,20 +35,4 @@ export function withGeo(request: Request, res: Response): Response {
   out.headers.set("cloudflare-cdn-cache-control", "no-store");
   out.headers.delete("cache-tag");
   return out;
-}
-
-/** Temporary page to prove on a real iPhone that Safari can read the guess. */
-export function checkPage(): Response {
-  const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Guess check</title><body style="font:18px system-ui;padding:16px"><p id="out">Reading...</p>
-<script>
-var n = performance.getEntriesByType("navigation")[0];
-var g = n && n.serverTiming && Array.prototype.find.call(n.serverTiming, function (e) { return e.name === "geo"; });
-var text = "No guess arrived.";
-if (g) { var d = JSON.parse(decodeURIComponent(g.description)); text = "Guess arrived: " + d.city + ", " + d.country + " (" + d.lat + ", " + d.lng + ")"; }
-document.getElementById("out").textContent = text;
-</script>`;
-  return new Response(html, {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" },
-  });
 }

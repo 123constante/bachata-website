@@ -4,6 +4,8 @@ import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
 import { HOME_ROOT_CITY_SLUG, homeOnRootOnClient, homeServedOnRoot } from "@/lib/homeOnRoot";
 import { OpenSavedCity } from "@/modules/city-switch/openSavedCity";
+import { loadNearbyHome, NearbyPage } from "@/pages/Index";
+import { InitialVisiblePageTransition } from "../InitialVisiblePageTransition";
 import { isSubdomainLabel, parseEventHost } from "../lib/eventSubdomain";
 import { organiserHostServable, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
 import EventRoute, { headers as eventHeaders, loader as eventLoader, meta as eventMeta } from "./event";
@@ -156,8 +158,16 @@ export default function RootIndex(props: { loaderData?: unknown }) {
   if (isHomeData(props.loaderData)) {
     return (
       <>
-        <OpenSavedCity />
-        <HomeRoute {...(props as unknown as Parameters<typeof HomeRoute>[0])} />
+        <OpenSavedCity
+          load={() => loadNearbyHome()}
+          nearby={(found) => (
+            <InitialVisiblePageTransition>
+              <NearbyPage {...found} />
+            </InitialVisiblePageTransition>
+          )}
+        >
+          <HomeRoute {...(props as unknown as Parameters<typeof HomeRoute>[0])} />
+        </OpenSavedCity>
       </>
     );
   }
