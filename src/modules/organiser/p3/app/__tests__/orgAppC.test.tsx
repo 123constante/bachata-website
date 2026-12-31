@@ -68,6 +68,7 @@ const RUNNING = row('2027-01-07', '2027-01-09');
 describe('People coming on an event with no tickets', () => {
   it.each(['people', 'whoin'])('%s says there are no tickets, not that no night is coming', async (view) => {
     doorSays.result = 'not_allowed';
+    set([RUNNING]);
     mount(<OrgEventScreen draft={null} />, `/x?view=${view}`);
     expect(await screen.findByText('No tickets from your page on this event, so there is no list.')).toBeTruthy();
     expect(screen.queryByText(/No night coming up/)).toBeNull();
