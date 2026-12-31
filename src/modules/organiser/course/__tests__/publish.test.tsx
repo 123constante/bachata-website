@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
@@ -56,7 +56,7 @@ const ui = (reload = true) => (
   </QueryClientProvider></StrictMode>
 );
 let phone: (n: number) => void;
-function Phone() { phone = useNavigate(); return null; }
+function Phone() { const nav = useNavigate(); useEffect(() => { phone = nav; }); return null; }
 /** The page as the second step of a visit, so the phone's own Back can be pressed; or as opened by "Carry on". */
 const visit = (state: object) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
