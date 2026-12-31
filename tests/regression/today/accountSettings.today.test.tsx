@@ -47,6 +47,7 @@ vi.mock('@/lib/accountSettings', async (orig) => {
 
 import AccountSettings from '@/pages/AccountSettings';
 import AccountDeleted from '@/pages/AccountDeleted';
+import { walkToDeleteField } from '@/pages/__tests__/walkDeleteSteps';
 
 const mount = (at: string) =>
   render(
@@ -137,25 +138,30 @@ describe.each(VIEWPORTS)('account settings at $name', (vp) => {
       h.check = { ...check, blockers: [...check.blockers] };
       // Audit M21: the ownership step is gone; its old address shows the delete view.
       mount('/account/settings/ownership');
-      expect(await settleTree('delete-confirm')).toMatchSnapshot();
+      expect(await settleTree(check.can_erase ? 'delete-back' : 'delete-blocked')).toMatchSnapshot();
     });
     it('/account/settings/delete', async () => {
       h.check = { ...check, blockers: [...check.blockers] };
       mount('/account/settings/delete');
-      await screen.findByTestId('delete-confirm');
-      expect((screen.getByTestId('delete-confirm') as HTMLButtonElement).disabled).toBe(true);
-      expect(await settleTree('delete-confirm')).toMatchSnapshot();
+      if (check.can_erase) {
+        await walkToDeleteField();
+        expect((screen.getByTestId('delete-confirm') as HTMLButtonElement).disabled).toBe(true);
+      } else {
+        await screen.findByTestId('delete-blocked');
+        expect(screen.queryByTestId('delete-confirm')).toBeNull();
+      }
+      expect(await settleTree(check.can_erase ? 'delete-confirm' : 'delete-blocked')).toMatchSnapshot();
     });
   });
 
   describe('/account/settings/delete: the delete (= hide) flow', () => {
-    it('delete is disabled until DELETE is typed exactly, then hides, signs out, lands on /account/deleted', async () => {
+    it('delete is disabled until DELETE is typed, then hides, signs out, lands on /account/deleted', async () => {
       h.erase.mockResolvedValue({ kind: 'hidden' });
       mount('/account/settings/delete');
-      const input = await screen.findByTestId('delete-type-input');
+      const input = await walkToDeleteField();
       const btn = screen.getByTestId('delete-confirm') as HTMLButtonElement;
       // Audit L19: surrounding spaces are trimmed (' DELETE ' arms it; AccountSliceB pins that).
-      for (const v of ['', 'delete', 'Delete', 'DELET']) {
+      for (const v of ['', 'DELET', 'DELETEE']) {
         fireEvent.change(input, { target: { value: v } });
         expect(btn.disabled, `"${v}"`).toBe(true);
       }
@@ -177,7 +183,7 @@ describe.each(VIEWPORTS)('account settings at $name', (vp) => {
     ])('a %s delete stays on the page, does not sign out, and says so', async (_n, outcome) => {
       h.erase.mockResolvedValue(outcome);
       mount('/account/settings/delete');
-      fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+      fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
       fireEvent.click(screen.getByTestId('delete-confirm'));
       await waitFor(() => expect(h.erase).toHaveBeenCalled());
       await new Promise((r) => setTimeout(r, 60));

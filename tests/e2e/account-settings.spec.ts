@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { CITY, PHONE, OrganiserFake, expectNoHorizontalScroll, json } from './helpers/organiserFake';
+import { walkToDeleteField } from './helpers/deleteSteps';
 
 // Account settings (/account/settings, /ownership, /delete, /account/deleted) at 390x844
 // against the organiser fake plus MOCKED account-lifecycle RPCs and the account-erase edge
@@ -21,6 +22,8 @@ async function open(page: Page, path: string, o: { check?: Check; active?: boole
     const out = { id: 'persona-1', is_active: active, first_name: null, dance_role: null, avatar_url: null, based_city_id: null, city: null };
     return json(r, single ? out : [out]);
   });
+  // "Not deleted" is only said when the account itself confirms it (B59).
+  await page.route('**/rest/v1/rpc/my_account_deletion_status_v1', (r) => json(r, { state: 'none', requested_at: null, restore_until: null }));
   await page.route('**/rest/v1/rpc/my_account_erase_check_v1', (r) => json(r, o.check ?? OK));
   await page.route('**/rest/v1/rpc/my_account_export_v1', (r) =>
     json(r, { exported_at: '2026-10-13T00:00:00Z', email: 'diego@ritmo.example', profile: null, roles: {}, ratings: [], attendance: [] }));
@@ -72,14 +75,15 @@ for (const viewport of [PHONE, SHORT]) {
       await page.screenshot({ path: `test-results/settings-home-${viewport.height}.png`, fullPage: false });
     });
 
-    test('delete screen: disabled until DELETE typed exactly', async ({ page }) => {
+    test('delete screen: disabled until DELETE is typed, any case', async ({ page }) => {
       await open(page, '/account/settings/delete');
+      await walkToDeleteField(page);
       const btn = page.getByTestId('delete-confirm');
       await expect(page.getByTestId('delete-type-input')).toBeVisible();
       await expect(btn).toBeDisabled();
-      await page.getByTestId('delete-type-input').fill('delete');
+      await page.getByTestId('delete-type-input').fill('delet');
       await expect(btn).toBeDisabled();
-      await page.getByTestId('delete-type-input').fill('DELETE');
+      await page.getByTestId('delete-type-input').fill('delete');
       await expect(btn).toBeEnabled();
       await page.waitForTimeout(1500);
       expect(await smallControls(page)).toEqual([]);
@@ -93,10 +97,10 @@ for (const viewport of [PHONE, SHORT]) {
 test.describe('flows @390', () => {
   test.use({ viewport: PHONE, reducedMotion: 'reduce' });
 
-  test('sole organiser owner: reason and page names, erase disabled, hide still offered', async ({ page }) => {
+  test('sole organiser owner: reason and page names, no DELETE box, hide still offered', async ({ page }) => {
     await open(page, '/account/settings/delete', { check: { can_erase: false, code: 'sole_organiser_owner', blockers: [{ entity_id: 'o1', name: 'Ritmo Bachata London' }] } });
     await expect(page.getByTestId('delete-blocked')).toContainText('Ritmo Bachata London');
-    await expect(page.getByTestId('delete-confirm')).toBeDisabled();
+    await expect(page.getByTestId('delete-confirm')).toHaveCount(0);
     await expect(page.getByTestId('delete-hide-instead')).toBeVisible();
     await expectNoHorizontalScroll(page);
     await solid(page);
@@ -115,6 +119,7 @@ test.describe('flows @390', () => {
 
   test('erase: types DELETE, calls the function once, lands on the deleted page signed out', async ({ page }) => {
     const { calls } = await open(page, '/account/settings/delete');
+    await walkToDeleteField(page);
     await page.getByTestId('delete-type-input').fill('DELETE');
     await page.getByTestId('delete-confirm').click();
     await expect(page).toHaveURL(/\/account\/deleted$/);
@@ -127,6 +132,7 @@ test.describe('flows @390', () => {
   // Delete = hide (admin PR #820): any unmapped failure (here delete_failed) is the generic retry line.
   test('delete_failed: stays put and says the account was not deleted', async ({ page }) => {
     await open(page, '/account/settings/delete', { erase: { status: 500, body: { ok: false, code: 'delete_failed' } } });
+    await walkToDeleteField(page);
     await page.getByTestId('delete-type-input').fill('DELETE');
     await page.getByTestId('delete-confirm').click();
     await expect(page.getByTestId('delete-error')).toContainText('your account was not deleted');

@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -7,6 +7,7 @@ import { GhostButton, PrimaryButton, SheetView } from "@/modules/organiser/ui";
 import { AccountShell } from "@/modules/areas/shared/AccountShell";
 import { PAGE_TITLE } from "@/modules/areas/shared/typeScale";
 import { EmailText } from "@/components/account/EmailText";
+import { DeleteSteps, SettingsDeleteCard, type DeleteStepNo, type DeleteStepsProps, type ReasonId } from "@/components/account/DeleteSteps";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { useAuth } from "@/hooks/useAuth";
 import { useNoindexMeta } from "@/hooks/useNoindexMeta";
@@ -17,7 +18,6 @@ import { isPlausibleEmail } from "@/modules/organiser/shared/emailShape";
 import {
   APP_OPTIONS_PATH,
   BACK_TO_OPTIONS_LABEL,
-  ERASE_CONFIRM_WORD,
   canConfirmErase,
   isFromApp,
   withFromApp,
@@ -28,7 +28,6 @@ import {
   setProfileDisabled,
   type DeleteRefusalCode,
   type EraseBlocker,
-  type EraseCode,
 } from "@/lib/accountSettings";
 import { ACCOUNT_CONTACT_EMAIL, DELETE_UNCONFIRMED, OTHER_DEVICES_NOT_SIGNED_OUT, deleteRefusalMessage } from "@/lib/accountDeletionCopy";
 import { toast } from "@/hooks/use-toast";
@@ -52,8 +51,6 @@ const PILL =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] bg-[var(--btn)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--fg)] disabled:border-transparent disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
 const OUTLINE =
   "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] border border-[var(--line)] px-[16px] text-[14px] font-semibold text-[var(--fg)] disabled:border-transparent disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
-const DANGER =
-  "inline-flex min-h-[44px] w-full items-center justify-center rounded-[var(--r-ctl)] bg-[var(--danger)] px-[16px] text-[14px] font-semibold text-[var(--btnfg)] disabled:border-transparent disabled:bg-[var(--card2)] disabled:text-[var(--mut)]";
 const CARD = "space-y-[8px] rounded-[var(--r-card)] border border-[var(--line)] bg-[var(--card)] p-[16px]";
 const NOTE = "text-[13px] text-[var(--mut)]";
 const ERR = "text-[13px] text-[var(--danger)]";
@@ -78,23 +75,26 @@ function Section({ title, children, testId }: { title: string; children: ReactNo
   );
 }
 
-/** Instant JSON download of everything held about the person (client-side Blob). */
-function ExportButton({ testId, label = "Download my data" }: { testId: string; label?: string }) {
-  const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [done, setDone] = useState(false);
+/** Instant JSON download of the person's own data (client-side Blob). One reading for the settings button and the delete steps. */
+function useAccountExport() {
+  const [state, setState] = useState<DeleteStepsProps["exporting"]>("idle");
   const go = async () => {
-    setBusy(true);
-    setFailed(false);
-    setDone(false);
+    setState("busy");
     try {
       await downloadAccountExport();
-      setDone(true);
+      setState("done");
     } catch {
-      setFailed(true);
+      setState("failed");
     }
-    setBusy(false);
   };
+  return { state, go };
+}
+
+function ExportButton({ testId, label = "Download my data" }: { testId: string; label?: string }) {
+  const { state, go } = useAccountExport();
+  const busy = state === "busy";
+  const failed = state === "failed";
+  const done = state === "done";
   return (
     <div className="space-y-[8px]">
       <button type="button" className={OUTLINE} onClick={() => void go()} disabled={busy} data-testid={testId}>
@@ -310,22 +310,23 @@ function EmailSection() {
   );
 }
 
-function VisibilitySection() {
-  const vis = useMyProfileVisibility();
+/** The longest the delete waits for a hide or Undo still on its way. */
+const HIDE_WAIT_MS = 10_000;
+
+/** Hide or show the person's own profile: the one save behind the settings switch and the "hide instead" step. */
+function useHideProfile() {
   const queryClient = useQueryClient();
-  const [local, setLocal] = useState<boolean | null>(null); // true = hidden
-  const [confirming, setConfirming] = useState(false);
+  /** What this visit last saved: true = hidden, false = shown again, null = nothing saved yet. */
+  const [hidden, setHidden] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The save under way. A second tap waits for nothing and sends nothing; the delete waits for it. */
+  const pending = useRef<Promise<boolean> | null>(null);
 
-  const status = vis.status;
-  const hidden = local ?? (status === "hidden");
-  const noProfile = status === "none";
-
-  const apply = async (disable: boolean) => {
+  const save = async (disable: boolean): Promise<boolean> => {
     setBusy(true);
     setError(null);
-    const res = await setProfileDisabled(disable);
+    const res = await setProfileDisabled(disable).catch(() => ({ ok: false as const, code: "failed" as const }));
     setBusy(false);
     if ("code" in res) {
       setError(
@@ -335,14 +336,35 @@ function VisibilitySection() {
             ? "You've been signed out. Sign in again and retry."
             : "That didn't work. Check your connection and try again.",
       );
-      return;
+      return false;
     }
-    setLocal(res.disabled);
-    setConfirming(false);
+    setHidden(res.disabled);
     void queryClient.invalidateQueries({ queryKey: ["my-profile-visibility"] });
     // The dancer app reads hidden or visible from its own caches.
     void queryClient.invalidateQueries({ queryKey: ["my-dancer-edit"] });
     void queryClient.invalidateQueries({ queryKey: [MY_DANCER_SUMMARY_ROOT] });
+    return true;
+  };
+  const apply = (disable: boolean): Promise<boolean> => {
+    if (pending.current) return Promise.resolve(false);
+    const run = save(disable).finally(() => { pending.current = null; });
+    pending.current = run;
+    return run;
+  };
+  return { hidden, busy, error, clearError: () => setError(null), apply, pending };
+}
+
+function VisibilitySection() {
+  const vis = useMyProfileVisibility();
+  const { hidden: local, busy, error, apply: save } = useHideProfile();
+  const [confirming, setConfirming] = useState(false);
+
+  const status = vis.status;
+  const hidden = local ?? (status === "hidden");
+  const noProfile = status === "none";
+
+  const apply = async (disable: boolean) => {
+    if (await save(disable)) setConfirming(false);
   };
 
   return (
@@ -387,7 +409,7 @@ function VisibilitySection() {
               </div>
             }
           >
-            <p className="text-[15px] text-[var(--mut)]">Your profile will disappear from the site until you show it again.</p>
+            <p className="text-[15px] text-[var(--mut)]">Your profile, including any teacher or DJ page, is hidden until you show it again. Organiser pages stay public.</p>
             {error && <p role="alert" className={ERR} data-testid="settings-disable-sheet-error">{error}</p>}
           </SheetView>
         </>
@@ -400,6 +422,7 @@ function VisibilitySection() {
 
 function Home() {
   const fromApp = useFromApp();
+  const navigate = useNavigate();
   return (
     <div className="space-y-[12px]">
       {flags.severalEmails ? <Suspense fallback={null}><SignInEmails fallback={<EmailSection />} /></Suspense> : <EmailSection />}
@@ -408,27 +431,9 @@ function Home() {
         <p className={NOTE}>Saves a file with what we hold about you: your profile, ratings and attendance.</p>
         <ExportButton testId="settings-export" />
       </Section>
-      <Section title="Delete account" testId="settings-delete">
-        <p className={NOTE}>Your account is hidden from everyone at once. Sign in within 30 days to undo it.</p>
-        <Link to={withFromApp(DELETE_PATH, fromApp)} className={OUTLINE} data-testid="settings-delete-link">
-          Delete account
-        </Link>
-      </Section>
+      <SettingsDeleteCard onOpen={() => navigate(withFromApp(DELETE_PATH, fromApp))} />
       <SignOutSection />
       {(flags.dashboardSwitchR4 || DANCER_LAYOUT_C_ENABLED) && <QuietSignOut />}
-    </div>
-  );
-}
-
-function Blocked({ text, names, code }: { text: string; names: string[]; code: EraseCode | DeleteRefusalCode | null }) {
-  return (
-    <div className="space-y-[8px] rounded-[var(--r-card)] border border-[var(--danger)] p-[16px]" data-testid="delete-blocked" data-code={code ?? ""}>
-      <p className="text-[14px] text-[var(--fg)]">{text}</p>
-      {names.length > 0 && (
-        <ul className="list-disc space-y-[4px] pl-[20px] text-[14px] font-semibold text-[var(--fg)]">
-          {names.map((n, i) => <li key={`${n}-${i}`}>{n}</li>)}
-        </ul>
-      )}
     </div>
   );
 }
@@ -448,7 +453,60 @@ function useDeleteCounter(signedIn: boolean) {
   );
 }
 
+/** One history entry per step. `depth` = how many step entries lie behind it; `visit` = the visit that made it. */
+type StepEntry = { step: DeleteStepNo; depth: number; visit: string };
+
+/**
+ * The step on screen, kept in history so the phone's own Back goes one step. An entry left by an earlier visit
+ * (a reload, or coming back later) rewinds to that visit's first entry: every visit starts at step 1.
+ * `held` is the entry of a delete under way: Back cannot leave it until the answer is in.
+ */
+function useStepHistory(held: StepEntry | null) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [visit] = useState(() => Math.random().toString(36).slice(2));
+  const raw = (location.state as { deleteStep?: StepEntry } | null)?.deleteStep;
+  const mine = raw?.visit === visit ? raw : null;
+  const entry: StepEntry = held ?? mine ?? { step: 1, depth: 0, visit };
+  const handled = useRef<string | null>(null);
+
+  // A new entry is on screen: its buttons work again.
+  useEffect(() => {
+    if (handled.current !== location.key) handled.current = null;
+  }, [location.key]);
+
+  const stale = raw && !mine ? raw.depth : 0;
+  const pushedBack = held ? held.depth - (mine?.depth ?? 0) : 0;
+  useEffect(() => {
+    const by = stale > 0 ? -stale : pushedBack;
+    if (by === 0 || handled.current === location.key) return;
+    handled.current = location.key;
+    navigate(by);
+  }, [stale, pushedBack, location.key, navigate]);
+  useLayoutEffect(() => {
+    // Braces matter: newer browsers return a promise here, and React would call it as the clean-up.
+    window.scrollTo(0, 0);
+  }, [entry.step]);
+
+  /** One move per entry, so a double tap never jumps two steps. */
+  const once = (move: () => void) => {
+    if (handled.current === location.key) return;
+    handled.current = location.key;
+    move();
+  };
+  const goTo = (step: DeleteStepNo) =>
+    once(() => navigate({ pathname: location.pathname, search: location.search }, { state: { deleteStep: { step, depth: entry.depth + 1, visit } } }));
+  const back = (leave: () => void) => once(() => (entry.depth === 0 ? leave() : navigate(-1)));
+  return { entry, goTo, back };
+}
+
+/** Another person signing in (another tab) starts afresh: no pick, typed word or answer carries over. */
 export function Delete() {
+  const { user } = useAuth();
+  return <DeleteFlow key={user?.id ?? ""} />;
+}
+
+function DeleteFlow() {
   const { user } = useAuth();
   const { signOutToHome } = useSignOutToHome();
   const fromApp = useFromApp();
@@ -464,19 +522,35 @@ export function Delete() {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [late, setLate] = useState<{ code: DeleteRefusalCode; blockers: EraseBlocker[] } | null>(null);
+  const [reason, setReason] = useState<ReasonId | null>(null);
+  /** The step the hide sheet was opened on: the phone's Back leaves the step, and the sheet with it. */
+  const [askingOn, setAskingOn] = useState<DeleteStepNo | null>(null);
+  const [held, setHeld] = useState<StepEntry | null>(null);
+  const running = useRef(false);
+  const vis = useMyProfileVisibility();
+  const hide = useHideProfile();
+  const data = useAccountExport();
+  const { entry, goTo, back } = useStepHistory(held);
+  const { step } = entry;
+  const [refused, setLate] = useState<{ code: DeleteRefusalCode; blockers: EraseBlocker[] } | null>(null);
 
-  // A late refusal (the edge function's code) reads through the same one mapping as the check.
+  // A late refusal (the edge function's code) reads through the same one mapping as the check. It answers the
+  // DELETE step, so it shows there; the steps before it stay usable.
+  const late = step === 4 ? refused : null;
   const fact = late
     ? { kind: "refused" as const, text: deleteRefusalMessage(late.code), blockerNames: late.blockers.map((b) => b.name) }
     : check.data
       ? eraseCheckFact(check.data)
       : null;
-  const loading = check.isLoading && !late;
-  const failed = !late && (check.isError || (check.isPending && check.isPaused));
   const blocked = fact !== null && fact.kind !== "can_erase";
-  const canType = fact?.kind === "can_erase";
-  const enabled = canType && canConfirmErase(typed) && !busy;
+  // A refetch that fails while an answer is held changes nothing on screen.
+  const failed = !fact && !check.isFetching && (check.isError || check.isPaused);
+  const enabled = fact?.kind === "can_erase" && canConfirmErase(typed) && !busy;
+
+  // Offered only once the profile is known to be visible (or was hidden on this visit, so Undo stays reachable).
+  const canHide = vis.status === "visible" || hide.hidden !== null;
+  // On the last step the count of steps is what was really walked.
+  const offerHide = step === 3 || (step === 4 && !blocked ? entry.depth === 3 : canHide);
 
   const count = useDeleteCounter(Boolean(user?.id));
   useEffect(() => count("delete_view"), [count]);
@@ -484,11 +558,24 @@ export function Delete() {
     if (blocked) count("delete_blocked");
   }, [blocked, count]);
 
+  // The reason counts once per visit, on the way out of step 1. Nothing picked = nothing sent.
+  const reasonSent = useRef(false);
+  useEffect(() => {
+    if (step === 1 || !reason || reasonSent.current) return;
+    reasonSent.current = true;
+    count(`delete_why_${reason}`);
+  }, [step, reason, count]);
+
   const erase = async () => {
-    if (!enabled) return;
+    if (!enabled || running.current) return;
+    running.current = true;
     count("delete_tap");
     setBusy(true);
+    setHeld(entry);
     setError(null);
+    // A hide or its Undo still on its way must land first, or it could show the profile again after the delete.
+    // A hung one must not stop the delete (spec D5), so the wait is capped.
+    await Promise.race([hide.pending.current, new Promise((done) => setTimeout(done, HIDE_WAIT_MS))]);
     const out = await eraseAccount();
     if (out.kind === "hidden") {
       // Hidden now; every device is signed out (signing in again within 30 days restores it).
@@ -501,93 +588,53 @@ export function Delete() {
       if (outcome !== "signed-out") navigate(DELETED_PATH, { replace: true, state: { otherDevicesSignedIn: true } });
       return;
     }
+    running.current = false;
     setBusy(false);
+    setHeld(null);
     if (out.kind === "unknown") count("delete_unknown");
     if (out.kind === "refused") setLate({ code: out.code, blockers: out.blockers });
     else setError(out.kind === "unknown" ? DELETE_UNCONFIRMED : deleteRefusalMessage(null));
   };
 
-  const reason = blocked
-    ? "You cannot delete your account yet. See the reason above."
-    : loading
-      ? "Checking whether your account can be deleted..."
-      : failed
-        ? "We couldn't check your account. Try again first."
-        : `The button works once you type ${ERASE_CONFIRM_WORD} in capital letters.`;
-
+  const settings = withFromApp(SETTINGS_PATH, fromApp);
   return (
-    <div className="space-y-[12px]">
-      {flags.severalEmails && <NoteBoundary><Suspense fallback={null}><DeleteEmailsNote /></Suspense></NoteBoundary>}
-      <Section title="What happens" testId="delete-lost">
-        <ul className="list-disc space-y-[4px] pl-[20px] text-[14px] text-[var(--fg)]">
-          <li>Your profile is hidden from everyone straight away, and you are signed out on every device.</li>
-          <li>Sign in within 30 days to undo it: your account comes back as it was.</li>
-          <li>You leave the raffle. A free entry you have not used is cancelled. You can join again.</li>
-          <li>
-            After that it stays hidden. For a full erase of your data, ask us at{" "}
-            <EmailText email={ACCOUNT_CONTACT_EMAIL} className="font-semibold" />.
-          </li>
-        </ul>
-      </Section>
-      <Section title="Keep a copy first?">
-        <p className={NOTE}>Download your data now, while you are signed in.</p>
-        <ExportButton testId="delete-export" />
-      </Section>
-      <Section title="Or just hide your profile">
-        <p className={NOTE}>Hiding is reversible and keeps your account.</p>
-        <Link to={withFromApp(SETTINGS_PATH, fromApp)} className={OUTLINE} data-testid="delete-hide-instead" onClick={() => count("delete_hide_instead")}>
-          Hide my profile instead
-        </Link>
-      </Section>
-      <Section title="Delete my account">
-        {loading && <Skeleton className="h-[44px] w-full rounded-[var(--r-ctl)]" />}
-        {failed && (
-          <div className="space-y-[8px]" data-testid="delete-check-failed">
-            <p className={ERR}>We couldn&rsquo;t check your account just now.</p>
-            <button type="button" className={OUTLINE} onClick={() => void check.refetch()}>Try again</button>
-          </div>
-        )}
-        {fact && blocked && <Blocked text={fact.text} names={fact.blockerNames} code={late ? late.code : (check.data?.code ?? null)} />}
-        {/* Keyboard up: keyboardSafe keeps the Delete button (the "results") on screen under the field. */}
-        <div data-keyboard-scope className="space-y-[8px]">
-          {canType && (
-            // M3: Enter / the keyboard's Done submits; erase() refuses unless the word is typed.
-            <form
-              className="space-y-[8px]"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void erase();
-              }}
-            >
-              <label htmlFor="delete-type-input" className="block text-[13px] font-semibold text-[var(--fg)]">
-                Type {ERASE_CONFIRM_WORD} to confirm
-              </label>
-              <input
-                id="delete-type-input"
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                autoCapitalize="characters"
-                autoCorrect="off"
-                autoComplete="off"
-                spellCheck={false}
-                enterKeyHint="done"
-                className="min-h-[44px] w-full rounded-[var(--r-ctl)] border border-[var(--line)] bg-[var(--bg)] px-[12px] text-[16px]"
-                data-testid="delete-type-input"
-              />
-            </form>
-          )}
-          <div data-keyboard-results>
-            <button type="button" className={DANGER} disabled={!enabled} onClick={() => void erase()} data-testid="delete-confirm">
-              {busy ? <>Deleting&hellip;</> : "Delete my account"}
-            </button>
-          </div>
-        </div>
-        {!enabled && !busy && (
-          <p className={NOTE} data-testid={blocked ? "delete-blocked-reason" : "delete-confirm-reason"}>{reason}</p>
-        )}
-        {error && <p role="alert" className={ERR} data-testid="delete-error">{error}</p>}
-      </Section>
-    </div>
+    <DeleteSteps
+      check={failed ? "failed" : !fact ? "loading" : blocked ? "blocked" : "ok"}
+      blocked={fact && blocked ? { text: fact.text, names: fact.blockerNames, code: late ? late.code : (check.data?.code ?? null) } : undefined}
+      onRetryCheck={() => void check.refetch()}
+      step={step}
+      offerHide={offerHide}
+      onBack={() => back(() => navigate(settings, { replace: true }))}
+      onContinue={() => {
+        setAskingOn(null);
+        goTo(step === 1 ? 2 : step === 2 && canHide ? 3 : 4);
+      }}
+      email={ACCOUNT_CONTACT_EMAIL}
+      reason={reason}
+      onReason={setReason}
+      emailsNote={flags.severalEmails && <NoteBoundary><Suspense fallback={null}><DeleteEmailsNote /></Suspense></NoteBoundary>}
+      exporting={data.state}
+      onExport={() => void data.go()}
+      hide={{ done: hide.hidden === true, asking: askingOn === step, busy: hide.busy, error: hide.error }}
+      onAskHide={() => {
+        count("delete_hide_instead");
+        hide.clearError();
+        setAskingOn(step);
+      }}
+      onCancelHide={() => {
+        hide.clearError();
+        setAskingOn(null);
+      }}
+      onHide={() => void hide.apply(true).then((ok) => ok && setAskingOn(null))}
+      onUndoHide={() => void hide.apply(false)}
+      onSettings={() => navigate(settings)}
+      typed={typed}
+      onTyped={setTyped}
+      canDelete={fact?.kind === "can_erase" && canConfirmErase(typed)}
+      deleting={busy}
+      deleteError={error}
+      onDelete={() => void erase()}
+    />
   );
 }
 

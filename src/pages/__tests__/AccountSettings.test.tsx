@@ -3,15 +3,16 @@
  * Account settings: every screen x (no profile | unfinished | finished | hidden)
  * x (plain dancer | organiser with co-owner | sole organiser owner | admin).
  * The same fact reads the same on every screen; a control that cannot work is
- * disabled WITH a reason; erase stays disabled until DELETE is typed exactly.
+ * disabled WITH a reason; erase stays disabled until DELETE is typed, in any case.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { readFileSync } from 'node:fs';
 import AccountDeleted from '../AccountDeleted';
+import { walkToDeleteField } from './walkDeleteSteps';
 import path from 'node:path';
 
 const h = vi.hoisted(() => ({
@@ -109,7 +110,8 @@ describe('settings home', () => {
       expect(screen.getByTestId('settings-email-input')).toBeTruthy();
       expect(screen.getByTestId('settings-export')).toBeTruthy();
       // M21: straight to the delete view (the ownership step is gone).
-      expect(screen.getByTestId('settings-delete-link').getAttribute('href')).toBe('/account/settings/delete');
+      fireEvent.click(screen.getByTestId('settings-delete-link'));
+      expect(await screen.findByRole('heading', { level: 1, name: 'Delete account' })).toBeTruthy();
     });
   }
 
@@ -256,7 +258,7 @@ describe('settings home', () => {
     ['/account/settings/delete', '/account/settings'],
   ])('crumb from %s links to %s', async (at, crumb) => {
     mount(at);
-    await screen.findByTestId('delete-confirm');
+    await screen.findByRole('heading', { name: 'Why are you leaving?' });
     const crumbs = JSON.parse(screen.getByTestId('layout').getAttribute('data-crumbs') ?? '[]') as { label: string; path?: string }[];
     expect(crumbs.filter((c) => c.path?.startsWith('/account/settings')).map((c) => c.path)).toEqual([crumb]);
   });
@@ -277,23 +279,24 @@ describe('ownership + delete: the same fact on both screens', () => {
         expect(await screen.findByTestId('settings-delete-link')).toBeTruthy();
         cleanup();
         mount('/account/settings/delete');
-        const erase = (await screen.findByTestId('delete-confirm')) as HTMLButtonElement;
-        expect(erase.disabled).toBe(true);
         if (check.code === 'sole_organiser_owner') {
           expect((await screen.findByTestId('delete-blocked')).textContent).toContain('Salsa Nights');
           expect(screen.getByTestId('delete-blocked').textContent).toMatch(/another owner/i);
           expect(screen.queryByTestId('delete-type-input')).toBeNull();
-          expect(screen.getByTestId('delete-blocked-reason').textContent).toMatch(/cannot/i);
+          expect(screen.getByTestId('delete-blocked').textContent).toContain(ACCOUNT_CONTACT_EMAIL);
         } else if (check.code === 'admin_account') {
           expect((await screen.findByTestId('delete-blocked')).textContent).toMatch(/admin/i);
           expect(screen.queryByTestId('delete-type-input')).toBeNull();
         } else {
-          expect(await screen.findByTestId('delete-type-input')).toBeTruthy();
+          await walkToDeleteField();
+          expect((screen.getByTestId('delete-confirm') as HTMLButtonElement).disabled).toBe(true);
           expect(screen.queryByTestId('delete-blocked')).toBeNull();
+          return;
         }
-        // Disable stays offered whenever erase is blocked and always points to settings.
-        expect(screen.getByTestId('delete-hide-instead').getAttribute('href')).toBe('/account/settings');
-        // The download offer is always there.
+        // Blocked: no steps and no DELETE box; a visible profile can still be hidden, and the download is there.
+        expect(screen.queryByRole('button', { name: 'Continue deleting' })).toBeNull();
+        expect(screen.queryByTestId('delete-confirm')).toBeNull();
+        expect(Boolean(screen.queryByTestId('delete-hide-instead'))).toBe(visibilityFor(p) === 'visible');
         expect(screen.getByTestId('delete-export')).toBeTruthy();
       });
     }
@@ -303,8 +306,10 @@ describe('ownership + delete: the same fact on both screens', () => {
   const FORBIDDEN = /erased|permanent|cannot be undone|photos are gone|for good|log back in/i;
   it('says what happens: hidden now, 30 days to undo, ask us for a full erase', async () => {
     mount('/account/settings/delete');
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue deleting' }));
     const lost = await screen.findByTestId('delete-lost');
-    expect(lost.textContent).toMatch(/hidden from everyone straight away/i);
+    expect(lost.textContent).toMatch(/hides your account. It does not erase your data/i);
+    expect(document.body.textContent).not.toMatch(/hidden from everyone|are you sure|keep my account/i);
     expect(lost.textContent).toMatch(/within 30 days/i);
     expect(lost.textContent).toMatch(/stays hidden/i);
     expect(lost.textContent).toContain(ACCOUNT_CONTACT_EMAIL);
@@ -320,12 +325,12 @@ describe('ownership + delete: the same fact on both screens', () => {
     expect(section).not.toMatch(FORBIDDEN);
   });
 
-  it('delete stays disabled until DELETE is typed exactly; then hides, signs out everywhere, routes to the deleted page', async () => {
+  it('delete stays disabled until DELETE is typed; then hides, signs out everywhere, routes to the deleted page', async () => {
     h.erase.mockResolvedValue({ kind: 'hidden' });
     mount('/account/settings/delete');
-    const input = await screen.findByTestId('delete-type-input');
+    const input = await walkToDeleteField();
     const btn = screen.getByTestId('delete-confirm') as HTMLButtonElement;
-    for (const v of ['delete', 'Delete', 'DELET']) {
+    for (const v of ['', 'DELET', 'DELETEE']) {
       fireEvent.change(input, { target: { value: v } });
       expect(btn.disabled, v).toBe(true);
     }
@@ -342,7 +347,7 @@ describe('ownership + delete: the same fact on both screens', () => {
     h.erase.mockResolvedValue({ kind: 'hidden' });
     h.signOut.mockRejectedValue(new Error('session gone'));
     mount('/account/settings/delete');
-    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
     fireEvent.click(screen.getByTestId('delete-confirm'));
     expect(await screen.findByText('deleted-page')).toBeTruthy();
   });
@@ -357,7 +362,7 @@ describe('ownership + delete: the same fact on both screens', () => {
   it.each(REFUSALS)('refused %s at the last moment: its own message, no sign-out', async (_c, out, words, blocker) => {
     h.erase.mockResolvedValue(out);
     mount('/account/settings/delete');
-    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
     fireEvent.click(screen.getByTestId('delete-confirm'));
     const box = await screen.findByTestId('delete-blocked');
     expect(box.textContent).toMatch(words);
@@ -368,7 +373,7 @@ describe('ownership + delete: the same fact on both screens', () => {
   it('no answer (B59): says it could not confirm, never "not deleted"; can be tried again', async () => {
     h.erase.mockResolvedValue({ kind: 'unknown' });
     mount('/account/settings/delete');
-    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
     fireEvent.click(screen.getByTestId('delete-confirm'));
     const msg = await screen.findByTestId('delete-error');
     expect(msg.textContent).toBe('We could not confirm that. Check your connection and try again.');
@@ -379,7 +384,7 @@ describe('ownership + delete: the same fact on both screens', () => {
   it('an unknown failure: generic message with retry, nothing deleted, no sign-out', async () => {
     h.erase.mockResolvedValue({ kind: 'failed' });
     mount('/account/settings/delete');
-    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
     fireEvent.click(screen.getByTestId('delete-confirm'));
     const msg = await screen.findByTestId('delete-error');
     expect(msg.textContent).toMatch(/not deleted/i);
@@ -392,7 +397,10 @@ describe('ownership + delete: the same fact on both screens', () => {
     h.check = undefined as never;
     mount('/account/settings/delete');
     expect(await screen.findByTestId('delete-check-failed')).toBeTruthy();
-    expect((screen.getByTestId('delete-confirm') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByTestId('delete-confirm')).toBeNull();
+    h.check = { can_erase: true, blockers: [], code: null };
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: 'Why are you leaving?' })).toBeTruthy();
   });
 });
 
@@ -438,12 +446,276 @@ describe('sign out everywhere: the other devices are never falsely reassured', (
     h.erase.mockResolvedValue({ kind: 'hidden' });
     h.signOut.mockResolvedValue(outcome);
     mountReal('/account/settings/delete');
-    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
     fireEvent.click(screen.getByTestId('delete-confirm'));
     expect(await screen.findByTestId('account-deleted')).toBeTruthy();
     // Leave first (B1), so the deleted page is up before the sign-out answers; its caveat follows.
     await waitFor(() => expect(h.signOut).toHaveBeenCalled());
     if (says) expect(await screen.findByText(OTHERS)).toBeTruthy();
     else expect(screen.queryByText(OTHERS)).toBeNull();
+  });
+});
+
+// The four steps (owner 2026-12-31): why, before you go, hide instead, type DELETE.
+describe('the delete steps', () => {
+  // As current Chrome does: scrollTo answers with a promise (it crashed step 2 when an effect returned it).
+  beforeEach(() => { vi.stubGlobal('scrollTo', () => Promise.resolve()); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const at = { current: null as null | ReturnType<typeof useLocation> };
+  const Phone = () => {
+    at.current = useLocation();
+    const go = useNavigate();
+    return (<><button onClick={() => go(-1)}>phone back</button><button onClick={() => go(1)}>phone forward</button></>);
+  };
+  type Entry = string | { pathname: string; state: unknown };
+  const tree = (entries: Entry[], client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => (
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={entries}>
+        <Phone />
+        <Routes>
+          <Route path="/account/settings" element={<AccountSettings view="home" />} />
+          <Route path="/account/settings/delete" element={<AccountSettings view="delete" />} />
+          <Route path="/account/deleted" element={<p>deleted-page</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+  const start = async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(tree([SETTINGS, '/account/settings/delete'], client));
+    await heading('Why are you leaving?');
+    return client;
+  };
+  const heading = (name: string) => screen.findByRole('heading', { level: 2, name });
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Continue deleting' }));
+  const phone = (way: 'back' | 'forward') => fireEvent.click(screen.getByText(`phone ${way}`));
+  const pick = (name: string) => screen.getByRole('radio', { name });
+  const atHide = async () => { const c = await start(); next(); next(); await heading('Hide instead?'); return c; };
+  const hideIt = async () => {
+    fireEvent.click(screen.getByTestId('delete-hide-instead'));
+    fireEvent.click(await screen.findByTestId('settings-disable-confirm'));
+  };
+
+  it('walks 1 to 4 with nothing picked; a pick alone never moves on', async () => {
+    await start();
+    fireEvent.click(pick('Privacy'));
+    expect(pick('Privacy').getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+    next();
+    await heading('Before you go');
+    next();
+    await heading('Hide instead?');
+    next();
+    expect(await screen.findByTestId('delete-type-input')).toBeTruthy();
+    expect(screen.getByText('Step 4 of 4')).toBeTruthy();
+  });
+
+  it.each(['none', 'hidden', 'loading', 'error'])('visibility %s: the hide step is skipped at once, 3 steps', async (status) => {
+    h.visibility = { status };
+    await start();
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+    next();
+    next();
+    expect(screen.getByTestId('delete-type-input')).toBeTruthy();
+    expect(screen.getByText('Step 3 of 3')).toBeTruthy();
+    phone('back');
+    await heading('Before you go');
+  });
+
+  it('phone Back goes one step each time, keeps the pick and the typed word, and leaves step 1 for settings', async () => {
+    await start();
+    fireEvent.click(pick('Something else'));
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'dele' } });
+    phone('back');
+    await heading('Hide instead?');
+    phone('back');
+    await heading('Before you go');
+    phone('back');
+    await heading('Why are you leaving?');
+    expect(pick('Something else').getAttribute('aria-checked')).toBe('true');
+    // The same entries again: every button still works after a Back.
+    expect((await walkToDeleteField()).value).toBe('dele');
+    for (let i = 0; i < 4; i++) phone('back');
+    expect(await screen.findByTestId('settings-delete')).toBeTruthy();
+  });
+
+  it('the Back on screen from step 1 opens settings', async () => {
+    render(tree(['/account/settings/delete?from=app']));
+    fireEvent.click(await screen.findByTestId('delete-back'));
+    expect(await screen.findByTestId('settings-delete')).toBeTruthy();
+    expect(at.current?.search).toBe('?from=app');
+  });
+
+  it('a reload on step 3 starts at step 1, and one Back from there leaves', async () => {
+    await start();
+    const entries: Entry[] = [SETTINGS, { pathname: at.current!.pathname, state: at.current!.state }];
+    for (const h2 of ['Before you go', 'Hide instead?']) {
+      next();
+      await heading(h2);
+      entries.push({ pathname: at.current!.pathname, state: at.current!.state });
+    }
+    cleanup();
+    render(tree(entries));
+    await heading('Why are you leaving?');
+    await waitFor(() => expect(at.current?.state).toBeNull());
+    phone('back');
+    expect(await screen.findByTestId('settings-delete')).toBeTruthy();
+  });
+
+  it('hide: hides there and then, Undo shows it again, Back returns to "Profile hidden", never skipped', async () => {
+    h.setDisabled.mockImplementation(async (v: boolean) => ({ ok: true, disabled: v }));
+    await atHide();
+    await hideIt();
+    await heading('Profile hidden');
+    expect(h.setDisabled).toHaveBeenLastCalledWith(true);
+    h.visibility = { status: 'hidden' };
+    phone('back');
+    await heading('Before you go');
+    next();
+    await heading('Profile hidden');
+    next();
+    await screen.findByTestId('delete-type-input');
+    phone('back');
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    await heading('Hide instead?');
+    expect(h.setDisabled.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it.each([
+    ['refused', async () => ({ ok: false, code: 'failed' })],
+    ['throws', async () => { throw new Error('offline'); }],
+  ])('hide %s: says so in the sheet, stays, and the delete still goes on', async (_n, answer) => {
+    h.setDisabled.mockImplementation(answer);
+    h.erase.mockResolvedValue({ kind: 'hidden' });
+    await atHide();
+    await hideIt();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/didn.t work/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it visible' }));
+    next();
+    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'delete' } });
+    fireEvent.click(screen.getByTestId('delete-confirm'));
+    expect(await screen.findByText('deleted-page')).toBeTruthy();
+  });
+
+  it('a slow Undo: a second tap sends nothing, and the delete waits for it (it would show the profile again)', async () => {
+    h.setDisabled.mockResolvedValueOnce({ ok: true, disabled: true });
+    let release = (_v: unknown) => undefined as void;
+    h.erase.mockResolvedValue({ kind: 'hidden' });
+    await atHide();
+    await hideIt();
+    h.setDisabled.mockImplementationOnce(() => new Promise((r) => { release = r; }));
+    const undo = await screen.findByRole('button', { name: 'Undo' });
+    fireEvent.click(undo);
+    fireEvent.click(undo);
+    expect(h.setDisabled).toHaveBeenCalledTimes(2);
+    next();
+    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.click(screen.getByTestId('delete-confirm'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(h.erase).not.toHaveBeenCalled();
+    release({ ok: true, disabled: false });
+    await waitFor(() => expect(h.erase).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('deleted-page')).toBeTruthy();
+  });
+
+  it('an Undo that never answers holds the delete for 10 seconds, no longer', async () => {
+    h.setDisabled.mockResolvedValueOnce({ ok: true, disabled: true });
+    h.erase.mockResolvedValue({ kind: 'hidden' });
+    await atHide();
+    await hideIt();
+    h.setDisabled.mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    next();
+    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByTestId('delete-confirm'));
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(h.erase).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(h.erase).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('delete under way: Enter and a second tap send one request, Back cannot leave, and a failure keeps the word', async () => {
+    let release = (_v: unknown) => undefined as void;
+    h.erase.mockImplementation(() => new Promise((r) => { release = r; }));
+    await start();
+    const field = await walkToDeleteField();
+    fireEvent.change(field, { target: { value: 'Delete' } });
+    fireEvent.submit(field.closest('form')!);
+    fireEvent.submit(field.closest('form')!);
+    phone('back');
+    expect(screen.getByText(/Deleting/)).toBeTruthy();
+    await waitFor(() => expect((at.current?.state as { deleteStep: { step: number } }).deleteStep.step).toBe(4));
+    release({ kind: 'unknown' });
+    expect((await screen.findByTestId('delete-error')).textContent).toMatch(/could not confirm/i);
+    expect((screen.getByTestId('delete-type-input') as HTMLInputElement).value).toBe('Delete');
+    expect(h.erase).toHaveBeenCalledTimes(1);
+  });
+
+  it('refused late: the reason shows on step 4; Back still reaches the hide step', async () => {
+    h.erase.mockResolvedValue({ kind: 'refused', code: 'rate_limited', blockers: [] });
+    await start();
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
+    fireEvent.click(screen.getByTestId('delete-confirm'));
+    expect((await screen.findByTestId('delete-blocked')).textContent).toMatch(/wait 24 hours/i);
+    expect(screen.queryByTestId('delete-type-input')).toBeNull();
+    fireEvent.click(screen.getByTestId('delete-back'));
+    await heading('Hide instead?');
+  });
+
+  it('a failed background re-check never throws the person out of a step', async () => {
+    const client = await start();
+    next();
+    await heading('Before you go');
+    h.check = undefined as never;
+    await client.refetchQueries({ queryKey: ['account-erase-check'] });
+    expect(client.getQueryState(['account-erase-check', 'u1'])?.status).toBe('error');
+    expect(screen.getByRole('heading', { name: 'Before you go' })).toBeTruthy();
+  });
+
+  it('step 2 says what the code does; a failed download says so and leaves the way on', async () => {
+    h.exportFn.mockRejectedValue(new Error('offline'));
+    await start();
+    next();
+    const text = (await screen.findByTestId('delete-lost')).textContent ?? '';
+    for (const line of [/raffle entries and wins do not/, /signed out on every device/, /stays hidden until you show it again/, /Nothing is refunded/, /will not email you/, /Organiser, videographer and vendor pages stay public/]) {
+      expect(text).toMatch(line);
+    }
+    fireEvent.click(screen.getByTestId('delete-export'));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/try again/i);
+    next();
+    await heading('Hide instead?');
+  });
+
+  it('another person signing in starts afresh', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { rerender } = render(tree([SETTINGS, '/account/settings/delete'], client));
+    await heading('Why are you leaving?');
+    fireEvent.click(pick('Privacy'));
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
+    h.user = { ...h.user, id: 'u2' };
+    rerender(tree([SETTINGS, '/account/settings/delete'], client));
+    await heading('Why are you leaving?');
+    expect(pick('Privacy').getAttribute('aria-checked')).toBe('false');
+    expect((await walkToDeleteField()).value).toBe('');
+  });
+
+  // One promise, one set of words: the hide sheet on settings and the one in the steps.
+  it('the hide sheet says the same on settings and in the steps', async () => {
+    const line = () => screen.getByRole('dialog').querySelector('p')?.textContent;
+    await atHide();
+    fireEvent.click(screen.getByTestId('delete-hide-instead'));
+    await screen.findByTestId('settings-disable-confirm');
+    const inSteps = line();
+    cleanup();
+    mount(SETTINGS);
+    fireEvent.click(await screen.findByTestId('settings-disable-toggle'));
+    await screen.findByTestId('settings-disable-confirm');
+    expect(line()).toBe(inSteps);
+    expect(inSteps).toMatch(/Organiser pages stay public/);
   });
 });

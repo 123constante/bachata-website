@@ -18,10 +18,10 @@ export const DELETE_REFUSAL_CODES: readonly DeleteRefusalCode[] = ["admin_accoun
 
 export const ERASE_CONFIRM_WORD = "DELETE";
 /**
- * DELETE in capitals, ignoring stray spaces (a phone keyboard adds one after a word). Still case-sensitive:
- * the field capitalises on phones (autoCapitalize="characters"), and typing the capitals is the deliberate act.
+ * The word DELETE in any case, ignoring stray spaces (a phone keyboard adds one after a word). Typing the word
+ * is the deliberate act, not its capitals (owner 2026-12-31).
  */
-export const canConfirmErase = (typed: string): boolean => typed.trim() === ERASE_CONFIRM_WORD;
+export const canConfirmErase = (typed: string): boolean => typed.trim().toUpperCase() === ERASE_CONFIRM_WORD;
 
 /**
  * Audit M4: settings opened from the dancer app (/app/options) carry `?from=app`, so the page can offer
@@ -45,7 +45,7 @@ export type AccountExport = {
 };
 
 export type EraseBlocker = { entity_id: string; name: string };
-export type EraseCode = "admin_account" | "sole_organiser_owner";
+type EraseCode = "admin_account" | "sole_organiser_owner";
 export type EraseCheck = { can_erase: boolean; blockers: EraseBlocker[]; code: EraseCode | null };
 
 /** bachata-calendar-my-data-YYYY-MM-DD.json (the person's local date). */

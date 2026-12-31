@@ -1,3 +1,4 @@
+import { walkToDeleteField } from '../e2e/helpers/deleteSteps';
 import { test, expect, type Page, type Route } from '@playwright/test';
 import { checkOverflow, fakeSupabase, settled } from './helpers';
 import { FAKE_ORIGIN, FLAG_DANCER_ID } from './fakeSupabase.mjs';
@@ -137,6 +138,7 @@ const ROWS: Row[] = [
   {
     name: 'account settings: delete confirm word + Delete button',
     path: '/account/settings/delete',
+    reveal: walkToDeleteField,
     who: 'newcomer',
     field: '#delete-type-input',
     primary: '[data-testid="delete-confirm"]',

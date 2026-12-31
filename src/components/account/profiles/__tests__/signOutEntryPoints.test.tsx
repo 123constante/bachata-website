@@ -67,6 +67,7 @@ vi.mock('@/lib/accountSettings', async (importOriginal) => ({
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import SignOutConfirm from '@/modules/dancer-app/screens/options/SignOutConfirm';
 import { Delete, SignOutSection } from '@/pages/AccountSettings';
+import { walkToDeleteField } from '@/pages/__tests__/walkDeleteSteps';
 import { DeletedCard } from '@/pages/AccountRestore';
 import { SignOut as DancerHomeSignOut } from '@/components/account/DancerHome';
 import { SignOutSheet as OrganiserMoreSignOut } from '@/modules/organiser/more/SignOutSheet';
@@ -123,8 +124,7 @@ const ROWS: Row[] = [
     page: <Delete />,
     steps: [
       async () => {
-        await waitFor(() => expect(screen.getByTestId('delete-type-input')).toBeTruthy());
-        fireEvent.change(screen.getByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+        fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
       },
       () => tap('delete-confirm'),
     ],

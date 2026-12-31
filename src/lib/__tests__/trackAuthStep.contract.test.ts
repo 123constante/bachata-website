@@ -6,7 +6,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_FUNNEL_OUTCOMES, AUTH_FUNNEL_STATE_ID, AUTH_FUNNEL_STEPS } from '../trackAuthStep';
+import { REASONS } from '@/components/account/DeleteSteps';
 import { Delete } from '@/pages/AccountSettings';
+import { walkToDeleteField } from '@/pages/__tests__/walkDeleteSteps';
 
 // `log` holds, in order, the counted steps and the sign-out. `counter` is what the counter RPC does.
 const h = vi.hoisted(() => ({
@@ -20,6 +22,7 @@ vi.mock('@/integrations/supabase/client', () => ({
   supabase: { rpc: (_fn: string, a: { p_step: string; p_outcome: string }) => (h.log.push(`${a.p_step}:${a.p_outcome}`), h.counter()) },
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user }) }));
+vi.mock('@/hooks/useMyProfileVisibility', () => ({ useMyProfileVisibility: () => ({ status: 'visible', refetch: () => undefined }) }));
 vi.mock('@/components/account/profiles/signOutToHome', () => ({
   SIGN_OUT_FAILED: '',
   useSignOutToHome: () => ({ busy: false, signOutToHome: async () => (h.log.push('signout'), 'signed-out') }),
@@ -36,7 +39,10 @@ const list = (re: RegExp) => [...(sql.match(re)?.[1] ?? '').matchAll(/'([^']+)'/
 describe('trackAuthStep matches the pinned SQL allowlists', () => {
   it('steps', () => {
     expect([...AUTH_FUNNEL_STEPS].sort()).toEqual(list(/step IN \(([^)]*)\)/).sort());
-    expect(AUTH_FUNNEL_STEPS.length).toBe(59);
+    expect(AUTH_FUNNEL_STEPS.length).toBe(64);
+  });
+  it('one step per leaving reason, and no other', () => {
+    expect(AUTH_FUNNEL_STEPS.filter((s) => s.startsWith('delete_why_'))).toEqual(REASONS.map((r) => `delete_why_${r.id}`));
   });
   it('outcomes', () => {
     expect([...AUTH_FUNNEL_OUTCOMES].sort()).toEqual(list(/outcome IN \(([^)]*)\)/).sort());
@@ -47,9 +53,11 @@ describe('trackAuthStep matches the pinned SQL allowlists', () => {
 });
 
 describe('delete-account view counts', () => {
-  const view = () => createElement(QueryClientProvider, { client: new QueryClient() }, createElement(MemoryRouter, null, createElement(Delete)));
+  const view = (client = new QueryClient()) => createElement(QueryClientProvider, { client }, createElement(MemoryRouter, null, createElement(Delete)));
+  const next = async () => fireEvent.click(await screen.findByRole('button', { name: 'Continue deleting' }));
+  const toHide = async () => { await next(); await next(); };
   const confirm = async () => {
-    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    fireEvent.change(await walkToDeleteField(), { target: { value: 'DELETE' } });
     fireEvent.click(screen.getByTestId('delete-confirm'));
   };
   beforeEach(() => {
@@ -72,13 +80,15 @@ describe('delete-account view counts', () => {
   it('signed out: nothing is sent', () => {
     h.user = null;
     render(view());
-    fireEvent.click(screen.getByTestId('delete-hide-instead'));
+    expect(screen.queryByRole('button', { name: 'Continue deleting' })).toBeNull();
     expect(h.log).toEqual([]);
   });
 
-  it('once per visit: re-renders and second taps add nothing, a new visit counts again', () => {
-    const { rerender, unmount } = render(view());
-    rerender(view());
+  it('once per visit: re-renders and second taps add nothing, a new visit counts again', async () => {
+    const client = new QueryClient();
+    const { rerender, unmount } = render(view(client));
+    rerender(view(client));
+    await toHide();
     fireEvent.click(screen.getByTestId('delete-hide-instead'));
     fireEvent.click(screen.getByTestId('delete-hide-instead'));
     expect(h.log).toEqual(['delete_view:ok', 'delete_hide_instead:ok']);
@@ -86,6 +96,22 @@ describe('delete-account view counts', () => {
     render(view());
     expect(h.log.at(-1)).toBe('delete_view:ok');
     expect(h.log).toHaveLength(3);
+  });
+
+  it.each(REASONS.map((r) => [r.label, r.id] as const))('reason "%s": sent once, on leaving step 1, with the last pick', async (label, id) => {
+    render(view());
+    await screen.findByRole('radio', { name: label });
+    fireEvent.click(screen.getByRole('radio', { name: 'Something else' }));
+    fireEvent.click(screen.getByRole('radio', { name: label }));
+    expect(h.log).toEqual(['delete_view:ok']);
+    await next();
+    expect(h.log).toEqual(['delete_view:ok', `delete_why_${id}:ok`]);
+    // Back, another pick, on again: still one reason for this visit.
+    fireEvent.click(screen.getByTestId('delete-back'));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Privacy' }));
+    await next();
+    await screen.findByTestId('delete-lost');
+    expect(h.log).toHaveLength(2);
   });
 
   it('refused by the check: blocked', async () => {

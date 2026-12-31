@@ -70,6 +70,12 @@ export const AUTH_FUNNEL_STEPS = [
   'delete_tap',
   'delete_done',
   'delete_unknown',
+  // Why they are leaving: 'delete_why_' + the reason id (components/account/DeleteSteps REASONS). At most one per visit.
+  'delete_why_messages',
+  'delete_why_stopped',
+  'delete_why_privacy',
+  'delete_why_broken',
+  'delete_why_other',
 ] as const;
 export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error', 'shown', 'skipped'] as const;
 /** A landing state id, only valid with step 'landing'. */
