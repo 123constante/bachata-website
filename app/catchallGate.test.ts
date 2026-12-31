@@ -205,7 +205,7 @@ describe("catchall verdict -> document cache headers", () => {
 describe("sign-in and account shell headers are unchanged", () => {
   const SHELL = { status: 200, cache: BROWSER, edge: SHELL_EDGE, tag: null, robots: null, cookie: null };
   // (/profile and /onboarding are not app paths at all: they are unknown 404s.)
-  it.each(["/auth", "/auth/callback", "/account", "/account/settings", "/account/continue", "/finish-profile"])(
+  it.each(["/auth", "/auth/callback", "/account", "/account/settings", "/account/continue", "/account/flyer-inbox", "/finish-profile"])(
     "%s -> the 200 shell, cookie-free",
     async (path) => {
       expect(classifyCatchallPath(path)).toEqual({ kind: "client" });

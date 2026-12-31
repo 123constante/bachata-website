@@ -102,6 +102,8 @@ export default [
   ...(process.env.VITE_ENABLE_SITE_HEADS_SSR === "true" ? [route("raffles", "routes/raffles.tsx")] : []),
   // Winner link: own route only so the WhatsApp preview card gets its meta; renders the catchall page.
   route("raffle/win/:token", "routes/raffle-win.tsx"),
+  // Admin flyer inbox: own route only for its title and noindex; renders the catchall page.
+  route("account/flyer-inbox", "routes/account.flyer-inbox.tsx"),
   route(":night", "routes/event-night.tsx"),
   route("*", "routes/catchall.tsx"),
 ] satisfies RouteConfig;
