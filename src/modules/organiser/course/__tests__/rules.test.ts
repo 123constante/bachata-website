@@ -131,7 +131,7 @@ describe('steps', () => {
     expect(step(v, 'redo').d.a.photo).toBe(true);
   });
   it('"Try another" keeps a photo picked after the flyer, an added date and a typed line left out', () => {
-    const read = step(step(at({ s: 'start' }), 'flyer', {}), 'found', { fill: { often: 'Dates I pick', picked: ['2099-01-13'] }, oldDates: false });
+    const read = step(step(at({ s: 'read' }), 'flyer', {}), 'found', { fill: { often: 'Dates I pick', picked: ['2099-01-13'] }, oldDates: false });
     const photo = step(step(read, 'photo', true), 'redo');
     expect(photo.d).toMatchObject({ photoFrom: 'own', a: { photo: true } });
     const dated = step(step(read, 'set:picked', ['2099-01-13', '2099-01-20']), 'redo');
