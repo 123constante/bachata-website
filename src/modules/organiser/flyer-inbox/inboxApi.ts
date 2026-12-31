@@ -183,6 +183,8 @@ interface ReadEvent {
   notCompared: boolean;
   /** The same without the people, which a card does compare. */
   restNotCompared: boolean;
+  /** The kind of each session printed. */
+  sessions: string[];
 }
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -221,6 +223,7 @@ function readEvent(e: Obj): ReadEvent {
     movedFrom: day(e.moved_from), movedTo: day(e.moved_to), pauseUntil: day(e.pause_until),
     notCompared: restNotCompared || list(e.people).length > 0 || guestDates.length > 0,
     restNotCompared,
+    sessions: list(e.sessions).filter(isObj).map((s) => str(s.type) ?? 'other').filter((t) => t !== 'doors'),
   };
 }
 

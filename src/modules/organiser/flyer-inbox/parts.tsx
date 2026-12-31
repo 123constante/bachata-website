@@ -36,10 +36,11 @@ export function Btn({ children, onClick, line, red, disabled }: { children: Reac
   );
 }
 
-/** The buttons that save, held at the bottom of the screen. `why` says what is still missing. */
-export function Bar({ children, why }: { children: ReactNode; why?: string }) {
+/** The buttons that save, held at the bottom of the screen. `why` says what is still missing, `problem` what just went wrong. */
+export function Bar({ children, why, problem = '' }: { children: ReactNode; why?: string; problem?: string }) {
   return (
     <div className="p3-tray" style={{ gap: 8, paddingBottom: 'calc(10px + env(safe-area-inset-bottom, 0px))' }}>
+      <Problem msg={problem} />
       {children}
       {why && <p className="p3-note" style={{ textAlign: 'center' }}>{why}</p>}
     </div>

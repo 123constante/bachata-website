@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { timeWord } from '../p3/model/time';
 import { hasWords } from './addDatePlan';
 import { dayWord } from './cancelPlan';
-import type { About } from './cardData';
+import type { About, Stage } from './cardData';
 import { Bar, Btn, Problem, TextLink } from './parts';
 import { monthWord, nightWords, type OffJob } from './pausePlan';
 
@@ -74,6 +74,25 @@ export function MissingDate({ add, about, today, busy, saving, problem, words, p
         {(problem || add.added) && <OpenEvent line href={add.editorHref} />}
         {!add.added && <Btn line disabled={busy} onClick={onOther}>Not this event?</Btn>}
       </Bar>
+    </>
+  );
+}
+
+const CREATE = { monthly: 'A monthly event', course: 'A course', festival: 'A festival' };
+/** Not made here: the create screens are opened with the picture. */
+export function OnCreateScreens({ stage: { kind, facts }, busy, problem, pic, onOpen, onOther, onBack }: Pick<Shown, 'busy' | 'problem' | 'pic' | 'onOther'> & { stage: Extract<Stage, { s: 'create' }>; onOpen: () => void; onBack: () => void }) {
+  const hours = [facts.start, facts.end].flatMap((t) => (t ? [timeWord(t)] : [])).join(' to ');
+  return (
+    <>
+      <h1 className="p3-name">{CREATE[kind]}</h1>
+      <p className="p3-note">New event. Not on the calendar yet.</p>
+      {pic}
+      <Fact title={facts.title ?? 'No name on the flyer'}>{[facts.venue, hours].filter(Boolean).join(', ')}</Fact>
+      <p className="p3-note">This opens the create screens you already use, with the flyer picture filled in. The flyer stays in the inbox until you bin it.</p>
+      <TextLink disabled={busy} onClick={onOther}>Not new? Pick the event it belongs to</TextLink>
+      <Problem msg={problem} />
+      <Bar><Btn disabled={busy} onClick={onOpen}>Open and check it</Btn></Bar>
+      <TextLink onClick={onBack}>Back to the inbox</TextLink>
     </>
   );
 }
