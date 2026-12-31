@@ -155,7 +155,7 @@ function Events() {
             <Bell aria-hidden="true" style={{ width: 15, height: 15 }} strokeWidth={2.6} />{count > 0 && <span>{count}</span>}
           </button>
           <ErrorBoundary fallback={<></>}>
-            <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
+            <Suspense fallback={<span style={{ height: 34, width: 76 }} aria-hidden="true" />}>
               <ProfileSwitcher where={{ area: 'organiser', organiserId: page?.id ?? null }}
                 panel={{ at: slot, View: OrgSwitchPanel, open: sheet === 'switch', setOpen: (on) => setSheet(on ? 'switch' : null), dot: !!missing }} />
             </Suspense>

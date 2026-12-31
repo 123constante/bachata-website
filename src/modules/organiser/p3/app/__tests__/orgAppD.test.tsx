@@ -170,7 +170,7 @@ describe('the Switch panel', () => {
   const area = (key: string, role: string, over: Record<string, unknown> = {}) => ({ key, role, name: '', have: 'added', status: null, left: null, ...over });
   const panel = (over: Record<string, unknown> = {}) => {
     const p = { state: 'ready', current: 'organiser', rows: [], allTo: '/a', onGo: vi.fn((_t: string, e: { preventDefault: () => void }) => e.preventDefault()), onAdd: vi.fn(), onClose: vi.fn(), onRetry: vi.fn(), ...over };
-    mount(<OrgSwitchPanel {...(p as never)} />);
+    mount(<OrgSwitchPanel {...(p as unknown as Parameters<typeof OrgSwitchPanel>[0])} />);
     return p;
   };
   it('rows as drawn: this page, the profile to finish, then what can be added', () => {
