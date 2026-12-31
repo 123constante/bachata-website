@@ -19,23 +19,6 @@ which loads when work touches that module. The one-line version: `BentoPage.tsx`
 is the real `/event/:id` render, and `sections/` is MOSTLY DEAD -- prove a file
 there has an importer before editing it.
 
-### Chunk splitting (Vite)
-
-Manual chunks in `vite.config.ts`: `vendor-react` (carries tslib &mdash; see the
-comment there before moving it), `vendor-query`, `vendor-motion`,
-`vendor-sentry`, `vendor-supabase`, `vendor-icons`, `vendor-ui`,
-`vendor-ui-modal`, plus ONE first-party group, `lib-event-rules` (the
-byte-pinned `src/lib/eventCategory.ts` rides with `londonDate.ts`, a chunk
-every route that reads it already loads; alone it was one more request on
-`/event`). Do not break these without reason &mdash; they are tuned for
-cache hit rates AND, since 2026-08-14, for first-load REQUEST count.
-
-The two `vendor-ui*` groups are name lists, and which list a package is in is a
-MEASURED fact about the app shell's first-load graph, not a judgement &mdash;
-put a package in the wrong one and its weight lands on every route. The rule
-and the way to re-measure it are in `vite.config.ts`; `perf-budgets.json`
-budgets and the puller ratchet are what enforce the result.
-
 ---
 
 ## Scoped rules (`.claude/rules/` &mdash; load only when matching files are touched)
@@ -43,16 +26,11 @@ budgets and the puller ratchet are what enforce the result.
 Still mandatory; they just stay out of sessions that never touch those files.
 Read the file directly if you need one before touching a match.
 
-- `design-density.md` (`src/**/*.tsx`, `*.css`): COMPACT layouts &mdash; 3-column
-  mobile grids, `p-3`, `text-sm`; never Apple-style whitespace.
-- `dashboard-look.md` (`organiser/**`, `organiser-self-serve/**`, `areas/**`, `profile/{Teacher,DJ,Organiser}Dashboard.tsx`): one job per screen,
-  one big button, plain white light-only, big number. WINS over density there.
-- `breadcrumbs.md` (`src/**/*.tsx`): every `<GlobalLayout>` page passes
-  `buildBreadcrumbs(routeId, ctx)`; never hand-roll.
-- `data-contracts.md` (`src/**`, `app/**`, `scripts/**`): venue reads use
-  `COALESCE(co.venue_id, e.venue_id)`; `emitProfileView` on clickable profiles;
-  `record_event_view_v1`; day-rollover must mirror admin exactly (CI #8).
-
+- `design-density.md` (`src/**/*.tsx`, `*.css`): COMPACT layouts.
+- `dashboard-look.md` (dashboard and organiser screens): WINS over density there.
+- `breadcrumbs.md` (`src/**/*.tsx`): `<GlobalLayout>` breadcrumbs.
+- `data-contracts.md` (`src/**`, `app/**`, `scripts/**`): venue reads, views, day rollover.
+- `chunk-splitting.md` (`vite.config.ts`, `perf-budgets.json`): Vite manual chunks.
 ---
 
 ## Density exclusions — DO NOT modify these files for density changes
@@ -148,11 +126,7 @@ ship-scoped ratchet is what actually gates eslint. If `check:legacy-tables` or
 
 Nobody calls a change "ready", asks for approval or merge, or asks Ricky to
 test it until it is verified against the real SHAPES of production data
-&mdash; not only fixtures or freshly created records. (2026-10-08: an
-organiser rebuild was declared ready on mocked data; Ricky found four bugs on a
-phone within minutes &mdash; an ended recurring event shown as Draft, "One
-date" on a series with 13 weekly dates, copy pointing at a button that did not
-exist, a sticky bar eating half the screen. All were real data shapes.)
+&mdash; not only fixtures or freshly created records. Why: `docs/claude-md-reference.md`.
 
 1. **Shape survey.** Read-only SELECT (Supabase MCP, prod project
    `stsdtacfauprzrdebmzg`) of the distinct shapes the screens will meet:

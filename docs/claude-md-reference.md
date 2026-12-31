@@ -66,3 +66,7 @@ pre-push receipt gate (`scripts/ship-gate.mjs`). Session economy: delegate bulk
 reads, read only what you edit, and SAY when to start a fresh session.
 
 PR volume and Vercel deploy budget (one PR per unit of work, push once, batch merges): [`docs/pr-batching-policy.md`](docs/pr-batching-policy.md).
+
+## Why real-data verification is mandatory
+
+2026-10-08: an organiser rebuild was declared ready on mocked data; Ricky found four bugs on a phone within minutes &mdash; an ended recurring event shown as Draft, "One date" on a series with 13 weekly dates, copy pointing at a button that did not exist, a sticky bar eating half the screen. All were real data shapes.
