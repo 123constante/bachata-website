@@ -24,11 +24,12 @@ import TonightView from './TonightView';
 import StopEmailsPage from './StopEmailsPage';
 import MeetEmail from './MeetEmail';
 import AdminChatMeetup from './AdminChatMeetup';
-import { ChatRoute, MyPicks, SheetHost } from './hosts';
+import { ChatRoute, MyPicks, PhoneBack, SheetHost } from './hosts';
+import PartyWeekPicker from './PartyWeekPicker';
 import { LOGO } from './logo';
 import { client } from './client';
-import { CHAT_ID, CITY, NEED, SCREENS, TODAY, makeScene, screenOf } from './data';
-import { adminRemove, chatPath, join, restartAt, showCase, useNonce, useScene } from './store';
+import { CHAT_ID, CITY, NEED, SCREENS, TODAY, adminReports, adminRows, makeScene, screenOf } from './data';
+import { adminAnnounce, adminBan, adminDismiss, adminMore, adminOlder, adminOpenChat, adminRemove, adminSet, adminUnban, chatPath, join, restartAt, showCase, useNonce, useScene } from './store';
 
 const font = document.createElement('style');
 font.textContent = `@font-face{font-family:"Tonight Script";src:url(${scriptFont}) format("woff2");font-display:swap}`;
@@ -61,7 +62,7 @@ const TonightRoute = () => {
   } as TonightMeet;
   return (
     <Site>
-      <TonightView dayLabel={formatKeyDayLabel(TODAY) ?? ''} city={CITY} meet={meet} onJoin={() => { if (s.signedIn) join(); else nav('/signin'); }}>
+      <TonightView dayLabel={formatKeyDayLabel(TODAY) ?? ''} city={CITY} meet={meet} onJoin={() => { if (s.signedIn) join(); else nav('/signin'); }} onSeeWho={() => nav('/elsewhere')} onSayLooking={() => nav('/elsewhere')}>
         <MyPicks />
       </TonightView>
       <SheetHost />
@@ -91,16 +92,19 @@ const NightsRoute = () => (
 const EmailRoute = () => {
   const s = useScene();
   const plan = s.email === 'plan';
+  // The "3 want this" email goes to everyone in the chat, so it has words for a person who picked something else or nothing.
+  const other = s.email === 'other';
   const place = s.where?.places.find((p) => p.id === s.where?.planId)?.text ?? null;
   return (
     <MeetEmail
       logo={LOGO}
-      subject={plan ? `Plan set for tonight: ${place}` : '3 of you want After-party. Where?'}
+      subject={plan ? `Plan set for tonight: ${place}` : other ? '3 in your chat want After-party. Where?' : '3 of you want After-party. Where?'}
       kicker={`Party chat \u00b7 ${CITY} \u00b7 tonight`}
-      heading={plan ? 'Plan set' : '3 of you want After-party. Where?'}
+      heading={plan ? 'Plan set' : other ? '3 in your chat want After-party. Where?' : '3 of you want After-party. Where?'}
       firstName="Sam"
       lines={plan
         ? ['3 of you agreed on a place for After-party tonight.', 'Say in the chat what time you will be there.']
+        : other ? ['3 people in tonight\u2019s chat picked After-party. You have not picked it.', 'Want to come? Open the chat to pick it too and help choose the place. When 3 agree on a place, the plan is set.']
         : ['You and 2 others picked After-party for tonight.', 'Add a place in the chat, or tap one to agree. When 3 agree, the plan is set.']}
       place={plan ? place : null}
       button="Open the chat"
@@ -118,20 +122,32 @@ const StopRoute = () => {
 
 const AdminRoute = () => {
   const a = useScene().admin;
-  const [list, setList] = useState(false);
+  const c = a.chats.find((x) => x.id === a.openId) ?? a.chats[0];
   return (
     <div className="pm-admin">
-      {list ? (
-        <div className="p-4 max-w-3xl mx-auto text-slate-100 space-y-3">
-          <h1 className="text-xl font-bold">Party Chats</h1>
-          <button type="button" onClick={() => setList(false)} className="block w-full min-h-[48px] p-3 rounded-lg bg-slate-800 border border-slate-700 text-left text-sm font-semibold">{CITY} &middot; {a.date} &middot; {a.state}</button>
-        </div>
-      ) : (
-        <AdminChatMeetup city={CITY} date={a.date} state={a.state} total={a.total} people={a.people} ideas={a.ideas} places={a.places} messages={a.messages} onRemove={adminRemove} onBack={() => setList(true)} />
-      )}
+      <AdminChatMeetup
+        view={a.view} tab={a.tab} filterDate={a.filterDate} openOnly={a.openOnly} chats={adminRows(a)} reports={a.loading ? [] : adminReports(a)}
+        error={a.error} toast={a.toast} unbanResult={a.unbanResult}
+        city={c.city} date={c.date} state={c.state} total={c.total} people={c.people} ideas={c.ideas} places={c.places} messages={c.messages} hasOlder={c.older.length > 0}
+        onTab={(tab) => adminSet({ tab })} onFilterDate={(filterDate) => adminSet({ filterDate })} onOpenOnly={(openOnly) => adminSet({ openOnly })}
+        onOpenChat={adminOpenChat} onBack={() => adminSet({ view: 'list' })} onUnban={adminUnban} onRemove={adminRemove} onBan={adminBan} onDismiss={adminDismiss}
+        onLoadOlder={adminOlder} onLoadMore={adminMore} onAnnounce={adminAnnounce}
+      />
     </div>
   );
 };
+
+/** The Home page's chat row on its own: the rest of Home is not part of this drawing. */
+const HomeRowRoute = () => (
+  <>
+    <div className="pm-home">
+      <p className="pm-cap" data-demo>Home page: only this row is drawn. The rest of Home stays as it is today.</p>
+      <PartyWeekPicker where="home" />
+    </div>
+    <MyPicks />
+    <SheetHost />
+  </>
+);
 
 const Elsewhere = () => {
   const nav = useNavigate();
@@ -164,8 +180,12 @@ const App = () => {
     <div id="pm-app" className={phone ? 'phone' : 'flow'}>
       <nav className="pm-bar" data-demo aria-label="Mockup: pick a screen and a situation">
         <div className="r">{SCREENS.map(([id, label, cs]) => <button key={id} type="button" data-screen={id} aria-pressed={id === screen} onClick={() => showCase(cs[0][0])}>{label}</button>)}</div>
-        <div className="r c">{cases.map(([id, label]) => <button key={id} type="button" data-case={id} aria-pressed={id === s.id} onClick={() => showCase(id)}>{label}</button>)}</div>
+        <div className="r c">
+          {cases.map(([id, label]) => <button key={id} type="button" data-case={id} aria-pressed={id === s.id} onClick={() => showCase(id)}>{label}</button>)}
+          <button type="button" className="bk" data-testid="demo-back" title="Stands in for the phone's own Back button" onClick={() => window.history.back()}>&larr; Phone Back</button>
+        </div>
       </nav>
+      <PhoneBack />
       <div id="stage">
         <MemoryRouter key={nonce} initialEntries={[s.route]}>
           <Watch onPath={setPath} />
@@ -179,6 +199,7 @@ const App = () => {
                 <Route path="/admin" element={<AdminRoute />} />
                 <Route element={<DancerAppShell />}>
                   <Route path="/app/nights" element={<NightsRoute />} />
+                  <Route path="/app/home-row" element={<HomeRowRoute />} />
                   <Route path="/app/party-chat/:chatId" element={<ChatRoute />} />
                 </Route>
                 <Route path="*" element={<Elsewhere />} />

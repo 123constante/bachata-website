@@ -8,7 +8,7 @@ import autoprefixer from 'autoprefixer';
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
 // The switches that are on for everyone on the live site, plus the party chat ones this drawing is about.
-const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'ORGANISER_SELF_SERVE', 'DASHBOARD_SWITCH_R4', 'SWITCH_PILL_V2', 'SWITCH_SHEET_V2', 'DANCER_LAYOUT_C', 'DANCER_BELL', 'SIGNIN_HINT', 'GIG_POSTER', 'HOME_GOLDEN_LOOK', 'RAFFLE_WIN_EXPIRY', 'PARTY_CHAT', 'PARTY_WEEK', 'DANCER_RATE_AND_GROUP'];
+const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'ORGANISER_SELF_SERVE', 'DASHBOARD_SWITCH_R4', 'SWITCH_PILL_V2', 'SWITCH_SHEET_V2', 'DANCER_LAYOUT_C', 'DANCER_BELL', 'SIGNIN_HINT', 'GIG_POSTER', 'HOME_GOLDEN_LOOK', 'RAFFLE_WIN_EXPIRY', 'PARTY_CHAT', 'PARTY_WEEK', 'DANCER_RATE_AND_GROUP', 'NIGHTS_POSTER_CARD', 'HOME_QUIET'];
 export default defineConfig({
   root: here,
   envDir: here,

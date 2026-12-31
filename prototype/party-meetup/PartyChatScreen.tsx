@@ -73,9 +73,12 @@ const PAUSED_LINE = 'Party chat is paused for a little while. It will be back so
 
 const Avatar = ({ m }: { m: ChatMsg }) => <PersonAvatar photoUrl={m.avatar_url} name={m.display_name} size={28} />;
 
-type MeetProps = { top?: ReactNode; bottom?: ReactNode; menuOpen?: boolean };
+export type MeetPost = { key: string; at: string; node: ReactNode };
+const NO_POSTS: MeetPost[] = [];
+/** top: the card, first in the list. posts: the app's own posts, placed among the messages by time. pinned: a strip above the list. draft: the half-typed message, kept by the caller. */
+type MeetProps = { top?: ReactNode; bottom?: ReactNode; pinned?: ReactNode; posts?: MeetPost[]; draft?: string; onDraft?: (text: string) => void; menuOpen?: boolean };
 
-const PartyChatScreen = ({ top = null, bottom = null, menuOpen = false }: MeetProps) => {
+const PartyChatScreen = ({ top = null, bottom = null, pinned = null, posts = NO_POSTS, draft = '', onDraft, menuOpen = false }: MeetProps) => {
   const uid = useAuth().user?.id;
   const { chatId = '' } = useParams();
   const nav = useNavigate();
@@ -84,7 +87,9 @@ const PartyChatScreen = ({ top = null, bottom = null, menuOpen = false }: MeetPr
   const [hasMore, setHasMore] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'not_member' | 'error'>('loading');
   const [paused, setPaused] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(draft);
+  // Half-typed words go back to the caller on every change, so Back and reopen bring them back.
+  useEffect(() => { onDraft?.(text); }, [text, onDraft]);
   const [sendErr, setSendErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [menu, setMenu] = useState(menuOpen);
@@ -219,7 +224,7 @@ const PartyChatScreen = ({ top = null, bottom = null, menuOpen = false }: MeetPr
     // Join lines sit among the messages by joined_at; the viewer's own and joins before the first loaded message are skipped.
     const first = msgs[0]?.created_at;
     const joins = first ? people.members.filter((p) => p.joined_at >= first && p.profile_id !== people.selfId && p.first_name) : [];
-    const items: { at: string; m?: ChatMsg; j?: ChatMember }[] = [...msgs.map((m) => ({ at: m.created_at, m })), ...joins.map((j) => ({ at: j.joined_at, j }))];
+    const items: { at: string; m?: ChatMsg; j?: ChatMember; x?: MeetPost }[] = [...msgs.map((m) => ({ at: m.created_at, m })), ...joins.map((j) => ({ at: j.joined_at, j })), ...posts.map((x) => ({ at: x.at, x }))];
     items.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.m ? 1 : -1));
     let last = '';
     return items.map((it) => {
@@ -228,7 +233,7 @@ const PartyChatScreen = ({ top = null, bottom = null, menuOpen = false }: MeetPr
       last = label;
       return { ...it, divider };
     });
-  }, [msgs, people.members, people.selfId]);
+  }, [msgs, people.members, people.selfId, posts]);
 
   if (phase === 'not_member') {
     return (
@@ -281,11 +286,20 @@ const PartyChatScreen = ({ top = null, bottom = null, menuOpen = false }: MeetPr
           <button type="button" data-testid="party-chat-report-cancel" onClick={() => setReportMode(false)} className="min-h-[44px] px-[8px] underline">Cancel</button>
         </div>
       )}
+      {pinned}
       <div ref={scroller} data-testid="party-chat-list" onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }} className="flex flex-1 flex-col gap-[6px] overflow-y-auto overflow-x-hidden px-[10px] py-[10px]">
         {top}
         {hasMore && <button type="button" data-testid="party-chat-older" onClick={() => void older()} className="min-h-[44px] self-center px-[12px] text-[14px] font-bold underline">Show earlier messages</button>}
-        {phase === 'ready' && msgs.length === 0 && <p className="m-auto text-[14px] text-[var(--mut)]">No messages yet. Say hi.</p>}
-        {rows.map(({ m, j, divider }) => {
+        {phase === 'ready' && msgs.length === 0 && posts.length === 0 && <p className="m-auto text-[14px] text-[var(--mut)]">No messages yet. Say hi.</p>}
+        {rows.map(({ m, j, x, divider }) => {
+          if (x) {
+            return (
+              <div key={`post-${x.key}`} data-testid={`meet-post-${x.key}`} className="grid gap-[6px]">
+                {divider && <div data-testid="party-chat-day" className="self-center justify-self-center rounded-full bg-[var(--card)] px-[10px] py-[2px] text-[12px] text-[var(--mut)]">{divider}</div>}
+                {x.node}
+              </div>
+            );
+          }
           if (!m) {
             return (
               <div key={`join-${j!.profile_id}`} className="grid gap-[6px]">

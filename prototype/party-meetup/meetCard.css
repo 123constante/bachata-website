@@ -40,6 +40,14 @@
 .pmu .own{display:flex;gap:6px;margin-top:8px}
 .pmu .own input{flex:1;min-width:0;height:48px;border:2px solid #151311;border-radius:12px;background:#fffaf0;padding:0 12px;font-family:inherit;font-size:16px;color:#151311}
 .pmu .own button{flex:0 0 auto;min-width:64px;height:48px;border-radius:12px;background:#e23a24;color:#fffaf0;font-weight:800;font-size:15px;text-align:center}
+.pmu .own button:disabled{background:#d9cdb6;color:#6b6257;cursor:default}
+.pmu .cnt{margin:4px 4px 0;font-size:12px;font-weight:700;color:#6b6257;text-align:right}
+.pmu.pin{flex:0 0 auto;padding:6px 10px;background:#f2eadb;border-bottom:2px solid #151311}
+.pmu.pin button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:2px solid #151311;border-radius:12px;background:#e23a24;color:#fffaf0}
+.pmu.pin span{flex:1;min-width:0}
+.pmu.pin b{display:block;font-size:16px;font-weight:800;line-height:1.15}
+.pmu.pin small{display:block;font-size:12px;overflow-wrap:anywhere}
+.pmu.pin i{flex:0 0 auto;font-style:normal;font-size:20px;font-weight:800;line-height:1}
 .pmu .line{margin:12px 2px 0;font-size:13px;font-weight:700;text-align:center}
 .pmu .skip{display:block;width:100%;min-height:44px;margin-top:6px;text-align:center;font-size:14px;font-weight:700;color:#6b6257;text-decoration:underline}
 .pmu .skip.go{margin-top:10px;background:#e23a24;color:#fffaf0;border-radius:12px;text-decoration:none;font-weight:800;font-size:16px;min-height:48px}

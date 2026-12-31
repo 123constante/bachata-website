@@ -20,4 +20,7 @@ body{overflow-x:hidden}
 .pm-note h1{margin:0 0 8px;font-size:22px;font-weight:800}
 .pm-note button{display:block;width:100%;min-height:48px;margin-top:14px;border:0;border-radius:12px;background:#e23a24;color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer}
 .pm-admin{min-height:100%;background:#0f172a}
+.pm-bar button.bk{background:#2b2b2b;border-style:dashed}
+.pm-cap{margin:0 0 10px;font-family:system-ui,sans-serif;font-size:13px;color:#6b6257}
+.pm-home{padding:12px}
 #stage .nights-poster-ptitle{color:#151311 !important}

@@ -11,6 +11,8 @@ type Props = {
   /** A party the person had picked that is no longer listed: they pick again. */
   goneName?: string | null;
   onPick: (id: string | null) => void;
+  /** Back to the card. Nothing is recorded. */
+  onBack: () => void;
 };
 
 const Row = ({ id, name, venue, count, faces, onPick }: { id: string | null; name: string; venue?: string; count: number; faces: MeetFace[]; onPick: (id: string | null) => void }) => (
@@ -22,13 +24,14 @@ const Row = ({ id, name, venue, count, faces, onPick }: { id: string | null; nam
 );
 
 /** Asked only after "Meet at the party". One tap, like the card. */
-const WhichParty = ({ city, parties, unsure, goneName = null, onPick }: Props) => (
+const WhichParty = ({ city, parties, unsure, goneName = null, onPick, onBack }: Props) => (
   <div className="card" data-testid="meet-which-party">
     <h3>Which party?</h3>
     <p className="sub">{parties.length > 0 ? <>Parties in {city} tonight.</> : <>No party is listed in {city} tonight.</>}</p>
     {goneName && <p className="note" role="status">{goneName} is no longer listed. Pick again.</p>}
     {parties.map((p) => <Row key={p.id} id={p.id} name={p.name} venue={p.venue} count={p.count} faces={p.faces} onPick={onPick} />)}
     <Row id={null} name="Not sure yet" count={unsure.count} faces={unsure.faces} onPick={onPick} />
+    <button type="button" className="skip" data-testid="meet-party-back" onClick={onBack}>Back</button>
   </div>
 );
 

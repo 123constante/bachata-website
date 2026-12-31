@@ -76,7 +76,7 @@ const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) =
         {state === 'open' && <> Mute or report anytime.</>}
         {state === 'joined' && (
           <>
-            {' '}We&rsquo;ll email you when it opens.
+            {' '}We&rsquo;ll tell you when it opens.
           </>
         )}
       </div>

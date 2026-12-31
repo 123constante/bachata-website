@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import './meetCard.css';
 import { MeetFaces } from './MeetCard';
 import type { MeetPlace } from './meetTypes';
@@ -17,8 +16,13 @@ type Props = {
   closed?: boolean;
   /** False once this person has added 3 places. */
   canAdd: boolean;
+  /** The half-typed place. The caller keeps it, so it is still here after another tap or leaving and coming back. */
+  draft: string;
+  onDraft: (text: string) => void;
   placeError?: string | null;
-  /** True when the place was taken; false keeps the typed words. */
+  /** Said when the typed place was already listed and the person agreed to that one. */
+  placeNote?: string | null;
+  /** True when the place was taken (or matched one already listed); false keeps the typed words. */
   onAdd: (text: string) => boolean;
   onAgree: (id: string) => void;
   onReport: (id: string) => void;
@@ -43,19 +47,25 @@ const Place = ({ p, set, closed, onAgree, onReport }: { p: MeetPlace; set: boole
   </div>
 );
 
-/** The app's own post in the chat once 3 picked the same thing: where? Anyone adds a place, others tap to agree, 3 set the plan. */
-const MeetWhere = ({ want, wantCount, places, planId, closed = false, canAdd, placeError = null, onAdd, onAgree, onReport }: Props) => {
-  const [text, setText] = useState('');
+/** The app's second post, at the time the third person agreed: the plan. Newer messages sit below it. */
+export const MeetPlanPost = ({ want, place }: { want: string; place: string }) => (
+  <div className="pmu" data-testid="meet-plan">
+    <div className="ph"><div className="band red"><b>Plan set</b><span>{want}: {place}</span></div></div>
+  </div>
+);
+
+/**
+ * The app's own post in the chat once 3 picked the same thing: where? Anyone adds a place, others tap to agree, 3 set the plan.
+ * It sits in the message list at the time it was posted.
+ */
+const MeetWhere = ({ want, wantCount, places, planId, closed = false, canAdd, draft, onDraft, placeError = null, placeNote = null, onAdd, onAgree, onReport }: Props) => {
+  const ready = draft.trim() !== '';
   const plan = places.find((p) => p.id === planId) ?? null;
   const rest = places.filter((p) => p.id !== planId);
-  const add = () => {
-    const t = text.trim();
-    if (t && onAdd(t)) setText('');
-  };
+  const add = () => { if (ready) onAdd(draft.trim()); };
   return (
     <div className="pmu" data-testid="meet-where">
       <div className="ph">
-        {plan && <div className="band red" data-testid="meet-plan"><b>Plan set</b><span>{want}: {plan.text}</span></div>}
         <div className="card">
           {plan ? (
             <>
@@ -73,10 +83,12 @@ const MeetWhere = ({ want, wantCount, places, planId, closed = false, canAdd, pl
           {rest.map((p) => <Place key={p.id} p={p} set={false} closed={closed} onAgree={onAgree} onReport={onReport} />)}
           {!closed && canAdd && (
             <form className="own" onSubmit={(e) => { e.preventDefault(); add(); }}>
-              <input value={text} maxLength={PLACE_MAX} onChange={(e) => setText(e.target.value)} aria-label="Add a place" placeholder={plan ? 'Add another place' : 'Add a place'} data-testid="meet-place-input" />
-              <button type="submit" data-testid="meet-place-add">Add</button>
+              <input value={draft} maxLength={PLACE_MAX} onChange={(e) => onDraft(e.target.value)} aria-label="Add a place" placeholder={plan ? 'Add another place' : 'Add a place'} data-testid="meet-place-input" />
+              <button type="submit" disabled={!ready} data-testid="meet-place-add">Add</button>
             </form>
           )}
+          {!closed && canAdd && draft !== '' && <p className="cnt" data-testid="meet-place-count">{draft.length}/{PLACE_MAX}</p>}
+          {placeNote && <p className="said" role="status" data-testid="meet-place-note">{placeNote}</p>}
           {!closed && !canAdd && <p className="lockd">You have added 3 places. That is the most.</p>}
           {placeError && <p className="err" role="alert">{placeError}</p>}
           {closed && <p className="lockd">This chat is closed.</p>}

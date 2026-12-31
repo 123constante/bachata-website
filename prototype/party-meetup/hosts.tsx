@@ -1,23 +1,57 @@
 // Mockup only: joins the show-only parts to the made-up situation. At build, real reads and saves take this file's place.
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import MeetCard from './MeetCard';
+import MeetPickStrip from './MeetPickStrip';
 import WhichParty from './WhichParty';
 import JoinedSheet, { JoinedAfter } from './JoinedSheet';
-import MeetWhere from './MeetWhere';
+import MeetWhere, { MeetPlanPost } from './MeetWhere';
 import PartyChatScreen from './PartyChatScreen';
 import { CITY, NEED, TODAY, dateLine } from './data';
-import { addIdea, addPlace, agree, chatPath, closeSheet, myPlaces, pick, pickParty, reportIdea, reportPlace, useScene } from './store';
+import { addIdea, addPlace, agree, backParty, chatPath, closeSheet, myPlaces, pick, pickParty, reportIdea, reportPlace, setIdeaDraft, setMsgDraft, setPlaceDraft, useScene } from './store';
+
+// ---- the phone's own Back button ----
+// One entry in the phone's history while a join card, "Which party?" or an after-screen is up, so Back closes that and stays on the page.
+let entry = false;
+let skip = 0;
+let onPhoneBack: (() => void) | null = null;
+window.addEventListener('popstate', () => {
+  if (skip > 0) { skip -= 1; return; }
+  if (!entry) return;
+  entry = false;
+  onPhoneBack?.();
+});
+/** Back on "Which party?" records nothing; Back on the join card is "Not now" (or "Done" once something is picked). */
+export const PhoneBack = () => {
+  const s = useScene();
+  const any = s.options.some((o) => o.on);
+  const step = s.askParty ? 'party' : s.sheet ? `sheet-${s.sheet}` : null;
+  onPhoneBack = () => {
+    if (s.askParty) backParty();
+    else if (s.sheet === 'card') closeSheet(any ? 'done' : 'skip');
+    else closeSheet(null);
+  };
+  useEffect(() => {
+    if (step && !entry) { entry = true; window.history.pushState({ pm: step }, ''); }
+    // Closed by a tap on the screen: take our entry off the phone's history too.
+    else if (!step && entry) { entry = false; skip += 1; window.history.back(); }
+  }, [step]);
+  return null;
+};
 
 /** The card, or "Which party?" while that is being asked. */
 export const CardBody = ({ foot }: { foot: boolean }) => {
   const s = useScene();
-  if (s.askParty) return <WhichParty city={CITY} parties={s.parties} unsure={s.unsure} goneName={s.goneName} onPick={pickParty} />;
+  if (s.askParty) return <WhichParty city={CITY} parties={s.parties} unsure={s.unsure} goneName={s.goneName} onPick={pickParty} onBack={backParty} />;
   const any = s.options.some((o) => o.on);
   return (
     <MeetCard
       options={s.options}
       locked={s.mine === 'closed'}
       canAddIdea={!s.ideaMine}
+      draft={s.ideaDraft}
+      onDraft={setIdeaDraft}
+      ideaNote={s.ideaNote}
       onPick={pick}
       onAddIdea={addIdea}
       onReport={reportIdea}
@@ -60,16 +94,28 @@ export const MyPicks = () => {
   );
 };
 
+const toCard = () => document.querySelector('[data-testid="party-chat-list"] .pmu')?.scrollIntoView({ block: 'start' });
+
 export const ChatRoute = () => {
   const s = useScene();
   const w = s.where;
+  const plan = w?.places.find((p) => p.id === w.planId) ?? null;
+  const any = s.options.some((o) => o.on);
+  const posts = w ? [
+    {
+      key: 'where', at: w.at,
+      node: <MeetWhere want={w.want} wantCount={w.wantCount} places={w.places} planId={w.planId} closed={s.mine === 'closed'} canAdd={myPlaces(s) < 3} draft={s.placeDraft} onDraft={setPlaceDraft} placeNote={s.placeNote} onAdd={addPlace} onAgree={agree} onReport={reportPlace} />,
+    },
+    ...(plan && w.planAt ? [{ key: 'plan', at: w.planAt, node: <MeetPlanPost want={w.want} place={plan.text} /> }] : []),
+  ] : [];
   return (
     <PartyChatScreen
       menuOpen={s.menuOpen}
+      draft={s.msgDraft}
+      onDraft={setMsgDraft}
+      pinned={s.mine === 'open' && !any && !s.askParty ? <MeetPickStrip onGo={toCard} /> : null}
       top={<div className="pmu"><div className="ph"><CardBody foot={false} /></div></div>}
-      bottom={w ? (
-        <MeetWhere want={w.want} wantCount={w.wantCount} places={w.places} planId={w.planId} closed={s.mine === 'closed'} canAdd={myPlaces(s) < 3} onAdd={addPlace} onAgree={agree} onReport={reportPlace} />
-      ) : null}
+      posts={posts}
     />
   );
 };

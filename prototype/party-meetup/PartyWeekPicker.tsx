@@ -1,5 +1,6 @@
 // COPY of src/modules/dancer-app/screens/nights/PartyWeekPicker.tsx for the meet-up drawing. Changes: the chat opens at 5 (was 7),
-// no way to leave a night once joined, reads come from ./fake. The poster card and quiet row (not drawn) need the same at build.
+// no way to leave a night once joined, "We'll tell you" (was "email you": opening only rings the bell), reads come from ./fake,
+// and the poster card and quiet row are this folder's copies.
 import { useEffect, useRef, useState } from 'react';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
@@ -10,8 +11,8 @@ import { UNREAD_KEY, fetchActiveCities, fetchPartyUnreadBatched, fetchPartyWeek,
 import { DANCER_GROUP_BOX_ENABLED, NIGHTS_POSTER_CARD_ENABLED, PARTY_WEEK_ENABLED, defaultDay, weekMoved } from '@/modules/dancer-app/screens/nights/partyWeekApi';
 import type { PartyDay, PartyWeek } from '@/modules/dancer-app/screens/nights/partyWeekApi';
 import { DANCER_RATE_ENABLED } from '@/modules/dancer-app/screens/nights/heldRatings';
-import PartyPosterCard from '@/modules/dancer-app/screens/nights/PartyPosterCard';
-import PartyQuietRow from '@/modules/dancer-app/screens/nights/PartyQuietRow';
+import PartyPosterCard from './PartyPosterCard';
+import PartyQuietRow from './PartyQuietRow';
 import { HOME_QUIET_ENABLED } from '@/modules/dancer-app/screens/home/homeQuiet';
 import type { PosterCityPick } from '@/modules/dancer-app/screens/nights/partyCardParts';
 import '@/modules/dancer-app/screens/nights/partyWeekPicker.css';
@@ -264,7 +265,6 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           away={away}
           err={err}
           onJoin={() => { if (silent) void join(silent); }}
-          onLeave={() => {}}
           onToggleMore={() => setMore((m) => !m)}
           onPickDay={pickDay}
           cityPick={cityPick}
@@ -281,7 +281,6 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
           busy={!!busy}
           away={away}
           onJoin={() => { if (silent) void join(silent); }}
-          onLeave={() => {}}
           onToggleMore={() => setMore((m) => !m)}
           onPickDay={pickDay}
           cityPick={cityPick}
@@ -341,7 +340,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
                 <div className="sub" data-testid="party-count">{joined > NEED || (chatOpen && joined < NEED) ? `${joined} joined` : `${joined} of ${NEED} joined`}</div>
               </>
             )}
-            <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> We&rsquo;ll email you when the chat opens.</> : null}</p>
+            <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> We&rsquo;ll tell you when the chat opens.</> : null}</p>
             {day.state === 'none' && (
               <>
                 {cities.isPending && (
@@ -416,7 +415,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
         {!gb && day.state === 'in' && (
           <>
             <span className="in2">You&rsquo;re in</span>
-            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 5 dancers have joined. We&rsquo;ll email you when it does.</p>
+            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 5 dancers have joined. We&rsquo;ll tell you when it does.</p>
           </>
         )}
         {!gb && day.state === 'open' && (

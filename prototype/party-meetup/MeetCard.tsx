@@ -28,10 +28,15 @@ type Props = {
   locked?: boolean;
   /** The person may still add their one own idea. */
   canAddIdea: boolean;
+  /** The half-typed idea. The caller keeps it, so it is still here after another tap, "Done", or leaving and coming back. */
+  draft: string;
+  onDraft: (text: string) => void;
   /** Shown under the idea box; the typed words stay in the box. */
   ideaError?: string | null;
+  /** Said when the typed idea was already on the list and the person joined that one. */
+  ideaNote?: string | null;
   onPick: (id: string) => void;
-  /** True when the idea was taken; false keeps the typed words. */
+  /** True when the idea was taken (or matched one already listed); false keeps the typed words. */
   onAddIdea: (text: string) => boolean;
   onReport?: (id: string) => void;
   /** The line at the bottom: "Not now" before any pick, "Done" after one, or nothing (the card in the chat). */
@@ -44,13 +49,11 @@ type Props = {
  * "What are you up for tonight?" One tap picks, and a pick cannot be taken back. Until you pick an option
  * you see only how many and up to three blurred faces; after, the faces are sharp with first names.
  */
-const MeetCard = ({ options, locked = false, canAddIdea, ideaError = null, onPick, onAddIdea, onReport, foot, onDone, onSkip }: Props) => {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
+const MeetCard = ({ options, locked = false, canAddIdea, draft, onDraft, ideaError = null, ideaNote = null, onPick, onAddIdea, onReport, foot, onDone, onSkip }: Props) => {
+  const [open, setOpen] = useState(draft !== '');
+  const ready = draft.trim() !== '';
   const add = () => {
-    const t = text.trim();
-    if (!t) return;
-    if (onAddIdea(t)) { setText(''); setOpen(false); }
+    if (ready && onAddIdea(draft.trim())) setOpen(false);
   };
   return (
     <div className="card" data-testid="meet-card">
@@ -74,10 +77,12 @@ const MeetCard = ({ options, locked = false, canAddIdea, ideaError = null, onPic
       )}
       {canAddIdea && !locked && open && (
         <form className="own" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input value={text} maxLength={IDEA_MAX} onChange={(e) => setText(e.target.value)} aria-label="Your idea" placeholder="Your idea" data-testid="meet-own-input" autoFocus />
-          <button type="submit" data-testid="meet-own-add">Add</button>
+          <input value={draft} maxLength={IDEA_MAX} onChange={(e) => onDraft(e.target.value)} aria-label="Your idea" placeholder="Your idea" data-testid="meet-own-input" />
+          <button type="submit" disabled={!ready} data-testid="meet-own-add">Add</button>
         </form>
       )}
+      {canAddIdea && !locked && open && draft !== '' && <p className="cnt" data-testid="meet-own-count">{draft.length}/{IDEA_MAX}</p>}
+      {ideaNote && <p className="said" role="status" data-testid="meet-own-note">{ideaNote}</p>}
       {ideaError && <p className="err" role="alert">{ideaError}</p>}
       {locked && <p className="lockd">This chat is closed.</p>}
       {foot === 'done' && <button type="button" className="skip go" data-testid="meet-done" onClick={onDone}>Done</button>}
