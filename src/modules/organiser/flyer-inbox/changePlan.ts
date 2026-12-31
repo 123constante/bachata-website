@@ -13,7 +13,7 @@ import { flyerChanges, sameVenue, type FlyerFacts, type MatchSeries } from './ma
 /** One date, or every week from now on. */
 export type Scope = 'one' | 'every';
 type RowId = 'name' | 'time' | 'venue' | 'words';
-export interface ChangeRow {
+interface ChangeRow {
   id: RowId;
   title: string;
   now: string;

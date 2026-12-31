@@ -95,7 +95,7 @@ function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: T
       {kit.sentWords && (
         <div className="p3-card">
           <p className="p3-note">Words sent with the flyer</p>
-          <p style={{ margin: 0, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>&ldquo;{kit.sentWords}&rdquo;</p>
+          <p style={{ margin: 0, fontSize: 16, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>&ldquo;{kit.sentWords}&rdquo;</p>
         </div>
       )}
     </>
@@ -152,7 +152,7 @@ function ArtCard({ kit, about, event }: { kit: Kit; about: About; event: EventVi
     <>
       <Verdict kit={kit} label="New picture" tone="grn" about={about} />
       <DatePick kit={kit} about={about} />
-      <p style={{ margin: 0 }}>{allRead && !words ? 'Everything on the flyer matches the calendar. Only the picture is new.' : 'The time, venue and name we could read match the calendar. The picture is new.'}</p>
+      <p style={{ margin: 0, fontSize: 16 }}>{allRead && !words ? 'Everything on the flyer matches the calendar. Only the picture is new.' : 'The time, venue and name we could read match the calendar. The picture is new.'}</p>
       {words && <TextLink onClick={() => kit.set({ ...kit.d, all: true, scope: undefined, k: {} })}>The flyer has other words too. See them</TextLink>}
       <div style={TWO}>
         {([['Now', event.plan.cover ?? undefined], ['Flyer', kit.pictures[0]]] as const).map(([cap, src]) => (
@@ -245,7 +245,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
       )}
       {ready && (
         <>
-          <p style={{ margin: 0 }}>
+          <p style={{ margin: 0, fontSize: 16 }}>
             <b>{things ? `${plural(things, 'thing')} on the flyer ${things === 1 ? 'differs' : 'differ'} from the calendar${kit.hasPicture ? ', and the picture is new' : ''}.` : kit.hasPicture ? 'Only the picture is new.' : 'There is nothing to save from this flyer.'}</b>
             {(things > 0 || kit.hasPicture) && <> Tap the ones to use. {scope === 'every' ? <>Changes {every}. A date with its own changes keeps them.</> : <>Only {date} changes.</>}</>}
           </p>

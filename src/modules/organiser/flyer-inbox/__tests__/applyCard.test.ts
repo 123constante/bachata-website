@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /* eslint-disable @typescript-eslint/no-explicit-any -- hand-made server answers */
-import { createElement } from 'react';
+import { createElement, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
@@ -75,7 +75,7 @@ async function server(fn: string, a: any): Promise<any> {
   return ok(null);
 }
 let where = '', go: (n: number) => void = () => undefined;
-function Spy() { const l = useLocation(); const n = useNavigate(); where = l.search; go = (x) => n(x); return null; }
+function Spy() { const l = useLocation(); const n = useNavigate(); useEffect(() => { where = l.search; go = (x) => n(x); }); return null; }
 const show = (at = `?card=${C1}`) => render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } }) },
   createElement(MemoryRouter, { initialEntries: [`/account/flyer-inbox${at}`] }, createElement(Spy), createElement(InboxPage))));
 const signal = (yes: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, value: yes });

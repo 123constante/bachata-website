@@ -61,7 +61,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const ws = useQuery({ queryKey: [...eventWorkspaceQueryKey(seriesId), 'flyer'], queryFn: () => fetchEventWorkspace(seriesId as string), enabled: !!seriesId, ...ask });
   const detail = useQuery({ queryKey: ['flyer-inbox', userId, 'date', dateId], queryFn: () => fetchDateDetailBatched(dateId as string), enabled: !!dateId, ...ask });
   const venues = useQuery({ queryKey: venueOptionsQueryKey, queryFn: () => loadVenueOptions(), enabled: !!seriesId, ...ask, staleTime: 10 * 60_000 });
-  const ownDates = useMemo(() => about?.dates.filter((x) => x.own_cover_url).slice(0, 90) ?? [], [about?.dates]);
+  const ownDates = about?.dates.filter((x) => x.own_cover_url).slice(0, 90) ?? [];
   const ownIds = ownDates.map((x) => x.occurrence_id);
   const own = useQuery({ queryKey: ['flyer-inbox', userId, 'own', ownIds], queryFn: () => fetchDates(ownIds), enabled: ownIds.length > 0 && d.scope === 'every', ...ask });
 

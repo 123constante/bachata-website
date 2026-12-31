@@ -28,7 +28,7 @@ const REFUSED: Record<string, { say: string; reload?: 'card' | 'event' }> = {
   stale_programme: { say: 'The event changed since you opened this. Here is the latest: check it, then save again.', reload: 'event' },
 };
 
-export async function sendApply(card: InboxCard, commands: CommandEnvelope[]): Promise<Applied> {
+async function sendApply(card: InboxCard, commands: CommandEnvelope[]): Promise<Applied> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('flyer_inbox_apply_v1', {
     p_card_id: card.id, p_expected_version: card.version, p_items: commands.map((envelope) => ({ envelope })), p_programmes: [],
   });

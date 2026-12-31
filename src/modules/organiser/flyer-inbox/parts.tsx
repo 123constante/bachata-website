@@ -26,7 +26,7 @@ export const Problem = ({ msg }: { msg: string }) => (msg ? <p className="p3-tag
 export function Pic({ src, title, none = 'No picture' }: { src?: string; title: string; none?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   return src && src !== broken
-    ? <img src={src} alt={title ? `Flyer: ${title}` : 'Flyer'} style={{ ...BLOCK, height: 'auto', borderRadius: 10 }} onError={() => setBroken(src)} />
+    ? <img loading="lazy" decoding="async" src={src} alt={title ? `Flyer: ${title}` : 'Flyer'} style={{ ...BLOCK, height: 'auto', borderRadius: 10 }} onError={() => setBroken(src)} />
     : <span className="p3-thumb-none p3-note" style={{ ...BLOCK, borderRadius: 10, padding: '32px 8px', textAlign: 'center' }}>{src ? 'The picture did not load' : none}</span>;
 }
 
