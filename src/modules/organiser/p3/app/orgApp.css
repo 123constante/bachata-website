@@ -41,8 +41,8 @@ button.oa-li{cursor:pointer}
 button.oa-card{cursor:pointer}
 button.oa-card:disabled{color:#555a66;background:#e4e6eb;cursor:default}
 .oa-li.oa-picked{border:2px solid #23262e}
-/* The bar as drawn: its line 58px from the bottom, the words spaced round. */
-.p3-theme.p3-frame.r4-look.oa-shell .r4-tabs.r4-tabs-you{display:flex;justify-content:space-around;align-items:flex-start;height:calc(58px + env(safe-area-inset-bottom,0px));padding:5px 16px env(safe-area-inset-bottom,0px)}
+/* The bar as drawn: its line 58px from the bottom, the words spaced round. Never over the editor, which hides the tabs. */
+.p3-theme.p3-frame.r4-look.oa-shell:not(:has(.evs-page)) .r4-tabs.r4-tabs-you{display:flex;justify-content:space-around;align-items:flex-start;height:calc(58px + env(safe-area-inset-bottom,0px));padding:5px 16px env(safe-area-inset-bottom,0px)}
 .p3-theme.p3-frame.r4-look.oa-shell .r4-tabs-you .r4-tab{height:44px;padding:0 22px}
 /* The message strip: 10px above the 58px bar. */
 .p3-theme .oa .r4-toast,.p3-theme .oa .p3-toast{position:fixed;left:16px;right:16px;bottom:calc(68px + env(safe-area-inset-bottom,0px));z-index:31;display:block;min-height:0;margin:0;border:0;border-radius:16px;background:#23262e;color:#fff;padding:10px 14px;font:600 14px system-ui,sans-serif;text-align:center}
