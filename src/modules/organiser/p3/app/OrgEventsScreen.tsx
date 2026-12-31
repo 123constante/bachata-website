@@ -204,7 +204,7 @@ function Events() {
           <small className="oa-lab">TODAY&rsquo;S CLASSES</small>
           {classes.map((s) => (
             <Li key={s.key} to={P3_PATHS.event(hero.seriesId)} title={<>{s.start} &nbsp;{s.title || s.type}</>}
-              sub={[s.end ? `to ${s.end}` : '', (s.people ?? []).map((p) => p.name).join(', ')].filter(Boolean).join(' \u00b7 ')} end={MORE} />
+              sub={[s.end ? `to ${s.end}` : 'till late', (s.people ?? []).map((p) => p.name).join(', ')].filter(Boolean).join(' \u00b7 ')} end={MORE} />
           ))}
         </div>
       )}
