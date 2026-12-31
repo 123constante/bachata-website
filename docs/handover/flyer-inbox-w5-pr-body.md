@@ -7,7 +7,7 @@
 **Needs the database job that lets a never-read or failed flyer be saved.** It is not on production yet (read 2026-12-31). Until then an unread flyer answers "This flyer could not be read, so it cannot be saved yet. Try reading it again." and keeps everything typed. Flyers that were read do not need it.
 
 ### Choices to check
-- Organiser and guest are on the same card as the boxes, not a second screen. There is one Go live button.
+- Organiser and guest have their own screen, opened by Go live when one of them still needs an answer. When neither does, Go live on the card saves at once, with "Organiser: <name>. Change" above it.
 - One session is saved, start to end. When the flyer names several, the card says so.
 - After Go live the card stays, with "See the event" and "Next flyer", because the saved line in the list cannot hold a link.
 - No price is read, shown or saved. Payment is "at the door", as the brief says.
@@ -25,6 +25,14 @@
 | Live | `series.set_lifecycle` | `resolve_public_event_ref_v1` finds a live event by its id | live events only |
 
 For the event page I read the entry function and the id lookup, not every line of the snapshot builder.
+
+## Fix round: three screen gaps (brief `flyer-inbox-w5-fix1`)
+- Organiser and guest moved to a second screen (the drawing's `who` case). Opening it saves nothing.
+- The New event card shows the event date under the name. With an empty date box it shows "Shared <day>".
+- A refused save on either screen is said inside the bottom bar.
+- Checked: 625 flyer-inbox tests (10 fail on the code before this round); unit suite 49402 pass, 17 fail in the same 5 untouched files as before; `tsconfig.app.json` typecheck 0 errors; build passes; knip, dancer-area isolation, mojibake pass. `npm run lint` has 8 red links, each also red on `main`.
+- Walked at 390x844 and 320x844 with a fake server: card, organiser screen, refused save on both, Inbox and reopen. No sideways spill. A real save was not made.
+- Build rules: 1 "two taps" and "no organiser on the flyer"; 2 n/a; 3 "the organisers do not load", "a refused save"; 4 date header case; 5 `why` callers unchanged, `cardWhy` is new; 6 Inbox and reopen cases; 7 n/a.
 
 ## Verified on real data
 - Shapes surveyed: 1 inbox card on production (weekly, read, both times, no organiser named, sessions class and social); 56 organiser pages, 53 of them live, no two live pages with the same name; 81 venues. Earlier for match.ts: 55 live and paused event names, 3192 comparisons, 30 changed.

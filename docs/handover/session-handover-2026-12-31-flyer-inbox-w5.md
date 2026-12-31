@@ -18,3 +18,9 @@ Branch `feat/flyer-inbox-w5`. Brief: `docs/briefs/flyer-inbox-w5.md` on `brief/f
 - The unit suite rewrites line endings in some `.snap` files: restore them.
 - `.githooks` files are not executable in a fresh clone, so git skips them. `pre-commit` was run by hand; `pre-push` was not, the full unit suite was run instead.
 - tsc run on the last code commit: 0 errors in branch files.
+
+## Fix round (brief `flyer-inbox-w5-fix1`)
+- Done: all three fixes, with tests. PR #3967 is open on this branch.
+- Open: the note for PR #3967 is only in `flyer-inbox-w5-pr-body.md` (a cloud worker cannot edit a PR without `gh api`). The PR text there still says the old single screen until someone copies the file over.
+- Open: independent review, preview check and one real Go live on a phone.
+- tsc (`tsconfig.app.json`) run on the last code commit: 0 errors in branch files.
