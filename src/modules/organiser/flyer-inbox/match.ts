@@ -60,6 +60,40 @@ export function sameVenue(a: string | null, b: string | null): boolean | null {
   return small.length >= 2 && within(small, big);
 }
 
+const NUMBER_WORDS = new Set('one two three four five six seven eight nine ten eleven twelve first second third fourth fifth sixth seventh eighth ninth tenth'.split(' '));
+const isNumberWord = (w: string) => /^\d+(st|nd|rd|th)?$/.test(w) || NUMBER_WORDS.has(w);
+const isYear = (w: string) => /^20\d\d$/.test(w);
+
+// A day or a clock time written in a name says when, not which edition. "3rd Friday" has no month, so it stays.
+// "mar" is not read before a number ("Sol y Mar 3"). LABEL keeps the 4 in "Edition 4 May 2027".
+const LABEL = String.raw`(\b(?:edition|ed|vol|volume|part|pt|no|number|chapter|season|round)[\s.:]*|#\s*)?`;
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|march|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
+const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?`;
+const YEAR = String.raw`(?:,?\s*20\d\d)?\b`;
+const CLOCK = String.raw`\d{1,2}(?:[:.]\d\d)?`;
+const WRITTEN_WHEN = [
+  String.raw`\b(?:${DAY}(?:-|\s+to\s+|\s+and\s+|\s*&\s*))?${DAY}\s*(?:of\s+)?(?:${MONTH}|mar)\b\.?${YEAR}`,
+  String.raw`\b${MONTH}\.?\s+${DAY}\b(?!\s+(?:mon|tue|wed|thu|fri|sat|sun))${YEAR}`,
+  String.raw`\b20\d\d-\d\d-\d\d\b`,
+  String.raw`\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b`,
+  String.raw`\b\d{1,2}\.\d{1,2}\.\d{2,4}\b`,
+  String.raw`\b(?:${CLOCK}-)?${CLOCK}\s*[ap]m\b`,
+  String.raw`\b\d{1,2}:\d\d\b`,
+].map((when) => new RegExp(LABEL + when, 'gi'));
+const nameWords = (s: string | null) =>
+  words(WRITTEN_WHEN.reduce((t, re) => t.replace(re, (all: string, label?: string) => (label ? all : ' ')), s ?? ''));
+
+/** "Edition 4" is not "Edition 3". A name with no number says nothing either way. */
+function numbersDiffer(a: string | null, b: string | null): boolean {
+  const x = nameWords(a), y = nameWords(b);
+  const nx = new Set(x.filter(isNumberWord)), ny = new Set(y.filter(isNumberWord));
+  if (nx.size && ny.size && (nx.size !== ny.size || [...nx].some((w) => !ny.has(w)))) return true;
+  // "Festival 19 December 2027" is still not "Festival 2026".
+  const otherYear = (bare: string[], full: string[]) =>
+    bare.some(isYear) && full.some(isYear) && !bare.some((w) => isYear(w) && full.includes(w));
+  return otherYear(x, words(b)) || otherYear(y, words(a));
+}
+
 /** 0 to 1: how much of the two names is shared. A word many events use ("bachata") counts for little. */
 function nameScore(a: readonly string[], b: readonly string[], weight: (w: string) => number): number {
   const x = new Set(a), y = new Set(b);
@@ -92,7 +126,7 @@ export function matchFlyer(facts: FlyerFacts, all: readonly MatchSeries[], today
   const scored = all.map((series) => {
     const name = words(series.name);
     const exact = sameWords(title, name);
-    const score = exact ? 1 : nameScore(title, name, weight);
+    const score = exact ? 1 : numbersDiffer(facts.title, series.name) ? 0 : nameScore(nameWords(facts.title), nameWords(series.name), weight);
     const days = settleDates(facts, series, today);
     const day = series.dates.find((d) => days.includes(d.date));
     const venue = sameVenue(facts.venue, day?.venue_name ?? series.venue_name);

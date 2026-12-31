@@ -9,11 +9,11 @@ Where this differs from the brief or the drawing:
 - **"Flyer says it is on"** is a new line, for a date the calendar has cancelled.
 - **Two files outside the brief's list:** `src/components/catchallClientPaths.ts` (without it the page answers 404; a test pins it) and this body in `docs/handover/`.
 - **Size:** over the 900-line cap (about 1,040 lines of code, of which about 270 are tests and 71 are the types).
-- **Matching is not a port.** The admin repo could not be read, so `match.ts` is written from the live function, with its own tests.
+- **Matching is not a port.** The admin repo could not be read, so `match.ts` is written from the live function, with its own tests. One rule is the admin's: names whose numbers differ ("Edition 4" / "Edition 3", 2027 / 2026, "3rd Friday" / "1st Friday") are never a sure match. Dates and clock times written in a name do not count as such numbers.
 
 ## Verified on real data
 - Shapes surveyed: read-only on production, counts only. `flyer_inbox_card` has 0 rows, so card shapes come from the live table, its constraints and the read contract. Calendar side: 55 series (54 live, 1 paused), 1,360 dates to come, 12 series with no dates, 12 with one, 25 with over 20 (most is 53), 7 with a cancelled date, 1 date with no stored start, 0 with no end or venue, 0 repeated names, 21 names containing "bachata".
-- Checks run: 63 tests in `inboxModel.test.ts` (matching, every card shape to one row, the page and the six situations); the full unit suite; the job table below; one review round, 8 findings, all fixed.
+- Checks run: 77 tests in `inboxModel.test.ts` (matching, every card shape to one row, the page and the six situations); the full unit suite; the job table below; one review round, 8 findings, all fixed.
 - NOT verified: a real card, picture or bin on production (there are no cards, and access was read-only); matching against the admin repo's `flyerMatch.ts` and `flyerChanges.ts`, which could not be read; `flyer-inbox-read`, which is not built yet, so Try again was only seen failing.
 
 | CI job | Step | Result here |

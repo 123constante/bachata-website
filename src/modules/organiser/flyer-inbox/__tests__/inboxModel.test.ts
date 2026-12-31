@@ -56,6 +56,26 @@ describe('matchFlyer: an unsure match picks nothing', () => {
     ['an event with no dates', { title: 'No Dates Yet' }, 'No Dates Yet'],
     ['nothing like it', { title: 'Moonlight Kizomba' }, 'none'],
   ])('%s', (_n, facts, want) => expect(named(facts)).toBe(want));
+  it.each<[string, string, string]>([
+    ['Bachata Influence Edition 4', 'Bachata Influence Edition 3', 'unsure'],
+    ['Tunisia Bachata Festival 2027', 'Tunisia Bachata Festival 2026', 'unsure'],
+    ['Tunisia Bachata Festival 9 January 2027', 'Tunisia Bachata Festival 2026', 'unsure'],
+    ['3rd Friday Social', '1st Friday Social', 'unsure'],
+    ['Second Friday Social', 'First Friday Social', 'unsure'],
+    ['Sample Fest Edition 4 May 2027', 'Sample Fest Edition 3 May 2027', 'unsure'],
+    ['Sol y Mar 3', 'Sol y Mar 2', 'unsure'],
+    ['Bachata Influence Edition 4', 'Bachata Influence Edition 4', 'sure'],
+    ['Bachata Influence Edition 4 Party', 'Bachata Influence Edition 4', 'sure'],
+    ['3rd Friday Social Party', '3rd Friday Social', 'sure'],
+    ['Sunday Social Sat 19 Dec', 'Sunday Social', 'sure'],
+    ['3rd Friday Social 19th December 8pm', '3rd Friday Social', 'sure'],
+    ['Edition 3 Social, Dec 19th 2026, 8.30pm-2am', 'Edition 3 Social', 'sure'],
+    ['Edition 3 Social 19-21 December', 'Edition 3 Social 19/12/2026 20:00', 'sure'],
+  ])('numbers in names, all else the same: %s / %s', (title, name, want) => {
+    const facts = F({ title, venue: 'Sample Hall', organiser: 'Example Dance Co', dates: ['2027-01-10'] });
+    expect(matchFlyer(facts, [S(name, [on('2027-01-10')])], TODAY).kind).toBe(want);
+    if (want === 'unsure') expect(matchFlyer(F({ title }), [S(name, [])], TODAY).kind).not.toBe('sure');
+  });
   it('an empty calendar gives a new event', () => expect(matchFlyer(F({ title: 'Any' }), [], TODAY).kind).toBe('none'));
 });
 
