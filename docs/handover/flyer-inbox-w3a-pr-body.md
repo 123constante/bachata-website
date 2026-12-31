@@ -60,6 +60,36 @@ Build rules:
 | Try reading it again | stays, reads again | prototype |
 | Try again, Check again | stays, loads again | site standard |
 
+## Review fix 1
+The review found that a one-date time save on a night with a class and a party could change the class's end and still say Saved. Fixed in `changePlan.ts` and `Card.tsx`:
+
+- **A date with two or more sessions never gets an end time.** `occurrence.set_time` sends the start and `new_local_end: null`, so the server moves every session by the same amount. The row shows the new start only and says "All sessions on this date move by the same amount."
+- **Only the end differs:** the row cannot be ticked. It shows the old value, "Change the end time on the event page." and "Open the event".
+- **Start and end both differ:** the start can be ticked, and below it: "The flyer's end time is not set here. Change the end time on the event page." with the same link. The brief's words were "not changed here"; the night's end does move with the start, so that would not be true.
+- **One session:** as before.
+- A tick kept from before a row was blocked is dropped.
+- `cardData.ts` did not need a change: `DateDetail.sessionCount` already leaves out cancelled sessions and counts added ones, and the card already waits for that read.
+
+### Verified
+- New tests: 12 date shapes, the session count, and 3 on the card. 11 of the 16 failed on the old code; the other 5 pin behaviour that stays the same.
+- Production, read-only: the live `_cmd_occurrence_set_time_p5` was read again. On 36 coming dates of live events (the next one of each, plus every date with its own session changes), the app's session count equals the server's.
+- Shapes, coming dates that are on, no festivals: 1,282 of 1,348 have two or more sessions, and 174 of those have a session past midnight. None has a session without an end.
+- Browser, dev build with a stand-in server, 320x640 and 390x844: start and end, and end only. Nothing spills sideways, the link is 44px high, the save sent the start and no end, and the end-only card could not be saved.
+- One independent review: nothing blocking. Its two points on the card (the end wording, the old tick) are fixed.
+
+| Check | Result |
+|---|---|
+| `tsc --noEmit -p .` | 0 errors |
+| flyer-inbox tests | 242 pass |
+| `test:unit` | 48,814 pass, 18 fail, all in 5 files this PR does not touch. 17 of them fail the same on `main` (822aee8e0, run side by side). The 18th runs only with `CI=1`, which was set here, and fails on how this machine is laid out; it was not run on `main`. Two small wording and tick edits in `Card.tsx` came during this run; the flyer-inbox folder was run again after them |
+| knip, dancer isolation, mojibake, integrity | pass |
+| eslint on the folder | 0 errors, 3 warnings in `parts.tsx` (not touched) |
+
+### Not verified
+- A real save on production, a real phone, the Vercel preview, and the CI jobs not listed above.
+- **Still open:** if a session is added to the weekly programme while a card with one session is open, the save can still send an end. That edit does not appear to raise the date's version, so nothing refuses the save (read in the live functions, not run). Closing it needs `applyCard.ts` or the server, both outside this brief.
+- An added session with no start time counts as a session here and not on the server. The end is then blocked when it need not be. The count lives in `shared/seriesModel.ts`, outside this brief.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01WoGkiBoyJuz9nc9P5Wt4Ye
