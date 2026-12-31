@@ -23,7 +23,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     if (c === 'search') await page.getByLabel('Search city or country').fill('mum');
     if (c === 'nomatch') await page.getByLabel('Search city or country').fill('Paris');
     if (c === 'cluster' || c === 'picked') await page.waitForTimeout(2000);
-    if (c === 'cluster') await page.getByText('London +').click().catch(() => errors.push('no London dot'));
+    if (c === 'cluster') await page.getByText(/^\+\d+ (city|cities)$/).click().catch(() => errors.push('no London dot'));
     if (c === 'picked') {
       await page.getByLabel('Search city or country').fill('mum');
       await page.getByRole('button', { name: /Mumbai.*India/ }).click().catch(() => errors.push('no Mumbai row'));

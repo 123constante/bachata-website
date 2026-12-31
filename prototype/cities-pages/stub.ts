@@ -7,8 +7,8 @@ export const CITIES = ([
 const day = (n: number) => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
 const mumbai = new URLSearchParams(location.search).get('case') === 'mumbai';
 const nightsFor = (mumbai: boolean): [string, string, number, string][] => mumbai
-  ? [['Saturday Social', 'Harbour Studio', 1, 'party'], ['Beginners Class', 'Bandra Dance Hall', 3, 'class'], ['Midweek Mix', 'Harbour Studio', 6, 'party']]
-  : [['Sunday Social', 'The Old Hall', 0, 'party'], ['Tuesday Bachata Class', 'Studio Nine', 0, 'class'], ['Sensual Night', 'Club Aurora', 1, 'party'],
+  ? [['Harbour Social', 'Harbour Studio', 1, 'party'], ['Beginners Class', 'Bandra Dance Hall', 3, 'class'], ['Midweek Mix', 'Harbour Studio', 6, 'party']]
+  : [['Old Hall Social', 'The Old Hall', 0, 'party'], ['Bachata Class', 'Studio Nine', 0, 'class'], ['Sensual Night', 'Club Aurora', 1, 'party'],
     ['Midweek Mix', 'The Vault', 2, 'party'], ['Thursday Social', 'Riverside Rooms', 3, 'party'], ['Friday Fiesta', 'Club Aurora', 4, 'party']];
 const eventsFor = (mumbai: boolean) => nightsFor(mumbai).map(([name, venue, n, type], i) => ({
   occurrence_id: `occ-${i}`, event_id: `00000000-0000-0000-0000-0000000000${10 + i}`, name, cover_image_url: null,

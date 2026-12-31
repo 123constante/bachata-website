@@ -49,7 +49,7 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
       maxClusterRadius: (zoom: number) => (zoom < 4 ? 60 : 100), showCoverageOnHover: false,
       // The dot holding the current city says so, so the visitor still sees where they are.
       iconCreateFunction: (cl) => (here && cl.getAllChildMarkers().some((m) => m.options.title === here.name)
-        ? dot(`${flag(here.code)} ${esc(here.name)} +${cl.getChildCount() - 1}`, true)
+        ? dot(`<span style="text-align:center;line-height:1.15">${flag(here.code)} ${esc(here.name)}<br><span style="font-size:12px">+${cl.getChildCount() - 1} ${cl.getChildCount() === 2 ? 'city' : 'cities'}</span></span>`, true)
         : dot(`${cl.getChildCount()} cities`, false)),
     });
     cities.forEach((c) => group.addLayer(
