@@ -94,6 +94,28 @@ function numbersDiffer(a: string | null, b: string | null): boolean {
   return otherYear(x, words(b)) || otherYear(y, words(a));
 }
 
+const WEEKDAY = /^(mon|tue|wed|thu|fri|sat|sun)(?:s|nes|rs|r|ur)?(?:days?)?$/;
+const MONTH_WORD = new RegExp(`^${MONTH}$`);
+const TIME_WORD = /^(?:\d{1,4}[ap]m|morning|midday|afternoon|evening|midnight)$/;
+/** The words of a name that only say when: "Fridays" and "Fri" are the same one. */
+const whenWord = (w: string): string | null =>
+  WEEKDAY.exec(w)?.[1] ?? (MONTH_WORD.test(w) ? w.slice(0, 3) : TIME_WORD.test(w) ? w : null);
+const whenWords = (all: readonly string[]) => new Set(all.flatMap((w) => whenWord(w) ?? []));
+
+/** "Bachata Fridays" is not "Bachata Saturdays". A name that says nothing about when, or only more of it, is not against the other. */
+function whenDiffers(a: readonly string[], b: readonly string[]): boolean {
+  const x = whenWords(a), y = whenWords(b);
+  return [...x].some((w) => !y.has(w)) && [...y].some((w) => !x.has(w));
+}
+
+/** Words that say what kind of night it is, not which one. */
+const KIND_WORDS = new Set('a and at in of on with bachata salsa kizomba latin dance dancing social socials party parties night nights class classes club event weekly monthly'.split(' '));
+/** "Moonlight Social" and "Sunday Social" share only the kind of night, and each has a word of its own: nothing alike. */
+function onlyKindShared(a: readonly string[], b: readonly string[]): boolean {
+  const plain = (w: string) => KIND_WORDS.has(w) || whenWord(w) !== null;
+  return a.every((w) => !b.includes(w) || plain(w)) && a.some((w) => !b.includes(w) && !plain(w)) && b.some((w) => !a.includes(w));
+}
+
 /** 0 to 1: how much of the two names is shared. A word many events use ("bachata") counts for little. */
 function nameScore(a: readonly string[], b: readonly string[], weight: (w: string) => number): number {
   const x = new Set(a), y = new Set(b);
@@ -126,7 +148,7 @@ export function matchFlyer(facts: FlyerFacts, all: readonly MatchSeries[], today
   const scored = all.map((series) => {
     const name = words(series.name);
     const exact = sameWords(title, name);
-    const score = exact ? 1 : numbersDiffer(facts.title, series.name) ? 0 : nameScore(nameWords(facts.title), nameWords(series.name), weight);
+    const score = exact ? 1 : numbersDiffer(facts.title, series.name) || onlyKindShared(nameWords(facts.title), nameWords(series.name)) ? 0 : nameScore(nameWords(facts.title), nameWords(series.name), weight);
     const days = settleDates(facts, series, today);
     const day = series.dates.find((d) => days.includes(d.date));
     const venue = sameVenue(facts.venue, day?.venue_name ?? series.venue_name);
@@ -137,7 +159,7 @@ export function matchFlyer(facts: FlyerFacts, all: readonly MatchSeries[], today
     const proofs = [!!day, venue === true, organiser].filter(Boolean).length;
     // Sure needs the same name with nothing against it, or a close name with two other facts behind it.
     const otherOrganiser = words(facts.organiser).length > 0 && series.organisers.length > 0 && !organiser;
-    const sure = exact ? !!day || venue === true || (venue === null && !otherOrganiser) : score >= 0.6 && proofs >= 2;
+    const sure = exact ? !!day || venue === true || (venue === null && !otherOrganiser) : score >= 0.6 && proofs >= 2 && !whenDiffers(title, name);
     const maybe = score >= 0.45 || (!!day && venue === true) || (!!day && organiser);
     return { series, exact, sure, maybe, rank: score + proofs * 0.25 };
   });
