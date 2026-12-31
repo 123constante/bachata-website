@@ -11,6 +11,21 @@ Build looks from the spec, never from a description.
 
 Typecheck with `npx tsc --noEmit -p tsconfig.app.json` (after `npx react-router typegen`). `-p .` checks no files.
 
+## Files
+- src/modules/organiser/p3/app/OrgEventScreen.tsx
+- src/modules/organiser/p3/app/OrgEventsScreen.tsx
+- src/modules/organiser/p3/app/orgApp.css
+- src/modules/organiser/p3/app/OrgDraftScreen.tsx
+- src/modules/organiser/p3/r4/R4NightRefund.tsx
+- src/modules/organiser/p3/r4/R4Shell.tsx
+- src/modules/organiser/p3/r4/r4.css
+- src/modules/organiser/p3/tickets/TicketsEntry.tsx
+- src/modules/organiser/p3/tickets/TicketList.tsx
+- src/modules/organiser/p3/dash/pastNights.ts
+
+## What main lacks
+- the organiser app screens themselves -- PR #3950
+
 ## Deliverables
 1. Review F1: every cancelled night that "N orders to refund" lists on Events can be refunded from where that row leads. One refund block per night (use `refundNightsOf`), including a later night while the next night is on, and the days after a cancelled night. Add a test that fails on db9b21f5.
 2. Review F2 and F3: "No paid tickets to refund." never shows while a paid order exists (show it, as the older looks do); never ask for a button that is not on screen.
