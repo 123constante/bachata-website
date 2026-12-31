@@ -19,15 +19,18 @@ import { organiserOfSeries } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { useNewEventPath } from '../shell/useNewEventPath';
 import { useEventChoice } from '../r4/EventChoice';
-import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from '../r4/r4Notices';
+import { confirmationOf, HomeNotices, useNoPageRedirect } from '../r4/r4Notices';
 import { R4JobsProvider } from '../r4/R4HomeBell';
 import { R4_NO_JOBS, useR4JobsShared, type R4Job } from '../r4/useR4Jobs';
 import { useMissingDetails } from '../r4/DetailsRow';
 import { OrgSwitchPanel } from './OrgSwitchPanel';
-import { Li, LoadError, MORE } from './parts';
+import { AppToast, Li, LoadError, MORE } from './parts';
 import { askWords, useRefundAsks } from './useRefundAsks';
 
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
+
+/** The drawn bell words for an event with no photo. */
+const NO_PHOTO = 'No photo yet. It is the first thing dancers see.';
 
 interface Item extends OrgNight { row: P3Row }
 const timeOf = (i: Item) => (i.row.next?.date === i.date ? i.row.nextStart : null);
@@ -164,7 +167,7 @@ function Events() {
       </div>
       <div ref={setSlot} />
       <HomeNotices confirmation={confirmation} settings={false} />
-      <RemovedToast />
+      <AppToast />
       {bell && (
         <div className="oa-sheet" data-testid="oa-bell">
           <small className="oa-lab">WAITING FOR YOU</small>
@@ -173,7 +176,7 @@ function Events() {
           {jobs.failed && <p className="oa-note" role="alert" data-testid="r4-bell-error">{jobs.shown.length > 0 ? 'Could not load some jobs.' : 'We could not load your jobs.'} <button type="button" className="oa-chip" onClick={jobs.retry} data-testid="r4-bell-retry">Try again</button></p>}
           {jobs.resend.error && <p className="oa-note oa-del" role="alert" data-testid="r4-bell-resend-error">{jobs.resend.error.text}</p>}
           {jobs.shown.map((it) => (
-            <Li key={it.key} hot onClick={() => goJob(it)} disabled={it.go === 'resend' && jobs.resend.busyId !== null} title={it.title} sub={it.detail}
+            <Li key={it.key} hot onClick={() => goJob(it)} disabled={it.go === 'resend' && jobs.resend.busyId !== null} title={it.title} sub={it.go === 'photo' ? NO_PHOTO : it.detail}
               end={it.go === 'resend' && jobs.resend.busyId === it.id ? 'Sending\u2026' : it.action} testId="r4-bell-go" />
           ))}
           {jobs.more > 0 && <p className="oa-note" data-testid="r4-bell-more">and {jobs.more} more</p>}

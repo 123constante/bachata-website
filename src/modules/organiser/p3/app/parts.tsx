@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { RemovedToast } from '../r4/r4Notices';
 import './orgApp.css';
 
 /** A row of the soft look: words left, a short word right. `to` = a link, `onClick` = a button, neither = plain. */
@@ -11,7 +12,26 @@ export function Li({ to, onClick, title, sub, end, hot, testId, disabled }: { to
   return <div className={cls} data-testid={testId}>{body}</div>;
 }
 
-export const MORE = <>&rsaquo;</>;
+/** A row's lone chevron, at the drawn size. */
+export const MORE = <span className="oa-chev">&rsaquo;</span>;
+
+/** The create flow's words for "it went live" (RESULT_COPY.live); the drawing says it shorter. */
+const CREATED_LIVE = 'It is live. Dancers can find it now.';
+
+/** The finished-action message a screen was sent here with. A new live event gets the drawn words. */
+export function AppToast() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const made = (location.state as { p3Toast?: unknown } | null)?.p3Toast === CREATED_LIVE;
+  const [live, setLive] = useState(false);
+  // Kept in state before the history entry is cleared (set while rendering, React's pattern for it).
+  if (made && !live) setLive(true);
+  useEffect(() => {
+    if (!made) return;
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [made, navigate, location.pathname, location.search]);
+  return <>{live && <Strip text="Your event is live." say />}{!made && <RemovedToast />}</>;
+}
 
 /** The pushed screen's title with its way back: the previous screen, else `to` (opened from its address). */
 export function Head({ title, back, to }: { title: string; back: string; to: string }) {
@@ -26,18 +46,20 @@ export function Head({ title, back, to }: { title: string; back: string; to: str
 }
 
 /** The drawn dark strip above the bar, for a few seconds. The page says the same words, so a reader hears them once. */
-export function Strip({ text }: { text: string }) {
-  return <Toast key={text} text={text} />;
+export function Strip({ text, say }: { text: string; say?: boolean }) {
+  return <Toast key={text} text={text} say={say} />;
 }
 
 /** Mounted afresh for new words (the key above), so its seconds start again. */
-function Toast({ text }: { text: string }) {
+function Toast({ text, say }: { text: string; say?: boolean }) {
   const [on, setOn] = useState(true);
   useEffect(() => {
     const t = window.setTimeout(() => setOn(false), 6000);
     return () => window.clearTimeout(t);
   }, []);
-  return on ? <p className="r4-toast" aria-hidden="true" data-testid="oa-strip">{text}</p> : null;
+  if (!on) return null;
+  // `say`: the page has no other copy of the words, so the strip itself is read out.
+  return <p className="r4-toast" role={say ? 'status' : undefined} aria-hidden={say ? undefined : true} data-testid="oa-strip">{text}</p>;
 }
 
 /** A read that failed: the drawn state, with the way out. */
