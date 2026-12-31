@@ -258,7 +258,7 @@ export default function CoursePage() {
     queryKey: ['course-everyone-venues', who], staleTime: 10 * 60_000, retry: 1,
     queryFn: () => (who ? loadVenueOptions() : fetchPublicVenuesList()) as Promise<VenueOption[]>,
   }), [who]);
-  const { busy, said, near: nearNow, barred, badMail, stuck, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, seen: d, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
+  const { busy, said, near: nearNow, barred, badMail, stuck, why, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, seen: d, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
   useEffect(() => { publishing.current = lock; }, [lock]);
   // The pages somebody runs: whose drafts these are, and what a manager may not do.
   const onPages = !!who && ['check', 'drafts', 'events', 'pick'].includes(d.s) && (state.data?.pages ?? 0) > 0;
@@ -492,7 +492,7 @@ export default function CoursePage() {
   const mail = d.a.me.trim();
   const onLive = !!live && LIVE_IDS.includes(d.s);
   const told = detail?.on === d.s ? detail : null;
-  const leftOver = d.s === 'live' && stuck.length ? `Your course is live, but this did not save: ${stuck.map((t) => LEFT_WORDS[t]).join(', ')}.` : '';
+  const leftOver = d.s === 'live' && stuck.length ? `Your course is live, but this did not save: ${stuck.map((t) => LEFT_WORDS[t]).join(', ')}.${why ? ` ${why}` : ''}` : '';
   const p: P = {
     a: shown(d), f, chain: d.chain, sheet: v.sheet, one: v.one, note: '', published: onLive, live: onLive, send, today,
     lists: {

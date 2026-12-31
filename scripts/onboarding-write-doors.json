@@ -48,6 +48,7 @@
     "src/modules/organiser/p3/v2/ClassInvites.tsx": ["organiser_class_invite_create_v1"]
   },
   "not_event_writes": [
+    { "name": "course_everyone_extras_v1", "reason": "IS an event write, deliberately not behind the onboarding gate: one-off class times and the raffle for a course the caller's own draft just published, on a page they still run. Body: admin 20270328101217_course_everyone_extras_v1.sql (admin#3933)." },
     { "name": "course_everyone_save_v1", "reason": "IS an event write, deliberately not behind the onboarding gate: anyone may create a course, so publishing calls _organiser_save_course_v1 (the save without the gate). It refuses signed-out and read-only sign-ins and keeps the draft, page and course limits. Body: admin 20270328101059_course_everyone_save_v1.sql, read 2026-12-31." },
     { "name": "course_cancel_preview_v1", "reason": "A read: the cancel sheet's dry run. It cancels and adds the extra class inside a block it always rolls back, and it already calls the onboarding gate. Body read live 2026-12-27." },
     {

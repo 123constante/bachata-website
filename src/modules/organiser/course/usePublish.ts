@@ -222,21 +222,22 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
 
   // ---- what is left once the course is live
   const later = useRef(false);
-  const [stuck, setStuck] = useState(false);
+  /** null = nothing failed; else the words about why. */
+  const [stuck, setStuck] = useState<string | null>(null);
   const finish = useCallback(async () => {
     const first = nowRef.current.d.live;
     if (later.current || !first?.todo.length || (await me()) !== first.owner) return;
     if (later.current) return;
     later.current = true;
-    setStuck(false);
-    let bad = false;
+    setStuck(null);
+    const bad: string[] = [];
     for (const t of first.todo) {
-      const ok = await finishOne(t, first, client);
-      if (!ok) bad = true;
+      const why = await finishOne(t, first, client);
+      if (why !== null) bad.push(why);
       else if (alive.current && nowRef.current.d.live?.seriesId === first.seriesId) act('did', t);
     }
     later.current = false;
-    if (alive.current) setStuck(bad);
+    if (alive.current) setStuck(bad.length ? [...new Set(bad)].filter(Boolean).join(' ') : null);
   }, [act, client, nowRef]);
   const { live, s } = seen;
   const left = live?.todo.length ?? 0;
@@ -251,5 +252,5 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
     if (nowRef.current.d.pub.sending && ['check', 'pic', 'pick'].includes(nowRef.current.d.s)) void publish();
   }, [who, nowRef, publish]);
 
-  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck && left > 0 ? live?.todo ?? [] : [], lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
+  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck !== null && left > 0 ? live?.todo ?? [] : [], why: stuck ?? '', lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
 }

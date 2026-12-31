@@ -3,9 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { invalidatePublicEventCaches } from '../shared/publicCache';
 import { uploadPicture } from '../doors/doorApi';
 import { isSessionEndedError } from '../p3/data/sessionEnded';
-import { setRaffleSeries } from '../p3/events/raffle/raffleApi';
-import { fetchSeriesWorkspace, requestOrganiserAccess, runOccurrenceCommand } from '../shared/selfServeApi';
-import { envelope, setTimeCommand } from '../shared/seriesCommands';
+import { requestOrganiserAccess } from '../shared/selfServeApi';
 import { searchTowns } from '../shared/towns';
 import { PHOTO_TIMEOUT_MS, SAVE_TIMEOUT_MS, classifyVenueInput, lookupLink, lookupPostcode, lookupSearch, withTimeout } from '../shared/venueAdd';
 import type { Answers } from './answers';
@@ -71,17 +69,26 @@ const JOBS: Record<Todo, (l: Live) => Promise<void>> = {
     const { error } = await (supabase as unknown as UntypedRpc).rpc('organiser_profile_update_p5_v1', { p_organiser_id: l.organiserId, p_patch: { avatar_url: l.pic } });
     if (error) throw new Error(error.message);
   },
-  times: async (l) => {
-    const { dates } = await fetchSeriesWorkspace(l.seriesId);
-    for (const t of oddTimes(l.a)) {
-      const d = dates.find((x) => x.occurrence_date === t.date);
-      if (!d) throw new Error('date_not_found');
-      await runOccurrenceCommand(envelope(d.id, d.version, setTimeCommand(t.s, t.e)));
-    }
-  },
-  raffle: async (l) => { if (!(await setRaffleSeries(l.seriesId, true))) throw new Error('raffle_refused'); },
+  times: (l) => extras(l.seriesId, { times: oddTimes(l.a).map((t) => ({ date: t.date, start: t.s, end: t.e })) }),
+  raffle: (l) => extras(l.seriesId, { raffle: true }),
 };
-/** Does one leftover of a live course. Safe to do again. */
-export async function finishOne(todo: Todo, live: Live, client: QueryClient): Promise<boolean> {
-  try { await withTimeout(JOBS[todo](live), SAVE_TIMEOUT_MS * 2); return true; } catch { return false; } finally { invalidatePublicEventCaches(client); }
+/** Class times and the raffle typed at create: saved without the contact check, for a course this person just published. */
+async function extras(seriesId: string, p_extras: Record<string, unknown>): Promise<void> {
+  const r = await ask('course_everyone_extras_v1', { p_series_id: seriesId, p_extras });
+  if (!r.ok) throw new Error(r.reason || 'failed');
+}
+/** What to add to "this did not save" for the refusals a person can act on; any other is only tried again. */
+const WHY: Record<string, string> = {
+  date_past: 'That class date has passed.',
+  date_cancelled: 'That class is cancelled.',
+  times_refused: 'Too many changes today: try again tomorrow.',
+  view_only: 'Only the page owner can turn on the raffle.',
+  raffle_locked: 'The raffle is locked for this course.',
+  page_not_live: 'Your page is hidden at the moment.',
+  signin_doorway_read_only: 'Sign in with your main email.',
+  signed_out: 'You are signed out.',
+};
+/** Does one leftover of a live course. Safe to do again. null = done, else why not ('' = no more to say). */
+export async function finishOne(todo: Todo, live: Live, client: QueryClient): Promise<string | null> {
+  try { await withTimeout(JOBS[todo](live), SAVE_TIMEOUT_MS * 2); return null; } catch (e) { return WHY[(e as Error).message] ?? ''; } finally { invalidatePublicEventCaches(client); }
 }

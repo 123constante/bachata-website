@@ -43,6 +43,8 @@ type Args = { p_draft_key: string; p_draft: Record<string, Record<string, unknow
 let pages: unknown[];
 let onSave: (a: Args) => unknown;
 let onDetails: (a: Record<string, unknown>) => unknown;
+let onExtras: () => unknown;
+const extrasSent = () => h.rpc.mock.calls.filter(([f]) => f === 'course_everyone_extras_v1').map(([, a]) => a as unknown);
 const saves = () => h.rpc.mock.calls.filter(([f]) => f === 'course_everyone_save_v1').map(([, a]) => a as Args);
 const goes = () => saves().filter((a) => a.p_publish);
 const details = () => h.rpc.mock.calls.filter(([f]) => f === 'course_everyone_details_v1').map(([, a]) => (a as { p_details: unknown }).p_details);
@@ -62,10 +64,12 @@ beforeEach(() => {
   h.db.clear(); h.db.set('own', new Blob(['o'], { type: 'image/webp' })); h.db.set('page', new Blob(['p'], { type: 'image/webp' }));
   onSave = (a) => (a.p_publish ? LIVE : { ok: true, status: 'draft' });
   onDetails = () => ({ ok: true });
+  onExtras = () => ({ ok: true, changed: true });
   h.rpc.mockReset().mockImplementation(async (fn: string, a: never) => {
     if (fn === 'course_everyone_state_v1') return { data: { ok: true, reads_on: true, pages }, error: null };
     if (fn === 'course_everyone_save_v1') return { data: await onSave(a), error: null };
     if (fn === 'course_everyone_details_v1') return { data: await onDetails(a), error: null };
+    if (fn === 'course_everyone_extras_v1') return { data: onExtras(), error: null };
     return { data: null, error: null };
   });
   h.upload.mockReset().mockResolvedValue({ url: 'https://img.example/c.webp' });
@@ -264,12 +268,13 @@ describe('after it is live', () => {
   });
   it('a class with its own time is set after the course is live; a failure is said and tried again', async () => {
     keep({}, { odd: { '2099-01-20': { date: '2099-01-20', s: '18:00', e: '19:00' } } });
-    h.workspace.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ dates: [{ id: 'o2', version: 3, occurrence_date: '2099-01-20' }] });
+    onExtras = () => ({ ok: false, reason: 'times_refused', date: '2099-01-20' });
     render(ui()); await on('check'); tap('Publish'); await on('live');
-    await says(/this did not save: the changed class times/);
+    await says(/this did not save: the changed class times\. Too many changes today/);
+    onExtras = () => ({ ok: true, changed: true });
     tap('Try again');
     await waitFor(() => expect(loadDraft()?.live?.todo).toEqual([]));
-    expect(h.setTime.mock.calls[0][0]).toMatchObject({ target_id: 'o2', expected_version: 3 });
+    expect(extrasSent().at(-1)).toEqual({ p_series_id: 's1', p_extras: { times: [{ date: '2099-01-20', start: '18:00', end: '19:00' }] } });
   });
   it('not finished yet: a manager cannot throw away a page draft', async () => {
     const row = { id: 'd1', name: 'Old draft', format: 'course', lifecycle_status: 'draft' };
