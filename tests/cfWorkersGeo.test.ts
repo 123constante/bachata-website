@@ -2,16 +2,17 @@ import { describe, it, expect } from 'vitest';
 import { checkPage, geoServerTiming, withGeo } from '../workers/geo';
 
 const cf = { country: 'ES', city: 'M\u00e1laga', latitude: '36.72', longitude: '-4.42' };
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const decode = (v: string) => JSON.parse(decodeURIComponent(v.slice('geo;desc="'.length, -1)));
 const req = (path: string, init?: RequestInit, withCf: unknown = cf) =>
   Object.assign(
-    new Request(`https://www.bachatacalendar.co.uk${path}`, { headers: { 'user-agent': 'Mozilla/5.0 (iPhone)' }, ...init }),
+    new Request(`https://www.bachatacalendar.co.uk${path}`, { headers: { 'user-agent': IPHONE }, ...init }),
     { cf: withCf },
   );
 
 describe('city guess header', () => {
   it('carries city, country and position, ASCII only', () => {
-    const v = geoServerTiming(cf, 'Mozilla/5.0 (iPhone)')!;
+    const v = geoServerTiming(cf, IPHONE)!;
     expect(v).toMatch(/^[\x20-\x7e]+$/);
     expect(decode(v)).toEqual({ country: 'ES', city: 'M\u00e1laga', lat: 36.72, lng: -4.42 });
   });
@@ -21,8 +22,8 @@ describe('city guess header', () => {
     for (const ua of ['Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)', 'GoogleOther', 'Mediapartners-Google', 'BingPreview/1.0b', 'Yahoo! Slurp', '', null]) {
       expect(geoServerTiming(cf, ua)).toBeNull();
     }
-    expect(geoServerTiming({ country: 'ES' }, 'Mozilla/5.0')).toBeNull();
-    expect(geoServerTiming(undefined, 'Mozilla/5.0')).toBeNull();
+    expect(geoServerTiming({ country: 'ES' }, IPHONE)).toBeNull();
+    expect(geoServerTiming(undefined, IPHONE)).toBeNull();
   });
 
   it('is added only to GET / and the check page, and never to the source response', () => {
