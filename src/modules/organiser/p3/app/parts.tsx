@@ -27,12 +27,16 @@ export function Head({ title, back, to }: { title: string; back: string; to: str
 
 /** The drawn dark strip above the bar, for a few seconds. The page says the same words, so a reader hears them once. */
 export function Strip({ text }: { text: string }) {
+  return <Toast key={text} text={text} />;
+}
+
+/** Mounted afresh for new words (the key above), so its seconds start again. */
+function Toast({ text }: { text: string }) {
   const [on, setOn] = useState(true);
   useEffect(() => {
-    setOn(true);
     const t = window.setTimeout(() => setOn(false), 6000);
     return () => window.clearTimeout(t);
-  }, [text]);
+  }, []);
   return on ? <p className="r4-toast" aria-hidden="true" data-testid="oa-strip">{text}</p> : null;
 }
 
