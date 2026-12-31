@@ -45,7 +45,7 @@ describe('R4 Home: every real shape', () => {
     expect(r4HomeOf({ clock: 'after', next: null, door: null, last: last({ raffle: 'Raffle winner: Ana' }) }).lines).toEqual(['Raffle winner: Ana']);
   });
   it.each([
-    ['/account/p3', 'home'], ['/account/p3/events', 'events'], ['/account/p3/events/x/dates', 'events'], ['/account/p3/create', 'events'],
-    ['/account/p3/tickets', 'tickets'], ['/account/p3/you/team', 'team'], ['/account/p3/you/team/add', 'team'], ['/account/p3/compare', 'home'],
+    ['/account/p3', 'events'], ['/account/p3/events', 'events'], ['/account/p3/events/x/dates', 'events'], ['/account/p3/create', 'events'],
+    ['/account/p3/tickets', 'money'], ['/account/p3/you/team', 'more'], ['/account/p3/you/team/add', 'more'], ['/account/p3/compare', 'events'],
   ])('tab of %s is %s', (p, t) => expect(r4TabOf(p)).toBe(t));
 });

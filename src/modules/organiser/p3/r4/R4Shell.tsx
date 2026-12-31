@@ -10,7 +10,7 @@ import { isPushed } from '@/modules/organiser/p3/shell/pushed';
 import { isEditorSearch } from '@/modules/organiser/p3/shell/paths';
 import { P3_BASE, P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { EventChoiceProvider } from '@/modules/organiser/p3/r4/EventChoice';
-import { R4JobsProvider, R4ResendReady } from '@/modules/organiser/p3/r4/R4HomeBell';
+import { R4ResendReady } from '@/modules/organiser/p3/r4/R4HomeBell';
 import { R4_TAB_WORD, r4TabsFor, type R4Tab } from '@/modules/organiser/p3/r4/r4Model';
 import '@/modules/organiser/p3/theme';
 import { flags } from '@/lib/featureFlags';
@@ -128,6 +128,8 @@ export function R4Shell() {
   const online = useOnline();
   const bare = flags.organiserMatchCreatePicker && picker;
   const own = ownTitle(pathname, search);
+  // Flag organiserMatchEventPage: today's editor has its own back link and bottom buttons: no exit bar, no bar.
+  const matchEditor = flags.organiserMatchEventPage && isEditorSearch(search) && new RegExp(`^${P3_PATHS.events}/[^/]+/?$`).test(pathname);
   const onEvents = pathname.replace(/\/$/, '') === P3_PATHS.home;
   // Compare is a pushed surface under P3 / V2; under R4 it is drawn in the frame (board R4Compare).
   const pushed = isPushed(pathname) && !pathname.startsWith(P3_PATHS.youTeam) && pathname !== P3_PATHS.compare && !own;
@@ -136,23 +138,20 @@ export function R4Shell() {
       <EventChoiceProvider>
         <R4PickerCtx.Provider value={setPicker}>
         {flags.organiserMatchStates && !online && <div className="r4-nosignal" data-testid="r4-nosignal"><NoSignalBanner /></div>}
-        {!bare && !own && (
+        {!bare && !own && !matchEditor && (
         <div className="r4-exit">
           <a href={R4_EXIT_TO} className="r4-exit-link" data-testid="r4-back"><R4Chevron dir="left" />{R4_EXIT_WORD}</a>
         </div>
         )}
-        {/* One jobs list for the Events bell: read only while Events is open. */}
-        <R4JobsProvider on={onEvents}>
         {pushed ? <Outlet /> : (
           <>
             {!own && <R4Header />}
             <main className="r4-main p3-main"><Outlet /></main>
           </>
         )}
-        </R4JobsProvider>
         {/* Outside the provider: a Resend reply kept while on a pushed page shows on return to Events, never over a form. */}
         <R4ResendReady on={onEvents} />
-        {!bare && <TabBar tab={tab} />}
+        {!bare && !matchEditor && <MainNav tab={tab} />}
         </R4PickerCtx.Provider>
         <GateHost />
       </EventChoiceProvider>
@@ -161,7 +160,7 @@ export function R4Shell() {
 }
 
 /** Events / Money / More. Money is drawn only for the chosen page's owner. */
-function TabBar({ tab }: { tab: R4Tab }) {
+function MainNav({ tab }: { tab: R4Tab }) {
   const role = usePageScope().selected?.role;
   return (
     <nav className="r4-tabs r4-tabs-you" aria-label="Main">

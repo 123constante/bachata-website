@@ -102,7 +102,7 @@ export const P3_PATHS = {
 /** An event address that asks for the editor (Edit, one night, a go-live fix), not the event screen. */
 export const isEditorSearch = (search: string): boolean => {
   const q = new URLSearchParams(search);
-  return ['edit', 'night', 'open', 'fix'].some((k) => q.has(k));
+  return ['edit', 'night', 'open', 'fix', 'tab', 'pause', 'pasted'].some((k) => q.has(k));
 };
 
 /** Onboarding's Review for a page (where Home's Continue and the editor's "To finish" line go). */

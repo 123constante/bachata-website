@@ -281,7 +281,7 @@ describe('Switch page, Organiser page, Welcome in P3', () => {
     at(P3_PATHS.youWelcome('org-2'));
     expect((await screen.findByTestId('org-welcome-sub')).textContent).toBe('You also manage Bachata Sensual London. Switch any time from You.');
     fireEvent.click(screen.getByTestId('org-welcome-home'));
-    await waitFor(() => expect(document.querySelector('.r4-tab[data-tab="home"]')?.getAttribute('aria-current')).toBe('page'));
+    await waitFor(() => expect(document.querySelector('.r4-tab[data-tab="events"]')?.getAttribute('aria-current')).toBe('page'));
   });
 });
 

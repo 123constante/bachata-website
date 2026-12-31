@@ -21,7 +21,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useNewEventPath } from '../shell/useNewEventPath';
 import { useEventChoice } from '../r4/EventChoice';
 import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from '../r4/r4Notices';
-import { R4BellPanel } from '../r4/R4HomeBell';
+import { R4BellPanel, R4JobsProvider } from '../r4/R4HomeBell';
 import { R4_NO_JOBS, useR4JobsShared, type R4Job } from '../r4/useR4Jobs';
 import { Li, MORE } from './parts';
 
@@ -33,6 +33,11 @@ const byDateTime = (a: Item, b: Item) => a.date.localeCompare(b.date) || (timeOf
 
 /** The Events tab: tonight or the next night big, then what is coming, drafts and the past. */
 export function OrgEventsScreen() {
+  // One jobs list for the bell, read only while Events is open.
+  return <R4JobsProvider on><Events /></R4JobsProvider>;
+}
+
+function Events() {
   const redirect = useNoPageRedirect();
   const c = useEventChoice();
   const home = useP3Home();

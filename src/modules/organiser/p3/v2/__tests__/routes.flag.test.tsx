@@ -7,7 +7,8 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-/* Editor v2 S1: flag OFF keeps today's route table (R4Night hub, R4EditNight, no night route); ON swaps /edit for the gate. */
+/* Editor v2 S1: flag OFF keeps R4EditNight and no night route; ON swaps /edit for the gate. Organiser app: the hub is the
+ * event screen; the hub of old (R4Night, or the gate) answers at the editor address (?edit=1). */
 const v = vi.hoisted(() => ({ on: false }));
 vi.mock('@/lib/featureFlags', async (orig) => {
   const real = (await orig()) as { flags: Record<string, unknown> };
@@ -18,6 +19,7 @@ vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('../../r4/R4Night', () => ({ R4Night: () => <p data-testid="stub-r4-night" /> }));
 vi.mock('../../r4/R4EditNight', () => ({ R4EditNight: () => <p data-testid="stub-r4-edit" /> }));
 vi.mock('../EditorGate', () => ({ R4EditorGate: ({ fallback, editor }: { fallback: ReactNode; editor?: ReactNode }) => <div data-testid="stub-v2-gate">{editor ?? fallback}</div> }));
+vi.mock('../../app/OrgEventScreen', () => ({ OrgEventScreen: () => <p data-testid="stub-event" /> }));
 import P3Routes from '../../shell/P3Routes';
 import { P3_BASE, P3_PATHS } from '../../shell/paths';
 
@@ -33,9 +35,12 @@ const at = (path: string) => render(
 afterEach(() => { cleanup(); });
 
 describe('flag OFF', () => {
-  it('the hub is R4Night and /edit is R4EditNight, no gate', async () => {
+  it('the hub is the event screen, the editor address is R4Night, and /edit is R4EditNight, no gate', async () => {
     v.on = false;
     at(P3_PATHS.event('s1'));
+    expect(await screen.findByTestId('stub-event')).toBeTruthy();
+    cleanup();
+    at(P3_PATHS.eventEditor('s1'));
     expect(await screen.findByTestId('stub-r4-night')).toBeTruthy();
     cleanup();
     at(P3_PATHS.eventEdit('s1'));
@@ -50,19 +55,19 @@ describe('flag OFF', () => {
 });
 
 describe('flag ON', () => {
-  it('the hub goes through the gate with R4Night as fallback', async () => {
+  it('the editor address goes through the gate with R4Night as fallback', async () => {
     v.on = true;
-    at(P3_PATHS.event('s1'));
+    at(P3_PATHS.eventEditor('s1'));
     const gate = await screen.findByTestId('stub-v2-gate');
     expect(gate.querySelector('[data-testid=stub-r4-night]')).toBeTruthy();
   });
   it('/edit and /night/:occ redirect to the event with ?night=', async () => {
     v.on = true;
     at(P3_PATHS.eventEdit('s1'));
-    expect((await screen.findByTestId('where')).textContent).toBe(P3_PATHS.event('s1'));
+    expect((await screen.findByTestId('where')).textContent).toBe(P3_PATHS.eventEditor('s1'));
     cleanup();
     at(P3_PATHS.eventNight('s1', 'o1'));
-    expect((await screen.findByTestId('where')).textContent).toBe(`${P3_PATHS.event('s1')}?night=o1`);
+    expect((await screen.findByTestId('where')).textContent).toBe(`${P3_PATHS.event('s1')}?night=o1&edit=1`);
   });
 });
 

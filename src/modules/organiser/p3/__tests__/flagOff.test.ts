@@ -55,9 +55,9 @@ describe('flag off: old routes unchanged', () => {
     // lib/homeChunks adds the organiser home's own two parts, lazy as well.
     const p3Imports = [...`${routes}\n${homeChunks}`.matchAll(/import\(["'](@\/modules\/organiser\/p3\/[^"']+)["']\)/g)].map((m) => m[1]).sort();
     expect(p3Imports).toEqual([
+      '@/modules/organiser/p3/app/OrgEventsScreen',
       '@/modules/organiser/p3/door/join/DoorJoinPage',
       '@/modules/organiser/p3/door/join/SeatDoorPage',
-      '@/modules/organiser/p3/app/OrgEventsScreen',
       '@/modules/organiser/p3/r4/R4Shell',
       '@/modules/organiser/p3/shell/P3Routes',
     ]);

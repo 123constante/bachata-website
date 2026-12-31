@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
@@ -249,7 +250,21 @@ function Tickets({ id }: { id: string }) {
   );
 }
 
-/** One event. A draft (and an event just saved or finished) keeps today's editor, passed as `draft`. */
-export function OrgEventScreen({ draft }: { draft: ReactNode }) {
-  return <WorkspaceGate>{(ws, place) => (ws.series.lifecycle_status === 'draft' ? <>{draft}</> : <Screen key={ws.series.id} ws={ws} place={place} />)}</WorkspaceGate>;
+/**
+ * One event. A draft or an archived event goes to today's editor address; an admin on a festival
+ * keeps the festival page (`editor`, drawn here because that page rewrites the whole search).
+ */
+export function OrgEventScreen({ draft: editor }: { draft: ReactNode }) {
+  const { isAdmin } = useIsAdmin();
+  const { state } = useLocation();
+  return (
+    <WorkspaceGate>
+      {(ws, place) => {
+        const life = ws.series.lifecycle_status;
+        if (life === 'archived' || (isAdmin && ws.series.format === 'festival')) return <>{editor}</>;
+        if (life === 'draft') return <Navigate to={P3_PATHS.eventEditor(ws.series.id)} state={state} replace />;
+        return <Screen key={ws.series.id} ws={ws} place={place} />;
+      }}
+    </WorkspaceGate>
+  );
 }

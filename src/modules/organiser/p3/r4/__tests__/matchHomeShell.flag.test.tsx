@@ -29,25 +29,19 @@ describe('R4Shell, flag organiserMatchHome', () => {
     expect(document.querySelector('.r4-exit')).toBeNull();
     expect(document.querySelector('nav.r4-tabs')).not.toBeNull();
   });
-  it('flag off, Home: header and exit bar stay', () => {
+  it('Events draws its own title: no header, no exit bar (organiser app)', () => {
     view(P3_PATHS.home);
-    expect(document.querySelector('header')).not.toBeNull();
-    expect(document.querySelector('.r4-exit')).not.toBeNull();
+    expect(document.querySelector('header')).toBeNull();
+    expect(document.querySelector('.r4-exit')).toBeNull();
   });
   it('flag on, another tab: header stays', () => {
     f.organiserMatchHome = true;
-    view(P3_PATHS.events);
+    view(P3_PATHS.youTeam);
     expect(document.querySelector('header')).not.toBeNull();
-  });
-  it('home-simple A, pill flags on, Home: the Design 2 top bar, not R4Header', () => {
-    f.organiserMatchHome = true; pill();
-    view(P3_PATHS.home);
-    expect(document.querySelector('[data-testid="r4-home-topbar"]')).not.toBeNull();
-    expect(document.querySelector('[data-testid="r4-header"]')).toBeNull();
   });
   it('home-simple A, pill flags on, other tabs: the old R4Header, no Home top bar', () => {
     f.organiserMatchHome = true; pill();
-    for (const p of [P3_PATHS.events, P3_PATHS.youTeam]) {
+    for (const p of [P3_PATHS.youTeam, P3_PATHS.you]) {
       view(p);
       expect(document.querySelector('[data-testid="r4-header"]')).not.toBeNull();
       expect(document.querySelector('[data-testid="r4-home-topbar"]')).toBeNull();

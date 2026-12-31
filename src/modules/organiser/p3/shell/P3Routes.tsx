@@ -6,6 +6,8 @@ import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { flags } from '@/lib/featureFlags';
 import { cameBackForKept } from '../onboarding/keptDraft';
+import { useP3Home } from '../data/useP3Data';
+import { organiserOfSeries } from '../tickets/data';
 import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import '../theme';
 import { P3PushedSurface, P3YouSurface } from '../you/surface';
@@ -113,7 +115,14 @@ function EventRoute() {
   const { search, state } = useLocation();
   const today = flags.organiserEditorV2 ? <R4EditorGate fallback={<R4Night />} /> : <R4Night />;
   // Back from the go-live checklist with a kept edit: the editor restores it.
-  return isEditorSearch(search) || cameBackForKept(state) ? today : <OrgEventScreen draft={today} />;
+  const home = useP3Home();
+  const { seriesId = '' } = useParams();
+  // The editor's own sheets rewrite the search: mark the address so it stays the editor's.
+  const q = new URLSearchParams(search);
+  if (isEditorSearch(search) && !q.has('edit')) { q.set('edit', '1'); return <Navigate to={`${P3_PATHS.event(seriesId)}?${q}`} state={state} replace />; }
+  // Not on any of this person's pages (platform admin): today's screen, as before.
+  const notMine = !!home.data && !organiserOfSeries(home.data, seriesId);
+  return isEditorSearch(search) || cameBackForKept(state) || notMine ? today : <OrgEventScreen draft={today} />;
 }
 function lazyScreen(el: ReactNode, frame: P3RouteFrame, back: (p: Readonly<Params>) => P3RouteBack) {
   return <P3RouteBoundary frame={frame} back={back}><Suspense fallback={null}>{el}</Suspense></P3RouteBoundary>;
