@@ -1,6 +1,7 @@
 # Organiser app: job D (last build job), website PR #3950
 
 Brief-version: 2
+Size: 15 files, 900 lines
 
 Branch `claude/organiser-app` (head db9b21f5). Merge `origin/main` first. No database change. No feature switch.
 
@@ -24,8 +25,13 @@ Typecheck with `npx tsc --noEmit -p tsconfig.app.json` (after `npx react-router 
 
 Keep as they are (deliberate): first names only, money rows showing dates, the extra rows "Orders and all ticket settings", "Account", "Invites and recent changes".
 
-## Six situations
-Unchanged from job B (`docs/handover/organiser-app-b.md`): signed out, no signal, reload or back, second save, account type, off or not loaded. Refunds: a second tap sends nothing twice; a lost reply is reported as unsure.
+## Six situations (build and test each; the reviewer ticks each)
+- Signed out: organiser screens send to sign-in as today; no new public screen.
+- No signal: each read shows an error with retry; a refund with a lost reply is reported as unsure.
+- Reload or Back: refund blocks are rebuilt from the server list; nothing already refunded is offered again.
+- Second save: a second tap on any refund button sends nothing twice (lock plus disabled button).
+- Account type: owner sees refunds and money; manager and door helper see no money totals.
+- Off or not loaded: loading shows the three-word bar; a failed home read shows retry, never a false "none".
 
 ## Done when
 All ten above, unit tests for organiser folders green, build passes, and PR #3950's body is written from the handover (use `gh pr edit 3950`; if `gh` is not available, put the full body in `docs/handover/organiser-app-d.md`).
