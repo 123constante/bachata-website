@@ -284,6 +284,20 @@ export function orgNightsOf(series: { id: string; next_dates?: readonly unknown[
   return [...out.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
+/** Last day of every night the home read lists, by occurrence id. A night not in it ends the day it starts. */
+export function nightEndsOf(home: { organisers: readonly { series: readonly { next_dates?: readonly unknown[] | null }[] }[] } | null | undefined): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const o of home?.organisers ?? []) {
+    for (const s of o.series) {
+      const off = (s as { home_cancelled_nights?: unknown }).home_cancelled_nights;
+      for (const d of [...(s.next_dates ?? []), ...(Array.isArray(off) ? off : [])] as RawNight[]) {
+        if (d?.occurrence_id && d.end_date) out.set(d.occurrence_id, d.end_date);
+      }
+    }
+  }
+  return out;
+}
+
 // The mockup's short row date ("Fri 8 Jan"), cut from the full words.
 const DOW3 = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
 const MON3 = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n) => n.slice(0, 3));

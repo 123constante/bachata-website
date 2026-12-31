@@ -1,4 +1,4 @@
-import { instantToLondonWallClockStamp, londonWallClockToInstant } from '@/lib/londonDate';
+import { instantToLondonWallClockStamp, londonWallClockNowIso, londonWallClockToInstant } from '@/lib/londonDate';
 import { BOOKING_FEE_PENCE } from '@/lib/ticketBookingFee';
 import { organiserTotalText } from '../../going/goingCopy';
 import { MONTH_NAMES } from '../shared/dateWords';
@@ -981,9 +981,15 @@ const STEP_FIELDS: Record<1 | 2, readonly (keyof TypeForm)[]> = {
 export const stepErrors = (errors: FormErrors, step: 1 | 2): FormErrors =>
   Object.fromEntries(Object.entries(errors).filter(([k]) => STEP_FIELDS[step].includes(k as keyof TypeForm)));
 
-/** A one-off's start: the default "Sales close" for a new ticket. A series has no single start, so null. */
-export const eventStartOf = (s: { upcoming_count?: number; next_dates?: readonly { materialised_start_utc: string | null }[] } | null | undefined): string | null =>
-  s && s.upcoming_count === 1 && s.next_dates?.length === 1 ? s.next_dates[0].materialised_start_utc : null;
+/**
+ * A one-off's start: the default "Sales close" for a new ticket. A series has no single start, so null;
+ * so has one already begun (a running festival), or sales would close in the past. The stored start is the
+ * London clock written as UTC (ADR-002), so it is compared with that clock.
+ */
+export const eventStartOf = (s: { upcoming_count?: number; next_dates?: readonly { materialised_start_utc: string | null }[] } | null | undefined, now: Date = new Date()): string | null => {
+  const start = s && s.upcoming_count === 1 && s.next_dates?.length === 1 ? s.next_dates[0].materialised_start_utc : null;
+  return start && start.slice(0, 19).replace(' ', 'T') > londonWallClockNowIso(now) ? start : null;
+};
 
 const whenWords = (input: string): string => {
   const [date, time] = input.split('T');

@@ -18,6 +18,7 @@
 
 import { eventReturnFromBridge, eventSignupQuestionsActive, photoScreenHref, sanitizeReturnTo } from './authRouting';
 import { flags } from './featureFlags';
+import { isOnToday } from './londonDate';
 import type { DeletionLanding } from './accountDeletion';
 import { ACCOUNT_HOME_PATH, isAccountPath } from './accountPaths';
 import { P3_START_PATH } from './p3StartPath';
@@ -565,7 +566,7 @@ export type TonightHome = {
   today: string;
   organisers: ReadonlyArray<{
     id: string;
-    series: ReadonlyArray<{ lifecycle_status: string; next_dates: ReadonlyArray<{ occurrence_date: string; lifecycle_status: string }> }>;
+    series: ReadonlyArray<{ lifecycle_status: string; next_dates: ReadonlyArray<{ occurrence_date: string; end_date?: string | null; lifecycle_status: string }> }>;
   }>;
 };
 
@@ -583,7 +584,7 @@ export const liveTonightIds = (home: TonightHome | null | undefined): ReadonlySe
     const on = (o.series ?? []).some(
       (s) =>
         s.lifecycle_status === 'live' &&
-        s.next_dates.some((d) => d.occurrence_date === home.today && d.lifecycle_status !== 'cancelled'),
+        s.next_dates.some((d) => isOnToday(d, home.today) && d.lifecycle_status !== 'cancelled'),
     );
     if (on) ids.add(o.id);
   }

@@ -5,6 +5,8 @@ import { batchLoader } from '@/lib/batchRpc';
 import { parseDoorList, SignedOutError, type DoorList } from '../door/data';
 import { fetchRaffleNightsBatched, raffleNightsQueryKey } from '../events/raffle/raffleApi';
 import type { RaffleNight, ReadResult } from '../events/raffle/raffleModel';
+import { nightEndsOf } from '../data/home';
+import { useP3Home } from '../data/useP3Data';
 import { dayWord } from '../model';
 import type { PastNight } from './dashModel';
 
@@ -62,13 +64,14 @@ export function raffleWordsOf(n: RaffleNight): string | null {
 
 export interface SeriesNights { seriesId: string; name: string; read: ReadResult | undefined }
 
-/** The page's nights before `today` (or on it when `withToday`), most recent first, capped. */
-export function pastOf(series: readonly SeriesNights[], today: string, cap: number, withToday = false): { night: RaffleNight; seriesId: string; name: string }[] {
+/** The page's nights over before `today` (or on it when `withToday`), most recent first, capped. `ends`: last days (nightEndsOf). */
+export function pastOf(series: readonly SeriesNights[], today: string, cap: number, withToday = false, ends: ReadonlyMap<string, string> = new Map()): { night: RaffleNight; seriesId: string; name: string }[] {
   const out: { night: RaffleNight; seriesId: string; name: string }[] = [];
   for (const s of series) {
     if (s.read?.kind !== 'ok') continue;
     for (const n of s.read.read.nights) {
-      if (n.date < today || (withToday && n.date === today)) out.push({ night: n, seriesId: s.seriesId, name: s.name });
+      const over = n.date < today && (ends.get(n.occurrenceId) ?? n.date) < today;
+      if (over || (withToday && n.date === today)) out.push({ night: n, seriesId: s.seriesId, name: s.name });
     }
   }
   return out.sort((a, b) => (a.night.date < b.night.date ? 1 : a.night.date > b.night.date ? -1 : 0)).slice(0, cap);
@@ -85,11 +88,12 @@ export function pastNightOf(p: { night: RaffleNight; seriesId: string; name: str
 /** Past nights with their counts. `enabled` false runs nothing (flag off / not needed). */
 export function usePastNights(series: readonly { id: string; name: string }[], today: string, cap: number, enabled: boolean, withToday = false) {
   const { user } = useAuth();
+  const home = useP3Home();
   const on = enabled && !!user?.id && !!today;
   const reads = useQueries({
     queries: series.map((s) => ({ queryKey: raffleNightsQueryKey(s.id), queryFn: () => fetchRaffleNightsBatched(s.id), enabled: on, staleTime: 60_000 })),
   });
-  const picked = pastOf(series.map((s, i) => ({ seriesId: s.id, name: s.name, read: reads[i]?.data })), today, cap, withToday);
+  const picked = pastOf(series.map((s, i) => ({ seriesId: s.id, name: s.name, read: reads[i]?.data })), today, cap, withToday, nightEndsOf(home.data));
   const counts = useQueries({
     queries: picked.map((p) => ({
       queryKey: ['p3-dash-night-count', user?.id ?? null, p.seriesId, p.night.occurrenceId] as const,

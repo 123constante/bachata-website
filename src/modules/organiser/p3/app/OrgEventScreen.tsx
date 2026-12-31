@@ -33,6 +33,8 @@ import { Head, Li, LoadError, MORE } from './parts';
 type View = 'tickets' | 'people' | 'whoin' | 'past' | 'guests';
 const VIEWS: readonly View[] = ['tickets', 'people', 'whoin', 'past', 'guests'];
 const PAST_CAP = 100;
+/** The reply was lost: sales may or may not have stopped. */
+const STOP_UNSURE = 'We could not tell if sales stopped. Check the list.';
 
 function useDoor(id: string, occurrenceId: string | null, on: boolean) {
   return useQuery({
@@ -54,11 +56,10 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const series = organiserOfSeries(home.data, id)?.series;
   // The night this screen is about: the first one not over yet, cancelled ones included.
   const dates = [...ws.dates].sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
-  const homeNights = series ? orgNightsOf(series, today) : [];
-  const running = homeNights.find((n) => n.on) ?? null;
-  const nextDate = running
-    ? dates.find((d) => d.occurrence_date === running.date) ?? null
-    : dates.find((d) => d.occurrence_date >= today) ?? null;
+  // The home read knows when a festival ends, so its first night may have started before today; this
+  // event's own read says whether a night is cancelled (it is the fresher one after a cancel).
+  const first = series ? orgNightsOf(series, today)[0] ?? null : null;
+  const nextDate = dates.find((d) => d.occurrence_date >= today || (!!first && (first.occurrenceId ? d.id === first.occurrenceId : d.occurrence_date === first.date))) ?? null;
   const cancelled = nextDate?.lifecycle_status === 'cancelled';
   const occ = nextDate?.id ?? null;
   const tonight = !!nextDate && !cancelled && nextDate.occurrence_date <= today;
@@ -216,10 +217,11 @@ function Tickets({ id }: { id: string }) {
     setBusy(true); setError(null);
     try {
       const out = await setTicketStatuses(onSale.map((t) => t.id), 'paused');
-      if (out.some((w) => !w.ok)) setError('Could not stop sales. Nothing was changed. Try again.');
+      if (out.some((w) => w.lost)) setError(STOP_UNSURE);
+      else if (out.some((w) => !w.ok)) setError(out.some((w) => w.saved) ? 'Some tickets are still on sale. Check the list.' : 'Could not stop sales. Nothing was changed. Try again.');
       setAsk(false);
     } catch {
-      setError('Could not stop sales. Try again.');
+      setError(STOP_UNSURE);
     } finally {
       await q.refetch();
       setBusy(false);

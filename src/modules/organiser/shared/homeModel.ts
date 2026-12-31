@@ -1,12 +1,15 @@
 // Pure, client-free view model for the organiser home (Lever 2 W2, mockup
 // 01-B with 01-C's attention notice). Input is organiser_home_v1's JSON.
 
+import { isOnToday } from '@/lib/londonDate';
 import { fullDate } from './dateWords';
 
 export interface HomeDate {
   occurrence_id: string;
   /** Plain London calendar date, YYYY-MM-DD. */
   occurrence_date: string;
+  /** Last day of a run of days (a festival); absent on an older read. */
+  end_date?: string | null;
   lifecycle_status: string;
   /** London wall-clock time stored as if UTC (ADR-002 "local-as-Z"). */
   materialised_start_utc: string | null;
@@ -99,9 +102,10 @@ export function attentionItems(series: HomeSeriesFull[], today: string): Attenti
     }
   }
   for (const s of series.filter(isListedSeries)) {
-    const tonight = s.next_dates.find((d) => d.occurrence_date === today && !isCancelled(d));
+    const tonight = s.next_dates.find((d) => isOnToday(d, today) && !isCancelled(d));
     if (tonight && s.lifecycle_status === 'live') {
-      const time = localAsZTime(tonight.materialised_start_utc);
+      // Day two of a festival has no start of its own here: the stored time is day one's.
+      const time = tonight.occurrence_date === today ? localAsZTime(tonight.materialised_start_utc) : null;
       items.push({ kind: 'tonight', seriesId: s.id, text: `"${s.name}" is on tonight${time ? ` at ${time}` : ''}.` });
     }
   }

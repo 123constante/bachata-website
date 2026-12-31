@@ -20,6 +20,7 @@ import {
   type TypeSales,
   type SeriesDates,
 } from '../../tickets/ticketModel';
+import { isOnToday } from '@/lib/londonDate';
 import type { StatusTone } from '../../ui/StatusTag';
 import { fullDate } from '../../shared/dateWords';
 
@@ -162,11 +163,17 @@ export const hasOrdersOf = (t: TicketType | null, sales: ReadonlyMap<string, Typ
   return counted || t.reserved > 0 || orders.some((o) => o.typeId === t.id);
 };
 
-/** "Sunday 1 November", or "Next: Sunday 1 November" for a series, or a plain word when no date is known. */
-export const eventDateLine = (s: { next_dates?: readonly { occurrence_date: string }[]; upcoming_count?: number }): string => {
-  const first = s.next_dates?.[0]?.occurrence_date;
+/**
+ * "Sunday 1 November", "Next: Sunday 1 November" for a series, "On now" for a festival between its first and
+ * last day, or a plain word when no date is known. A past start is never shown as the next one.
+ */
+export const eventDateLine = (s: { next_dates?: readonly { occurrence_date: string; end_date?: string | null }[]; upcoming_count?: number }, today: string): string => {
+  const dates = s.next_dates ?? [];
+  if (dates.some((d) => d.occurrence_date < today && isOnToday(d, today))) return 'On now';
+  const first = dates.find((d) => d.occurrence_date >= today)?.occurrence_date;
   if (!first) return 'No upcoming dates';
-  return (s.upcoming_count ?? 1) > 1 ? `Next: ${fullDate(first)}` : fullDate(first);
+  const over = dates.filter((d) => d.occurrence_date < today).length;
+  return (s.upcoming_count ?? 1) - over > 1 ? `Next: ${fullDate(first)}` : fullDate(first);
 };
 
 export type { MoveContext, TicketStatus, TypeSales };

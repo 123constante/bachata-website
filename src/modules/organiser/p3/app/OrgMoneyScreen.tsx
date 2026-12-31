@@ -5,7 +5,8 @@ import { flags } from '@/lib/featureFlags';
 import { londonTodayKey } from '@/lib/londonDate';
 import { KitLoading } from '../../ui/StateKit';
 import { fetchOrders, fetchSeriesTypes } from '../../tickets/ticketsApi';
-import { orgDay } from '../data/home';
+import { nightEndsOf, orgDay } from '../data/home';
+import { useP3Home } from '../data/useP3Data';
 import { P3_PATHS } from '../shell/paths';
 import { useEventChoice } from '../r4/EventChoice';
 import { fetchNightMoney, nightMoneyQueryKey } from '../r4/r4MoneyApi';
@@ -17,13 +18,14 @@ import { csvFileName, downloadGuestCsv, guestListCsv } from '../tickets/salesRep
 import { Li, LoadError, MORE, OwnerOnly } from './parts';
 import { askWords, useRefundAsks } from './useRefundAsks';
 
-interface MoneyRow { key: string; seriesId: string; name: string; date: string | null; pence: number }
+interface MoneyRow { key: string; seriesId: string; name: string; date: string | null; over: boolean; pence: number }
 const PAST_SHOWN = 8;
 
 /** The Money tab (owner only): refund asks, payouts, then each night that sold. No all-events total (D3). */
 export function OrgMoneyScreen() {
   const c = useEventChoice();
   const { user } = useAuth();
+  const home = useP3Home();
   const owner = c.page?.role === 'owner';
   const on = owner && flags.organiserTicketing;
   const today = c.today || londonTodayKey();
@@ -51,17 +53,18 @@ export function OrgMoneyScreen() {
   if (failed && !reads.some((q) => q.data)) return <div className="oa" data-testid="oa-money">{title}<LoadError onRetry={retry} /></div>;
 
   const rows: MoneyRow[] = [];
+  const ends = nightEndsOf(home.data);
   let cut = false;
   events.forEach((r, i) => {
     const d = reads[i]?.data;
     if (d?.kind !== 'ok') return;
     if (d.truncated) cut = true;
-    for (const n of d.nights) if (hasSales(n)) rows.push({ key: n.occurrenceId, seriesId: r.id, name: r.name, date: n.date, pence: n.netPence });
-    if (d.noNight && hasSales(d.noNight)) rows.push({ key: `${r.id}-any`, seriesId: r.id, name: r.name, date: null, pence: d.noNight.netPence });
+    for (const n of d.nights) if (hasSales(n)) rows.push({ key: n.occurrenceId, seriesId: r.id, name: r.name, date: n.date, over: (ends.get(n.occurrenceId) ?? n.date) < today, pence: n.netPence });
+    if (d.noNight && hasSales(d.noNight)) rows.push({ key: `${r.id}-any`, seriesId: r.id, name: r.name, date: null, over: false, pence: d.noNight.netPence });
   });
   // Upcoming first, soonest first (tickets for no one night with them); then the past, newest first.
-  const coming = rows.filter((r) => !r.date || r.date >= today).sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.name.localeCompare(b.name));
-  const past = rows.filter((r) => r.date && r.date < today).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.name.localeCompare(b.name));
+  const coming = rows.filter((r) => !r.over).sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || a.name.localeCompare(b.name));
+  const past = rows.filter((r) => r.over).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.name.localeCompare(b.name));
   const shownPast = allPast ? past : past.slice(0, PAST_SHOWN);
   const sellers = events.filter((e) => rows.some((r) => r.seriesId === e.id));
   const loading = reads.some((q) => q.isLoading);

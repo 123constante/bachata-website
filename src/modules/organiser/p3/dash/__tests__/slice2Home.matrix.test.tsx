@@ -78,6 +78,12 @@ describe('slice 2: reads', () => {
     ], TODAY, 2);
     expect(got.map((g) => `${g.seriesId}:${g.night.date}`)).toEqual(['s1:2026-11-10', 's2:2026-11-15'].reverse());
   });
+  it('a festival still running is not past; it is once its last day is over', () => {
+    const at = (end: string) => pastOf([
+      { seriesId: 's1', name: 'A', read: { kind: 'ok', read: { seriesId: 's1', canEdit: true, viewOnlyReason: null, role: 'owner', seriesEnabled: true, adminLocked: false, audience: 'new_only', audienceAdminSet: false, nights: [rn('2026-11-15')] } } },
+    ], TODAY, 5, false, new Map([[rn('2026-11-15').occurrenceId, end]])).length;
+    expect([at('2026-11-18'), at(TODAY), at('2026-11-16')]).toEqual([0, 0, 1]);
+  });
   it('raffle words', () => {
     expect(raffleWordsOf(rn('d', { winner: { firstName: 'Ana', drawnAt: null, entriesAtDraw: 3 } }))).toBe('Raffle winner: Ana');
     expect(raffleWordsOf(rn('d', { raffleOn: true, entries: 1 }))).toBe('Raffle closed');
