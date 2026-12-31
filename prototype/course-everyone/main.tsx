@@ -61,6 +61,16 @@ function step(was: State, act: string, val?: unknown): State {
     return set({ [k]: val } as Partial<Answers>, k === 'start' ? { f: { ...v.f, past: false } } : {});
   }
   switch (act) {
+    // What the live app does outside these screens: said in a note here.
+    case 'whatsapp': return { ...v, note: 'WhatsApp opens with your course name and link ready to send.', sheet: 'note' };
+    case 'copy': return { ...v, note: 'Link copied.', sheet: 'note' };
+    case 'stripe': return { ...v, note: 'Stripe\u2019s own pages open here.', sheet: 'note' };
+    case 'booklink': return { ...v, note: `Opens ${v.a.link}`, sheet: 'note' };
+    case 'tab': return { ...v, note: 'The organiser app has this screen today.', sheet: 'note' };
+    case 'keep': return step(v, 'back');
+    case 'join': return go('waiting');
+    case 'carry': return go('check', { chain: false });
+    case 'throw': return { ...v, sheet: 'throw' };
     case 'go': return go(x, x === 'check' ? { chain: false } : x === 'type' ? { f: { ...v.f, empty: false } } : {});
     case 'edit': return go(SCREEN_OF[x] ?? x, { chain: false });
     case 'back': return { ...v, sheet: '', s: v.hist.at(-1) ?? 'home', hist: v.hist.slice(0, -1) };
@@ -162,15 +172,17 @@ function run(v: State, act: string, val?: unknown): State {
 
 /** The courses not finished yet: the one being made first. */
 const draftsOf = ({ a, f, published }: State) => (f.empty || (published && !a.name) ? [] : f.many ? MANY_DRAFTS
-  : a.name ? [a.name, ...DRAFTS.filter((d) => d !== a.name)].slice(0, f.signed === false ? 1 : 3) : DRAFTS.slice(0, 1));
+  : a.name ? [a.name, ...DRAFTS.filter((d) => d !== a.name)].slice(0, f.signed === false ? 1 : 3) : DRAFTS.slice(0, 1))
+  .map((name, i) => ({ id: name, name, past: !!f.past && i === 0, keep: !!f.manager }));
 
 function Stage() {
   const [v, setV] = useState(initial);
   const send: P['send'] = (act, val) => { setV((p) => run(p, act, val)); if (!act.startsWith('set:') && ['go', 'edit', 'next', 'back', 'publish', 'golive', 'hand', 'found', 'authed', 'home', 'redo'].includes(act)) scrollTo(0, 0); };
   useEffect(() => {
-    const add = () => { send('go', 'type'); };
-    addEventListener('ce-add', add);
-    return () => removeEventListener('ce-add', add);
+    // The header is the real one: its "Add event" goes to a page this mockup does not have.
+    const add = (e: Event) => { if ((e.target as Element).closest('[data-act="add-event"]')) { e.preventDefault(); e.stopPropagation(); send('go', 'type'); } };
+    addEventListener('click', add, true);
+    return () => removeEventListener('click', add, true);
   }, []);
   const p: P = { a: v.a, f: v.f, chain: v.chain, sheet: v.sheet, one: v.one, note: v.note, published: v.published, live: v.live, send, today: '2026-12-31', near: VENUES[0], tapToFind: true,
     lists: { venues: v.f.empty ? [] : v.f.many ? MANY_VENUES : VENUES, people: v.f.empty ? [] : v.f.many ? MANY_PEOPLE : PEOPLE, pages: PAGES, drafts: draftsOf(v), link: LINK } };

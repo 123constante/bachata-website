@@ -14,7 +14,10 @@ export interface Flags {
   signed?: boolean; pages?: 0 | 1 | 2; manager?: boolean; load?: boolean; slow?: boolean; err?: boolean; off?: boolean;
   noAccess?: boolean; refused?: '' | 'refused' | 'limit' | 'notcourse' | 'blurry'; past?: boolean; busy?: boolean; many?: boolean;
   empty?: boolean; resent?: boolean; expired?: boolean; taken?: boolean; surname?: boolean; from?: '' | 'flyer' | 'link'; adding?: boolean;
+  noCopy?: boolean;
 }
+/** One course not published yet. `id` '' = the one on this phone. */
+export interface Draft { id: string; name: string; past?: boolean; keep?: boolean }
 export interface P {
   a: Answers; f: Flags; chain: boolean; sheet: string; send: (act: string, value?: unknown) => void;
   /** The date of the class whose sheet is open; the words of the note sheet. */
@@ -23,7 +26,7 @@ export interface P {
   published: boolean; live: boolean;
   /** The London day: no class can be picked before it. */
   today: string;
-  lists: { venues: Venue[]; people: string[]; pages: Page[]; drafts: string[]; link: string };
+  lists: { venues: Venue[]; people: string[]; pages: Page[]; drafts: Draft[]; link: string };
   /** A venue on the list that may be the one being typed: asked about before a new one is used. */
   near?: Venue | null;
   /** The person's own pictures, when there are any. */
@@ -32,6 +35,12 @@ export interface P {
   kept?: boolean;
   /** What to say when this phone could not keep the answers or the photo; the picture that would not open. */
   notKept?: string; problem?: string;
+  /** What the last try to publish or save said, on the screen it belongs to; `again` = it can be tried from there. */
+  said?: string; again?: string;
+  /** The live course's own picture, the page photo, and what "I teach it" is called on this phone. */
+  pagePhotoUrl?: string; meName?: string;
+  /** Only "I teach it" can be set here: another teacher is added in Edit. */
+  soloTeach?: boolean;
   /** The real email code step; without it the drawn one shows. */
   proof?: ReactNode;
   /** The terms line above that step's email button, from whoever sends the code and records the yes. */
@@ -150,10 +159,10 @@ const Flyer = ({ scan, url }: { scan?: boolean; url?: string }) => (url
   <span className={`ce-fly${scan ? ' scan' : ''}`} aria-label="Example flyer"><small>Example flyer</small><b>Bachata for Beginners</b><span>6 Tuesdays &middot; 7:30pm<br />Example Dance Studio<br />&pound;60</span></span>
 );
 
-function CourseCard({ a, full }: { a: Answers; full?: boolean }) {
+function CourseCard({ a, full, url }: { a: Answers; full?: boolean; url?: string }) {
   return (
     <Card variant="padded" className="ce-card">
-      <div className="ce-photo got">{a.photo ? 'Your photo' : 'No photo yet'}</div>
+      <div className="ce-photo got" style={url ? { backgroundImage: `url("${url}")` } : undefined}>{url ? '' : a.photo ? 'Your photo' : 'No photo yet'}</div>
       <b className="ce-big">{a.name || 'No name yet'}</b>
       <span>{WHEN(a)}</span>
       <span>{MANYLINE(a)}</span>
@@ -184,6 +193,8 @@ function Frame({ id, p, title, foot, children, noBack, top }: { id: string; p: P
         {p.f.off && <NoSignalBanner />}
         {p.notKept && <Err>{p.notKept}</Err>}
         {title && <T>{title}</T>}
+        {p.said && <Err>{p.said}</Err>}
+        {p.again && <Lnk act={p.again} send={p.send}>{p.again === 'profile' ? 'Finish your profile' : 'Try again'}</Lnk>}
         {children}
       </div>
       {foot && <div className="p3-ob-foot">{foot}</div>}
@@ -260,7 +271,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   gcode: (p) => (p.proof ? <Frame id="gcode" p={p} title="Check your email"><div className="ce-proof">{p.proof}</div></Frame> : <CodeAsk id="gcode" p={p} />),
-  code: (p) => <CodeAsk id="code" p={p} />,
+  code: (p) => (p.proof ? <Frame id="code" p={p} title="Check your email"><div className="ce-proof">{p.proof}</div></Frame> : <CodeAsk id="code" p={p} />),
   read: (p) => {
     const link = p.f.from === 'link';
     const stop = p.f.refused || (p.f.noAccess ? 'refused' : '');
@@ -448,7 +459,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Ask>
   ),
   level: (p) => (
-    <Frame id="level" p={p} title="What level is it?" foot={<Btn act="back" send={p.send}>Save</Btn>}>
+    <Frame id="level" p={p} title="What level is it?" foot={<Btn act="keep" send={p.send} busy={p.f.busy}>Save</Btn>}>
       {waiting(p) ? <State p={p} /> : <>
         {p.f.noAccess && <Err>You cannot change this course. Ask the page owner.</Err>}
         <Chips list={LEVELS} on={p.a.level ? [p.a.level] : []} act="level" send={p.send} />
@@ -457,13 +468,14 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   ),
   teacher: (p) => {
     const all = p.lists.people;
+    const me = p.meName ?? 'Maria';
     const hit = p.a.q ? all.filter((x) => x.toLowerCase().includes(p.a.q.toLowerCase())) : p.f.many || p.f.empty ? all : [];
     return (
-      <Frame id="teacher" p={p} title="Who teaches?" foot={<Btn act="back" send={p.send}>Save</Btn>}>
+      <Frame id="teacher" p={p} title="Who teaches?" foot={<Btn act="keep" send={p.send} busy={p.f.busy}>Save</Btn>}>
         {waiting(p) ? <State p={p} layout="list" /> : <>
-          <Row label="I teach it" value={p.a.teachers.includes('Maria') ? <Check aria-label="Chosen" size={18} /> : undefined} act="teach" v="Maria" on={p.a.teachers.includes('Maria')} send={p.send} />
-          {p.a.teachers.filter((t) => t !== 'Maria').map((t) => <Row key={t} label={t} value="Remove" act="teach" v={t} send={p.send} />)}
-          {p.f.noAccess ? <M>Search opens once your course is live.</M> : <>
+          <Row label="I teach it" value={p.a.teachers.includes(me) ? <Check aria-label="Chosen" size={18} /> : undefined} act="teach" v={me} on={p.a.teachers.includes(me)} send={p.send} />
+          {p.a.teachers.filter((t) => t !== me).map((t) => <Row key={t} label={t} value="Remove" act="teach" v={t} send={p.send} />)}
+          {p.soloTeach ? <Row label="Another teacher" sub="Add them in Edit" act="editor" send={p.send} /> : p.f.noAccess ? <M>Search opens once your course is live.</M> : <>
             <Box k="q" label="Search for another teacher by name" p={p} />
             {hit.filter((x) => !p.a.teachers.includes(x)).slice(0, 20).map((x) => <Row key={x} label={x} act="teach" v={x} send={p.send} />)}
             {hit.length > 20 && <M>Showing 20 of {hit.length}. Type to narrow it.</M>}
@@ -480,12 +492,12 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
         <Box k="me" label="Your email" p={p} type="email" />
         {p.f.noAccess && <Err>This email cannot publish. Use another, or message us. Your course is kept.</Err>}
         {p.f.slow && <Kit><SlowSignal onRetry={() => p.send('retry')} /></Kit>}
-        <ConsentLine lead="By going on you agree to our" />
+        {p.consent ?? <ConsentLine lead="By going on you agree to our" />}
       </>}
     </Frame>
   ),
   page: (p) => (
-    <Frame id="page" p={p} title="Name your page" foot={<Btn act="pagenext" send={p.send} off={p.f.off || p.a.pname.length < 2 || p.a.town.length < 2}>Next</Btn>}>
+    <Frame id="page" p={p} title="Name your page" foot={<Btn act="pagenext" send={p.send} busy={p.f.busy} off={p.f.off || p.a.pname.length < 2 || p.a.town.length < 2}>Next</Btn>}>
       {p.f.surname && <Err>That name is taken. Try adding your surname.</Err>}
       <M>The name dancers see on the calendar.</M>
       <Box k="pname" label="Your name or school name" p={p} />
@@ -493,9 +505,9 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   match: (p) => (
-    <Frame id="match" p={p} title="Is this you?" foot={<Btn act="rename" send={p.send}>Use another name</Btn>}>
+    <Frame id="match" p={p} title="Is this you?" foot={<Btn act="rename" send={p.send} busy={p.f.busy}>Use another name</Btn>}>
       <M>Someone already manages a page called {p.a.pname}. Your course is kept, not live yet.</M>
-      <Lnk act="go" v="waiting" send={p.send}>It is mine, ask to join</Lnk>
+      <Lnk act="join" send={p.send}>It is mine, ask to join</Lnk>
     </Frame>
   ),
   waiting: (p) => (
@@ -506,12 +518,13 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   pic: (p) => (
     <Frame id="pic" p={p} title="Your logo or photo" foot={<Btn act="golive" send={p.send} off={p.f.off || !p.a.pic} busy={p.f.busy}>{p.f.busy ? <>Publishing&hellip;</> : 'Publish my course'}</Btn>}>
       <M>Dancers see who runs the course.</M>
-      <button type="button" className={`ce-photo${p.a.pic ? ' got' : ''}`} onClick={() => p.send('pic')}>{p.a.pic ? 'Your face' : '+ Add your photo'}</button>
+      <button type="button" className={`ce-photo${p.a.pic ? ' got' : ''}`} style={p.a.pic && p.pagePhotoUrl ? { backgroundImage: `url("${p.pagePhotoUrl}")` } : undefined} aria-label={p.a.pic && p.pagePhotoUrl ? 'Your photo, tap to change it' : undefined} onClick={() => p.send('pic', true)}>{p.a.pic ? (p.pagePhotoUrl ? '' : 'Your face') : '+ Add your photo'}</button>
+      {p.problem && <Err>{p.problem}</Err>}
     </Frame>
   ),
   pick: (p) => (
     <Frame id="pick" p={p} title="Which page is this for?" foot={<Btn act="golive" send={p.send} off={p.f.off || !p.a.page} busy={p.f.busy}>Publish my course</Btn>}>
-      {p.lists.pages.map((x) => <Row key={x.name} label={x.name} sub={x.kind} act="set:page" v={x.name} on={p.a.page === x.name} send={p.send} />)}
+      {p.lists.pages.map((x) => <Row key={x.id ?? x.name} label={x.name} sub={x.kind} act="set:page" v={x.id ?? x.name} on={p.a.page === (x.id ?? x.name)} send={p.send} />)}
     </Frame>
   ),
   live: (p) => (
@@ -519,7 +532,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
       <Lnk act="home" send={p.send}>&lsaquo; Home</Lnk>
       {waiting(p) ? <State p={p} layout="hero" /> : <>
         <T>Your course is live</T>
-        <CourseCard a={p.a} full />
+        <CourseCard a={p.a} full url={p.photoUrl} />
         <div className="ce-links"><Lnk act="go" v="seepage" send={p.send}>See page</Lnk><Lnk act="go" v="edit" send={p.send}>Edit</Lnk><Lnk act="go" v="events" send={p.send}>My events</Lnk></div>
         <H>Two quick extras</H>
         <Row label="Level" sub={p.a.level || 'Helps dancers pick'} value={p.a.level ? 'Change' : 'Add'} act="go" v="level" send={p.send} />
@@ -533,11 +546,11 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     return (
       <Frame id="drafts" p={p} title="Not finished yet">
         {waiting(p) ? <State p={p} layout="list" /> : list.length === 0 ? <Kit><EmptyState title="Nothing here." body="A course you have not published waits here." action={<Btn act="go" v="type" send={p.send}>Add a course</Btn>} /></Kit> : list.map((d, i) => (
-          <Card key={d} variant="padded" className="ce-card">
-            <b>{d}</b>
-            <M>Course &middot; not published{p.f.past && i === 0 ? ' \u00b7 first date has passed' : ''}</M>
-            <Btn act="go" v="check" send={p.send}>Carry on</Btn>
-            {!p.f.manager && <Lnk act="sheet" v="throw" send={p.send}>Throw away</Lnk>}
+          <Card key={d.id || i} variant="padded" className="ce-card">
+            <b>{d.name}</b>
+            <M>Course &middot; not published{d.past ? ' \u00b7 first date has passed' : ''}</M>
+            <Btn act="carry" v={d.id} send={p.send}>Carry on</Btn>
+            {!d.keep && <Lnk act="throw" v={d.id} send={p.send}>Throw away</Lnk>}
           </Card>
         ))}
       </Frame>
@@ -545,9 +558,9 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   },
   seepage: (p) => (
     <Frame id="seepage" p={p} title={p.a.name}>
-      <CourseCard a={p.a} full />
+      <CourseCard a={p.a} full url={p.photoUrl} />
       {classes(p.a).map((c, i) => <Row key={c.date} label={`Class ${i + 1} \u00b7 ${day(c.at)}`} sub={`${c.s} to ${c.e}`} send={p.send} />)}
-      {p.a.pay.includes('Booking link') && <Btn act="note" v={`Opens ${p.a.link}`} send={p.send}>Book all classes</Btn>}
+      {p.a.pay.includes('Booking link') && <Btn act="booklink" send={p.send}>Book all classes</Btn>}
     </Frame>
   ),
   edit: (p) => (
@@ -566,7 +579,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
       <Card><SummaryRow label={p.a.name} sublabel={`${day(classes(p.a)[0]?.at ?? p.a.start)} \u00b7 ${p.a.venue}`} value="Live" onPress={() => p.send('go', 'live')} /></Card>
       <Btn act="go" v="type" send={p.send}>Add</Btn>
       <nav className="r4-tabs r4-tabs-you ce-tabs" aria-label="Main" style={{ gridTemplateColumns: `repeat(${r4TabsFor(p.f.manager ? 'manager' : 'owner').length}, minmax(0, 1fr))` }}>
-        {r4TabsFor(p.f.manager ? 'manager' : 'owner').map((t) => <button key={t} type="button" className="r4-tab" aria-current={t === 'events' ? 'page' : undefined} onClick={t === 'events' ? undefined : () => p.send('note', 'The organiser app has this screen today.')}>{R4_TAB_WORD[t]}</button>)}
+        {r4TabsFor(p.f.manager ? 'manager' : 'owner').map((t) => <button key={t} type="button" className="r4-tab" aria-current={t === 'events' ? 'page' : undefined} onClick={t === 'events' ? undefined : () => p.send('tab', t)}>{R4_TAB_WORD[t]}</button>)}
       </nav>
     </Frame>
   ),
@@ -632,9 +645,11 @@ export function Sheet({ p }: { p: P }) {
     date: ['Which date?', <OneMoreDate p={p} />],
     again: ['Start again?', <><M>This clears everything you typed.</M><Btn act="wipe" send={send}>Yes, clear it</Btn></>],
     same: ['Is it the same place?', <><M><b>{p.near?.name}</b>, {p.near?.line} is close to the address you typed.</M><Btn act="usesame" send={send}>Yes, use that one</Btn><Lnk act="addmine" send={send}>No, add mine</Lnk></>],
-    share: ['Share your course', <>{p.f.err ? <Err>The link did not copy. Tap and hold it below.</Err> : null}<M>{p.lists.link}</M><Btn act="note" v="WhatsApp opens with your course name and link ready to send." send={send}>Send on WhatsApp</Btn><Lnk act="note" v="Link copied." send={send}>Copy link</Lnk></>],
+    share: ['Share your course', <>{p.f.err || p.f.noCopy ? <Err>The link did not copy. Tap and hold it below.</Err> : null}<M>{p.lists.link}</M><Btn act="whatsapp" send={send}>Send on WhatsApp</Btn><Lnk act="copy" send={send}>Copy link</Lnk></>],
+    copied: ['Link copied', <M>Paste it anywhere.</M>],
+    twin: ['Is this you?', <><M>We already list a teacher with your name.</M><Btn act="nottwin" send={send}>No, that is someone else</Btn><Lnk act="istwin" send={send}>Yes, that is me</Lnk></>],
     throw: ['Throw this course away?', <><M>This cannot be undone.</M><Btn act="thrown" send={send}>Yes, throw it away</Btn></>],
-    stripe: ['Sell tickets in the app', <><M>Dancers pay by card. Money goes to your bank. About 5 minutes to set up.</M><Btn act="note" v={'Stripe\u2019s own pages open here.'} send={send}>Connect Stripe</Btn></>],
+    stripe: ['Sell tickets in the app', <><M>Dancers pay by card. Money goes to your bank. About 5 minutes to set up.</M><Btn act="stripe" send={send}>Connect Stripe</Btn></>],
     note: ['In the live app', <M>{p.note}</M>],
   } as Record<string, [string, ReactNode]>)[sheet];
   return <ObSheet title={title} theme="light" onClose={shut} testId="ce-sheet">{body}</ObSheet>;

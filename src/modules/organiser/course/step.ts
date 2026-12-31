@@ -1,5 +1,6 @@
 import { londonTodayKey } from '@/lib/londonDate';
 import { BLANK, isBlank, type Answers, type Changed, type Venue } from './answers';
+import { NO_PUB, type Live, type Pub, type Todo } from './publishModel';
 import { KEYS, LINES, WHY, classes, gaps } from './screens';
 
 /**
@@ -23,13 +24,22 @@ export interface CourseDraft {
   sentTo: string;
   /** Which picture is the course photo. A flyer picked later never replaces the person's own. */
   photoFrom: '' | 'flyer' | 'own';
+  /** How far publishing this course has come. */
+  pub: Pub;
+  /** The course that went live last. It is done: the rest of this draft is already the next course. */
+  live: Live | null;
 }
 export interface View { d: CourseDraft; sheet: string; one: string }
 export interface Found { fill: Partial<Answers>; oldDates: boolean }
 
 /** The screens this part of the journey has. */
-export const SCREEN_IDS = ['type', 'start', 'gate', 'gcode', 'read', 'check', 'name', 'first', 'many', 'venue', 'addvenue', 'price', 'pay', 'photo', 'drafts'];
+export const SCREEN_IDS = ['type', 'start', 'gate', 'gcode', 'read', 'check', 'name', 'first', 'many', 'venue', 'addvenue', 'price', 'pay', 'photo', 'drafts',
+  'email', 'code', 'page', 'match', 'waiting', 'pic', 'pick', 'live', 'seepage', 'edit', 'events', 'level', 'teacher'];
+/** These show the course that is live, never the one being made. */
+export const LIVE_IDS = ['live', 'seepage', 'edit', 'events', 'level', 'teacher'];
 const READING = ['read', 'gate', 'gcode'];
+/** Left for good once answered: Back goes past them. */
+const PASSING = [...READING, 'email', 'code'];
 const HIST_MAX = 60;
 
 const newKey = (): string => {
@@ -40,7 +50,11 @@ const newKey = (): string => {
   const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 };
-export const newDraft = (): CourseDraft => ({ v: 1, key: newKey(), s: 'type', hist: [], a: BLANK, chain: false, from: '', filled: {}, stop: '', oldDates: false, sentTo: '', photoFrom: '' });
+export const newDraft = (): CourseDraft => ({ v: 1, key: newKey(), s: 'type', hist: [], a: BLANK, chain: false, from: '', filled: {}, stop: '', oldDates: false, sentTo: '', photoFrom: '', pub: NO_PUB, live: null });
+/** The next course: a new key and no answers. What went live stays. */
+const fresh = (d: CourseDraft): CourseDraft => ({ ...newDraft(), live: d.live });
+/** The answers on screen: the live course's on its own screens. */
+export const shown = (d: CourseDraft): Answers => (d.live && LIVE_IDS.includes(d.s) ? d.live.a : d.a);
 
 /** Nothing typed, picked or read yet: there is nothing to carry on with. The email and searches do not count. */
 export const isEmpty = (d: CourseDraft): boolean =>
@@ -79,24 +93,34 @@ function takeBack(d: CourseDraft): CourseDraft {
   const clear = Object.fromEntries((Object.keys(d.filled) as (keyof Answers)[]).filter((k) => !own(k) && !held(k) && free(k)).map((k) => [k, BLANK[k]])) as Partial<Answers>;
   // An answer left out with its tick was the read's too: it does not come back with the next one.
   // One the person typed and then left out keeps its "Put back".
-  const out = Object.fromEntries(Object.entries(d.a.out).filter(([, left]) => (Object.keys(left.data) as (keyof Answers)[])
+  // The person's own photo reads the same as the flyer's (just "yes"), so it is told apart by where it came from.
+  const out = Object.fromEntries(Object.entries(d.a.out).filter(([line, left]) => (line === 'photo' && d.photoFrom === 'own') || (Object.keys(left.data) as (keyof Answers)[])
     .some((k) => !isBlank(left.data as Answers, k) && JSON.stringify(left.data[k]) !== JSON.stringify(d.filled[k])))) as Answers['out'];
   return { ...d, a: { ...d.a, ...clear, out }, filled: {}, oldDates: false, photoFrom: clear.photo === false ? '' : d.photoFrom };
 }
 
 const toggle = <X,>(list: X[], x: X): X[] => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
+/** One tap. A changed photo has to be uploaded again. */
 export function step(v: View, act: string, val?: unknown): View {
+  const n = tapped(v, act, val);
+  if (['photo', 'flyer', 'tg', 'begin', 'redo'].includes(act) && n.d.pub.cover) return { ...n, d: { ...n.d, pub: { ...n.d.pub, cover: '' } } };
+  return n;
+}
+
+function tapped(v: View, act: string, val?: unknown): View {
   const { d } = v;
-  const { a } = d;
+  const a = shown(d);
   const x = val as string;
   const put = (patch: Partial<CourseDraft>, extra: Partial<View> = {}): View => ({ ...v, ...extra, d: { ...d, ...patch } });
-  const set = (patch: Partial<Answers>, extra: Partial<View> = {}): View => put({ a: { ...a, ...patch } }, extra);
+  const set = (patch: Partial<Answers>, extra: Partial<View> = {}): View =>
+    put(d.live && LIVE_IDS.includes(d.s) ? { live: { ...d.live, a: { ...a, ...patch } } } : { a: { ...a, ...patch } }, extra);
+  const pub = (patch: Partial<Pub>, extra: Partial<View> = {}): View => put({ pub: { ...d.pub, ...patch } }, extra);
   /** Forward one screen. The email and reading screens are left for good: Back never opens a read again. */
   const go = (s: string, patch: Partial<CourseDraft> = {}): View => {
-    if (!SCREEN_IDS.includes(s)) return v;
+    if (!SCREEN_IDS.includes(s) || (LIVE_IDS.includes(s) && !d.live)) return v;
     if (s === d.s) return put(patch, { sheet: '' });
-    const trail = [...d.hist, d.s].filter((x) => READING.includes(s) || !READING.includes(x));
+    const trail = [...d.hist, d.s].filter((x) => PASSING.includes(s) || !PASSING.includes(x));
     return put({ ...patch, s, hist: (trail.at(-1) === s ? trail.slice(0, -1) : trail).slice(-HIST_MAX) }, { sheet: '' });
   };
   const fill = (f: Found) => {
@@ -105,9 +129,9 @@ export function step(v: View, act: string, val?: unknown): View {
   };
   if (act.startsWith('set:')) return set({ [act.slice(4)]: val } as Partial<Answers>);
   switch (act) {
-    case 'go': return go(x, x === 'check' ? { chain: false } : {});
+    case 'go': return go(x, x === 'check' ? { chain: false } : d.live && ['level', 'teacher'].includes(x) ? { live: { ...d.live, was: { level: d.live.a.level, teachers: d.live.a.teachers } } } : {});
     case 'edit': return go(screenOf(x), { chain: false });
-    case 'back': return put({ s: d.hist.at(-1) ?? 'type', hist: d.hist.slice(0, -1) }, { sheet: '' });
+    case 'back': return put({ s: d.hist.at(-1) ?? 'type', hist: d.hist.slice(0, -1), ...(d.live?.was && ['level', 'teacher'].includes(d.s) ? { live: { ...d.live, was: undefined, a: { ...d.live.a, ...d.live.was } } } : {}) }, { sheet: '' });
     case 'sheet': return { ...v, sheet: x };
     case 'shut': return { ...v, sheet: '' };
     case 'hand': { const g = gaps(a)[0]?.k; return go(g ? screenOf(g) : 'check', { chain: !!g, from: '', stop: '' }); }
@@ -175,15 +199,30 @@ export function step(v: View, act: string, val?: unknown): View {
     case 'pickvenue': { const w = val as Venue; return set({ venue: w.name, venueId: w.id ?? '', q: '' }); }
     // A typed venue is only kept: it is made when the course is published.
     case 'addmine': return put({ a: { ...a, venue: a.vname.trim(), venueId: '', q: '' }, s: 'venue', hist: d.hist.filter((s) => s !== 'venue') }, { sheet: '' });
-    case 'usesame': { const w = val as Venue; return put({ a: { ...a, venue: w.name, venueId: w.id ?? '', q: '' }, s: 'venue', hist: d.hist.filter((s) => s !== 'venue') }, { sheet: '' }); }
+    case 'usesame': { const w = val as Venue;
+      if (d.s !== 'addvenue') return set({ venue: w.name, venueId: w.id ?? '', q: '' }, { sheet: '' }); // asked while publishing
+      return put({ a: { ...a, venue: w.name, venueId: w.id ?? '', q: '' }, s: 'venue', hist: d.hist.filter((s) => s !== 'venue') }, { sheet: '' }); }
     case 'free': return set({ free: !a.free });
     case 'one1': return set({ one: !a.one, amt1: '' });
     case 'pay': return set({ pay: toggle(a.pay, x) });
+    // ---- publishing
+    case 'pub': return pub(val as Partial<Pub>);
+    case 'proven': return put({ s: 'check', hist: d.hist.filter((s) => s !== 'check' && !PASSING.includes(s)), chain: false }, { sheet: '' });
+    case 'rename': return put({ s: 'page', hist: d.hist.filter((s) => s !== 'page') }, { sheet: '' });
+    case 'pic': return { ...v, d: { ...d, a: { ...a, pic: !!val }, pub: { ...d.pub, pic: '' } } };
+    // The course is done: what is left of this draft is a new, empty one with a new key, so nothing can send it twice.
+    case 'golive': return { d: { ...newDraft(), live: val as Live, s: 'live' }, sheet: '', one: '' };
+    case 'throw': return { ...v, sheet: 'throw', one: x };
+    // Level or teacher as the server now has it, wherever the person is by then.
+    case 'saved': { const now = val as Partial<Answers>; return d.live ? put({ live: { ...d.live, a: { ...d.live.a, ...now }, ...(d.live.was ? { was: { ...d.live.was, ...now } } : {}) } }, { sheet: '' }) : v; }
+    case 'did': return d.live ? put({ live: { ...d.live, todo: d.live.todo.filter((t) => t !== (val as Todo)) } }) : v;
+    case 'level': return set({ level: a.level === x ? '' : x });
+    case 'teach': return set({ teachers: toggle(a.teachers, x) });
     case 'photo': return put({ a: { ...a, photo: !!val }, photoFrom: val ? 'own' : '' });
     case 'upto': return set({ upto: Math.min(16, Math.max(2, a.upto + Number(val))) });
     // ---- starting over: a new course, so a new key
-    case 'wipe': return { d: { ...newDraft(), hist: d.hist }, sheet: '', one: '' };
-    case 'thrown': return { d: { ...newDraft(), s: d.s, hist: d.hist }, sheet: '', one: '' };
+    case 'wipe': return { d: { ...fresh(d), hist: d.hist }, sheet: '', one: '' };
+    case 'thrown': return { d: { ...fresh(d), s: d.s, hist: d.hist }, sheet: '', one: '' };
     default: return v;
   }
 }

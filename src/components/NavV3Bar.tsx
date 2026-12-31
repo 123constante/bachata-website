@@ -4,6 +4,7 @@ import { Menu, Search } from 'lucide-react';
 import bachataCalendarLogo from '@/assets/brand/bachata-calendar-logo.png';
 import { useSearch } from '@/components/search/SearchProvider';
 import { WHATSAPP_GROUP_URL } from '@/lib/contactLinks';
+import { flags } from '@/lib/featureFlags';
 
 // navV3 phone header (mockup docs/design/nav-v3-mockup.html.md, values copied as is).
 // C4: row 1 = Search | logo | Menu (44px), row 2 = four equal labelled buttons (66px). Explicit px: the phone
@@ -132,6 +133,12 @@ export const NavV3Bar = ({ homePath, profile, menuOpen, onMenu, onMenuPreload }:
             data-testid={profile.kind === 'account' ? 'header-account-link' : profile.kind === 'signin' ? 'header-sign-in-link' : 'nav-v3-profile'}
           >
             {profileBody}
+          </Link>
+        )}
+        {flags.courseEveryone && (
+          <Link to="/add-course" className="nv3-btn" data-act="add-event" data-testid="nav-v3-add-event">
+            <i aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 13, background: '#ffa600', color: '#000', font: '700 22px/25px system-ui', textAlign: 'center' }}>+</i>
+            <b>Add event</b>
           </Link>
         )}
       </nav>
