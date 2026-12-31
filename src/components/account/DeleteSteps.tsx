@@ -169,7 +169,8 @@ export function DeleteSteps(p: DeleteStepsProps) {
 
   return (
     // The button bar is pinned to the bottom of the phone, so the way on never needs scrolling.
-    <div data-keyboard-scope className="flex min-h-[calc(100dvh-var(--app-header-h,60px)-170px)] flex-col gap-[12px]">
+    // Keyboard up: the bar moves up under the field, or an iPhone keyboard would cover the Delete button.
+    <div data-keyboard-scope className="flex min-h-[calc(100dvh-var(--app-header-h,60px)-170px)] flex-col gap-[12px] [[data-keyboard-open]_&]:min-h-0">
       <Progress at={at} of={of} onBack={p.onBack} busy={p.deleting} />
 
       {p.step === 1 && (
@@ -246,7 +247,7 @@ export function DeleteSteps(p: DeleteStepsProps) {
         </form>
       )}
 
-      <div data-keyboard-results className="sticky bottom-0 z-10 mt-auto space-y-[8px] border-t border-[var(--line)] bg-[var(--bg)] py-[10px]">
+      <div data-keyboard-results data-keyboard-keep className="sticky bottom-0 z-10 mt-auto space-y-[8px] border-t border-[var(--line)] bg-[var(--bg)] py-[10px]">
         {p.step === 1 && <button type="button" className={PILL} onClick={p.onContinue}>Continue deleting</button>}
         {p.step === 2 && <button type="button" className={PILL} onClick={p.onContinue}>Continue deleting</button>}
         {p.step === 3 && (

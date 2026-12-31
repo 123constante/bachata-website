@@ -5,6 +5,7 @@ Branch `claude/delete-steps-draw`. Everything in the brief is built. The PR body
 - **Do not merge before the database job** (admin branch `claude/delete-why-db`) is applied. Production read 2026-12-31: the step list there has no `delete_why_*` name yet. Before that a reason is refused and swallowed; nothing else breaks.
 - tsc run on the last source commit: 0 errors in branch files (`react-router typegen`, then `tsc -p tsconfig.app.json --noEmit`; plain `tsc -p .` checks no file in this repo).
 - `scripts/prepush-check.mjs` does not exist here; checked by hand. No SQL, no new entry-point script.
+- **The PR (3974) still has the bot's TO FILL body.** `gh pr edit` is refused in this session and `gh api` is ruled out by the ticket. Paste everything below the line into it; both body checkers pass on it.
 
 ---
 
@@ -31,7 +32,7 @@ Adds three steps before the delete box: why are you leaving (optional), before y
 | Try again (check failed) | Runs the check again |
 
 ## Small additions to the drawing
-Two test ids, and one error line on the blocked screen for a failed Undo.
+Two test ids; one error line on the blocked screen for a failed Undo; and with the keyboard up the button bar moves up under the field (an iPhone keyboard covered the Delete button; the keyboard spec caught it).
 
 ## Choices to know
 - A reason is sent when the person goes on from step 1. Picking one and going back to Settings sends nothing.
@@ -60,6 +61,12 @@ Two test ids, and one error line on the blocked screen for a failed Undo.
 6. Typed input: kept on Back and on every error. Reload starts at step 1 with an empty box, as the brief asks.
 7. Guards: n/a; the funnel contract test goes from 59 to 64 steps.
 
+## Size
+Over the brief's 14 files and 900 lines: the drawing's own files, the regenerated snapshot, tests of the old one-page screen and the screenshots make up the difference.
+
+## Preview
+The Vercel bot comments the preview link on this PR; this session could not read it.
+
 ## Existing tests changed, and why
 AccountSettings, AccountSliceB, LegalPages, changeMainDeleteNote, signOutEntryPoints, the today snapshot, and the account-settings, account-delete, restyle-a-walk and keyboard browser specs: the DELETE box is now behind the steps, the settings card is a button instead of a link, the words changed, and `delete` in small letters is accepted.
 
@@ -67,7 +74,7 @@ AccountSettings, AccountSliceB, LegalPages, changeMainDeleteNote, signOutEntryPo
 | Job | Result here |
 |---|---|
 | typecheck | tsc 0 errors. `check:rpc-typing`, `check:wallclock-brand` red, same output as main |
-| unit-tests | see "Checks run" |
+| unit-tests | no failure from this PR; the full run was before the last keyboard class change, the account tests after it. See "Checks run" |
 | dancer-area isolation, mojibake, integrity, route boundaries | pass |
 | knip | pass after dropping one export |
 | architecture-guard | `lint:architecture`, `check:images` strict red, same output as main |
@@ -80,7 +87,7 @@ Screenshots of every step: `docs/handover/shots-delete-steps/` (390 and 320 wide
 
 ## Verified on real data
 - Shapes surveyed: production, counts only: 308 accounts (0 anonymous); dancer profiles 84 shown, 13 hidden, 380 with an empty visible flag (read as visible). The counter's step list has `delete_view` but no `delete_why_*` yet.
-- Checks run: @@CHECKS@@
+- Checks run: full unit run: 49,444 passed, 22 failed. 17 of the 22 are five contract/integrity files that fail the same way on main in this sandbox. One is ticketList.routes, which fails on main too. The other four (nightsTicketQr, posterNights, w2aWallPages) passed when run again on their own; account-delete build spec 13 of 13; account-settings and restyle-a-walk browser specs, account cases, all pass after two missing test answers were added (delete check, deletion status); phone keyboard spec, delete case, both keyboard kinds; tsc 0 errors; knip, mojibake, dancer-area isolation pass.
 - NOT verified: a real delete and restore on a test account (hide first included), because this session may only read the database; the reason counter against the real database; a review by another agent.
 
 ## Phone QA
