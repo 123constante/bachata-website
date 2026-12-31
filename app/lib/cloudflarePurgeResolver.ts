@@ -14,6 +14,7 @@
 // the fallback reads the slug with the server-only service-role key. The slug
 // is used to build purge URLs and is never rendered. Without the key the
 // fallback returns null and the old uuid-only behaviour stands.
+import { allRows } from "@/lib/allRows";
 import { getSupabase } from "@/integrations/supabase/getSupabase";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import type { CfPurgeResolver } from "../cloudflarePurge";
@@ -48,9 +49,9 @@ export const supabaseCloudflareResolver: CfPurgeResolver = {
   },
   async activeCitySlugs() {
     const supabase = await getSupabase();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data, error } = await (supabase as any).from("cities").select("slug").eq("is_active", true).limit(50);
-    if (error) throw error;
-    return ((data ?? []) as { slug: string | null }[]).map((r) => r.slug).filter((s): s is string => !!s);
+    const rows = await allRows<{ slug: string | null }>((from, to) =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (supabase as any).from("cities").select("slug").eq("is_active", true).order("slug").range(from, to));
+    return rows.map((r) => r.slug).filter((s): s is string => !!s);
   },
 };

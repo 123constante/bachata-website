@@ -19,6 +19,7 @@ import {
 } from '@/lib/londonDate';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
+import { useCityList } from '@/modules/city-switch/cityList';
 import { renderEventListJsonLd } from '@/lib/buildEventListJsonLd';
 import { renderWebsiteJsonLd } from '@/lib/buildWebsiteJsonLd';
 import { renderOrganizationJsonLd } from '@/lib/buildOrganizationJsonLd';
@@ -53,8 +54,10 @@ const HomePopupDoor = () => {
   const { user, authStatus } = useAuth();
   const [open, setOpen] = useState(false);
   const signedOut = authStatus === 'ready' && !user;
+  // Not over the city picker: this dialog would take its keyboard and taps from underneath. Closing it starts the wait again.
+  const picking = !!(useLocation().state as { cityPicker?: boolean } | null)?.cityPicker;
   useEffect(() => {
-    if (!signedOut) return;
+    if (!signedOut || picking) return;
     const timer = setTimeout(() => {
       if (popupShown) return;
       try {
@@ -68,7 +71,7 @@ const HomePopupDoor = () => {
       setOpen(true);
     }, HOME_POPUP_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [signedOut]);
+  }, [signedOut, picking]);
   if (!open || !signedOut) return null;
   // An optional popup never takes the home page down with it.
   return (
@@ -112,9 +115,12 @@ const Index = ({
   // rather than carry a second copy. 'Your City' stays HERE: it is this page's
   // placeholder for a visitor with no city yet, and the SEO layer wants its own
   // fallback instead.
+  // The list gives the real name once read; London's slug already says it.
+  const { cities } = useCityList(Boolean(citySlug) && citySlug !== 'london-gb');
   const cityDisplayName = useMemo(
     () => cityDisplayFromSlug(citySlug) ?? 'Your City',
-    [citySlug],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `cities` fills the names
+    [citySlug, cities],
   );
 
   // Reactive London-calendar "today", seeded from the server's day so the first

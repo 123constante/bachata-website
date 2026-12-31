@@ -33,8 +33,9 @@ const fetchCities = async (): Promise<CityRow[]> => {
 
 export default function DancersPage() {
   const { slug: urlSlug } = useParams<{ slug?: string }>();
-  const { citySlug, setCitySlug } = useCity();
-  const asked = resolvePageCity(urlSlug ?? citySlug);
+  const { citySlug, savedCitySlug, setCitySlug } = useCity();
+  // The same choice as the home page's city button.
+  const asked = resolvePageCity(urlSlug ?? savedCitySlug ?? citySlug);
   const { user, isLoading: authLoading } = useAuth();
   const userId = user && !user.is_anonymous ? user.id : null;
 

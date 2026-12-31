@@ -3,6 +3,7 @@ import { data as routerData, redirect, UNSAFE_RouteContext } from "react-router"
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
 import { HOME_ROOT_CITY_SLUG, homeOnRootOnClient, homeServedOnRoot } from "@/lib/homeOnRoot";
+import { OpenSavedCity } from "@/modules/city-switch/openSavedCity";
 import { isSubdomainLabel, parseEventHost } from "../lib/eventSubdomain";
 import { organiserHostServable, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
 import EventRoute, { headers as eventHeaders, loader as eventLoader, meta as eventMeta } from "./event";
@@ -153,7 +154,12 @@ export function OrganiserOnSubdomain(props: { loaderData: { organiserLabel: stri
 export default function RootIndex(props: { loaderData?: unknown }) {
   if (!props.loaderData) return null;
   if (isHomeData(props.loaderData)) {
-    return <HomeRoute {...(props as unknown as Parameters<typeof HomeRoute>[0])} />;
+    return (
+      <>
+        <OpenSavedCity />
+        <HomeRoute {...(props as unknown as Parameters<typeof HomeRoute>[0])} />
+      </>
+    );
   }
   if (typeof props.loaderData === "object" && "organiserLabel" in props.loaderData) {
     return <OrganiserOnSubdomain loaderData={props.loaderData as { organiserLabel: string }} />;

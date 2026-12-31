@@ -1,4 +1,5 @@
 import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
+import { allRows } from "@/lib/allRows";
 import { withPublicNames } from "@/lib/publicDancerNames";
 import { supabase } from "@/integrations/supabase/client";
 import { flags } from "@/lib/featureFlags";
@@ -283,9 +284,7 @@ async function fetchOrganiserProfiles(): Promise<UrlRow[]> {
 // cities with is_active = true: the teachers directory has one page per active
 // city (/city/<slug>/teachers), and an inactive city has none to submit.
 async function fetchActiveCities(): Promise<CityRow[]> {
-  const { data, error } = await db.from("cities").select("slug, name").eq("is_active", true).limit(500);
-  if (error) throw error;
-  return (data ?? []) as CityRow[];
+  return allRows<CityRow>((from, to) => db.from("cities").select("slug, name").eq("is_active", true).order("slug").range(from, to));
 }
 
 export const loader = withSsrLoaderTimeout("sitemap-loader", async function loaderImpl() {

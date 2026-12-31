@@ -1,35 +1,43 @@
-// The list of waiting flyers, urgent first. Opening a card, saving one and adding a flyer come with later screens.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+// The list of waiting flyers, urgent first. A row opens its card; adding a flyer comes later.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigationType } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { londonTodayKey } from '@/lib/londonDate';
 import { RetryButton, StateCard } from '../p3/screens/parts';
 import {
   PAGE, fetchInbox, fetchMatchData, fetchPictures, isNoAccess, readAgain, saveStatus, toRow,
   type InboxCard, type InboxList, type InboxRow,
 } from './inboxApi';
+import { BINNED, canOpen, failed, keep, listStore, load, offline, withPicked, type Binned } from './cardData';
 import { Problem, TextLink, Thumb, Toast, TONE } from './parts';
 
 export const NoAccess = () => (
   <StateCard title="No access" testId="inbox-no-access"><p>Only admins can open the flyer inbox.</p></StateCard>
 );
 
-function Row({ row, src, busy, problem, onBin, onAgain }: { row: InboxRow; src?: string; busy: boolean; problem?: string; onBin: () => void; onAgain: () => void }) {
+const ROW: CSSProperties = { display: 'flex', flexWrap: 'nowrap', alignItems: 'flex-start', gap: 12, width: '100%', textAlign: 'left' };
+
+function Row({ row, src, busy, problem, onOpen, onBin, onAgain }: { row: InboxRow; src?: string; busy: boolean; problem?: string; onOpen?: () => void; onBin: () => void; onAgain: () => void }) {
   const reading = row.kind === 'reading';
+  const body = (
+    <>
+      <Thumb src={src} title={row.title} />
+      <span className="p3-grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+        <span className="p3-row-t" style={{ display: 'block' }}>{row.name}</span>
+        <span className="p3-row-s" style={{ display: 'block' }}>{row.date}</span>
+        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
+          {row.what && <span className={`p3-tag ${TONE[row.tone]}`} style={{ whiteSpace: 'normal', height: 'auto', minHeight: 24, padding: '2px 10px' }}>{row.what}</span>}
+          {row.passed && <span className="p3-tag p3-tag-finished">Date passed</span>}
+          {row.cancelled && <span className="p3-tag p3-tag-cancel">Cancelled</span>}
+        </span>
+      </span>
+    </>
+  );
   return (
     <li className="p3-row p3-row-col" data-testid="inbox-row" data-kind={row.kind}>
-      <div style={{ display: 'flex', flexWrap: 'nowrap', alignItems: 'flex-start', gap: 12, width: '100%', textAlign: 'left', opacity: reading ? 0.6 : 1 }}>
-        <Thumb src={src} title={row.title} />
-        <span className="p3-grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          <span className="p3-row-t" style={{ display: 'block' }}>{row.name}</span>
-          <span className="p3-row-s" style={{ display: 'block' }}>{row.date}</span>
-          <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 4 }}>
-            {row.what && <span className={`p3-tag ${TONE[row.tone]}`} style={{ whiteSpace: 'normal', height: 'auto', minHeight: 24, padding: '2px 10px' }}>{row.what}</span>}
-            {row.passed && <span className="p3-tag p3-tag-finished">Date passed</span>}
-            {row.cancelled && <span className="p3-tag p3-tag-cancel">Cancelled</span>}
-          </span>
-        </span>
-      </div>
+      {onOpen
+        ? <button type="button" onClick={onOpen} style={{ ...ROW, padding: 0, border: 0, background: 'none', color: 'inherit', font: 'inherit' }}>{body}</button>
+        : <div style={{ ...ROW, opacity: reading ? 0.6 : 1 }}>{body}</div>}
       {!reading && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginLeft: 60 }}>
           {row.kind === 'stuck' && <button type="button" className="p3-btn p3-btn-line p3-btn-sm" style={{ minHeight: 44 }} disabled={busy} onClick={onAgain}>Try again</button>}
@@ -41,26 +49,7 @@ function Row({ row, src, busy, problem, onBin, onAgain }: { row: InboxRow; src?:
   );
 }
 
-/** Binned in this tab: enough to show the line and to put the card back. */
-interface Binned { id: string; version: number; picked: Record<string, unknown>; day: string; name: string; title: string; picture: string | null }
-interface Kept { pages: number; y: number; binned: Binned[] }
-
-const BINNED = 'Binned. Nothing on the calendar changed.';
-const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
-const failed = (what: string) => (offline() ? `You are offline, so ${what}. Try again when you have signal.` : `Something went wrong, so ${what}. Try again.`);
-
-function load(key: string): Kept {
-  try {
-    const kept = JSON.parse(sessionStorage.getItem(key) ?? 'null') as Kept | null;
-    if (kept && Array.isArray(kept.binned)) return { pages: kept.pages || 1, y: kept.y || 0, binned: kept.binned };
-  } catch { /* storage is off: start fresh */ }
-  return { pages: 1, y: 0, binned: [] };
-}
-const keep = (key: string, kept: Kept) => {
-  try { sessionStorage.setItem(key, JSON.stringify(kept)); } catch { /* storage is off */ }
-};
-
-export default function Inbox({ userId }: { userId: string }) {
+export default function Inbox({ userId, onOpen }: { userId: string; onOpen: (cardId: string) => void }) {
   const qc = useQueryClient();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -69,13 +58,14 @@ export default function Inbox({ userId }: { userId: string }) {
   }, []);
   const today = londonTodayKey(now);
 
-  const store = `flyer-inbox:${userId}`;
+  const store = listStore(userId);
   const [first] = useState(() => load(store));
   const [pages, setPages] = useState(first.pages);
   const [allBinned, setBinned] = useState(first.binned);
   const binned = useMemo(() => allBinned.filter((b) => b.day === today), [allBinned, today]);
   const y = useRef(first.y);
-  const [toast, setToast] = useState('');
+  const said: unknown = useLocation().state?.said; // a card that was just saved or binned
+  const [toast, setToast] = useState(typeof said === 'string' ? said : '');
   const [topProblem, setTopProblem] = useState('');
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
@@ -94,7 +84,7 @@ export default function Inbox({ userId }: { userId: string }) {
   // More pages that did not load must not take away the ones that did.
   const data = inbox.data ?? qc.getQueriesData<InboxList>({ queryKey: listKey }).find(([, d]) => d)?.[1];
   const cards = data?.cards;
-  const rows = (cards ?? []).map((c) => toRow(again[c.id] && again[c.id] > c.updated_at ? { ...c, updated_at: again[c.id] } : c, calendar.data ?? null, now));
+  const rows = (cards ?? []).map((c) => withPicked(toRow(again[c.id] && again[c.id] > c.updated_at ? { ...c, updated_at: again[c.id] } : c, calendar.data ?? null, now), c, calendar.data ?? null));
   const paths = [...new Set([...rows, ...binned].map((r) => r.picture).filter((p): p is string => !!p))].sort();
   const pictures = useQuery({
     queryKey: ['flyer-inbox', userId, 'pictures', paths], queryFn: () => fetchPictures(paths), enabled: paths.length > 0,
@@ -220,7 +210,7 @@ export default function Inbox({ userId }: { userId: string }) {
           <p style={{ margin: 0 }}><b>{left} to check.</b> <span className="p3-mut">Urgent ones first.</span></p>
           <ul className="p3-card p3-list">
             {rows.map((r, i) => (
-              <Row key={r.id} row={r} src={srcOf(r.picture)} busy={busy.has(r.id)} problem={problems[r.id]} onBin={() => void bin(cards[i], r)} onAgain={() => void tryAgain(cards[i])} />
+              <Row key={r.id} row={r} src={srcOf(r.picture)} busy={busy.has(r.id)} problem={problems[r.id]} onOpen={canOpen(cards[i], calendar.data ?? null, now) ? () => onOpen(r.id) : undefined} onBin={() => void bin(cards[i], r)} onAgain={() => void tryAgain(cards[i])} />
             ))}
           </ul>
           {(data?.toCheck ?? 0) > rows.length && rows.length >= PAGE && (

@@ -9,6 +9,8 @@ import { useTodayKey } from '@/hooks/useTodayKey';
 import { supabase } from '@/integrations/supabase/client';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { cityCentre } from '@/lib/cityCentre';
+import { CityButton } from '@/modules/city-switch/CityButton';
+import { cityPlace, useCityList } from '@/modules/city-switch/cityList';
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
 import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -70,6 +72,8 @@ export default function CityMap() {
   const { slug } = useParams<{ slug: string }>();
   const { citySlug: contextSlug } = useCity();
   const citySlug = slug ?? contextSlug ?? LONDON;
+  // Read first: it also gives the names below.
+  const list = useCityList();
   const city = cityDisplayFromSlug(citySlug);
   const timeZone = useCityTimeZone(citySlug);
   const today = useTodayKey(timeZone);
@@ -97,7 +101,8 @@ export default function CityMap() {
   );
 
   // Held by value: a new array each minute would rebuild the map.
-  const [lat, lng] = model?.centre ?? cityCentre(citySlug);
+  const listed = citySlug === LONDON ? null : cityPlace(citySlug, list.state, list.cities)?.centre;
+  const [lat, lng] = listed ?? model?.centre ?? cityCentre(citySlug);
   const centre = useMemo<[number, number]>(() => [lat, lng], [lat, lng]);
 
   const asked = model?.days.find((d) => d.key === params.get('day'));
@@ -131,17 +136,23 @@ export default function CityMap() {
       {body}
     </GlobalLayout>
   );
+  const button = <CityButton slug={citySlug} onMap />;
+  // Where there is no map box, the button still has a place to sit.
+  const alone = <div className="relative mx-auto h-[60px] w-full max-w-[1100px]">{button}</div>;
 
   if (!model || !day) {
     const offline =
       fetchStatus === 'paused' || (isError && typeof navigator !== 'undefined' && !navigator.onLine);
     if (offline || isError) {
-      return layout(<RetryNotice message={offline ? 'No signal' : undefined} onRetry={() => refetch()} />);
+      return layout(<>{alone}<RetryNotice message={offline ? 'No signal' : undefined} onRetry={() => refetch()} /></>);
     }
     return layout(
-      <div className="mx-auto w-full max-w-[1100px] px-[12px] py-[10px]" role="status" aria-label="Loading">
-        <ListSkeleton rows={4} />
-      </div>,
+      <>
+        {alone}
+        <div className="mx-auto w-full max-w-[1100px] px-[12px] py-[10px]" role="status" aria-label="Loading">
+          <ListSkeleton rows={4} />
+        </div>
+      </>,
     );
   }
 
@@ -164,9 +175,12 @@ export default function CityMap() {
         emptyHref: citySlug === LONDON ? '/' : `/city/${LONDON}/map`,
       };
 
+  const emptyTown = model.days.every((d) => !d.pins.length);
   return layout(
+    <>
+    {emptyTown && alone}
     <CityMapScreen
-      emptyTown={model.days.every((d) => !d.pins.length)}
+      emptyTown={emptyTown}
       {...empty}
       days={model.days.map((d, i) => {
         const [dow, ...rest] = label(d.key).split(' ');
@@ -176,9 +190,12 @@ export default function CityMap() {
       onDay={(key) => patch('day', key)}
       status={status}
       map={
-        mounted ? (
+        <>
+        {button}
+        {mounted ? (
           <Suspense fallback={null}>
             <CityDayMap
+              key={citySlug}
               centre={centre}
               pins={pins}
               fitKey={day.key}
@@ -186,7 +203,8 @@ export default function CityMap() {
               onSelect={(k) => patch('venue', k)}
             />
           </Suspense>
-        ) : null
+        ) : null}
+        </>
       }
       card={
         chosen
@@ -200,6 +218,7 @@ export default function CityMap() {
           : null
       }
       hint={pins.length ? 'Tap a pin to see what\u2019s on there.' : ''}
-    />,
+    />
+    </>,
   );
 }

@@ -7,6 +7,7 @@ import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { EventCalendar } from '@/components/EventCalendar';
 import ListingIntro from '@/components/listing/ListingIntro';
 import { resolvePageCity } from '@/lib/pageCity';
+import { useChosenCity } from '@/modules/city-switch/useChosenCity';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import { buildCityPath } from '@/lib/cityPath';
 
@@ -18,10 +19,10 @@ import { buildCityPath } from '@/lib/cityPath';
  * section is left out rather than fetched client-side.
  */
 const Parties = ({ serverTodayKey }: { serverTodayKey?: string }) => {
-  // Only a /city/:slug URL names the city: bare /parties stays London (its
-  // server HTML never meets a stored city at hydration).
+  // The URL names the city; bare /parties shows the chosen one, after hydration (the server says London).
   const { slug } = useParams<{ slug?: string }>();
-  const city = resolvePageCity(slug);
+  const chosen = useChosenCity();
+  const city = resolvePageCity(slug ?? chosen);
   useSeo(buildSeoForRoute('parties', { cityDisplay: city.name }));
   return (
     <GlobalLayout
