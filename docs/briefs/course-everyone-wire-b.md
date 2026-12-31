@@ -27,6 +27,7 @@ Publish makes page, venue and course in one go; the person lands on Live and can
 4. Live and Share. After it: level and teacher through `course_everyone_details_v1` (possible_duplicate asks, then `not_the_listed_teacher`; profile_incomplete and dancer_profile_needed say so and never block the live course).
 5. Signed in: Finish later, "Not finished yet", throw away (manager cannot delete drafts); See page, Edit, My events as drawn.
 6. NavV3Bar: the fifth "Add event" button exactly as build.mjs draws it, opening the type cards; "Carry on with your course" when a phone draft exists. Keep today's booking behaviour of the bar. Other kinds keep today's screens. Flag off = header exactly as today.
+7. Two follow-ups from job A review: (a) own photo unticked, then "Try another", must still offer Put back; (b) scripts walk.mjs measures sheets mid-slide: wait for the animation to end before comparing positions with spec/.
 
 ## Do NOT touch
 supabase/**, workflows, the admin "for" path, the logo and top-bar layout beyond the one button.
