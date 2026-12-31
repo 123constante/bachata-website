@@ -31,7 +31,7 @@ describe('city guess header', () => {
     expect(withGeo(req('/'), source).headers.get('server-timing')).toContain('geo;desc=');
     expect(withGeo(req('/guess-check'), source).headers.get('server-timing')).toContain('geo;desc=');
     expect(source.headers.get('server-timing')).toBeNull();
-    for (const r of [req('/parties'), req('/', { method: 'POST' }), req('/', undefined, undefined)]) {
+    for (const r of [req('/parties'), req('/', { method: 'POST' }), req('/', undefined, null)]) {
       expect(withGeo(r, source).headers.get('server-timing')).toBeNull();
     }
   });
