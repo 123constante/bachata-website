@@ -120,6 +120,9 @@ function DatePick({ kit, about }: { kit: Kit; about: About }) {
   return (
     <>
       {about.dateNote && <p className="p3-warn">{about.dateNote}</p>}
+      {about.nights.filter((x) => x.date !== about.date?.date).map((x) => (
+        <p key={x.date} className="p3-warn">The flyer names {x.names.map((p) => p.name).join(', ')} for {shortLabel(x.date)} only, so that guest is not saved here.</p>
+      ))}
       {about.dates.length > 0 && (
         <>
           <h2 className="p3-h2">Which date is it for?</h2>
@@ -283,7 +286,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
           ))}
           {guest && (
             <TickRow
-              href={event.editorHref} on={guest.on} title="People and guest" onClick={() => kit.tick(guest.id, !guest.on)}
+              href={event.editorHref} on={guest.on} title="People and guest" onClick={() => kit.tick(guest.tick, !guest.on)}
               why={guest.plan.state === 'still' ? `${guest.plan.note.replace(/\.$/, '')}.` : undefined}
               note={[guest.plan.replaced.length ? `Takes ${guest.plan.replaced.map((p) => p.name).join(', ')} off this date.` : '', guest.plan.note && `${guest.plan.note}.`].filter(Boolean).join(' ') || undefined}
             >

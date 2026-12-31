@@ -22,12 +22,12 @@ function OnePerson({ who, people, busy, setPeople }: { who: Who; people: PeopleD
       {askWho && (
         <>
           <p className="p3-note" style={{ overflowWrap: 'anywhere' }}>
-            {name}: {n === 0 ? 'we found nobody with this name. Add a new person by name.'
+            {name}: {n === 0 ? 'we did not find this name. Add a new person by name: we check once more before making one.'
               : `${n === 1 ? 'one person has' : `${(NUMBER[n] ?? String(n)).toLowerCase()} people have`} this name. Pick one, or add a new person by name.`}
           </p>
           <ul className="p3-card p3-list">
-            {options.map((o) => <Pick key={o.id} title={o.name} sub={o.sub} disabled={busy} on={person?.id === o.id} onClick={() => put({ id: o.id, name: o.name, roles: o.roles })} />)}
-            <Pick title="Add a new person" sub="By name" disabled={busy} on={adding} onClick={() => { if (!adding) put({ name, roles: [] }); }} />
+            {options.map((o) => <Pick key={o.id} title={o.name} sub={o.sub} disabled={busy || !o.roles.length} on={person?.id === o.id} onClick={() => put({ id: o.id, name: o.name, roles: o.roles })} />)}
+            <Pick title="Add a new person" sub="By name" disabled={busy} on={adding} onClick={() => { if (!adding) put({ name: people.same?.[key]?.name ?? name, roles: [] }); }} />
           </ul>
         </>
       )}
@@ -78,7 +78,7 @@ export default function DatesCard({ top, tick, saving, problem, onSave, also, ..
   const row = (r: GuestRow) => {
     const { plan } = r;
     return (
-      <button key={r.id} type="button" className="p3-check" aria-pressed={r.on} onClick={() => tick(r.id, !r.on)} style={{ width: '100%', textAlign: 'left', background: 'none', borderWidth: '1px 0 0', padding: '8px 0' }}>
+      <button key={r.id} type="button" className="p3-check" aria-pressed={r.on} onClick={() => tick(r.tick, !r.on)} style={{ width: '100%', textAlign: 'left', background: 'none', borderWidth: '1px 0 0', padding: '8px 0' }}>
         <Box on={r.on} />
         <span className="p3-grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           <b style={BLOCK}>{shortLabel(r.date)}</b>
@@ -105,7 +105,7 @@ export default function DatesCard({ top, tick, saving, problem, onSave, also, ..
       <p style={{ margin: 0 }}>The poster names a guest for each date. This saves <b>the guest only</b>, date by date.</p>
       {also.length > 0 && <p className="p3-note">Also on the poster, with no date, so not saved here: {also.join(', ')}.</p>}
       <WhoAreThey {...p} />
-      {group('Guest to add (ticked for you)', 'add', row)}
+      {group(rows.some((r) => r.plan.state === 'add' && r.plan.hasOwn) ? 'Guest to add' : 'Guest to add (ticked for you)', 'add', row)}
       {group('Guest would be replaced (you tick)', 'replace', row)}
       {group('Nothing to do', 'still', still)}
       <Problem msg={problem} />

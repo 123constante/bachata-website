@@ -118,15 +118,23 @@ export async function fetchNights(ids: string[]): Promise<Night[]> {
 
 /** The search answers at most this many people. */
 const HITS = 20;
+/** The search knows no accents, so a name it does not find whole is looked up by its words too. */
+async function searchName(name: string, role: PeopleRole) {
+  const whole = await searchPeople(name, role), key = nameKey(name);
+  if (whole.some((p) => nameKey(p.name) === key)) return { people: whole, more: whole.length >= HITS };
+  const terms = [...new Set([key, ...key.split(' '), ...name.trim().split(/\s+/)])].filter((t) => t.length > 1 && t !== name).slice(0, 6);
+  const rest = await Promise.all(terms.map((t) => searchPeople(t, role)));
+  return { people: [...whole, ...rest.flat()], more: [whole, ...rest].some((r) => r.length >= HITS) };
+}
 /** Who has exactly these names. A name with no DJ or teacher printed is looked up as both. */
 export async function findPeople(names: readonly FlyerName[]): Promise<Record<string, Found>> {
   const one = async ({ name, role }: FlyerName): Promise<[string, Found]> => {
     const key = nameKey(name), hits = new Map<string, Hit>();
     let more = false;
     const roles: PeopleRole[] = role ? [role] : ['djing', 'teaching'];
-    for (const [r, people] of await Promise.all(roles.map(async (x) => [x, await searchPeople(name, x)] as const))) {
-      if (people.length >= HITS) more = true;
-      for (const p of people) {
+    for (const [r, found] of await Promise.all(roles.map(async (x) => [x, await searchName(name, x)] as const))) {
+      if (found.more) more = true;
+      for (const p of new Map(found.people.map((x) => [x.id, x])).values()) {
         if (nameKey(p.name) !== key) continue;
         const old = hits.get(p.id);
         hits.set(p.id, { id: p.id, name: p.name, sub: p.place ?? 'No city given', roles: [...(old?.roles ?? []), r] });
@@ -146,7 +154,10 @@ export async function addNamedPerson(role: PeopleRole, name: string, id: string,
   if (error) throw error;
   if (isObj(data) && data.status === 'added' && str(data.profile_id)) return { id: String(data.profile_id) };
   if (isObj(data) && data.status === 'same_name') {
-    return { same: list(data.matches).filter(isObj).map((m) => ({ id: String(m.profile_id), name: str(m.name) ?? name, sub: 'Already on the site', roles: [role] })) };
+    // The answer names people of any kind. Only those the search gives for this role can be put on a date.
+    const matches = list(data.matches).filter(isObj).map((m) => ({ id: String(m.profile_id), name: str(m.name) ?? name }));
+    const able = new Set((await Promise.all([...new Set([name, ...matches.map((m) => m.name)])].map((n) => searchName(n, role)))).flatMap((r) => r.people.map((p) => p.id)));
+    return { same: matches.map((m) => (able.has(m.id) ? { ...m, sub: 'Already on the site', roles: [role] } : { ...m, sub: `On the site, but not listed as a ${role === 'djing' ? 'DJ' : 'teacher'}`, roles: [] })) };
   }
   throw new Error('add person failed');
 }

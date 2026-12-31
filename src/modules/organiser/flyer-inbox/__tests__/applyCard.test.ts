@@ -306,7 +306,8 @@ describe('while it saves, and after', () => {
     show(); await tap(/^Time/);
     expect(document.body.textContent).not.toMatch(/47/);
     await tap(/^Save 1/); await waitFor(() => expect(db.writes).toHaveLength(1));
-    expect(JSON.stringify(db.writes)).not.toMatch(/47|pass|price/i);
+    // The random key of each command can hold any two digits.
+    expect(JSON.stringify(db.writes, (k, v) => (k === 'idempotency_key' ? undefined : v))).not.toMatch(/47|pass|price/i);
   });
 });
 
@@ -569,7 +570,7 @@ describe('who the guest is', () => {
   it('the site has that name already: they are offered, and a new one is made only when asked again', async () => {
     db.persons = [{ ...ALEX, roles: ['teaching'] }]; guestCard();
     show(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
-    await text(/already has someone called Alex Example/); await text(/Already on the site/);
+    await text(/already has someone called Alex Example/); await text(/On the site, but not listed as a DJ/);
     expect([db.made.length, applies().length]).toEqual([0, 0]);
     await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
     await waitFor(() => expect(db.programmes).toHaveLength(1));
@@ -586,6 +587,24 @@ describe('who the guest is', () => {
     show(); await tap(/Add a new person/); await text(/Say if Alex Example is a DJ or a teacher first/);
     await tap('DJ'); await tap('Save 1 change to Fri 8 Jan');
     await waitFor(() => expect(db.made).toMatchObject([{ role: 'djing' }]));
+  });
+  it('the name typed is kept when the site has it already, and somebody who is not a DJ cannot be picked', async () => {
+    db.persons = [{ ...ALEX, display_name: 'Luca Rossi', roles: ['teaching'] }]; guestCard({ people: [{ name: 'Luca', role: 'DJ' }] });
+    show(); await tap(/Add a new person/); fireEvent.change(await screen.findByLabelText('Their name'), { target: { value: 'Luca Rossi' } });
+    await tap('Save 1 change to Fri 8 Jan'); await text(/not listed as a DJ/);
+    expect(((await btn(/Luca Rossi/)) as HTMLButtonElement).disabled).toBe(true);
+    await tap(/Add a new person/);
+    expect(((await screen.findByLabelText('Their name')) as HTMLInputElement).value).toBe('Luca Rossi');
+    await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(db.made).toMatchObject([{ name: 'Luca Rossi' }]);
+  });
+  it('an accent on the site and none on the flyer: found by the other word', async () => {
+    db.persons = [{ ...ALEX, display_name: 'Jos\u00e9 Diaz' }]; guestCard({ people: [{ name: 'JOSE DIAZ', role: 'DJ' }] });
+    show(); await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(added()).toEqual([['o-2027-01-08', 'alex']]));
+  });
+  it('a guest for a day that is not used is said, not dropped', async () => {
+    guestCard({ people: [], dates: [], date_guests: [{ date: '2027-01-09', names: ['Alex Example'] }] });
+    show(); await tap('Fri 8 Jan'); await text(/The flyer names Alex Example for Sat 9 Jan only, so that guest is not saved here/);
   });
   it('left out, and put back', async () => {
     guestCard(); show(); await tap('Leave Alex Example out'); await text(/Alex Example is left out/);
@@ -618,6 +637,12 @@ describe('guests for many dates', () => {
     hook = null; signal(true); await tap('Save the guest on 2 dates');
     await waitFor(() => expect(dropped()).toEqual(['g']));
     expect(added()).toHaveLength(2);
+  });
+  it('a guest added by somebody else since the tick is not taken off by it', async () => {
+    show(); await tap(/^.?Fri 8 Jan/); await tap(/^.?Fri 8 Jan/); await btn('Save the guest on 1 date');
+    db.nights['o-2027-01-08'] = { own: [own('new', 'DJ New')] }; db.dateVersion = 4;
+    await tap('Save the guest on 1 date'); await text(/The event changed since/);
+    await waitFor(async () => expect(await pressed(/^.?Fri 8 Jan/)).toBe('false'));
   });
   it('midnight passes with the card open: nothing saved, the passed date is left alone', async () => {
     db.series = [{ ...FRIDAY, dates: [date('2026-12-31'), date('2027-01-08')] }]; db.nights = {};

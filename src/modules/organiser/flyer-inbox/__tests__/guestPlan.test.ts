@@ -127,6 +127,12 @@ describe('what a date would get', () => {
   });
 });
 
+it('two people with one name: the one that was picked is added, though the other is on the date', () => {
+  const n = night([S('p', 'party', '20:00', '23:00', [['a', 'Ana', 'djing']])]);
+  const w = whoIs(dj('Ana'), found(hit('a', 'Ana', 'djing'), hit('b', 'Ana', 'djing')), { pick: { ana: { id: 'b', name: 'Ana', roles: ['djing'] } } });
+  expect(planNight(n, [w])).toMatchObject({ state: 'add', already: [] });
+});
+
 describe('many dates', () => {
   const day = (i: number) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
   const row = (i: number, n: Night | null, gone: string | null = null) => ({ key: `k${i}`, date: day(i), names: [dj('Alex Example')], gone, night: n });

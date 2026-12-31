@@ -12,6 +12,7 @@ export const nameKey = (s: string): string => s.normalize('NFD').replace(/[\u030
 export interface FlyerName { name: string; role: PeopleRole | null }
 /** One date as it stands. `own`: the people of that date only, by the session they are on. */
 export interface Night { programme: Programme; own: { session: string; id: string; role: string }[] }
+/** No roles: on the site, but the server would refuse them for what the flyer says. */
 export interface Hit { id: string; name: string; sub: string; roles: PeopleRole[] }
 /** The people with exactly this name. `more`: the search was cut short, so there may be others. */
 export interface Found { hits: Hit[]; more: boolean }
@@ -111,8 +112,9 @@ export function planNight(night: Night, whos: readonly Who[]): NightPlan {
   const rows = toDraft(night.programme.sessions, night.programme.sessionPeople).filter((r) => !r.removed);
   const live = rows.flatMap((r) => (r.people ?? []).map((p) => ({ ...p, session: r.key })));
   const wanted = whos.filter((w) => !w.skipped);
+  // Once the admin picked one of two people with this name, the other one is somebody else.
   const is = (w: Who, p: { id: string; name: string; role: string | null }) =>
-    (w.person?.id === p.id || nameKey(p.name) === w.key) && (!w.role || p.role === w.role);
+    (w.person?.id === p.id || (!(w.chosen && w.person?.id) && nameKey(p.name) === w.key)) && (!w.role || p.role === w.role);
   const there = wanted.filter((w) => live.some((p) => is(w, p)));
   const missing = wanted.filter((w) => !there.includes(w));
   const own = live.filter((p) => night.own.some((o) => `s:${o.session}` === p.session && o.id === p.id && o.role === p.role));
@@ -187,7 +189,10 @@ export function programmeWith(night: Night, plan: NightPlan, people: ReadonlyMap
 }
 
 /** One date with guests on this card. */
-export interface GuestRow { id: string; date: string; night: Night | null; plan: NightPlan; on: boolean }
+export interface GuestRow {
+  /** What a tick is kept under. It names who would go, so a tick never takes off somebody who was added since. */
+  tick: string;
+  id: string; date: string; night: Night | null; plan: NightPlan; on: boolean }
 export interface GuestView {
   rows: GuestRow[];
   /** The people the ticked dates need, to ask about. */
@@ -206,7 +211,8 @@ export function guestView(dates: readonly { key: string; date: string; names: re
     const plan: NightPlan = gone || !night
       ? { state: 'still', note: `${gone ?? 'Not on the calendar'}: left alone`, now: [], already: [], fresh: [], replaced: [], hasOwn: false, same: false }
       : planNight(night, whos);
-    return { id, date, night, plan, on: plan.state !== 'still' && (ticks[id] ?? !plan.hasOwn) };
+    const tick = [id, ...plan.replaced.map((p) => p.id)].join('|');
+    return { id, tick, date, night, plan, on: plan.state !== 'still' && (ticks[tick] ?? !plan.hasOwn) };
   });
   const used = new Map(rows.filter((r) => r.on).flatMap((r) => r.plan.fresh).map((w) => [w.key, w]));
   // A name that was left out or picked stays on screen, so it can be put back or changed.
