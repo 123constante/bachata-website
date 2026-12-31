@@ -13,6 +13,7 @@ const h = vi.hoisted(() => ({
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     rpc: h.rpc, functions: { invoke: h.invoke },
+    from: (table: string) => { const q: any = { select: () => q, in: () => q, order: () => q, range: () => h.rpc(`table:${table}`, {}) }; return q; },
     storage: { from: () => ({ download: h.download, createSignedUrls: async (p: string[]) => ({ data: p.map((path) => ({ path, signedUrl: `https://signed/${path}` })), error: null }) }) },
   },
 }));
@@ -26,6 +27,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('../shareStore', () => ({ loadShares: async () => [], keepEncoded: vi.fn(), removeShare: vi.fn(), registerShareWorker: vi.fn() }));
 
 import InboxPage from '../InboxPage';
+import { fetchNights } from '../inboxApi';
 
 const C1 = '11111111-1111-4111-8111-111111111111', C2 = '22222222-2222-4222-8222-222222222222';
 const flyer = (e: object = {}) => ({ kind: 'one_off', title: 'Friday Fusion', venue_name: 'Sample Hall', start_time: '20:00', end_time: '23:30', dates: [{ date_start: '2027-01-08', year_printed: true }], ...e });
@@ -35,7 +37,7 @@ const FRIDAY = { series_id: 's1', name: 'Friday Fusion', status: 'live', organis
 const OTHER = { ...FRIDAY, series_id: 's2', name: 'Sunday Social', dates: [date('2027-01-10')] };
 
 /** A small copy of the server's rules: one card, one version, done answers a replay. */
-let db: { program?: any[]; rule?: string; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
+let db: { nights: Record<string, { type?: string; people?: any[]; own?: any[] }>; persons: any[]; made: any[]; programmes: any[]; program?: any[]; rule?: string; cards: any[]; series: any[]; dateVersion: number; holders: any; writes: any[]; people: number };
 let hook: ((fn: string, a: any) => any) | null;
 const ok = (data: unknown) => ({ data, error: null });
 async function server(fn: string, a: any): Promise<any> {
@@ -56,9 +58,27 @@ async function server(fn: string, a: any): Promise<any> {
     if (card.version !== a.p_expected_version) return ok({ ok: false, reason: 'stale_version', card: { ...card } });
     const first = a.p_items[0]?.envelope;
     if (first?.target_id.startsWith('o-') && first.expected_version !== db.dateVersion) return { data: null, error: { code: 'P0001', message: `version_conflict: expected ${first.expected_version}, got ${db.dateVersion}` } };
+    if (a.p_programmes.some((p: any) => p.expected_version !== db.dateVersion)) return ok({ ok: false, reason: 'stale_programme', dates: [], card: { ...card } });
+    db.programmes.push(a.p_programmes);
     db.writes.push(a.p_items);
     Object.assign(card, { status: 'done', version: card.version + 1 });
     return ok({ ok: true, replay: false, card: { ...card }, results: [] });
+  }
+  if (fn === 'organiser_occurrence_programmes_batch_v1') {
+    return ok(a.p_occurrence_ids.map((id: string) => {
+      const n = db.nights[id] ?? {};
+      return { ok: true, data: { occurrence_id: id, version: db.dateVersion, editable: true, sessions: [{ series_item_id: 'i', type: n.type ?? 'party', title: 'P', start_time: '19:00', end_time: '23:00', ends_next_day: false, level_keys: [], removed: false }], session_people: [{ series_item_id: 'i', people: [...(n.people ?? []), ...(n.own ?? [])] }] } };
+    }));
+  }
+  if (fn === 'table:event_occurrence_session_override_p5') return ok(Object.entries(db.nights).map(([id, n]) => ({ occurrence_id: id, program_item_id: 'i', people_added: n.own ?? [] })));
+  if (fn === 'table:event_occurrence_added_session_p5') return ok([]);
+  if (fn === 'organiser_search_people_v1') return ok(db.persons.filter((p) => p.roles.includes(a.p_role) && p.display_name.toLowerCase().includes(a.p_query.toLowerCase())));
+  if (fn === 'admin_add_named_person_v1') {
+    if (db.made.some((p) => p.id === a.p_request_id)) return ok({ status: 'added', profile_id: a.p_request_id, name: a.p_name });
+    const same = db.persons.filter((p) => p.display_name.toLowerCase() === a.p_name.toLowerCase());
+    if (same.length && !a.p_confirm_same_name) return ok({ status: 'same_name', matches: same.map((p) => ({ profile_id: p.id, name: p.display_name })) });
+    db.made.push({ id: a.p_request_id, name: a.p_name, role: a.p_role });
+    return ok({ status: 'added', profile_id: a.p_request_id, name: a.p_name });
   }
   if (fn === 'admin_event_workspace_p5') {
     const s = db.series.find((x) => x.series_id === a.p_series_id);
@@ -86,7 +106,7 @@ const text = (t: RegExp) => screen.findByText(t);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T12:00:00Z') });
-  db = { cards: [mk(C1), mk(C2, {}, { title: 'Sunday Social', dates: [{ date_start: '2027-01-10', year_printed: true }] })], series: [FRIDAY, OTHER], dateVersion: 3, holders: {}, writes: [], people: 0 };
+  db = { nights: {}, persons: [], made: [], programmes: [], cards: [mk(C1), mk(C2, {}, { title: 'Sunday Social', dates: [{ date_start: '2027-01-10', year_printed: true }] })], series: [FRIDAY, OTHER], dateVersion: 3, holders: {}, writes: [], people: 0 };
   hook = null; signal(true); sessionStorage.clear(); h.user = { id: 'u1' }; h.admin.isAdmin = true; window.scrollTo = vi.fn() as never;
   h.rpc.mockImplementation(server);
   h.download.mockResolvedValue({ data: new Blob(['x'], { type: 'image/webp' }), error: null });
@@ -322,15 +342,15 @@ describe('the venue', () => {
 
 describe('the picture', () => {
   beforeEach(() => { db.cards = [mk(C1, {}, { start_time: '19:00', end_time: '23:00' })]; });
-  it.each<[string, object, boolean]>([
+  it.each<[string, object, boolean, RegExp?]>([
     ['nothing else on it', {}, true],
-    ['a guest', { people: [{ name: 'Alex Example' }] }, false],
+    ['a guest', { people: [{ name: 'Alex Example' }] }, false, /^1 thing on the flyer differs/], // a row of its own now
     ['a price', { price: { text: '12' } }, false],
     ['a date that is not on the calendar', { dates: [{ date_start: '2027-01-09', year_printed: true }] }, false],
     ['no date', { dates: [] }, false],
-  ])('says everything matches only when it was all compared: %s', async (_n, e, all) => {
+  ])('says everything matches only when it was all compared: %s', async (_n, e, all, says = /^The time, venue and name we could read match/) => {
     db.cards = [mk(C1, {}, { start_time: '19:00', end_time: '23:00', ...e })];
-    show(); await text(all ? /^Everything on the flyer matches the calendar/ : /^The time, venue and name we could read match/);
+    show(); await text(all ? /^Everything on the flyer matches the calendar/ : says);
     expect(/Everything on the flyer matches/.test(document.body.textContent ?? '')).toBe(all);
   });
   it('another time on a date that is not on the calendar: it does not say the time matches, and the date picked then shows it', async () => {
@@ -345,7 +365,7 @@ describe('the picture', () => {
   });
   it('no picture and a guest: it does not say nothing differs', async () => {
     db.cards = [mk(C1, { image_paths: [] }, { start_time: '19:00', end_time: '23:00', people: [{ name: 'Alex Example' }] })];
-    show(); await text(/^Not everything compared$/);
+    show(); await text(/^Something changed$/); // was "Not everything compared": the guest is a row of its own now
     expect(document.body.textContent).not.toContain('Nothing differs');
   });
   it.each([['four weeks apart', ['2027-01-08', '2027-02-05', '2027-03-05']], ['some a week apart', ['2027-01-08', '2027-01-15', '2027-02-05']]])('a monthly event never says a weekday or every week: %s', async (_n, days) => {
@@ -434,7 +454,211 @@ describe('which event', () => {
   });
 });
 
+const ALEX = { id: 'alex', display_name: 'Alex Example', dj_name: null, roles: ['djing'], city_name: 'London' };
+const guestCard = (o: object = {}, extra: object = {}) => { db.cards = [mk(C1, { image_paths: [], ...extra }, { start_time: '19:00', end_time: '23:00', people: [{ name: 'Alex Example', role: 'DJ' }], ...o })]; };
+const added = () => db.programmes.flat().map((p) => [p.occurrence_id, ...p.sessions.flatMap((s: any) => (s.people_add ?? []).map((x: any) => x.profile_id))]);
+const dropped = () => db.programmes.flat().flatMap((p) => p.sessions.flatMap((s: any) => s.people_remove ?? []));
+const own = (id: string, name: string) => ({ profile_id: id, display_name: name, role: 'djing' });
+const pressed = async (name: RegExp) => (await btn(name)).getAttribute('aria-pressed');
+
+describe('a guest on one date', () => {
+  beforeEach(() => { db.persons = [ALEX]; guestCard(); });
+  it('no guest yet: ticked, two taps save once, and a second save writes nothing', async () => {
+    db.nights['o-2027-01-08'] = { people: [own('w', 'DJ Weekly')] };
+    show(); expect(await pressed(/People and guest/)).toBe('true');
+    expect((await btn(/People and guest/)).textContent).toContain('DJ Weekly');
+    const save = await btn('Save 1 change to Fri 8 Jan');
+    fireEvent.click(save); fireEvent.click(save);
+    await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(added()).toEqual([['o-2027-01-08', 'alex']]);
+    expect(dropped()).toEqual([]);
+    expect(applies()).toHaveLength(1);
+    cleanup(); show(); await text(/This flyer is saved/);
+  });
+  it('its own guest: not ticked; ticked it takes that guest off and says so', async () => {
+    db.nights['o-2027-01-08'] = { own: [own('g', 'DJ Old')] };
+    show(); expect(await pressed(/People and guest/)).toBe('false');
+    await text(/Takes DJ Old off this date/);
+    await tap(/People and guest/); await tap('Save 1 change to Fri 8 Jan');
+    await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(dropped()).toEqual(['g']);
+  });
+  it('already on the date: no row, and only then everything matches', async () => {
+    db.nights['o-2027-01-08'] = { people: [own('alex', 'ALEX EXAMPLE')] };
+    guestCard({}, { image_paths: ['a.webp'] });
+    show(); await text(/Everything on the flyer matches the calendar/);
+    expect(screen.queryByText('People and guest')).toBeNull();
+    cleanup(); guestCard({ price: { amount: 5 } }, { image_paths: ['a.webp'] });
+    show(); await text(/The time, venue and name we could read match/);
+  });
+  it('a time and a guest in one save: the new times go with the guest', async () => {
+    guestCard({ start_time: '20:00', end_time: '01:00' });
+    show(); await tap(/^Time/); await tap('Save 2 changes to Fri 8 Jan');
+    await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(db.writes[0][0].envelope).toMatchObject({ expected_version: 3, command: { kind: 'occurrence.set_time' } });
+    expect(db.programmes[0][0]).toMatchObject({ expected_version: 3, sessions: [{ start_time: '20:00', end_time: '01:00', ends_next_day: true }] });
+  });
+  it('the date changed since: nothing saved, the next save sends the new version', async () => {
+    show(); await btn('Save 1 change to Fri 8 Jan'); db.dateVersion = 4;
+    await tap('Save 1 change to Fri 8 Jan'); await text(/The event changed since/);
+    expect(db.programmes).toHaveLength(0);
+    await tap('Save 1 change to Fri 8 Jan');
+    await waitFor(() => expect(db.programmes[0]?.[0].expected_version).toBe(4));
+  });
+  it('the server names the date it refused', async () => {
+    hook = (fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { code: 'P0001', message: 'permission_denied: programme edit on a cancelled date is not allowed', details: 'programme_item:0' } } : null);
+    show(); await tap('Save 1 change to Fri 8 Jan');
+    await text(/Fri 8 Jan: This date is cancelled, so its schedule cannot be changed. Nothing was saved./);
+  });
+  it('no party on the date: said, nothing to tick', async () => {
+    db.nights['o-2027-01-08'] = { type: 'class' };
+    show(); await text(/No party on this date for Alex Example/);
+    expect(screen.queryByRole('button', { name: /People and guest/ })).toBeNull();
+  });
+  it('the search fails: Save waits, the rest can be saved, Look again works', async () => {
+    guestCard({ venue_name: 'Dance Loft' });
+    hook = (fn) => (fn === 'organiser_search_people_v1' ? { data: null, error: { message: 'boom' } } : null);
+    show(); await text(/We could not look up the names/);
+    expect(((await btn(/^Save 1 change/)) as HTMLButtonElement).disabled).toBe(true);
+    hook = null; await tap('Look again');
+    await waitFor(async () => expect(((await btn(/^Save 1 change/)) as HTMLButtonElement).disabled).toBe(false));
+  });
+  it('the programme cannot be read: an error with Try again', async () => {
+    hook = (fn) => (fn === 'organiser_occurrence_programmes_batch_v1' ? { data: null, error: { message: 'boom' } } : null);
+    show(); await text(/Could not load the event/);
+    hook = null; await tap('Try again'); await btn(/People and guest/);
+  });
+  it('a card with a date note never says nothing differs', async () => {
+    guestCard({ people: [], dates: [{ date_start: '2027-01-09', year_printed: true }] });
+    show(); await text(/is not on the calendar/); await tap('Fri 8 Jan');
+    await text(/^Not everything compared$/);
+    expect(document.body.textContent).not.toContain('Nothing differs');
+  });
+});
+
+describe('who the guest is', () => {
+  const OTHER_ALEX = { ...ALEX, id: 'alex2', city_name: 'Bristol' };
+  it('two people: none picked, the pick survives a reload, then it saves that one', async () => {
+    db.persons = [ALEX, OTHER_ALEX]; guestCard();
+    show(); await text(/two people have this name/); await text(/Say who Alex Example is first/);
+    await tap(/Bristol/); cleanup(); show();
+    expect(await pressed(/Bristol/)).toBe('true');
+    await tap('Save 1 change to Fri 8 Jan');
+    await waitFor(() => expect(added()).toEqual([['o-2027-01-08', 'alex2']]));
+    expect(db.made).toHaveLength(0);
+  });
+  it('nobody: made only on Save, and a save that fails then works makes one person', async () => {
+    guestCard(); let fail = true;
+    hook = (fn) => (fn === 'flyer_inbox_apply_v1' && fail ? { data: null, error: { message: 'boom' } } : null);
+    show(); await tap(/Add a new person/);
+    fireEvent.change(await screen.findByLabelText('Their name'), { target: { value: 'Alexa Example' } });
+    expect(db.made).toHaveLength(0);
+    await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(applies()).toHaveLength(1));
+    await screen.findByRole('alert'); fail = false; cleanup(); show();
+    await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(db.made).toMatchObject([{ name: 'Alexa Example', role: 'djing' }]);
+    expect(added()).toEqual([['o-2027-01-08', db.made[0].id]]);
+  });
+  it('the answer to "add" was lost: asking again uses the same id', async () => {
+    guestCard(); let lost = true;
+    hook = async (fn, a) => { if (fn !== 'admin_add_named_person_v1' || !lost) return null; lost = false; db.made.push({ id: a.p_request_id, name: a.p_name }); return { data: null, error: { message: 'TypeError: Failed to fetch' } }; };
+    show(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan'); await text(/No signal, so this is not saved yet/);
+    await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(db.made).toHaveLength(1);
+  });
+  it('the site has that name already: they are offered, and a new one is made only when asked again', async () => {
+    db.persons = [{ ...ALEX, roles: ['teaching'] }]; guestCard();
+    show(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
+    await text(/already has someone called Alex Example/); await text(/Already on the site/);
+    expect([db.made.length, applies().length]).toEqual([0, 0]);
+    await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
+    await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect(db.made).toHaveLength(1);
+  });
+  it('saved on another phone meanwhile: no new person, no second write', async () => {
+    guestCard(); show(); await tap(/Add a new person/); await btn('Save 1 change to Fri 8 Jan');
+    Object.assign(db.cards[0], { status: 'done', version: 2 });
+    await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(where).not.toContain(C1));
+    expect([db.made.length, db.programmes.length]).toEqual([0, 0]);
+  });
+  it('no role on the flyer and a new person: DJ or Teacher is asked', async () => {
+    guestCard({ people: [{ name: 'Alex Example' }] });
+    show(); await tap(/Add a new person/); await text(/Say if Alex Example is a DJ or a teacher first/);
+    await tap('DJ'); await tap('Save 1 change to Fri 8 Jan');
+    await waitFor(() => expect(db.made).toMatchObject([{ role: 'djing' }]));
+  });
+  it('left out, and put back', async () => {
+    guestCard(); show(); await tap('Leave Alex Example out'); await text(/Alex Example is left out/);
+    await tap('Put Alex Example back'); await text(/Say who Alex Example is first/);
+  });
+});
+
+describe('guests for many dates', () => {
+  const g = (d: string, ...names: string[]) => ({ date: d, names });
+  const poster = (guests: object[]) => { db.cards = [mk(C1, {}, { dates: [], people: [{ name: 'Alex Example', role: 'DJ' }], date_guests: guests })]; };
+  beforeEach(() => {
+    db.persons = [ALEX];
+    db.series = [{ ...FRIDAY, dates: [...FRIDAY.dates, date('2027-01-22'), date('2027-01-29', { cancelled: true })] }];
+    db.nights = { 'o-2027-01-15': { own: [own('g', 'DJ Old')] }, 'o-2027-01-22': { own: [own('alex', 'Alex Example')] } };
+    poster(['2026-12-25', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29', '2027-02-05'].map((d) => g(d, 'Alex Example')));
+  });
+  it('opens from the inbox, ticks the empty date, saves the guest only', async () => {
+    show(''); fireEvent.click((await screen.findAllByRole('button', { name: /Friday Fusion/ }))[0]); await text(/^Guests for 6 dates$/);
+    for (const said of [/Alex Example: already right/, /Date passed: left alone/, /Cancelled: left alone/, /Not on the calendar: left alone/]) await text(said);
+    expect([await pressed(/^.?Fri 8 Jan/), await pressed(/^.?Fri 15 Jan/)]).toEqual(['true', 'false']);
+    await tap('Save the guest on 1 date'); await waitFor(() => expect(db.programmes).toHaveLength(1));
+    expect([added(), dropped(), db.writes]).toEqual([[['o-2027-01-08', 'alex']], [], [[]]]);
+    expect(h.upload).not.toHaveBeenCalled();
+    await text(/Saved: guest on 1 date of Friday Fusion/);
+  });
+  it('a ticked date loses its own guest; the tick stays through a reload; no signal keeps it', async () => {
+    show(); await tap(/^.?Fri 15 Jan/); cleanup(); show(); await btn('Save the guest on 2 dates');
+    hook = (fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { message: 'TypeError: Failed to fetch' } } : null); signal(false);
+    await tap('Save the guest on 2 dates'); await text(/No signal, so this is not saved yet/);
+    hook = null; signal(true); await tap('Save the guest on 2 dates');
+    await waitFor(() => expect(dropped()).toEqual(['g']));
+    expect(added()).toHaveLength(2);
+  });
+  it('midnight passes with the card open: nothing saved, the passed date is left alone', async () => {
+    db.series = [{ ...FRIDAY, dates: [date('2026-12-31'), date('2027-01-08')] }]; db.nights = {};
+    poster([g('2026-12-31', 'Alex Example'), g('2027-01-08', 'Alex Example')]);
+    show(); await btn('Save the guest on 2 dates'); vi.setSystemTime(new Date('2027-01-01T00:05:00Z'));
+    await tap('Save the guest on 2 dates'); await text(/Thu 31 Dec has passed, so nothing was saved/);
+    expect(applies()).toHaveLength(0);
+    await btn('Save the guest on 1 date');
+  });
+  it('31 dates go in one save, asked for once', async () => {
+    const days = Array.from({ length: 31 }, (_, i) => new Date(Date.UTC(2027, 0, 8 + 7 * i)).toISOString().slice(0, 10));
+    db.series = [{ ...FRIDAY, dates: days.map((x) => date(x)) }]; db.nights = {}; poster(days.map((x) => g(x, 'Alex Example')));
+    show(); await btn('Save the guest on 31 dates');
+    expect(h.rpc.mock.calls.filter(([fn]) => fn === 'organiser_occurrence_programmes_batch_v1')).toHaveLength(1);
+    await tap('Save the guest on 31 dates'); await waitFor(() => expect(db.programmes[0]).toHaveLength(31));
+  });
+  it('a date\u2019s own people: over 100 rows are all read, and a session added for that date counts too', async () => {
+    let page = 0;
+    hook = (fn) => {
+      if (fn === 'table:event_occurrence_added_session_p5') return ok([{ id: 'x', occurrence_id: 'o1', event_occurrence_added_session_people_p5: [{ profile_id: 'b', role: 'teaching' }] }]);
+      if (fn !== 'table:event_occurrence_session_override_p5') return null;
+      page += 1;
+      return ok(page === 1 ? Array.from({ length: 100 }, (_, i) => ({ occurrence_id: 'o1', program_item_id: `i${i}`, people_added: null })) : [{ occurrence_id: 'o1', program_item_id: 'last', people_added: [{ profile_id: 'a', role: 'djing' }] }]);
+    };
+    expect((await fetchNights(['o1']))[0].own).toEqual([{ date: 'o1', session: 'last', id: 'a', role: 'djing' }, { date: 'o1', session: 'x', id: 'b', role: 'teaching' }]);
+  });
+  it('not sure which event: it is asked, then the same card opens', async () => {
+    db.series = [{ ...FRIDAY, name: 'Sample Night' }, { ...FRIDAY, series_id: 's2', name: 'Another Night' }];
+    show(); await text(/Which event is this flyer for/);
+    fireEvent.click((await screen.findAllByRole('button', { name: /Sample Night/ }))[0]);
+    await text(/^Guests for 6 dates$/);
+  });
+});
+
 describe('every week', () => {
+  it('a series that is not weekly is not said to change every week', async () => {
+    db.rule = 'monthly'; db.series = [{ ...FRIDAY, dates: ['2027-01-08', '2027-02-05'].map((x) => date(x)) }];
+    db.cards = [mk(C1, {}, { start_time: '19:00', end_time: '23:00', dates: [] })];
+    show(); await tap('Use for every date'); await tap('Save for every date');
+    await text(/Saved: new picture on Friday Fusion, every date\./);
+  });
   it('a weekly flyer asks one date or every week, and changes the event once', async () => {
     db.cards = [mk(C1, {}, { kind: 'weekly', dates: [{ weekday_printed: 'Friday' }] })];
     show(); await text(/Say if it is one date or every week/);
