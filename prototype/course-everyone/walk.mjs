@@ -65,6 +65,20 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
 
 // One check for each defect of the screen review (fix-brief.md). Each failed on the screens before the fix.
 const REVIEW = {
+  '1 edit after live: by way of Pick the days': ['edit', async ({ tap, on, page }) => {
+    await tap(/^Days and times/); await on('first'); await tap('Tue'); await tap('Back'); await on('edit'); await tap(/^Classes/); await on('many');
+    await tap('Pick the days'); await on('first'); await tap('Thu'); await tap('Save'); await page.waitForSelector('#main-content [data-screen="edit"]', { timeout: 5000 });
+  }],
+  '9 a new answer is not replaced by the unticked one': ['account-new', async ({ tap, on, has }) => {
+    await tap('Leave out Venue'); await tap('Publish'); await on('venue'); await tap(/Example Hall/); await tap('Next'); await on('check');
+    await tap('Leave out Venue'); await tap('Put Venue back'); await has('Example Hall');
+  }],
+  '8 found nothing leaves the venue list alone': ['read-empty', async ({ tap, on, page }) => {
+    await tap('Type it in'); await on('name'); await page.getByLabel('Course name').fill('Sunday Steps'); await tap('Next');
+    await on('first'); await tap('Tue'); await page.getByLabel('Start time').fill('19:00'); await page.getByLabel('End time').fill('20:00'); await tap('Next');
+    await on('many'); await tap('6'); await page.getByLabel('First class').fill('2027-01-12'); await tap('Next');
+    await on('venue'); await tap(/Example Hall/);
+  }],
   '1 edit after live returns to Edit': ['edit', async ({ tap, on }) => { await on('edit'); await tap(/^Name/); await on('name'); await tap('Save'); await on('edit'); }],
   '2 live course is done, the next starts blank': ['account-one-page', async ({ tap, on, page, no, has }) => {
     await tap('Publish'); await on('live'); await has('Bachata for Beginners'); await tap('Edit'); await on('edit'); await has('Example Dance Studio'); await tap('Back');

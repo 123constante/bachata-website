@@ -14,7 +14,7 @@ import { AppChrome } from '@/components/AppChrome';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
 import { BLANK, FULL, READS, type Answers, type Changed } from './data';
-import { KEYS, LINES, SCREENS, Sheet, gaps, type Flags, type P } from './screens';
+import { KEYS, LINES, SCREENS, WHY, Sheet, gaps, type Flags, type P } from './screens';
 import cases from './cases.json';
 
 // `a` is what the screen shows. Once a course is live there are two sets of answers: that course and the one being made;
@@ -47,7 +47,9 @@ const golive = (v: State): State => ({
 function step(was: State, act: string, val?: unknown): State {
   // A read that failed still keeps the flyer photo (a pasted link is kept as typed).
   const failed = was.s === 'read' && !!(was.f.refused || was.f.noAccess || was.f.err || was.f.empty);
-  const v = failed && was.f.from !== 'link' && ['hand', 'go', 'back'].includes(act) ? { ...was, a: { ...was.a, photo: true } } : was;
+  const leaving = failed && ['hand', 'go', 'back'].includes(act);
+  // "Found nothing" is about that one read: it must not empty the venue list later.
+  const v = leaving ? { ...was, a: was.f.from === 'link' ? was.a : { ...was.a, photo: true }, f: { ...was.f, empty: false } } : was;
   const go = (s: string, extra: Partial<State> = {}): State => ({ ...v, sheet: '', ...extra, s, hist: s === v.s ? v.hist : [...v.hist, v.s] });
   const set = (patch: Partial<Answers>, extra: Partial<State> = {}): State => ({ ...v, ...extra, a: { ...v.a, ...patch } });
   const toggle = <X,>(list: X[], x: X) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
@@ -68,7 +70,7 @@ function step(was: State, act: string, val?: unknown): State {
     case 'hand': { const g = gaps(v.a)[0]?.k ?? 'check'; return go(SCREEN_OF[g] ?? g, { chain: g !== 'check', f: { ...v.f, from: '' } }); }
     case 'next': {
       // Saved from Edit goes back to Edit, never to the check page with its Publish.
-      if (!v.chain) return v.hist.at(-1) === 'edit' ? { ...v, sheet: '', s: 'edit', hist: v.hist.slice(0, -1) } : go('check');
+      if (!v.chain) return v.live ? { ...v, sheet: '', s: 'edit', hist: v.hist.slice(0, v.hist.lastIndexOf('edit')) } : go('check');
       const g = gaps(v.a)[0]?.k;
       return go(g ? SCREEN_OF[g] ?? g : 'check', { chain: !!g });
     }
@@ -97,7 +99,8 @@ function step(was: State, act: string, val?: unknown): State {
       const k = val as keyof typeof KEYS;
       const out = { ...v.a.out };
       const left = out[k];
-      if (left) { delete out[k]; return set({ ...left.data, out }); }
+      // Answered again since it was left out: the tick leaves the new answer out, never brings the old one back.
+      if (left && WHY[k](v.a)) { delete out[k]; return set({ ...left.data, out }); }
       const line = LINES.find((l) => l.k === k)!;
       const data = Object.fromEntries(KEYS[k].map((key) => [key, v.a[key]])) as Partial<Answers>;
       const blank = Object.fromEntries(KEYS[k].filter((key) => key !== 'often').map((key) => [key, BLANK[key]])) as Partial<Answers>;
