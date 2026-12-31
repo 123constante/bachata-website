@@ -11,15 +11,16 @@ import { publicEventPath } from '../shared/editorGuards';
 import { invalidatePublicEventCaches } from '../shared/publicCache';
 import { loadVenueOptions, venueOptionsQueryKey } from '../shared/publicVenues';
 import { eventWorkspaceQueryKey, fetchEventWorkspace } from '../shared/runCommands';
-import { fetchDateDetailBatched } from '../shared/selfServeApi';
+import { fetchDateDetailBatched, occurrenceProgrammeQueryKey } from '../shared/selfServeApi';
 import { saveCard, targetOf } from './applyCard';
 import Card, { type CardProps, type EventView } from './Card';
 import {
-  BINNED, canOpen, eventIndex, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, offline, stageOf, type Draft,
+  BINNED, canOpen, eventIndex, everyWord, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, namesOn, offline, stageOf, type Draft,
 } from './cardData';
 import { canEveryWeek, planChanges, type PlanInput, type Scope } from './changePlan';
+import { guestView, mergeNames, nameKey } from './guestPlan';
 import { NoAccess } from './Inbox';
-import { fetchInbox, fetchMatchData, fetchPictures, isNoAccess, parseRead, readAgain, saveStatus, toRow, type InboxCard, type InboxList } from './inboxApi';
+import { fetchInbox, fetchMatchData, fetchNights, fetchPictures, findPeople, isNoAccess, parseRead, readAgain, saveStatus, toRow, type InboxCard, type InboxList } from './inboxApi';
 import type { MatchSeries } from './match';
 
 export default function CardPage({ userId, cardId }: { userId: string; cardId: string }) {
@@ -54,7 +55,8 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const pictures = useQuery({ queryKey: ['flyer-inbox', userId, 'pictures', paths], queryFn: () => fetchPictures(paths), enabled: paths.length > 0, ...ask, refetchOnMount: true, staleTime: 50 * 60_000, refetchInterval: 50 * 60_000 });
 
   const stage = card && all ? stageOf(card, all, kept, now) : null;
-  const about = stage?.s === 'event' ? stage.about : null;
+  const about = stage?.s === 'event' || stage?.s === 'dates' ? stage.about : null;
+  const many = stage?.s === 'dates';
   const seriesId = about?.series.series_id;
   const dateId = about?.date?.occurrence_id;
   const ws = useQuery({ queryKey: [...eventWorkspaceQueryKey(seriesId), 'flyer'], queryFn: () => fetchEventWorkspace(seriesId as string), enabled: !!seriesId, ...ask });
@@ -64,11 +66,19 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const ownIds = ownDates.map((x) => x.occurrence_id);
   const own = useQuery({ queryKey: ['flyer-inbox', userId, 'own', ownIds], queryFn: () => fetchDates(ownIds), enabled: ownIds.length > 0 && kept.scope === 'every', ...ask });
 
-  const canEvery = !!ws.data && canEveryWeek(ws.data);
+  // The days this card can give a guest to, and who is named for each.
+  const guestDays = !about ? [] : many ? about.nights.map((x) => ({ key: x.id ?? x.date, ...x }))
+    : about.date && namesOn(about).length ? [{ key: 'guest', id: about.date.occurrence_id as string | null, date: about.date.date, gone: null, names: namesOn(about) }] : [];
+  const nightIds = guestDays.flatMap((x) => (x.id && !x.gone ? [x.id] : []));
+  const nights = useQuery({ queryKey: ['flyer-inbox', userId, 'nights', nightIds], queryFn: () => fetchNights(nightIds), enabled: nightIds.length > 0, ...ask });
+  const asked = mergeNames(guestDays.filter((x) => !x.gone).flatMap((x) => x.names));
+  const lookup = useQuery({ queryKey: ['flyer-inbox', userId, 'who', asked.map((x) => `${x.role ?? ''}|${nameKey(x.name)}`)], queryFn: () => findPeople(asked), enabled: asked.length > 0, ...ask });
+
+  const canEvery = !many && !!ws.data && canEveryWeek(ws.data);
   // A flyer with its own printed date is about that date; one that says "every Friday" could mean either.
   const scope: Scope | null = !canEvery ? 'one' : kept.scope ?? (about && !about.pickDate && !about.recurring ? 'one' : null);
   // Ticks belong to the event and date they were made for. When either changes underneath, none are left on.
-  const sheet = `${card ? eventIndex(card, kept) : ''}|${seriesId ?? ''}|${scope === 'every' ? 'every' : dateId ?? ''}`;
+  const sheet = `${card ? eventIndex(card, kept) : ''}|${seriesId ?? ''}|${many ? 'dates' : scope === 'every' ? 'every' : dateId ?? ''}`;
   const d: Draft = kept.for && kept.for !== sheet ? { ...kept, k: {} } : kept;
   const set = (next: Draft) => {
     const draft = { ...next, for: sheet };
@@ -76,13 +86,18 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     keepDraft(userId, cardId, draft);
     setProblem('');
   };
-  const ready = !!about && !!ws.data && !!venues.data && (!dateId || !!detail.data) && (scope !== 'every' || !ownIds.length || !!own.data);
+  const ready = !!about && !!ws.data && !!venues.data && (!dateId || !!detail.data) && (scope !== 'every' || !ownIds.length || !!own.data) && (!nightIds.length || !!nights.data);
   const input = ready && about && ws.data && venues.data
     ? { scope: scope ?? 'one', facts: about.facts, words: about.words, ws: ws.data, detail: detail.data ?? null, series: about.series, venues: venues.data } satisfies PlanInput
     : null;
   const plan = input && planChanges(input);
+  const guests = guestDays.length && ready
+    ? guestView(guestDays.map((x) => ({ ...x, night: nights.data?.find((night) => night.programme.occurrenceId === x.id) ?? null })), asked.length ? lookup.data ?? null : {}, lookup.isError && !lookup.isFetching, d.people ?? {}, d.k)
+    : null;
+  // Names were compared only with one date, and only when that is the day they are printed for.
+  const namesCompared = !!guests && scope !== 'every' && !!about?.nights.every((x) => x.date === about.date?.date);
   const event: EventView | null = plan && ws.data && seriesId
-    ? { plan, scope, canEvery, ownPictures: ownDates.map((x) => ({ id: x.occurrence_id, date: x.date })), publicHref: publicEventPath(ws.data.series), editorHref: P3_PATHS.event(seriesId) }
+    ? { guests, notCompared: !!about && (about.restNotCompared || (about.notCompared && !namesCompared)), plan, scope, canEvery, ownPictures: ownDates.map((x) => ({ id: x.occurrence_id, date: x.date })), publicHref: publicEventPath(ws.data.series), editorHref: P3_PATHS.event(seriesId) }
     : null;
 
   const venueId = plan?.venueId ?? null;
@@ -91,12 +106,13 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const peopleKey = ['flyer-inbox', userId, 'people', target, venueId];
   const people = useQuery({ queryKey: peopleKey, queryFn: () => checkVenuePeople(target as NonNullable<typeof target>, venueId), enabled: asksPeople, ...ask });
 
-  const reads = [ws, detail, venues, ...(d.scope === 'every' ? [own] : [])];
+  const reads = [ws, detail, venues, nights, ...(d.scope === 'every' ? [own] : [])];
   const eventError = reads.some((q) => q.isError && !q.data);
   const refreshEvent = () => Promise.all([
     qc.invalidateQueries({ queryKey: ['flyer-inbox', userId, 'calendar'] }),
     qc.invalidateQueries({ queryKey: ['flyer-inbox', userId, 'date'] }),
     qc.invalidateQueries({ queryKey: ['flyer-inbox', userId, 'own'] }),
+    qc.invalidateQueries({ queryKey: ['flyer-inbox', userId, 'nights'] }),
     qc.invalidateQueries({ queryKey: ['flyer-inbox', userId, 'people'] }),
     seriesId ? qc.invalidateQueries({ queryKey: eventWorkspaceQueryKey(seriesId) }) : null,
   ]);
@@ -137,7 +153,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     if (!card || lock.current) return;
     const ev = eventIndex(card, kept);
     // Kept on this phone first, so no signal or a reload never loses it.
-    set({ ev: d.ev, search: d.search, series: series.series_id, k: {} });
+    set({ ev: d.ev, search: d.search, people: d.people, series: series.series_id, k: {} });
     setPicking(false);
     window.scrollTo(0, 0);
     void once('other', async () => {
@@ -158,6 +174,9 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     if (!card || !input || !plan || !about) return;
     const usePicture = paths.length > 0 && (onlyPicture || !!d.k.pic);
     const rows = new Set(onlyPicture ? [] : plan.rows.filter((r) => !r.why && d.k[r.id]).map((r) => r.id));
+    const guestRows = onlyPicture || chosen === 'every' ? [] : (guests?.rows ?? []).filter((r) => r.on);
+    let mine: Draft = { ...d, for: sheet };
+    const keepMine = (more: Partial<Draft>) => { mine = { ...mine, ...more }; keepDraft(userId, cardId, mine); if (alive.current) setD(mine); };
     const uploaded = d.cover?.series === about.series.series_id ? d.cover.url : null;
     const out = await saveCard({
       card, input: { ...input, scope: chosen }, plan, rows,
@@ -165,22 +184,26 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
       ownPictures: chosen === 'every' && usePicture ? (own.data ?? []).filter((x) => d.k[x.occurrenceId]).map((x) => ({ id: x.occurrenceId, version: x.version })) : [],
       people: people.data ?? null,
       // Kept, so saving again after a failure does not upload it twice.
-      onUploaded: (url) => { const next = { ...d, cover: { series: about.series.series_id, url } }; keepDraft(userId, cardId, next); if (alive.current) setD(next); },
+      onUploaded: (url) => keepMine({ cover: { series: about.series.series_id, url } }),
+      guests: guestRows, who: d.people ?? {}, onPeople: (next) => keepMine({ people: next }),
     });
     if (out.ok === true) {
       adopt(out.card);
       void refreshEvent();
+      for (const r of guestRows) if (r.night) void qc.invalidateQueries({ queryKey: occurrenceProgrammeQueryKey(r.night.programme.occurrenceId) });
+      if (guestRows.length) for (const key of ['organiser-people-picker', 'organiser-people-browse']) void qc.invalidateQueries({ queryKey: [key] });
       invalidatePublicEventCaches(qc);
-      const n = rows.size + (usePicture ? 1 : 0);
-      const where = chosen === 'every' ? 'every week' : `${about.date ? shortLabel(about.date.date) : 'one date'} only`;
+      const n = rows.size + (usePicture ? 1 : 0) + (many ? 0 : guestRows.length);
+      const where = chosen === 'every' ? (everyWord(about, plan.monthly) === 'date' ? 'every date' : 'every week') : `${about.date ? shortLabel(about.date.date) : 'one date'} only`;
       finish(out.replay ? 'This flyer was already saved, so nothing was written again.'
+        : many ? `Saved: guest on ${guestRows.length} ${guestRows.length === 1 ? 'date' : 'dates'} of ${about.series.name}.`
         : onlyPicture ? `Saved: new picture on ${about.series.name}, ${where}.`
         : `Saved: ${n} ${n === 1 ? 'change' : 'changes'} on ${about.series.name}, ${where}.${people.data?.holders && rows.has('venue') ? ' People with a place get an email.' : ''}`);
       return;
     }
     adopt(out.card);
     if (out.reload === 'card' && !out.card) await cardQ.refetch();
-    if (out.reload === 'event') await refreshEvent();
+    if (out.reload === 'event') { setNow(new Date()); await refreshEvent(); }
     if (out.reload === 'people') await people.refetch();
     if (alive.current) setProblem(out.say);
   });
@@ -234,7 +257,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     people: !asksPeople ? { state: 'none' } : people.isError ? { state: 'failed' } : people.data && !people.isFetching ? { state: 'known', ...people.data } : { state: 'asking' },
     busy: !!busy, saving: busy === 'save', position: at < 0 ? '' : `${at + 1} of ${todo.length}`,
     onBack: toList, onBin: bin, onPicking: (on) => { setPicking(on); setToast(''); window.scrollTo(0, 0); },
-    onOther: several && stage.s !== 'several' ? () => set({ ev: -1, k: {} }) : undefined, onChoose: choose, onSave: save, onReadAgain: again, onRetryPeople: () => void people.refetch(),
+    onOther: several && stage.s !== 'several' ? () => set({ ev: -1, people: d.people, k: {} }) : undefined, onLookAgain: () => void lookup.refetch(), onChoose: choose, onSave: save, onReadAgain: again, onRetryPeople: () => void people.refetch(),
   };
   return (
     <>

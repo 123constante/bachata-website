@@ -3,11 +3,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { uploadEventPicture } from '../events/media';
 import { cityForVenue } from '../p3/data/details';
 import { checkVenuePeople, type VenuePeople, type VenueTarget } from '../p3/data/venueChange';
-import { commandErrorMessage, isNetworkFailure, isVersionConflict } from '../shared/selfServeErrors';
+import { commandErrorMessage, isNetworkFailure, isVersionConflict, programmeErrorCopy } from '../shared/selfServeErrors';
 import type { CommandEnvelope } from '../shared/seriesCommands';
-import { offline } from './cardData';
+import { fetchCard, offline } from './cardData';
 import { commandsFor, type Plan, type PlanInput, type Ticked } from './changePlan';
-import { saveStatus, type InboxCard } from './inboxApi';
+import { askId, nameKey, passedSince, programmeWith, type GuestRow, type PeopleDraft, type ProgrammeItem } from './guestPlan';
+import { addNamedPerson, saveStatus, type InboxCard } from './inboxApi';
 import { shortLabel } from '../p3/v2/whenModel';
 
 type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: unknown }> };
@@ -28,9 +29,9 @@ const REFUSED: Record<string, { say: string; reload?: 'card' | 'event' }> = {
   stale_programme: { say: 'The event changed since you opened this. Here is the latest: check it, then save again.', reload: 'event' },
 };
 
-async function sendApply(card: InboxCard, commands: CommandEnvelope[]): Promise<Applied> {
+async function sendApply(card: InboxCard, commands: CommandEnvelope[], programmes: ProgrammeItem[]): Promise<Applied> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('flyer_inbox_apply_v1', {
-    p_card_id: card.id, p_expected_version: card.version, p_items: commands.map((envelope) => ({ envelope })), p_programmes: [],
+    p_card_id: card.id, p_expected_version: card.version, p_items: commands.map((envelope) => ({ envelope })), p_programmes: programmes,
   });
   if (error) throw error;
   const r = data as { ok?: unknown; replay?: unknown; reason?: unknown; card?: InboxCard; dates?: { date?: string }[] } | null;
@@ -54,13 +55,55 @@ export interface SaveInput {
   /** The people shown on screen for the new venue. */
   people: VenuePeople | null;
   onUploaded: (url: string) => void;
+  /** The ticked dates that get a guest, and who the names are. */
+  guests: GuestRow[];
+  who: PeopleDraft;
+  /** Keeps what was learnt about the people, so saving again never makes a second one. */
+  onPeople: (who: PeopleDraft) => void;
 }
 
 const samePeople = (a: VenuePeople, b: VenuePeople | null) => !!b && a.holders === b.holders && a.guestList === b.guestList;
 
+const passed = (row: GuestRow): Applied => ({ ok: false, say: `${shortLabel(row.date)} has passed, so nothing was saved. Check the dates, then save again.`, reload: 'event' });
+
+/** Who each name is; the new ones are made now. An answer instead of ids: nothing more is saved. */
+async function peopleFor(card: InboxCard, guests: GuestRow[], before: PeopleDraft, keep: (who: PeopleDraft) => void): Promise<Map<string, string> | Applied> {
+  const ids = new Map<string, string>();
+  let who = before;
+  const fresh = new Map(guests.flatMap((g) => g.plan.fresh).map((w) => [w.key, w]));
+  const isNew = [...fresh.values()].filter((w) => !w.person?.id);
+  if (isNew.length) {
+    // Another phone may have saved this card already: then nobody is made for it.
+    const live = await fetchCard(card.id);
+    if (!live) return { ok: false, ...REFUSED.not_found };
+    if (live.status === 'done') return { ok: true, replay: true, card: live };
+    if (live.version !== card.version) return { ok: false, ...REFUSED.stale_version, card: live };
+  }
+  for (const w of fresh.values()) {
+    if (!w.role || !w.person || w.need) return { ok: false, say: w.need ?? 'Say who the guest is first. Nothing was saved.' };
+    if (w.person.id) { ids.set(w.key, w.person.id); continue; }
+    const name = w.person.name.replace(/\s+/g, ' ').trim();
+    const ask = askId(who, w);
+    keep(who = ask.d);
+    const seen = who.same?.[w.key];
+    const out = await addNamedPerson(w.role, name, ask.id, !!seen && nameKey(seen.name) === nameKey(name));
+    const pick = { ...who.pick };
+    if ('same' in out) {
+      delete pick[w.key];
+      keep({ ...who, pick, same: { ...who.same, [w.key]: { name, hits: out.same } } });
+      return { ok: false, say: `The site already has someone called ${name}, so nothing was saved. Pick them, or add a new person anyway.` };
+    }
+    ids.set(w.key, out.id);
+    keep(who = { ...who, pick: { ...pick, [w.key]: { id: out.id, name, roles: [w.role] } } });
+  }
+  return ids;
+}
+
 /** Never throws. A refusal at any step means nothing on the calendar changed. */
-export async function saveCard({ card, input, plan, rows, ownPictures, picture, people, onUploaded }: SaveInput): Promise<Applied> {
+export async function saveCard({ card, input, plan, rows, ownPictures, picture, people, onUploaded, guests, who, onPeople }: SaveInput): Promise<Applied> {
   try {
+    const old = passedSince(guests);
+    if (old) return passed(old);
     let cityId: string | null = null;
     if (rows.has('venue') && plan.venueId) {
       const seen = await checkVenuePeople(targetOf(input), plan.venueId);
@@ -80,14 +123,18 @@ export async function saveCard({ card, input, plan, rows, ownPictures, picture, 
       onUploaded(coverUrl);
     }
     const commands = commandsFor(input, plan, { rows, coverUrl, cityId, ownPictures });
-    if (!commands.length) return { ok: false, say: 'Nothing is ticked, so nothing was saved.' };
+    const time = commands.some((c) => c.command.kind === 'occurrence.set_time') && plan.start ? { start: plan.start, end: plan.end } : null;
+    const ids = await peopleFor(card, guests, who, onPeople);
+    if (!(ids instanceof Map)) return ids;
+    const programmes = guests.flatMap((g) => (g.night ? [programmeWith(g.night, g.plan, ids, time)] : []));
+    if (!commands.length && !programmes.length) return { ok: false, say: 'Nothing is ticked, so nothing was saved.' };
     let ready = card;
     if (card.status === 'failed') {
       const out = await saveStatus(card, 'ready');
       if (!out.ok) return { ok: false, ...REFUSED.stale_version, card: out.card ?? undefined };
       ready = out.card;
     }
-    const applied = await sendApply(ready, commands).catch((e: unknown) => refusal(e));
+    const applied = await sendApply(ready, commands, programmes).catch((e: unknown) => refusal(e, guests));
     return ready !== card && !applied.ok && !applied.card ? { ...applied, card: ready } : applied;
   } catch (e) {
     return refusal(e);
@@ -96,9 +143,14 @@ export async function saveCard({ card, input, plan, rows, ownPictures, picture, 
 
 const OFFLINE = 'No signal, so this is not saved yet. Your ticks are kept: save again when you have signal.';
 
-function refusal(e: unknown): Applied {
+function refusal(e: unknown, guests: GuestRow[] = []): Applied {
   // The answer may be lost after the save landed. Saving again is safe: a card that is done answers without a second write.
   if (isNetworkFailure(e)) return { ok: false, say: OFFLINE };
+  const item = /^programme_item:(\d+)$/.exec(String((e as { details?: unknown } | null)?.details ?? ''));
+  if (item) {
+    const row = guests.filter((g) => g.night)[Number(item[1])];
+    return { ok: false, say: `${row ? `${shortLabel(row.date)}: ` : ''}${programmeErrorCopy(e).message} Nothing was saved.`, reload: 'event' };
+  }
   const text = String((e as { message?: unknown } | null)?.message ?? '');
   if (/^stale_version/.test(text)) return { ok: false, ...REFUSED.stale_version };
   if (isVersionConflict(e)) return { ok: false, ...REFUSED.stale_programme };

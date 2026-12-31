@@ -7,6 +7,7 @@ import { shortLabel } from '../p3/v2/whenModel';
 import { parseRead, saveStatus, type InboxCard, type InboxRow } from './inboxApi';
 import { matchFlyer, sameVenue, settleDates, type FlyerFacts, type MatchDate, type MatchSeries } from './match';
 import type { Scope } from './changePlan';
+import { mergeNames, type FlyerName, type PeopleDraft } from './guestPlan';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -40,6 +41,8 @@ export interface Draft {
   for?: string;
   /** The picture already uploaded, and the event it was uploaded for. */
   cover?: { series: string; url: string };
+  /** Who the names on the flyer are. Answered once per card, for every event and date on it. */
+  people?: PeopleDraft;
 }
 const draftKey = (userId: string, cardId: string) => `flyer-card:${userId}:${cardId}`;
 export function loadDraft(userId: string, cardId: string): Draft {
@@ -96,12 +99,23 @@ export interface About {
   usual: string | null;
   /** The flyer says things the calendar data here cannot be compared with. */
   notCompared: boolean;
+  /** The same without the people. */
+  restNotCompared: boolean;
+  /** The people named for the whole event. */
+  people: FlyerName[];
+  /** The days with their own guest. `gone`: why that day is left alone. */
+  nights: { date: string; id: string | null; gone: string | null; names: FlyerName[] }[];
 }
+/** "Every Friday", or "every date" when it does not run every week. */
+export const everyWord = (about: About, monthly: boolean): string => (monthly ? null : about.weekday) ?? 'date';
+/** The people the flyer names for the date this card is about. */
+export const namesOn = (about: About): FlyerName[] =>
+  (about.date ? mergeNames([...about.people, ...about.nights.filter((n) => n.date === about.date?.date).flatMap((n) => n.names)]) : []);
 export type Stage =
   | { s: 'reading' | 'unread' | 'later' | 'done' | 'binned' }
   | { s: 'several'; names: string[] }
   | { s: 'ask'; why: 'unsure' | 'none' | 'gone' | 'unread'; near: MatchSeries[] }
-  | { s: 'event'; about: About };
+  | { s: 'event' | 'dates'; about: About };
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -171,7 +185,14 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     return { s: 'ask', near, why: id ? 'gone' : !read ? 'unread' : match.kind === 'none' ? 'none' : 'unsure' };
   }
   const days = settleDates(facts, series, today);
-  if (days.length > 1) return { s: 'later' };
+  const nights = (ev?.guests ?? []).map(({ date: printedDay, names }) => {
+    const date = settleDates({ ...facts, dates: [printedDay] }, series, today)[0];
+    const there = series.dates.filter((d) => d.date === date);
+    const on = there.find((d) => !d.cancelled);
+    return { date, names, id: on?.occurrence_id ?? null, gone: date < today ? 'Date passed' : on ? null : there.length ? 'Cancelled' : 'Not on the calendar' };
+  });
+  const guestCard = days.length > 1 && nights.length > 1;
+  if (days.length > 1 && !guestCard) return { s: 'later' };
 
   const dates = series.dates.filter((d) => !d.cancelled && d.date >= today);
   const said = days[0] ?? null;
@@ -184,17 +205,22 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     : series.dates.some((d) => d.date === said && d.cancelled) ? `${shortLabel(said)} is cancelled on the calendar.`
     : `${shortLabel(said)} is not on the calendar.`;
   const weekly = weeklyDay(series);
+  const named = {
+    facts, words: wordsOf(card.read, i), recurring: !!ev?.recurring, series, dates,
+    weekday: weekly === null ? null : DAYS[weekly], usual: usualWhen(series),
+    people: ev?.people ?? [], nights, notCompared: !!ev?.notCompared, restNotCompared: !!ev?.restNotCompared,
+  };
+  if (guestCard) return { s: 'dates', about: { ...named, date: null, pickDate: false, dateNote: null } };
   return {
     s: 'event',
     about: {
-      facts, words: wordsOf(card.read, i), recurring: !!ev?.recurring, series, dates,
+      ...named,
       date: printed ?? dates.find((d) => d.date === draft.date) ?? next, pickDate: !printed, dateNote,
-      weekday: weekly === null ? null : DAYS[weekly], usual: usualWhen(series), notCompared: !!ev?.notCompared,
     },
   };
 }
 
-/** Which rows open: cancelled, moved, paused, several dates and new events come later. */
+/** Which rows open: cancelled, moved, paused, several dates without guests and new events come later. */
 export function canOpen(card: InboxCard, all: readonly MatchSeries[] | null, now: Date): boolean {
   if (!all || card.status === 'reading') return false;
   const stage = stageOf(card, all, { k: {} }, now);

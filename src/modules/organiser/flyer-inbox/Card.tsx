@@ -3,8 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { shortLabel } from '../p3/v2/whenModel';
 import { flyerChanges, type MatchSeries } from './match';
-import { usualWhen, type About, type Draft, type Stage } from './cardData';
+import { everyWord, namesOn, usualWhen, type About, type Draft, type Stage } from './cardData';
 import type { Plan, Scope } from './changePlan';
+import DatesCard, { WhoAreThey } from './DatesCard';
+import { nameKey, type GuestView } from './guestPlan';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
 import type { Tone } from './inboxApi';
 
@@ -25,6 +27,10 @@ export interface EventView {
   ownPictures: { id: string; date: string }[];
   publicHref: string;
   editorHref: string;
+  /** The guests on the flyer, one row for each date. null: it names nobody for the date here. */
+  guests: GuestView | null;
+  /** Something on the flyer was not compared with the calendar. */
+  notCompared: boolean;
 }
 export interface CardProps {
   stage: Stage;
@@ -56,6 +62,7 @@ export interface CardProps {
   onSave: (scope: Scope, onlyPicture: boolean) => void;
   onReadAgain: () => void;
   onRetryPeople: () => void;
+  onLookAgain: () => void;
 }
 type Kit = CardProps & { zoom: () => void; tick: (key: string, on: boolean) => void };
 
@@ -63,7 +70,7 @@ const when = (s: MatchSeries) => {
   const next = s.dates.find((d) => !d.cancelled);
   return [s.venue_name, usualWhen(s) ?? (next ? shortLabel(next.date) : 'No coming date')].filter(Boolean).join(' \u00b7 ');
 };
-const everyWord = (about: About, event: EventView) => (event.plan.monthly ? null : about.weekday) ?? 'date';
+const whoProps = (kit: Kit, guests: GuestView) => ({ guests, people: kit.d.people ?? {}, busy: kit.busy, onLookAgain: kit.onLookAgain, setPeople: (people: NonNullable<Draft['people']>) => kit.set({ ...kit.d, people }) });
 const READ_MATCHES = 'The time, venue and name we could read match the calendar. The picture is new.';
 
 function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: Tone; about?: About }) {
@@ -84,7 +91,7 @@ function Verdict({ kit, label, tone, about }: { kit: Kit; label: string; tone: T
               {event
                 ? <Link to={event.publicHref} style={{ ...BIG, ...LINK, textDecoration: 'underline', textUnderlineOffset: 3 }}>{about.series.name}</Link>
                 : <p style={{ ...BIG, margin: 0 }}>{about.series.name}</p>}
-              <p className="p3-note">{about.date?.venue_name ?? about.series.venue_name}<br />{(event?.plan.monthly ? null : about.usual) ?? (about.date ? shortLabel(about.date.date) : 'No date picked')}</p>
+              <p className="p3-note">{about.date?.venue_name ?? about.series.venue_name}<br />{(event?.plan.monthly ? null : about.usual) ?? (about.date ? shortLabel(about.date.date) : kit.stage.s === 'dates' ? plural(about.nights.length, 'date') : 'No date picked')}</p>
               <TextLink disabled={kit.busy} onClick={() => kit.onPicking(true)}>Not this event?</TextLink>
             </>
           ) : (
@@ -152,8 +159,8 @@ function ArtCard({ kit, about, event }: { kit: Kit; about: About; event: EventVi
   const { facts } = about;
   // With no date picked nothing compared the time: say it matches only when it does on every date.
   const timeMatches = !!about.date || about.dates.every((x) => !flyerChanges(facts, about.series, x).includes('time'));
-  const allMatches = facts.title && facts.venue && facts.start && !words && !about.notCompared && !about.dateNote && !about.pickDate;
-  const day = everyWord(about, event);
+  const allMatches = facts.title && facts.venue && facts.start && !words && !event.notCompared && !about.dateNote && !about.pickDate;
+  const day = everyWord(about, event.plan.monthly);
   return (
     <>
       <Verdict kit={kit} label="New picture" tone="grn" about={about} />
@@ -231,18 +238,21 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
   const { d } = kit;
   const { scope, plan } = event;
   const date = about.date ? shortLabel(about.date.date) : '';
-  const day = everyWord(about, event);
+  const day = everyWord(about, event.plan.monthly);
   const every = `every ${day}`;
   const target = scope === 'every' ? every : date;
   const ready = scope === 'every' || (scope === 'one' && !!date);
-  const n = plan.rows.filter((r) => !r.why && d.k[r.id]).length + (kit.hasPicture && d.k.pic ? 1 : 0);
+  // Guests are for one date, never for every week.
+  const guest = scope === 'every' ? undefined : event.guests?.rows.find((r) => !r.plan.same);
+  const n = plan.rows.filter((r) => !r.why && d.k[r.id]).length + (kit.hasPicture && d.k.pic ? 1 : 0) + (guest?.on ? 1 : 0);
   const choose = (next: Scope) => kit.set({ ...d, scope: next, k: {} });
   const why = !ready ? (scope === null ? `Say if it is one date or every ${day === 'date' ? 'date' : 'week'}.` : 'Pick the date first.')
     : !n ? 'Tap what to use first.'
     : kit.people.state === 'asking' ? 'Checking who has a place.'
-    : kit.people.state === 'failed' ? 'Check who has a place first.' : undefined;
-  const things = plan.rows.length;
-  const partly = about.notCompared || (scope !== 'every' && !about.date);
+    : kit.people.state === 'failed' ? 'Check who has a place first.' : guest?.on ? event.guests?.why : undefined;
+  const things = plan.rows.length + (guest ? 1 : 0);
+  const unsure = event.notCompared || !!about.dateNote;
+  const partly = unsure || (scope !== 'every' && !about.date);
   const vals = (now: string, flyer: string) => (
     <>
       <span className="p3-mut" style={{ fontSize: 13 }}>Now</span><span className="p3-mut">{now}</span>
@@ -262,7 +272,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
       {ready && (
         <>
           <p style={{ margin: 0 }}>
-            <b>{things ? `${plural(things, 'thing')} on the flyer ${things === 1 ? 'differs' : 'differ'} from the calendar${kit.hasPicture ? ', and the picture is new' : ''}.` : kit.hasPicture ? (about.notCompared ? READ_MATCHES : 'Only the picture is new.') : 'There is nothing to save from this flyer.'}</b>
+            <b>{things ? `${plural(things, 'thing')} on the flyer ${things === 1 ? 'differs' : 'differ'} from the calendar${kit.hasPicture ? ', and the picture is new' : ''}.` : kit.hasPicture ? (unsure ? READ_MATCHES : 'Only the picture is new.') : 'There is nothing to save from this flyer.'}</b>
             {(things > 0 || kit.hasPicture) && <> Tap the ones to use. {scope === 'every' ? <>Changes {every}. A date with its own changes keeps them.</> : <>Only {date} changes.</>}</>}
           </p>
           {kit.hasPicture && <Pic src={kit.pictures[0]} title={kit.title} none="Loading the picture" />}
@@ -271,6 +281,17 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
           {plan.rows.map((c) => (
             <TickRow key={c.id} href={event.editorHref} why={c.why} note={c.note} elsewhere={c.elsewhere} on={!!d.k[c.id]} title={c.title} onClick={() => kit.tick(c.id, !d.k[c.id])}>{vals(c.now, c.flyer)}</TickRow>
           ))}
+          {guest && (
+            <TickRow
+              href={event.editorHref} on={guest.on} title="People and guest" onClick={() => kit.tick(guest.id, !guest.on)}
+              why={guest.plan.state === 'still' && guest.plan.note !== 'Left out' ? `${guest.plan.note.replace(/\.$/, '')}.` : undefined}
+              note={[guest.plan.replaced.length ? `Takes ${guest.plan.replaced.map((p) => p.name).join(', ')} off this date.` : '', guest.plan.note && `${guest.plan.note}.`].filter(Boolean).join(' ') || undefined}
+            >
+              {vals(guest.plan.now.join(', ') || 'Nobody yet', namesOn(about).map((x, i) => (guest.plan.already.includes(x.name) ? x.name : `${i ? 'guest' : 'Guest'} ${x.name}`)).join(', '))}
+            </TickRow>
+          )}
+          {guest && event.guests && <WhoAreThey {...whoProps(kit, event.guests)} />}
+          {scope === 'every' && (about.people.length > 0 || about.nights.length > 0) && <p className="p3-note">The guest on the flyer is saved for one date only: pick one date above for that.</p>}
           <People kit={kit} where={scope === 'every' ? 'the coming dates' : date} />
         </>
       )}
@@ -296,8 +317,21 @@ function EventCard({ kit, about }: { kit: Kit; about: About }) {
       </>
     );
   }
-  const onlyArt = kit.hasPicture && !kit.d.all && !event.plan.rows.some((r) => r.id !== 'words');
+  const onlyArt = kit.hasPicture && !kit.d.all && !event.plan.rows.some((r) => r.id !== 'words') && !event.guests?.rows.some((r) => !r.plan.same);
   return onlyArt ? <ArtCard kit={kit} about={about} event={event} /> : <ChangedCard kit={kit} about={about} event={event} />;
+}
+
+function GuestCard({ kit, about }: { kit: Kit; about: About }) {
+  const { event } = kit;
+  const top = <Verdict kit={kit} label={event ? `Guests for ${plural(about.nights.length, 'date')}` : 'Checking the calendar'} tone="" about={about} />;
+  if (!event?.guests) return top;
+  const dated = new Set(about.nights.flatMap((x) => x.names).map((x) => nameKey(x.name)));
+  return (
+    <DatesCard
+      {...whoProps(kit, event.guests)} top={top} tick={kit.tick} saving={kit.saving} problem={kit.problem} onSave={() => kit.onSave('one', false)}
+      also={about.people.filter((p) => !dated.has(nameKey(p.name))).map((p) => p.name)}
+    />
+  );
 }
 
 const ASK = {
@@ -370,7 +404,7 @@ export default function Card(props: CardProps) {
   });
   const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...d.k, [key]: on } }) };
   const [close] = useState(() => () => setZoomed(false));
-  const inBar = stage.s === 'event' && !!props.event; // these cards say a problem right above their buttons
+  const inBar = (stage.s === 'event' || stage.s === 'dates') && !!props.event; // these cards say a problem right above their buttons
   return (
     <div className="p3-stack">
       {zoomed && props.pictures.length > 0 && <Zoom kit={kit} onClose={close} />}
@@ -383,6 +417,7 @@ export default function Card(props: CardProps) {
           <fieldset disabled={props.saving} style={{ display: 'contents' }}>
           {props.onOther && <TextLink disabled={props.busy} onClick={props.onOther}>Choose another event from this flyer</TextLink>}
           {stage.s === 'event' && <EventCard kit={kit} about={stage.about} />}
+          {stage.s === 'dates' && <GuestCard kit={kit} about={stage.about} />}
           {stage.s === 'ask' && <AskCard kit={kit} why={stage.why} near={stage.near} />}
           {stage.s === 'several' && (
             <>
@@ -402,7 +437,7 @@ export default function Card(props: CardProps) {
           {stage.s === 'later' && (
             <>
               <Verdict kit={kit} label="Do this one on the event page" tone="" />
-              <p className="p3-warn">Flyers that say cancelled, moved or paused, or that list several dates, cannot be saved from here yet.</p>
+              <p className="p3-warn">Flyers that say cancelled, moved or paused, or that list several dates with no guests, cannot be saved from here yet.</p>
             </>
           )}
           </fieldset>

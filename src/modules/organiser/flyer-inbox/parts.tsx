@@ -57,12 +57,12 @@ export function Top({ onBack, onBin, middle, back = 'Inbox', busy }: { onBack: (
 }
 
 /** A tappable list row. */
-export function Pick({ title, sub, onClick, disabled }: { title: string; sub?: string; onClick: () => void; disabled?: boolean }) {
+export function Pick({ title, sub, onClick, disabled, on }: { title: string; sub?: string; onClick: () => void; disabled?: boolean; on?: boolean }) {
   return (
     <li className="p3-row">
-      <button type="button" className="p3-date-btn" style={{ padding: 0, width: '100%', minHeight: 44, textAlign: 'left' }} disabled={disabled} onClick={onClick}>
+      <button type="button" className="p3-date-btn" style={{ padding: 0, width: '100%', minHeight: 44, textAlign: 'left' }} disabled={disabled} aria-pressed={on} onClick={onClick}>
         <span className="p3-grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          <span className="p3-row-t" style={BLOCK}>{title}</span>
+          <span className="p3-row-t" style={BLOCK}>{on ? <>&#10003; </> : null}{title}</span>
           {sub && <span className="p3-row-s" style={BLOCK}>{sub}</span>}
         </span>
       </button>
