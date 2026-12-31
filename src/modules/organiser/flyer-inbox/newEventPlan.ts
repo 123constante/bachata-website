@@ -66,6 +66,8 @@ export interface NewView {
   past: boolean;
   /** Why Go live is off. The organiser is said on the button. */
   why?: string;
+  /** What the boxes on the card still need: the organiser and guests are asked on their own screen. */
+  cardWhy?: string;
 }
 
 /** Everyone in one session: the server takes 12. */
@@ -121,10 +123,10 @@ export function newView({ fresh, from, venues, pages, found, lookupFailed, peopl
     name, date, start, end, words, venue, choosing, venues: near.slice(0, NEAR), organiser,
     organisers: organiser && !alike.includes(organiser) ? [organiser, ...alike] : alike, guests, who, past,
   };
-  const why = past ? 'Pick a coming date first.' : missing.length ? `Still needed: ${missing.join(', ')}.`
-    : words.trim().length > DESCRIPTION_MAX ? `Keep the description to ${DESCRIPTION_MAX} letters or fewer.`
-    : guests.why ?? liveBlock(draftOf('', view, fresh.freq ?? 'one', from.sessions, new Map()), today, true, undefined, true) ?? undefined;
-  return { ...view, why };
+  const boxes = past ? 'Pick a coming date first.' : missing.length ? `Still needed: ${missing.join(', ')}.`
+    : words.trim().length > DESCRIPTION_MAX ? `Keep the description to ${DESCRIPTION_MAX} letters or fewer.` : undefined;
+  const blocked = boxes ? undefined : liveBlock(draftOf('', view, fresh.freq ?? 'one', from.sessions, new Map()), today, true, undefined, true) ?? undefined;
+  return { ...view, why: boxes ?? guests.why ?? blocked, cardWhy: boxes ?? blocked };
 }
 
 /** One session, start to end. A class only when nothing on the flyer says party. */

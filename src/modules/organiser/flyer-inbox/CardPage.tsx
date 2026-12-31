@@ -400,7 +400,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const props: CardProps = {
     fresh, onNew: canBeNew(card, kept) ? chooseNew : undefined, onCreate: openCreate,
     stage, d, set, all, event, picking, toast, problem, cancel, off: offView, add, today,
-    title: shownRow.title, name: shownRow.name, shared: `Shared ${shortLabel(shared)}`,
+    title: shownRow.title, name: shownRow.name, shared: madeView?.date ? shortLabel(madeView.date) : `Shared ${shortLabel(shared)}`,
     sentWords: card.words?.trim() || null, pictures: links, hasPicture: paths.length > 0,
     people: !asksPeople ? { state: 'none' } : people.isError ? { state: 'failed' } : people.data && !people.isFetching ? { state: 'known', ...people.data } : { state: 'asking' },
     busy: !!busy, saving: busy === 'save', position: at < 0 ? '' : `${at + 1} of ${todo.length}`,

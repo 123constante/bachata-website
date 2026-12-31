@@ -9,7 +9,7 @@ import { dayWord, emailsFor, type CancelJob } from './cancelPlan';
 import type { Plan, Scope } from './changePlan';
 import DatesCard, { WhoAreThey } from './DatesCard';
 import { nameKey, type GuestView } from './guestPlan';
-import NewEventCard, { type NewEvent } from './NewEventCard';
+import NewEventCard, { WhoScreen, type NewEvent } from './NewEventCard';
 import { MissingDate, OffUntil, OnCreateScreens, OpenEvent, WordsOnly, type AddView, type OffView } from './NewSituations';
 import type { DatePeople } from './soldRead';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
@@ -464,7 +464,13 @@ function Zoom({ kit, onClose }: { kit: Kit; onClose: () => void }) {
 
 export default function Card(props: CardProps) {
   const [zoomed, setZoomed] = useState(false);
+  const [whoOpen, setWhoOpen] = useState(false);
   const { stage, d, set } = props;
+  // The organiser and guest screen is for a complete card only: a box that stops being right goes back to the card.
+  const who = whoOpen && stage.s === 'new' && !props.picking && !!props.fresh && !props.fresh.view.cardWhy;
+  if (whoOpen && !who) setWhoOpen(false);
+  const openWho = (open: boolean) => { setWhoOpen(open); window.scrollTo(0, 0); };
+  const asking = { people: d.people ?? {}, setPeople: (people: NonNullable<Draft['people']>) => set({ ...d, people }), onLookAgain: props.onLookAgain, busy: props.busy, saving: props.saving, problem: props.problem };
   // A tick from before a row was blocked is dropped, so it cannot come back later. Not while a problem is shown: `set` clears that.
   const blocked = props.event?.plan.rows.flatMap((r): string[] => (r.why && d.k[r.id] ? [r.id] : [])) ?? [];
   const drop = blocked.length > 0 && !props.busy && !props.problem;
@@ -491,23 +497,21 @@ export default function Card(props: CardProps) {
         />
       ) : (
         <>
-          <Top onBack={props.onBack} middle={props.position} onBin={props.onBin} busy={props.busy} />
+          <Top onBack={props.onBack} middle={who ? undefined : props.position} onBin={props.onBin} busy={props.busy} />
           <Toast msg={props.toast} />
           {!inBar && <Problem msg={props.problem} />}
           {/* Nothing can be changed while it saves: what is on screen is what is saved. */}
           <fieldset disabled={props.saving} style={{ display: 'contents' }}>
-          {props.onOther && <TextLink disabled={props.busy} onClick={props.onOther}>Choose another event from this flyer</TextLink>}
+          {props.onOther && !who && <TextLink disabled={props.busy} onClick={props.onOther}>Choose another event from this flyer</TextLink>}
           {stage.s === 'event' && (props.add ? <MissingDate {...situation} about={stage.about} add={props.add} onAdd={props.onAdd} /> : <EventCard kit={kit} about={stage.about} />)}
           {stage.s === 'off' && <OffUntil {...situation} about={stage.about} off={stage.off} view={props.off} onPause={props.onPause} onLeave={props.onLeave} />}
           {stage.s === 'cancel' && <CancelMoveCard kit={kit} about={stage.about} job={stage.job} />}
           {stage.s === 'dates' && <GuestCard kit={kit} about={stage.about} />}
           {stage.s === 'ask' && <AskCard {...asked} top={<Verdict kit={kit} label={stage.why === 'unread' ? 'Could not read it' : 'Not sure which event'} tone="amb" />} why={stage.why} near={stage.near} />}
           {stage.s === 'unread' && <AskCard {...asked} top={<Verdict kit={kit} label="Could not read it" tone="amb" />} why="unread" near={[]} />}
-          {stage.s === 'new' && props.fresh && (
-            <NewEventCard
-              {...props.fresh} top={<Verdict kit={kit} label="New event" tone="" />} people={d.people ?? {}} setPeople={(people) => set({ ...d, people })}
-              onLookAgain={props.onLookAgain} busy={props.busy} saving={props.saving} problem={props.problem} onOther={() => props.onPicking(true)}
-            />
+          {stage.s === 'new' && props.fresh && (who
+            ? <WhoScreen {...props.fresh} {...asking} />
+            : <NewEventCard {...props.fresh} {...asking} top={<Verdict kit={kit} label="New event" tone="" />} onOther={() => props.onPicking(true)} onWho={() => openWho(true)} />
           )}
           {stage.s === 'create' && <OnCreateScreens {...situation} stage={stage} onOpen={props.onCreate} onBack={props.onBack} />}
           {stage.s === 'several' && (

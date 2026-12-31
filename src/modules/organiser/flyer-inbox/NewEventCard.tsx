@@ -1,10 +1,11 @@
-// An event the calendar does not have yet, put live from its flyer. Shows what it is given: the values and the saving live in CardPage.
+// An event the calendar does not have yet, put live from its flyer: the card, then the organiser and guest screen. Shows what it is given: the values and the saving live in CardPage.
 import { useState, type ReactNode } from 'react';
 import { WEEKDAY_NAMES } from '../shared/dateWords';
 import { weekdayOfKey } from '@/lib/londonDate';
 import { DESCRIPTION_MAX, NAME_MAX } from '../p3/new/model';
 import { VenueSheet } from '../p3/new/sheets';
 import type { WhoPage } from '../p3/new/WhoIsItFor';
+import { shortLabel } from '../p3/v2/whenModel';
 import { venueAddEnabled } from '../shared/venueAdd';
 import { WhoAreThey } from './DatesCard';
 import type { PeopleDraft } from './guestPlan';
@@ -37,6 +38,8 @@ interface Props extends NewEvent {
   saving: boolean;
   problem: string;
   onOther: () => void;
+  /** Opens the organiser and guest screen. Nothing is saved by it. */
+  onWho: () => void;
 }
 
 const sub = (p: WhoPage) => [p.town, p.live ? null : 'Not live yet'].filter(Boolean).join(' \u00b7 ') || undefined;
@@ -66,11 +69,29 @@ function Organiser({ view, fresh, pages, set, onRetryPages, busy }: NewEvent & {
   );
 }
 
+/** The organiser and guest, asked before it goes live. */
+export function WhoScreen(props: Omit<Props, 'top' | 'onOther' | 'onWho'>) {
+  const { view: v, people, setPeople, onLookAgain, busy, saving, problem, onLive } = props;
+  return (
+    <>
+      <h1 className="p3-name">New event</h1>
+      <p className="p3-note" style={{ overflowWrap: 'anywhere' }}>{v.name.trim()}, {shortLabel(v.date)}</p>
+      <Organiser {...props} />
+      <WhoAreThey guests={v.guests} people={people} busy={busy} setPeople={setPeople} onLookAgain={onLookAgain} />
+      <Bar why={v.why} problem={problem}>
+        <Btn disabled={!!v.why || !v.organiser || busy} onClick={onLive}>{saving ? 'Saving' : v.organiser ? 'Go live' : 'Pick the organiser to go live'}</Btn>
+      </Bar>
+    </>
+  );
+}
+
 export default function NewEventCard(props: Props) {
-  const { top, view: v, from, fresh, set, people, setPeople, onLookAgain, busy, saving, problem, onOther, onLive } = props;
+  const { top, view: v, from, fresh, set, busy, saving, problem, onOther, onLive, onWho } = props;
   const [finding, setFinding] = useState(false);
   const weekday = v.date ? WEEKDAY_NAMES[weekdayOfKey(v.date)] : 'week';
-  const known = v.guests.lookup === 'ok' ? v.who.filter((w) => !v.guests.who.includes(w)) : [];
+  const known = v.guests.lookup === 'ok' ? v.who.filter((w) => !w.need) : [];
+  // An organiser or a guest answer is still missing: Go live asks on the next screen first.
+  const ask = !v.organiser || !!v.guests.why;
   const input = (key: 'name' | 'date' | 'start' | 'end', type: string, label?: string) => (
     <input className="p3-in" style={{ ...BLOCK, minWidth: 0, minHeight: 48 }} type={type} aria-label={label} maxLength={key === 'name' ? NAME_MAX : undefined} value={v[key]} onChange={(e) => set({ [key]: e.target.value })} />
   );
@@ -120,12 +141,15 @@ export default function NewEventCard(props: Props) {
       <label className="p3-field">Description
         <textarea className="p3-in" style={{ ...BLOCK, minHeight: 84 }} maxLength={DESCRIPTION_MAX} value={v.words} onChange={(e) => set({ words: e.target.value })} />
       </label>
-      <Organiser {...props} />
-      <WhoAreThey guests={v.guests} people={people} busy={busy} setPeople={setPeople} onLookAgain={onLookAgain} />
       {known.length > 0 && <p className="p3-note" style={{ overflowWrap: 'anywhere' }}>Also saved from the flyer: {known.map((w) => `${w.name} (${w.role === 'djing' ? 'DJ' : 'teacher'})`).join(', ')}.</p>}
-      <Problem msg={problem} />
-      <Bar why={v.why}>
-        <Btn disabled={!!v.why || !v.organiser || busy} onClick={onLive}>{saving ? 'Saving' : v.organiser || v.why ? 'Go live' : 'Pick the organiser to go live'}</Btn>
+      <Bar why={v.cardWhy} problem={problem}>
+        {!v.cardWhy && !ask && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>Organiser: {v.organiser?.name}.</span>
+            <TextLink disabled={busy} onClick={onWho}>Change</TextLink>
+          </div>
+        )}
+        <Btn disabled={!!v.cardWhy || busy} onClick={ask ? onWho : onLive}>{saving ? 'Saving' : 'Go live'}</Btn>
       </Bar>
       {/* Skip for now answers null: here that is the same as closing. */}
       {finding && <VenueSheet current={v.venue} onClose={() => setFinding(false)} onPick={(venue) => { setFinding(false); if (venue) set({ venue, venuePick: false }); }} />}
