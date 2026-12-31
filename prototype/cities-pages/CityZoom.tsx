@@ -46,7 +46,10 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
     // Cities close together merge into one dot until it is tapped.
     const group = L.markerClusterGroup({
       maxClusterRadius: 60, showCoverageOnHover: false,
-      iconCreateFunction: (cl) => dot(`${cl.getChildCount()} cities`, false),
+      // The dot holding the current city says so, so the visitor still sees where they are.
+      iconCreateFunction: (cl) => (here && cl.getAllChildMarkers().some((m) => m.options.title === here.name)
+        ? dot(`${flag(here.code)} ${esc(here.name)} +${cl.getChildCount() - 1}`, true)
+        : dot(`${cl.getChildCount()} cities`, false)),
     });
     cities.forEach((c) => group.addLayer(
       L.marker([c.lat, c.lng], { icon: dot(`${flag(c.code)} ${esc(c.name)} &middot; ${c.week}`, c.slug === current), title: c.name })
@@ -71,7 +74,7 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
         <button type="button" aria-label="Close" onClick={onClose} style={{ width: 44, height: 44, flexShrink: 0, borderRadius: 22, background: '#11121a', border: '1px solid #3a3e4c', color: '#fff', fontSize: 18 }}>&#10005;</button>
       </div>
       <div style={{ position: 'relative', isolation: 'isolate', flex: 1, minHeight: 0, background: '#11121a' }}>
-        {state === 'ready' && <div ref={box} style={{ position: 'absolute', inset: 0, background: '#11121a' }} />}
+        {state === 'ready' && <div ref={box} style={{ position: 'absolute', inset: 0, background: '#222326' }} />}
         {state === 'loading' && <p role="status" style={{ padding: 20, textAlign: 'center' }}>Loading cities&hellip;</p>}
         {state === 'error' && (
           <div style={{ padding: 20, textAlign: 'center' }}>
