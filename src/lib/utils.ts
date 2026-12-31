@@ -15,14 +15,15 @@ export function cn(...inputs: ClassValue[]) {
 //
 // Owner decision 2026-10-08: 'Other' is the bucket the server coerces free text
 // into, so it tells a dancer nothing -- it, blank and whitespace read as plain
-// "Cancelled". Any other reason from the cancellation_reasons list is shown.
+// "Cancelled". 'No reason' is the organiser choosing to give none, so it reads
+// the same way (P873). Any other reason from the cancellation_reasons list is shown.
 
 export const CANCELLED_TEXT = 'Cancelled';
 
 /** The reason worth showing a dancer, trimmed, or null when there is none. */
 export function publicCancelReason(reasonLabel: string | null | undefined): string | null {
   const reason = (reasonLabel ?? '').trim();
-  if (reason === '' || reason.toLowerCase() === 'other') return null;
+  if (reason === '' || ['other', 'no reason'].includes(reason.toLowerCase())) return null;
   return reason;
 }
 

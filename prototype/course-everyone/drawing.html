@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add your course: the whole journey</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2b2622;color:#1d0a03;font:16px/1.4 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ctl{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:6px 2px}
+.ctl button{min-height:44px;border:1px solid #8a7d71;border-radius:999px;background:#fff;color:#1d0a03;font-family:inherit;font-size:13px;font-weight:600;padding:0 8px;white-space:nowrap}
+.ctl button.on{background:#f0703a;border-color:#f0703a}
+.phone{max-width:390px;margin:0 auto;height:calc(100dvh - 124px);min-height:600px;max-height:780px;background:#f7f3ef;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;padding:4px 12px;min-height:52px;color:#5f5248;font-size:14px}
+.lnk{border:0;background:none;color:#a8461a;font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;min-height:44px;cursor:pointer}
+.bar{height:6px;background:#e4dbd2;border-radius:9px;margin:0 16px}
+.bar i{display:block;height:6px;background:#f0703a;border-radius:9px}
+.body{flex:1;overflow:auto;padding:4px 16px 16px}
+.foot{padding:10px 16px 12px;border-top:1px solid #e4dbd2}
+.go{display:block;width:100%;min-height:52px;border:0;border-radius:15px;background:#f0703a;color:#1d0a03;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.line{background:none;border:1px solid #8a7d71}
+.status{font-size:13px;color:#5f5248;text-align:center;margin-top:6px}
+h2{font-size:26px;line-height:1.15;margin:20px 0 14px}
+h3{font-size:16px;margin:16px 0 8px}
+.in{display:block;width:100%;min-height:52px;border:1px solid #8a7d71;border-radius:15px;background:#fff;padding:14px;margin-bottom:8px;text-align:left;font-family:inherit;font-size:16px;font-weight:400;color:#1d0a03}
+.ph{color:#5f5248}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.note{color:#5f5248;font-size:14px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:56px;border:1px solid #e4dbd2;border-radius:20px;background:#fff;padding:8px 14px;margin-bottom:8px;text-align:left;font-family:inherit;font-size:16px;font-weight:400;color:#1d0a03;cursor:pointer}
+.row small{display:block;color:#5f5248;font-size:13px}
+.row em{font-style:normal;color:#a8461a;font-weight:600;font-size:14px;white-space:nowrap}
+.sel{border:2px solid #1d0a03}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.chips button{min-height:44px;border:1px solid #8a7d71;border-radius:999px;background:#fff;color:#1d0a03;font-family:inherit;font-size:15px;font-weight:600;padding:0 16px;cursor:pointer}
+.chips button.on{background:#f0703a;border-color:#f0703a}
+.photo{display:flex;align-items:center;justify-content:center;width:100%;height:190px;border:1px dashed #a8461a;border-radius:20px;background:#fff;color:#a8461a;font-family:inherit;font-size:16px;font-weight:600;margin-bottom:8px;cursor:pointer}
+.photo.got{border:0;background:linear-gradient(135deg,#c9b8a8,#8a7d71);color:#fff}
+.card{border:1px solid #e4dbd2;border-radius:20px;overflow:hidden;background:#fff;margin-bottom:10px}
+.card .t{padding:12px 14px}
+.card .t b{display:block;font-size:20px}
+.card .photo{height:130px;border-radius:0;margin:0}
+.warn{background:#fde8dc;color:#8a3510;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 16px 0}
+.sheet .lnk{margin-right:18px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:16px;z-index:2;max-height:85%;overflow:auto}
+.home{background:#000;color:#fff}
+.h1{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 6px;color:#f3ead2;font-size:22px}
+.h1 span{width:44px;text-align:center}.h1 b{font-size:15px;letter-spacing:.02em}
+.icons{display:flex;padding:0 6px 8px}
+.icons button{flex:1;min-width:0;height:58px;background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.icons i{font-style:normal;font-size:24px;line-height:1}
+.icons .plus i{width:26px;height:26px;border-radius:50%;background:#ffa600;color:#000;font:700 22px/25px system-ui}
+.map{margin:8px 12px;border-radius:20px;background:#17181b;height:330px;display:flex;align-items:center;justify-content:center;color:#a3a9b3;font-size:14px;text-align:center;padding:20px}
+.big{font-size:44px;text-align:center;margin-top:18px}
+.c{text-align:center}
+.eg{color:#cfc6be;font-size:12px;text-align:center;padding:4px}
+.in.hl{border:2px solid #f0703a;background:#fff3ec}
+.row.dim{background:#f1ebe5;color:#5f5248}
+.row.chg{border:2px solid #f0703a}
+.hint{color:#8a7d71;font-size:12px;text-align:center;margin-top:8px}
+.sq{width:32px;height:32px;border:1px solid #8a7d71;border-radius:9px;display:grid;place-items:center;color:#5f5248;flex:none}
+.ok{width:24px;height:24px;border-radius:50%;background:#2f7d4f;color:#fff;display:grid;place-items:center;flex:none}
+.addp{width:24px;height:24px;border-radius:50%;background:#f0703a;color:#1d0a03;display:grid;place-items:center;flex:none;font-weight:700;line-height:1}
+.fly{width:var(--w);height:calc(var(--w)*1.36);flex:none;border-radius:calc(var(--w)/12);background:linear-gradient(160deg,#2a0a2b,#a12a4b 55%,#f0703a);color:#fff;padding:calc(var(--w)/11);font-size:calc(var(--w)/13);line-height:1.25;display:flex;flex-direction:column;justify-content:space-between;text-align:left;box-shadow:0 10px 22px rgba(29,10,3,.28);position:relative;overflow:hidden}
+.fly small{font-size:inherit;opacity:.75;letter-spacing:.06em;text-transform:uppercase}
+.fly b{font-size:calc(var(--w)/6.2);line-height:1;text-transform:uppercase}
+.fly.tilt{transform:rotate(-5deg)}
+.from .fly>*{display:none}
+.scan:after{content:"";position:absolute;left:0;right:0;top:0;height:34%;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.55));border-bottom:2px solid #fff;animation:sweep 1.8s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateY(-100%)}to{transform:translateY(200%)}}
+@keyframes shim{from{background-position:200% 0}to{background-position:-200% 0}}
+.hero{border:2px dashed #f0703a;border-radius:24px;background:#fff;padding:18px 14px 6px;margin-bottom:6px}
+.stage{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px}
+.stage .arrow{font-size:26px;color:#a8461a;font-weight:700}
+.mini{width:104px;height:136px;border:1px solid #e4dbd2;border-radius:12px;background:#f7f3ef;padding:10px 9px;display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 22px rgba(29,10,3,.12);transform:rotate(3deg)}
+.mini u{display:block;height:38px;border-radius:7px;background:linear-gradient(160deg,#2a0a2b,#a12a4b 55%,#f0703a)}
+.mini i{display:block;height:8px;border-radius:9px;background:#d9cdc1}
+.mini i:first-of-type{background:#1d0a03;height:9px}
+.mini em{font-style:normal;font-size:10px;color:#5f5248;margin-top:auto;text-align:center}
+.or{display:flex;align-items:center;gap:10px;color:#5f5248;font-size:14px;margin:6px 0}
+.or:before,.or:after{content:"";flex:1;height:1px;background:#d9cdc1}
+.paste{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;border:1px solid #8a7d71;border-radius:18px;background:#fff;padding:6px 6px 6px 14px;margin-bottom:6px;font-family:inherit;font-size:16px;text-align:left;cursor:pointer;color:#a8461a}
+.paste .ph{flex:1}
+.paste b{background:#1d0a03;color:#fff;border-radius:13px;min-height:44px;padding:0 16px;display:grid;place-items:center;font-size:15px}
+.build{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;font-family:inherit;color:inherit;text-align:left;margin:6px 0 14px;cursor:pointer}
+.page{flex:1;display:block;background:#fff;border:1px solid #e4dbd2;border-radius:18px;padding:12px;box-shadow:0 10px 22px rgba(29,10,3,.1)}
+.page em{display:block;font-style:normal;font-size:12px;color:#a8461a;font-weight:600;margin-bottom:6px}
+.sk{display:block;margin-bottom:7px}
+.sk small{display:block;font-size:12px;color:#5f5248}
+.sk i{display:block;height:11px;border-radius:9px;background:linear-gradient(90deg,#e9e0d7 25%,#f7f1ea 50%,#e9e0d7 75%);background-size:200% 100%;animation:shim 1.4s linear infinite}
+.sk b{font-size:13px;font-weight:600;color:#a8461a}
+.web{display:block;width:124px;height:168px;flex:none;border-radius:12px;background:#fff;border:1px solid #8a7d71;padding:8px;position:relative;overflow:hidden;box-shadow:0 10px 22px rgba(29,10,3,.18)}
+.web .url{display:block;font-size:9px;background:#f1ebe5;border-radius:9px;padding:4px 6px;margin-bottom:8px;white-space:nowrap;overflow:hidden;color:#5f5248}
+.web i{display:block;height:9px;border-radius:9px;background:#d9cdc1;margin-bottom:8px}
+.web i:nth-of-type(1){height:44px;border-radius:7px}
+.web.scan:after{background:linear-gradient(180deg,rgba(240,112,58,0),rgba(240,112,58,.3));border-bottom:2px solid #f0703a}
+.slow{height:6px;background:#e4dbd2;border-radius:9px;margin:0 30px 10px;overflow:hidden}
+.slow i{display:block;height:6px;width:100%;background:#f0703a;border-radius:9px;transform-origin:left;animation:grow 30s linear forwards}
+@keyframes grow{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
+.from{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff3ec;border-bottom:1px solid #e4dbd2}
+.from small{display:block;color:#5f5248;font-size:13px}
+.from .ic{width:44px;height:44px;border-radius:12px;background:#1d0a03;color:#fff;display:grid;place-items:center;flex:none}
+.f{display:flex;align-items:center;gap:12px;width:100%;padding:8px 14px;border:0;border-bottom:1px solid #f1ebe5;background:#fff;font-family:inherit;font-size:16px;text-align:left;color:#1d0a03}
+.f:last-child{border-bottom:0}
+.f .tg{width:44px;height:44px;margin:0 -10px;padding:0;border:0;background:none;display:grid;place-items:center;flex:none;cursor:pointer}
+.f .tx{flex:1;min-width:0;overflow-wrap:anywhere}.f>.lnk{flex:none;min-height:44px}
+.f.out{background:#f7f3ef}.f.out b{color:#8a7d73;text-decoration:line-through}.f.out .ok{background:#fff;border:2px solid #b7aaa0}
+.f small{display:block;color:#5f5248;font-size:12px}
+.f b{font-weight:600;font-size:15px}
+.f.gap{background:#fff9f5;cursor:pointer}
+.f.gap b{color:#a8461a}
+.tc{background:#fff;border:1px solid #e4dbd2;border-radius:20px;padding:4px 12px 6px;margin-bottom:10px}
+.tc h3{margin-top:8px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:2px 0 8px}
+.days button{height:46px;border:1px solid #8a7d71;border-radius:14px;background:#fff;color:#1d0a03;font-family:inherit;font-size:13px;font-weight:600;padding:0;cursor:pointer}
+.days button.on{background:#f0703a;border-color:#f0703a}
+.days button.tk{border-style:dashed;color:#8a7d71;background:#f7f3ef}
+.add{display:block;width:100%;min-height:52px;border:1px dashed #a8461a;border-radius:15px;background:none;color:#a8461a;font-family:inherit;font-size:16px;font-weight:600;margin-bottom:10px;cursor:pointer}
+.sum{background:#fff3ec;border-radius:14px;padding:10px 12px;font-size:14px;margin-bottom:8px}
+.step{display:flex;align-items:center;justify-content:center;gap:18px;margin:4px 0 10px}
+.step button{width:52px;height:52px;border-radius:50%;border:1px solid #8a7d71;background:#fff;color:#1d0a03;font-family:inherit;font-size:26px;cursor:pointer}
+.step button[disabled]{opacity:.3}
+.step b{font-size:46px;line-height:1;min-width:64px;text-align:center}
+.pips{display:flex;justify-content:center;gap:10px;margin-bottom:10px}
+.pips span{display:flex;gap:3px}
+.pips i{width:14px;height:20px;border-radius:5px;background:#e4dbd2}
+.pips i.on{background:#f0703a}
+.wk{display:flex;justify-content:space-between;align-items:center;margin-top:6px;min-height:44px}
+.wk b{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#5f5248}
+.tag{display:inline-block;background:#f0703a;border-radius:999px;font-size:11px;font-weight:600;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.go svg,.paste svg{vertical-align:middle;flex:none}
+.go svg{margin-right:8px}
+input.in,textarea.in{display:block;width:100%;font-family:inherit;color:#1d0a03}
+[hidden]{display:none!important}
+.veil{position:absolute;inset:0;border:0;background:rgba(29,10,3,.45);z-index:1}
+</style></head><body>
+<div class="ctl">
+<button data-mode="new" class="on" id="mNew">New person</button>
+<button data-mode="back" id="mBack">Came back later</button>
+<button data-mode="dancer" id="mDancer">Signed in dancer</button>
+<button data-mode="in" id="mIn">Has a page</button>
+<button data-mode="two" id="mTwo">Two pages</button>
+<button data-mode="taken" id="mTaken">Name taken</button>
+<button data-mode="off" id="mOff">No signal</button>
+</div>
+<div class="phone" id="p"></div>
+<script>
+const NEED=['name','first','many','venue','price','pay','photo'];
+const has=()=>v.mode==='in'||v.mode==='two';
+const signed=()=>has()||v.mode==='dancer'||v.auth;
+const fresh=()=>({mode:'new',s:'home',h:[],sheet:null,chain:0,from:'',url:'',via:'flyer',out:{},name:'',often:'Every week',d1:[],d2:[],own:0,t1s:'',t1e:'',t2s:'',t2e:'',n:0,start:null,picked:[],odd:[],skips:[],cls:0,od:0,venue:'',vname:'',vpost:'',amt:'',free:0,one:false,amt1:'',pay:[],link:'',photo:0,desc:'',book:'Yes, book first',join:'No, from the first class only',upto:3,raffle:'Off',level:'',teachers:[],tq:0,me:'',code:'',pname:'',town:'',pic:0,sur:0,pageFor:''});
+let v=fresh();
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const letters=(s,n)=>(String(s).match(/\p{L}/gu)||[]).length>=n;
+const money=s=>/^\d{1,4}(\.\d{1,2})?$/.test(String(s).trim())&&+s>=1&&+s<=1000;
+const web=s=>/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(String(s).trim());
+const mail=s=>/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(String(s).trim());
+const picks=()=>v.often==='Dates I pick';
+const WHY={
+ name:()=>letters(v.name,3)?'':'Type a name, at least 3 letters.',
+ first:()=>!picks()&&!v.d1.length?'Tap at least one day.':!v.t1s?'Add the start time.':!v.t1e?'Add the end time.':v.own&&!picks()&&!v.d2.length?'Tap a day for the second time, or remove it.':v.own&&!picks()&&(!v.t2s||!v.t2e)?'Add both times in the second box.':'',
+ many:()=>picks()?(v.picked.length<2?'Add at least 2 dates.':''):!v.n?'Say how many classes.':v.start===null?'Pick the first class date.':!classes().length?'Pick the class days first.':'',
+ venue:()=>v.venue?'':'Choose a venue.',
+ price:()=>v.free?'':!v.amt?'Type the amount, or tap Free.':!money(v.amt)?'Numbers only, from 1 to 1000.':v.one&&!(money(v.amt1)&&+v.amt1<=+v.amt)?'One class must be a number, no more than the whole course.':'',
+ pay:()=>v.free?'':!v.pay.length?'Pick at least one way.':v.pay.includes('Booking link')&&!web(v.link)?'Type a web address, like example.com/book.':'',
+ photo:()=>v.photo?'':'Add a photo.',
+ addvenue:()=>!letters(v.vname,2)?'Type the venue name.':!(web(v.vpost)||/^(?=.*\d)[a-z0-9 -]{3,10}$/i.test(v.vpost.trim()))?'Type the postcode, or paste a map link.':'',
+ email:()=>mail(v.me)?'':'Type your email, like name@example.com.',
+ gate:()=>WHY.email(),
+ code:()=>/^\d{6}$/.test(v.code.replace(/\s/g,''))?'':'Type the 6 numbers from the email.',
+ gcode:()=>WHY.code(),
+ page:()=>!letters(v.pname,2)?'Type the name dancers will see.':v.pname.trim()===v.taken?'That name is taken. Add to it.':!letters(v.town,2)?'Type your town or city.':'',
+ pic:()=>v.pic?'':'Add your photo.',
+ pick:()=>v.pageFor?'':'Choose a page.'
+};
+const why=s=>WHY[s]?WHY[s]():'';
+const gaps=()=>NEED.filter(k=>!(k==='pay'&&v.free)&&why(k));
+const box=(k,ph,ex,id,mode)=>'<input class="in" data-in="'+k+'" data-ex="'+ex+'" id="'+id+'" '+(mode?'inputmode="'+mode+'" ':'')+'maxlength="'+(k==='link'?200:80)+'" placeholder="'+ph+'" value="'+esc(v[k])+'">';
+const chips=(k,list,on)=>'<div class="chips">'+list.map(x=>'<button data-set="'+k+'" data-v="'+x+'" class="'+((Array.isArray(on)?on.includes(x):on===x)?'on':'')+'">'+x+'</button>').join('')+'</div>';
+const row=(a,t,s,r,cls)=>'<button class="row '+(cls||'')+'" '+a+'><span><b>'+t+'</b>'+(s?'<small>'+s+'</small>':'')+'</span><em>'+(r||'')+'</em></button>';
+const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],DL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dt=k=>{const x=new Date(2027,0,4+k);return {dow:D[k%7],d:x.getDate(),m:MO[x.getMonth()]}};
+const fmt=k=>{const x=dt(k);return x.dow+' '+x.d+' '+x.m};
+const days=()=>v.d1.concat(v.own?v.d2:[]).sort((a,b)=>a-b);
+const span=c=>{const s=v['t'+c+'s'],e=v['t'+c+'e'];return s?s+(e?' to '+e:''):''};
+const time=d=>v.own&&v.d2.includes(d)?span(2):span(1);
+function weeks(){const ds=days(),gap=v.often==='Every 2 weeks'?2:v.often==='Every 4 weeks'?4:1,wk=[];let w=0,c=0;
+ while(v.start!==null&&ds.length&&c<v.n&&w<40){const skip=v.skips.includes(w),items=[];
+  for(const d of ds){if(!skip&&c>=v.n)break;const k=7+7*(w*gap+v.start)+d;if(skip)items.push({k,no:1});else{c++;items.push(v.odd.includes(k)?{k,at:k+1,t:'8:30pm to 9:30pm',ch:1,i:c}:{k,at:k,t:time(d),i:c})}}
+  wk.push({w,skip,items});w++}
+ return wk}
+const classes=()=>weeks().flatMap(x=>x.items).filter(x=>!x.no);
+const whenLine=()=>{const ds=days();if(picks())return span(1);return ds.length===1?DL[ds[0]]+'s '+span(v.own&&v.d2.includes(ds[0])?2:1):ds.map(d=>D[d]+' '+time(d).split(' to ')[0]).join(' · ')};
+const manyLine=()=>{if(picks())return v.picked.join(', ');const a=classes();return v.n+' classes, '+v.often.toLowerCase()+(a.length?', from '+fmt(a[0].at):'')};
+const cost=()=>v.free?'Free':'£'+esc(v.amt)+' for the whole course'+(v.one&&v.amt1?', £'+esc(v.amt1)+' one class':'');
+const svg=d=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const I={cam:svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),link:svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),tick:svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),chev:svg('<path d="M9 5l7 7-7 7"/>')};
+const fly=(w,cls)=>'<span class="fly '+(cls||'')+'" style="--w:'+w+'px"><small>Example flyer</small><b>Bachata for Beginners</b><span>6 Tuesdays · 7:30pm<br>Example Dance Studio<br>£60</span></span>';
+
+/* what a flyer or a link fills in (made-up examples). Anything not printed there stays empty. */
+const KEYS={name:['name'],first:['d1','d2','own','t1s','t1e','t2s','t2e','often'],many:['n','start','picked','often','odd','skips'],venue:['venue'],price:['amt','free','one','amt1'],pay:['pay','link'],photo:['photo']};
+const READS={flyer:{name:'Bachata for Beginners',d1:[1],t1s:'7:30pm',n:6,start:0,venue:'Example Dance Studio',amt:'60',pay:['Booking link'],link:'example.com/book',photo:1},
+ link:{name:'Bachata for Beginners',d1:[1],t1s:'7:30pm',n:6,start:0,venue:'Example Dance Studio',pay:['Booking link'],link:'example.com/your-course',photo:1}};
+function readIn(){const r=READS[v.via];for(const k of NEED){if(KEYS[k].every(f=>JSON.stringify(v[f])===JSON.stringify(fresh()[f])))for(const f of KEYS[k])if(f in r)v[f]=JSON.parse(JSON.stringify(r[f]))}v.from=v.via;v.out={}}
+
+const LABEL={name:'Name',first:'Days and times',many:'Classes',venue:'Venue',price:'Whole course',pay:'How dancers pay',photo:'Photo'};
+const ADD={name:'Add the name',first:'Add days and times',many:'Add how many classes',venue:'Add the venue',price:'Add what it costs',pay:'Say how they pay',photo:'Add a photo'};
+const VAL={name:()=>esc(v.name),first:whenLine,many:manyLine,venue:()=>esc(v.venue),price:cost,pay:()=>esc(v.pay.join(', ')+(v.pay.includes('Booking link')?' · '+v.link:'')),photo:()=>v.from==='flyer'?'Your flyer':v.from==='link'?'The picture from your link':'Added'};
+const lines=()=>NEED.filter(k=>!(k==='pay'&&v.free)).map(k=>{
+ if(v.out[k]&&!why(k))delete v.out[k];
+ if(v.out[k])return '<div class="f out"><button class="tg" data-act="tg" data-v="'+k+'" aria-label="Put '+LABEL[k]+' back"><span class="ok"></span></button><span class="tx"><small>'+LABEL[k]+' · left out</small><b>'+esc(v.out[k].text)+'</b></span></div>';
+ if(why(k)){const part=k==='first'&&v.t1s&&!v.t1e&&(v.d1.length||picks());return '<button class="f gap" data-edit="'+k+'" id="add_'+k+'"><span class="addp">+</span><span class="tx"><small>'+LABEL[k]+(part?' · '+esc(whenLine()):'')+'</small><b>'+(part?'Add the end time':ADD[k])+'</b></span></button>'}
+ return '<div class="f"><button class="tg" data-act="tg" data-v="'+k+'" aria-label="Leave out '+LABEL[k]+'"><span class="ok">'+I.tick+'</span></button><span class="tx"><small>'+LABEL[k]+'</small><b>'+VAL[k]()+'</b></span><button class="lnk" data-edit="'+k+'">Change</button></div>'}).join('');
+
+const stamp=(c,x)=>'<button class="in '+(v['t'+c+x]?'':'ph')+'" data-act="time" data-v="t'+c+x+'" id="t'+c+x+'">'+(v['t'+c+x]||'Tap')+'</button>';
+const dayCard=(c,ds,other)=>'<div class="tc"><div class="two"><div><h3>Starts</h3>'+stamp(c,'s')+'</div><div><h3>Ends</h3>'+stamp(c,'e')+'</div></div>'+(picks()?'':'<div class="days">'+D.map((x,i)=>'<button data-act="day" data-c="'+c+'" data-v="'+i+'" id="d'+c+x+'" class="'+(ds.includes(i)?'on':other.includes(i)?'tk':'')+'">'+x+'</button>').join('')+'</div>')+'<p class="note" style="margin-bottom:4px">'+(picks()?'':'<b>'+(ds.map(d=>D[d]).join(', ')||'No day yet')+'</b> at this time')+(c===2?' <button class="lnk" data-act="same" id="oneTime">Remove this time</button>':'')+'</p></div>';
+const crow=x=>'<button class="row '+(x.ch?'chg':'')+'" data-sheet="one" data-k="'+x.k+'" '+(x.i===3?'id="c3"':'')+'><span><b>Class '+x.i+' · '+fmt(x.at)+'</b>'+(x.ch?'<span class="tag">changed</span>':'')+'<small>'+x.t+'</small></span><em>Change</em></button>';
+const list=()=>weeks().map(x=>'<div class="wk"><b>Week '+(x.w+1)+' · from '+fmt(x.items[0].k).slice(4)+'</b><button class="lnk" data-act="skipw" data-v="'+x.w+'" id="skip'+x.w+'">'+(x.skip?'Put back':'Skip this week')+'</button></div>'+(x.skip?'<div class="row dim"><span><b>No classes this week</b></span></div>':x.items.map(crow).join(''))).join('');
+const often=()=>'<h3>How often?</h3>'+chips('often',['Every week','Every 2 weeks','Every 4 weeks','Dates I pick'],v.often);
+function card(){return '<div class="card"><div class="photo got">'+(v.from==='flyer'?'Your flyer':v.from==='link'?'Picture from your link':'Your photo')+'</div><div class="t"><b>'+esc(v.name)+'</b>'+whenLine()+'<br>'+manyLine()+'<br>'+esc(v.venue)+(v.level?'<br>'+v.level:'')+(v.teachers.length?'<br>With '+v.teachers.join(' and '):'')+'<br><b>'+cost()+'</b>'+(v.s==='live'?(v.free?'':'Pay: '+esc(v.pay.join(', ')+(v.pay.includes('Booking link')?' · '+v.link:''))+'<br>')+'Page: '+esc(has()?v.pageFor||'Maria':v.pname):'')+'</div></div>'}
+const noNet=()=>v.mode==='off';
+const after=()=>v.mode==='two'?'pick':v.mode==='in'?'live':signed()?'page':'email';
+const SC={
+type:()=>({h:'What kind is it?',b:(v.mode==='back'&&v.name?'<div class="card"><div class="t"><b>'+esc(v.name)+'</b><span class="note">Not published. Only on this phone.</span><button class="go" data-act="resume">Carry on</button><button class="lnk" data-sheet="again">Start again</button></div></div>':'')+
+ row('data-go="start" id="course"','Course','Like 6 Tuesdays, booked together','›','sel')+row('data-act="nd"','One day only','','')+row('data-act="nd"','Repeats','','')+row('data-act="nd"','Dates I pick','','')}),
+start:()=>({h:'Got a flyer? We’ll do the typing.',b:'<div class="hero"><div class="stage">'+fly(100,'tilt')+'<span class="arrow">→</span><div class="mini"><u></u><i style="width:80%"></i><i style="width:95%"></i><i style="width:60%"></i><i style="width:75%"></i><em>Your course page</em></div></div><button class="go" data-act="flyer" id="e1Flyer" '+(noNet()?'style="opacity:.4" disabled':'')+'>'+I.cam+'Pick your flyer photo</button><p class="note c" style="margin-top:8px">We read what is printed on it. We get your booking link from the QR code.</p></div><div class="or">or</div>'+box('url','Paste the link to your course','example.com/your-course','e1Link','url')+'<button class="go line" data-act="link" id="goLink" '+(noNet()||!web(v.url)?'style="opacity:.4" disabled':'')+'>Read this link</button><p class="status" id="why">'+(noNet()?'No signal. Reading needs internet. You can still type it in.':v.url&&!web(v.url)?'That is not a web address.':'')+'</p><button class="row" data-act="hand" id="hand" style="margin-top:8px"><span><b>Type it in yourself</b><small>Short questions, one at a time</small></span><span class="sq">'+I.chev+'</span></button><p class="status">Nothing goes live until you publish.</p>'}),
+gate:()=>({h:'First, your email',b:'<p class="note">So we can read your '+v.via+'. Or go back and type it in.</p>'+box('me','Your email','maria@example.com','fMail','email')+'<p class="note">We email you a code. No password. By going on you accept the terms.</p>',btn:'Email me a code',to:'gcode'}),
+gcode:()=>({h:'Check your email',b:'<p class="note">Type the code we sent to '+esc(v.me)+'.</p>'+box('code','6 numbers','123456','fCode','numeric')+'<button class="lnk" data-act="nd">Send it again</button>',btn:'Next',act:'authed'}),
+read:()=>{const L=v.via==='link';return {h:L?'Reading the page…':'Reading your flyer…',b:'<button class="build" data-act="found" id="e1Stage" '+(noNet()?'disabled':'')+'>'+(L?'<span class="web scan"><span class="url">'+esc(v.url)+'</span><i></i><i></i><i style="width:70%"></i><i></i><i style="width:50%"></i></span>':fly(124,'scan'))+'<span class="page"><em>Your course page</em>'+['Name','Dates','Time','Venue'].map(l=>'<span class="sk"><small>'+l+'</small><i></i></span>').join('')+'</span></button>'+(L?'<div class="slow"><i></i></div>':'')+'<p class="note c"><b>'+(noNet()?'No signal. Try again when you are online.':L?'This can take half a minute.':'This takes a few seconds.')+'</b></p><button class="go line" data-act="back">Cancel</button><p class="hint">Sketch: tap the picture to see what we found.</p>'}},
+check:()=>{const g=gaps().length;return {h:g?'Your course so far':'Your course is ready',b:(v.from?'<p class="note">From your '+v.from+'. Untick a line to leave it out.</p>':'')+'<div class="card">'+lines()+'</div>'+
+ row('data-sheet="desc"','Description',esc(v.desc)||'Optional','Change')+row('data-sheet="book"','Booking',v.book,'Change')+(v.free||v.book[0]==='N'?'':row('data-sheet="join"','Joining late',v.join,'Change'))+(v.free?'':row('data-sheet="raffle"','Raffle',v.raffle==='On'?'On · one free class':'Off','Change'))+
+ (v.from?'<button class="lnk" data-act="redo">'+(v.from==='flyer'?'Try another photo':'Try another link')+' ›</button> ':'')+(signed()?'<button class="lnk" data-go="drafts" id="later">Finish later</button>':''),
+ f:'<button class="go" data-act="publish" id="pub" '+(noNet()?'style="opacity:.4" disabled':'')+'>Publish</button><div class="status">'+(noNet()?'No signal. Publish needs internet. Your course is kept.':g?g+(g===1?' thing':' things')+' left. Publish takes you to the first.':v.mode==='in'?'It goes live under your page.':v.mode==='two'?'Next: which page it goes under.':signed()?'Next: your page name and photo.':'Next: email, code, page name, your photo.')+'</div>'}},
+name:()=>({h:'What is your course called?',b:box('name','For example Bachata for Beginners','Bachata for Beginners','fName')}),
+first:()=>({h:picks()?'What time is class?':'Which days, and what time?',b:dayCard(1,v.d1,v.own?v.d2:[])+(picks()?'':v.own?dayCard(2,v.d2,v.d1):'<button class="add" data-act="own" id="t1Add">+ A day at a different time</button>')}),
+many:()=>picks()?{h:'Which dates?',b:often()+v.picked.map((d,i)=>row('data-act="drop" data-v="'+i+'" id="drop'+i+'"','Class '+(i+1),d,'Remove')).join('')+'<button class="in" data-act="adddate" id="addDate" '+(v.picked.length>=16?'disabled':'')+'>+ Add a date</button>'}:{h:'How many classes?',b:'<div class="step"><button data-act="less" aria-label="One class fewer" '+(v.n<=2?'disabled':'')+'>−</button><b>'+(v.n||'?')+'</b><button data-act="more" id="more" aria-label="One class more" '+(v.n>=16?'disabled':'')+'>+</button></div><div class="chips">'+[4,6,8,12].map(x=>'<button data-act="num" data-v="'+x+'" id="num'+x+'" class="'+(v.n===x?'on':'')+'">'+x+'</button>').join('')+'</div><p class="note">From 2 to 16.</p><h3>First class</h3><button class="in '+(v.start===null?'ph':'')+'" data-act="date" id="fDate">'+(v.start===null?'Pick the date':classes().length?fmt(classes()[0].at)+' 2027':'Week of '+fmt(7+7*v.start).slice(4))+'</button>'+often()+(!v.d1.length?'<p class="note">No class days yet. <button class="lnk" data-edit="first" id="pickDays">Pick the days</button></p>':'')+(classes().length?'<h3>Your classes</h3><p class="note">Tap a class to change only that one.</p>'+list():'')},
+venue:()=>({h:'Where is it?',b:'<input class="in" data-find placeholder="Venue name or postcode">'+row('data-set="venue" data-v="Example Dance Studio"','Example Dance Studio','1 Example Road, London','',v.venue==='Example Dance Studio'?'sel':'')+row('data-set="venue" data-v="Example Hall"','Example Hall','2 Sample Street, London','',v.venue==='Example Hall'?'sel':'')+(v.venue&&!v.venue.startsWith('Example')?row('data-set="venue" data-v="'+esc(v.venue)+'"',esc(v.venue),esc(v.vpost),'','sel'):'')+row('data-go="addvenue" id="addVen"','Not there? Add a venue','Name, and postcode or map link','›')}),
+price:()=>({h:'How much is the whole course?',b:'<div class="two"><div>'+(v.free?'<div class="in ph">No charge</div>':box('amt','£ amount','60','fAmt','decimal'))+'</div><button class="in c '+(v.free?'hl':'')+'" data-act="free" id="fFree">Free</button></div>'+(v.free?'':v.one?'<h3>One class</h3>'+box('amt1','£ for one class','12','fAmt1','decimal')+'<button class="lnk" data-act="one">Remove the one class price</button>':'<button class="lnk" data-act="one">+ Add a price for one class</button>')}),
+pay:()=>({h:'How do dancers pay?',b:chips('pay',['Pay at the door','Bank transfer','Cash','Booking link'],v.pay)+(v.pay.includes('Booking link')?'<h3>Booking link</h3>'+box('link','https://','example.com/book','fLink','url')+'<p class="note">Your own link is free during launch. This may change later.</p>':'')+'<p class="note">Pick every way that works.</p>'}),
+photo:()=>({h:'Add a photo',b:'<button class="photo '+(v.photo?'got':'')+'" data-act="photo" id="fPhoto">'+(v.photo?'Your photo':'+ Add a photo')+'</button>'+(v.photo?'<button class="lnk" data-act="nophoto">Remove photo</button>':'')+'<p class="note">Your flyer or a class photo. Under 10 MB.</p>'}),
+level:()=>({h:'What level is it?',b:chips('level',['Beginner','Improver','Intermediate','Advanced','All levels'],v.level),btn:'Save',act:'back'}),
+teacher:()=>({h:'Who teaches?',b:row('data-act="iteach" id="iTeach"','I teach it','',v.teachers.includes('Maria')?'✓':'',v.teachers.includes('Maria')?'sel':'')+v.teachers.filter(t=>t!=='Maria').map(t=>row('data-act="unteach"',t,'','Remove')).join('')+'<button class="in '+(v.tq?'':'ph')+'" data-act="tq" id="fTq">'+(v.tq?'Sam':'Search for another teacher by name')+'</button>'+(!v.tq||v.teachers.includes('Sam')?'':row('data-act="addteach" id="addTeach"','+ Add “Sam” as a new teacher','Name only, no profile page yet.','')),btn:'Save',act:'back'}),
+addvenue:()=>({h:'Add a venue',b:box('vname','Venue name','Maria’s Studio','fVen')+box('vpost','Postcode or map link','AB1 2CD','fPost'),btn:'Use this venue',sheet:'same'}),
+email:()=>({h:'What’s your email?',b:'<p class="note">We send you a code. No password. Your course is kept.</p>'+box('me','Your email','maria@example.com','fMe','email')+'<p class="note">By going on you accept the terms.</p><button class="lnk" data-act="nd">Read the terms ›</button>',btn:'Email me a code',to:'code'}),
+code:()=>({h:'Check your email',b:'<p class="note">Type the code we sent to '+esc(v.me)+'.</p>'+box('code','6 numbers','123456','fCode','numeric')+'<button class="lnk" data-act="nd">Send it again</button>',btn:'Next',act:'authed'}),
+page:()=>({h:'Name your page',b:'<p class="note">'+(v.sur?'Try adding your surname. ':'')+'The name dancers see on the calendar.</p>'+box('pname','Your name or school name',v.sur?'Maria Silva':'Maria','fPname')+box('town','Town or city','London','fTown'),btn:'Next',to:v.mode==='taken'&&!v.sur&&(!v.hit||v.hit===v.pname.trim())?'match':'pic'}),
+match:()=>(v.hit=v.hit||v.pname.trim(),{h:'Is this you?',b:'<p class="note">Someone already manages a page called '+esc(v.pname)+'. Your course is kept, not live yet.</p><button class="lnk" data-go="waiting" id="ask">It is mine, ask to join</button>',btn:'Use another name',act:'other'}),
+waiting:()=>({h:'We are checking',b:'<p class="note">Your course is not live yet. We will email you. It is kept and waits for you.</p>',btn:'Go to home',act:'home'}),
+pic:()=>({h:'Your logo or photo',b:'<p class="note">Dancers see who runs the course.</p><button class="photo '+(v.pic?'got':'')+'" data-act="pic" id="fPic">'+(v.pic?'Your face':'+ Add your photo')+'</button>',btn:'Publish my course',act:'golive'}),
+pick:()=>({h:'Which page is this for?',b:row('data-set="pageFor" data-v="Maria" id="pg1"','Maria','Teacher page','',v.pageFor==='Maria'?'sel':'')+row('data-set="pageFor" data-v="Example Nights"','Example Nights','Organiser page','',v.pageFor==='Example Nights'?'sel':''),btn:'Publish my course',act:'golive'}),
+drafts:()=>({h:'Not finished yet',b:v.thrown&&!dirty()?'<p class="note">Nothing here.</p><button class="go" data-go="type">Add a course</button>':'<div class="card"><div class="t"><b>'+esc(v.name||'No name yet')+'</b><span class="note">Course · not published</span><button class="go" data-act="resume" id="carry">Carry on</button><button class="lnk" data-sheet="throw" id="throwIt">Throw away</button></div></div>'}),
+live:()=>({h:'',b:'<div class="big">🎉</div><h2 class="c">Your course is live</h2>'+card()+'<button class="go" data-sheet="share" id="fShare">Share it</button><p class="c"><button class="lnk" data-act="nd">See the page</button> &nbsp; <button class="lnk" data-act="nd">Edit</button> &nbsp; <button class="lnk" data-act="nd">My events</button></p><h3>Two quick extras</h3>'+row('data-go="level" id="lvl"','Level',v.level||'Helps dancers pick',v.level?'Change':'Add')+row('data-go="teacher" id="tch"','Who teaches',v.teachers.join(' and ')||'Show the teacher',v.teachers.length?'Change':'Add')+(v.free?'':'<div class="card"><div class="t"><b style="font-size:18px">Get paid by card</b><p class="note">See who paid, scan them in, send refunds.</p><button class="go line" data-sheet="stripe" id="fStripe">Take card payments</button></div></div>')})
+};
+const SHEET={
+desc:['What should dancers know?',()=>'<textarea class="in" rows="4" maxlength="600" data-in="desc" data-ex="Friendly class for new dancers." id="fDesc" placeholder="Type here">'+esc(v.desc)+'</textarea><button class="go" data-act="shut" id="dSave">Save</button>'],
+book:['Do dancers need to book first?',()=>chips('book',['Yes, book first','No, just turn up'],v.book)],
+join:['Can people join after the first class?',()=>chips('join',['Yes, any time','Yes, for the first few classes','No, from the first class only'],v.join)+(v.join==='Yes, for the first few classes'?'<h3>Up to class</h3><div class="chips"><button data-act="upless" aria-label="Earlier class">−</button><button class="on">'+v.upto+'</button><button data-act="upmore" aria-label="Later class">+</button></div>':'')+'<p class="note">Late joiners pay the full amount.</p>'],
+raffle:['Raffle',()=>chips('raffle',['On','Off'],v.raffle)+'<p class="note">A raffle winner can come to class 1 free.</p>'],
+one:[()=>{const x=classes().find(c=>c.k===v.cls);return x?'Class '+x.i+' · '+fmt(x.at):'Class'},()=>{const x=classes().find(c=>c.k===v.cls);if(!x)return '';const nw=v.od||x.ch,t=(nw?'8:30pm to 9:30pm':x.t).split(' to '),hl=nw?' hl':'';return '<p class="note">Only this class changes.</p><h3>Day</h3><button class="in'+hl+'" data-act="odalt" id="oneDay">'+fmt(nw?v.cls+1:v.cls)+'</button><div class="two"><div><h3>Starts</h3><button class="in'+hl+'" data-act="odalt">'+t[0]+'</button></div><div><h3>Ends</h3><button class="in'+hl+'" data-act="odalt">'+(t[1]||'')+'</button></div></div><button class="go" data-act="saveone" id="oneSave">Save this class</button>'+(x.ch?'<button class="lnk" data-act="unodd" id="unodd">Put it back</button>':'')+'<button class="lnk" data-act="skipw" data-v="'+weeks().find(w=>w.items.some(y=>y.k===v.cls)).w+'" id="noclass">Skip this whole week</button><p class="note">Missed classes are added at the end.</p>'}],
+again:['Start again?','<p class="note">This clears everything you typed.</p><button class="go" data-act="wipe" id="wipe">Yes, clear it</button>'],
+same:['Is it the same place?','<p class="note"><b>Example Dance Studio</b>, 1 Example Road, London<br>is close to the address you typed.</p><button class="go" data-act="usesame">Yes, use that one</button><button class="lnk" data-act="addmine" id="addMine">No, add mine</button>'],
+share:['Share your course','<p class="note">bachatacalendar.co.uk/… (your course link)</p><button class="go" data-act="wa">Send on WhatsApp</button><button class="lnk" data-act="copy">Copy link</button>'],
+throw:['Throw this course away?','<p class="note">This cannot be undone.</p><button class="go" data-act="thrown" id="yesThrow">Yes, throw it away</button>'],
+stripe:['Sell tickets in the app','<p class="note">Dancers pay by card. Money goes to your bank. About 5 minutes to set up.</p><button class="go" data-act="stripego" id="stripeGo">Connect Stripe</button>']
+};
+const p=document.getElementById('p');
+const dis=s=>why(s)||(noNet()&&['gate','gcode','email','code','page','pic','pick'].includes(s))?'style="opacity:.4" disabled':'';
+const reason=s=>noNet()&&['gate','gcode','email','code','page','pic','pick'].includes(s)?'No signal. This needs internet. Your course is kept.':why(s);
+const dirty=()=>NEED.some(k=>KEYS[k].some(f=>f!=='often'&&JSON.stringify(v[f])!==JSON.stringify(fresh()[f])));
+function draw(keep){
+ const old=p.querySelector('.body'),y=keep&&old?old.scrollTop:0;
+ document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===v.mode));
+ let h='';
+ if(v.s==='home'){
+  p.className='phone home';
+  h='<div class="h1"><span>⌕</span><b>BACHATA CALENDAR</b><span>☰</span></div><div class="icons"><button><i>🎁</i>Raffles</button><button><i>💃</i>Dancers</button><button><i>💬</i>Community</button><button><i>😎</i>Profile</button><button class="plus" data-go="type" id="add"><i>+</i>Add event</button></div>'+(dirty()?'<button class="go" data-act="resume" id="resume">Carry on with your course</button>':'')+'<div class="map">The rest of the home page stays as it is today</div><p class="eg">Tap “Add event”. Maria, venues, dates and amounts are made-up examples.</p>';
+ }else{
+  p.className='phone';
+  const s=SC[v.s](),q=NEED.includes(v.s),g=gaps().length;
+  const back=v.s==='live'?'<button class="lnk" data-act="home">‹ Home</button>':'<button class="lnk" data-act="back">‹ Back</button>';
+  h='<div class="top">'+back+'<span>'+(q&&g?g+' left to add':'')+'</span>'+(q?'<button class="lnk" data-go="check" id="all">See it all</button>':'<span></span>')+'</div>';
+  if(noNet()&&v.s!=='live')h+='<div class="warn">No signal. What you typed is safe on this phone.</div>';
+  h+='<div class="body">'+(s.h?'<h2>'+s.h+'</h2>':'')+s.b+'</div>';
+  if(q)h+='<div class="foot"><button class="go" id="next" data-act="next" '+dis(v.s)+'>'+(v.chain?'Next':'Save')+'</button><div class="status" id="why">'+reason(v.s)+'</div>'+(signed()?'<div class="c"><button class="lnk" data-go="drafts" id="later">Finish later</button></div>':why(v.s)?'':'<div class="status">Saved on this phone.</div>')+'</div>';
+  else if(s.f)h+='<div class="foot">'+s.f+'</div>';
+  else if(s.btn)h+='<div class="foot"><button class="go" id="next" '+(s.act?'data-act="'+s.act+'" ':s.sheet?'data-sheet="'+s.sheet+'" ':'data-go="'+s.to+'" ')+(s.act==='back'?'':dis(v.s))+'>'+s.btn+'</button><div class="status" id="why">'+(s.act==='back'?'':reason(v.s))+'</div></div>';
+ }
+ if(v.sheet){const t=SHEET[v.sheet];h+='<button class="veil" data-act="shut" id="veil" aria-label="Close"></button><div class="sheet"><h3 style="margin-top:0">'+(typeof t[0]==='function'?t[0]():t[0])+'</h3>'+(typeof t[1]==='function'?t[1]():t[1])+'<button class="lnk" data-act="shut" id="shut">Close</button></div>'}
+ p.innerHTML=h;
+ if(y&&p.querySelector('.body'))p.querySelector('.body').scrollTop=y;
+}
+const go=s=>{if(s!==v.s){const i=s==='check'?v.h.indexOf(s):-1;if(i>=0)v.h.length=i;else v.h.push(v.s);v.s=s}v.sheet=null};
+const nextGap=()=>{const g=gaps(),after_=g.filter(k=>NEED.indexOf(k)>NEED.indexOf(v.s));return after_[0]||g[0]||'check'};
+const done=()=>{const m=v.mode,au=v.auth;const keep={...v};v={...keep,s:'live',h:[],sheet:null,published:1,auth:au,mode:m};draw()};
+const home=()=>{const m=v.published?'in':v.mode;v=v.published?{...fresh(),mode:m}:{...v,s:'home',h:[]};draw()};
+const NOTE={nd:'Not drawn yet.',wa:'WhatsApp opens with your course name and link ready to send.',copy:'Link copied.',stripego:'Stripe’s own pages open here. Not drawn yet.'};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.mode){const m=d.mode;if(m==='back'){v=fresh();v.name='Bachata for Beginners';v.venue='Example Dance Studio';v.s='type';v.h=['home']}else if(m!=='off')v=fresh();v.mode=m;v.sheet=null;draw();return}
+ if(d.edit){v.chain=0;go(d.edit);draw();return}
+ if(d.go){if(d.go==='check')v.chain=0;go(d.go);draw();return}
+ if(d.sheet){if(d.k){v.cls=+d.k;v.od=0}v.sheet=d.sheet;draw(true);return}
+ if(d.set){const k=d.set,x=d.v;
+  if(k==='pay')v.pay=v.pay.includes(x)?v.pay.filter(q=>q!==x):v.pay.concat(x);
+  else if(k==='often'){v.often=x;v.odd=[];v.skips=[]}
+  else v[k]=k==='level'&&v[k]===x?'':x;
+  draw(true);return}
+ const a=d.act;
+ if(a==='back'){v.sheet=null;v.s=v.h.pop()||'home';if(v.s==='home')home();else draw();return}
+ if(a==='home'){home();return}
+ if(a==='hand'){v.chain=1;v.from='';go(gaps()[0]||'check')}
+ else if(a==='next'){go(v.chain?nextGap():'check');if(v.s==='check')v.chain=0}
+ else if(a==='publish'){const g=gaps();if(g.length){v.chain=1;go(g[0])}else if(after()==='live'){done();return}else go(after())}
+ else if(a==='golive'){if(!gaps().length){done();return}go('check')}
+ else if(a==='authed'){v.auth=1;if(v.s==='gcode'){v.h=v.h.filter(x=>x!=='gate');v.s='read'}else{v.h=v.h.filter(x=>x!=='email');v.s='page'}}
+ else if(a==='flyer'||a==='link'){v.via=a;go(signed()?'read':'gate')}
+ else if(a==='found'){readIn();v.chain=0;v.h=v.h.filter(x=>x!=='read'&&x!=='gate'&&x!=='gcode');v.s='check'}
+ else if(a==='redo'){const f=fresh();const r=READS[v.via]||{};for(const k of NEED)if(KEYS[k].every(x=>JSON.stringify(v[x])===JSON.stringify(x in r?r[x]:f[x])))for(const x of KEYS[k])v[x]=f[x];v.from='';v.out={};go('start')}
+ else if(a==='tg'){const k=d.v,f=fresh();if(v.out[k]){Object.assign(v,v.out[k].data);delete v.out[k]}else{const data={};for(const x of KEYS[k])data[x]=v[x];v.out[k]={text:VAL[k](),data};for(const x of KEYS[k])if(x!=='often')v[x]=f[x]}}
+ else if(a==='resume'){v.chain=0;v.h=['home'];v.s='check';v.sheet=null}
+ else if(a==='wipe'){const m=v.mode==='back'?'new':v.mode,au=v.auth;v=fresh();v.mode=m;v.auth=au;v.s='type';v.h=['home']}
+ else if(a==='thrown'){const m=v.mode,au=v.auth;v=fresh();v.mode=m;v.auth=au;v.thrown=1;v.s='drafts';v.h=['home']}
+ else if(a==='other'){v.sur=1;v.taken=v.pname;v.h.pop();v.s='page'}
+ else if(a==='usesame'||a==='addmine'){v.venue=a==='usesame'?'Example Dance Studio':v.vname.trim();v.h.pop();v.s='venue';v.sheet=null}
+ else if(a==='time'){const k=d.v,o={t1s:['7:30pm','8:00pm'],t1e:['8:30pm','9:00pm'],t2s:['9:00pm','9:30pm'],t2e:['10:00pm','10:30pm']}[k];v[k]=v[k]===o[0]?o[1]:o[0]}
+ else if(a==='day'){const i=+d.v,two=d.c==='2',mine=two?v.d2:v.d1,other=two?v.d1:v.d2;const on=mine.includes(i),nx=on?mine.filter(x=>x!==i):mine.concat(i).sort((a,b)=>a-b),rest=on?other:other.filter(x=>x!==i);v.d1=two?rest:nx;v.d2=two?nx:rest;v.odd=[]}
+ else if(a==='own'){v.own=1;v.d2=[]}
+ else if(a==='same'){v.d1=v.d1.concat(v.d2).sort((a,b)=>a-b);v.d2=[];v.own=0;v.t2s=v.t2e=''}
+ else if(a==='less')v.n=Math.max(2,v.n-1);
+ else if(a==='more')v.n=v.n?Math.min(16,v.n+1):2;
+ else if(a==='num')v.n=+d.v;
+ else if(a==='date')v.start=v.start===0?1:0;
+ else if(a==='adddate'){const x=['Tue 12 Jan','Thu 14 Jan','Tue 19 Jan','Sat 30 Jan','Tue 2 Feb','Thu 11 Feb','Tue 16 Feb','Tue 23 Feb','Tue 2 Mar','Tue 9 Mar','Tue 16 Mar','Tue 23 Mar','Tue 30 Mar','Tue 6 Apr','Tue 13 Apr','Tue 20 Apr'].find(q=>!v.picked.includes(q));const n=s=>{const c=s.split(' ');return MO.indexOf(c[2])*100+ +c[1]};if(x)v.picked=v.picked.concat(x).sort((a,b)=>n(a)-n(b))}
+ else if(a==='drop')v.picked=v.picked.filter((q,i)=>i!==+d.v);
+ else if(a==='free'){v.free=v.free?0:1}
+ else if(a==='one'){v.one=!v.one;v.amt1=''}
+ else if(a==='photo')v.photo=1;
+ else if(a==='nophoto')v.photo=0;
+ else if(a==='pic')v.pic=1;
+ else if(a==='iteach')v.teachers=v.teachers.includes('Maria')?v.teachers.filter(t=>t!=='Maria'):['Maria'].concat(v.teachers);
+ else if(a==='tq')v.tq=1;
+ else if(a==='addteach'){v.teachers=v.teachers.concat('Sam');v.tq=0}
+ else if(a==='unteach')v.teachers=v.teachers.filter(t=>t!=='Sam');
+ else if(a==='upless')v.upto=Math.max(2,v.upto-1);
+ else if(a==='upmore')v.upto=Math.min(16,v.upto+1);
+ else if(a==='skipw'){const w=+d.v;v.skips=v.skips.includes(w)?v.skips.filter(x=>x!==w):v.skips.concat(w);v.sheet=null}
+ else if(a==='odalt')v.od=1;
+ else if(a==='saveone'){if(v.od&&!v.odd.includes(v.cls))v.odd=v.odd.concat(v.cls);v.sheet=null}
+ else if(a==='unodd'){v.odd=v.odd.filter(k=>k!==v.cls);v.od=0;v.sheet=null}
+ else if(a==='shut')v.sheet=null;
+ else if(NOTE[a]){v.sheet=null;draw(true);const n=document.createElement('div');n.className='sheet';n.innerHTML='<p>'+NOTE[a]+'</p><button class="lnk" data-act="shut">Close</button>';p.appendChild(n);return}
+ draw(!['hand','next','publish','golive','authed','flyer','link','found','redo','resume','wipe','thrown','other','usesame','addmine'].includes(a));
+});
+const redo=()=>{const a=document.activeElement,id=a&&a.id,at=a&&a.selectionStart;draw(true);const n=id&&document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(at,at)}catch(_){}}};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-ex]');if(!el||el.value)return;const id=el.id;v[el.dataset.in]=el.dataset.ex;draw(true);const n=document.getElementById(id);if(n)n.focus()});
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.hasAttribute('data-find')){const q=el.value.toLowerCase();p.querySelectorAll('[data-set="venue"]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q));return}
+ if(!el.dataset.in)return;v[el.dataset.in]=el.value;
+ if(el.dataset.in==='desc')return;
+ /* refresh only the buttons and reasons, so typing never jumps */
+ const n=p.querySelector('#next'),w=p.querySelector('#why'),l=p.querySelector('#goLink');
+ if(v.s==='start'){const ok=!noNet()&&web(v.url);l.disabled=!ok;l.style.opacity=ok?'':'.4';w.textContent=noNet()?'No signal. Reading needs internet. You can still type it in.':v.url&&!web(v.url)?'That is not a web address.':'';return}
+ if(n){const ok=!dis(v.s);n.disabled=!ok;n.style.opacity=ok?'':'.4';if(w)w.textContent=reason(v.s)}});
+draw();
+</script></body></html>
