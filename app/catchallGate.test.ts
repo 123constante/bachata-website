@@ -264,6 +264,7 @@ describe("public/ files and the sitemap are not catchall 404s", () => {
     "/favicon-16x16.png",
     "/favicon-32x32.png",
     "/favicon.ico",
+    "/flyer-inbox.webmanifest",
     "/llms.txt",
     "/map-placeholder/london-gb-desktop.webp",
     "/map-placeholder/london-gb-mobile.webp",
@@ -282,6 +283,7 @@ describe("public/ files and the sitemap are not catchall 404s", () => {
     "/placeholder.svg",
     "/reminder-wall.jpg",
     "/robots.txt",
+    "/share-sw.js",
     "/site.webmanifest",
   ];
 
