@@ -278,6 +278,15 @@ describe('/city/<slug>', () => {
     h.nearby = async () => ({ data: null, error: { message: 'down' } });
     expect((await load('madrid-es')).nearby).toBeUndefined();
   });
+  it('festivals in the feed, abroad or in town, do not hide the nearby view', async () => {
+    h.active = true;
+    h.map = [
+      { event_id: 'f', name: 'Fest abroad', format: 'festival', city_slug: 'budapest-hu', is_cancelled: false },
+      { event_id: 'g', name: 'Fest here', type: 'festival', city_slug: 'madrid-es', is_cancelled: false },
+    ];
+    h.nearby = ok(answer({ city: madrid }));
+    expect((await load('madrid-es')).nearby).toBeTruthy();
+  });
   it('a lookup that hangs does not lose the city its home', async () => {
     h.active = true;
     h.nearby = () => new Promise(() => {});

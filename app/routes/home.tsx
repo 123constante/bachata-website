@@ -11,6 +11,7 @@ import { createServerQueryClient } from "@/App";
 import { getCalendarEvents, getMapEvents, type CalendarEventRow } from "@/integrations/supabase/eventRpcs";
 import { soonestLiveStatusChangeMs, type MapEvent } from "@/modules/home-map/mapTypes";
 import { eventHref } from "@/lib/seo/eventHref";
+import { isFestivalByFormat } from "@/lib/eventFormat";
 import {
   LONDON_TZ,
   addDaysToKey,
@@ -255,9 +256,10 @@ const loaderWithDeadline = withSsrLoaderTimeout("home-loader", async function lo
     seoEventLinks.push({ href: eventHref(e), name: e.name });
   }
 
-  // Asked only when the feed holds nothing to go to, so a city with events pays nothing and is unchanged.
+  // Asked only when the feed holds no night to go to, so a city with events pays nothing and is unchanged.
+  // Festivals do not count: the feed carries other cities' ones, and has_events_90d leaves them out too.
   const nearby =
-    citySlug !== HOME_ROOT_CITY_SLUG && mapRows.every((e) => e.is_cancelled === true)
+    citySlug !== HOME_ROOT_CITY_SLUG && mapRows.every((e) => e.is_cancelled === true || isFestivalByFormat(e))
       ? await nearbyIfEmpty(citySlug)
       : null;
 
