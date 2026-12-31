@@ -32,7 +32,7 @@ Six situations: none (pure matching function and its tests; no screen and no sav
 Brief-version: 2
 
 ## What main lacks
-The number rule in the flyer inbox matcher (branch only, not on main).
+- The flyer inbox matcher does not refuse two names whose numbers differ (branch feat/flyer-inbox, PR 3943).
 
 ## Files
 - src/modules/organiser/flyer-inbox/match.ts
