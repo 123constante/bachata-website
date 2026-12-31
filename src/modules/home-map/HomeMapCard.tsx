@@ -207,7 +207,8 @@ export default function HomeMapCard({
           {/* homePolish option 3 "Map only", with the city button top left (shell): the foot strip says
               what is on and how many venues, beside a 44px amber Open map. */}
           <div className="hm-hook pointer-events-none absolute inset-x-0 bottom-0 z-[500] flex items-center gap-2 px-2 pb-1.5 pt-4">
-            <p className="truncate text-[12px] text-white">
+            {/* The drawing puts this line 12px in and 14px up, not centred on the button. */}
+            <p className="mb-[6px] ml-[2px] self-end truncate text-[12px] text-white">
               {notReady ? title : `${day ? `${onDay} on ${dayWord(day)}` : state.stats.tonight > 0 ? `${state.stats.tonight} today` : 'Nothing on today'} \u00b7 ${drawn} ${drawn === 1 ? 'venue' : 'venues'}`}
             </p>
             <Link
