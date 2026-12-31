@@ -618,6 +618,27 @@ describe('the delete steps', () => {
     expect(await screen.findByText('deleted-page')).toBeTruthy();
   });
 
+  it('an Undo that never answers holds the delete for 10 seconds, no longer', async () => {
+    h.setDisabled.mockResolvedValueOnce({ ok: true, disabled: true });
+    h.erase.mockResolvedValue({ kind: 'hidden' });
+    await atHide();
+    await hideIt();
+    h.setDisabled.mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }));
+    next();
+    fireEvent.change(await screen.findByTestId('delete-type-input'), { target: { value: 'DELETE' } });
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(screen.getByTestId('delete-confirm'));
+      await vi.advanceTimersByTimeAsync(9_999);
+      expect(h.erase).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(h.erase).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('delete under way: Enter and a second tap send one request, Back cannot leave, and a failure keeps the word', async () => {
     let release = (_v: unknown) => undefined as void;
     h.erase.mockImplementation(() => new Promise((r) => { release = r; }));

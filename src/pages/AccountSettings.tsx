@@ -310,6 +310,9 @@ function EmailSection() {
   );
 }
 
+/** The longest the delete waits for a hide or Undo still on its way. */
+const HIDE_WAIT_MS = 10_000;
+
 /** Hide or show the person's own profile: the one save behind the settings switch and the "hide instead" step. */
 function useHideProfile() {
   const queryClient = useQueryClient();
@@ -571,7 +574,8 @@ function DeleteFlow() {
     setHeld(entry);
     setError(null);
     // A hide or its Undo still on its way must land first, or it could show the profile again after the delete.
-    await hide.pending.current;
+    // A hung one must not stop the delete (spec D5), so the wait is capped.
+    await Promise.race([hide.pending.current, new Promise((done) => setTimeout(done, HIDE_WAIT_MS))]);
     const out = await eraseAccount();
     if (out.kind === "hidden") {
       // Hidden now; every device is signed out (signing in again within 30 days restores it).
