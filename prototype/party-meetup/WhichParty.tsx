@@ -16,7 +16,7 @@ type Props = {
 const Row = ({ id, name, venue, count, faces, onPick }: { id: string | null; name: string; venue?: string; count: number; faces: MeetFace[]; onPick: (id: string | null) => void }) => (
   <button type="button" className="opt" data-testid={`meet-party-${id ?? 'unsure'}`} onClick={() => onPick(id)}>
     <span className="nm">{name}{venue ? <small>{venue}</small> : null}</span>
-    {count > 0 && faces.length > 0 && <span className="blur">{faces.slice(0, 3).map((f, i) => <MeetPic key={i} face={f} />)}</span>}
+    {count > 0 && faces.length > 0 && <span className="veil">{faces.slice(0, 3).map((f, i) => <MeetPic key={i} face={f} />)}</span>}
     {count > 0 && <span className="ct">{count}</span>}
   </button>
 );

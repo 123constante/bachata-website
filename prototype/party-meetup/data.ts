@@ -194,9 +194,9 @@ export const makeScene = (id: string): Scene => {
     case 'p-one': return s({ ...open, ...picked, where: where('one', true) });
     case 'p-many': return s({ ...open, joined: 112, ...pickedMany, ...chat('many'), where: where('many', true, true) });
     case 'p-closed': return s({ ...closed, ...picked, where: where('many', true) });
-    case 'e-where': return s({ route: '/email', email: 'where', ...open, ...picked, where: where('none', false) });
-    case 'e-plan': return s({ route: '/email', email: 'plan', ...open, ...picked, where: where('one', true) });
-    case 's-ok': return s({ route: '/stop', stop: 'ok', ...open, ...picked, where: where('one', true) });
+    case 'e-where': return s({ ...open, ...picked, route: '/email', email: 'where', where: where('none', false) });
+    case 'e-plan': return s({ ...open, ...picked, route: '/email', email: 'plan', where: where('one', true) });
+    case 's-ok': return s({ ...open, ...picked, route: '/stop', stop: 'ok', where: where('one', true) });
     case 's-old': return s({ route: '/stop', stop: 'old' });
     case 's-bad': return s({ route: '/stop', stop: 'bad' });
     case 'a-none': return s({ route: '/admin', admin: admin('none', 'open') });

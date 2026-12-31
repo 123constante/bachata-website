@@ -41,10 +41,10 @@ class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
 }
 
 /** The real site header and footer around a page. */
-const Site = ({ children }: { children: ReactNode }) => (
+const Site = ({ children, gap = 60 }: { children: ReactNode; gap?: number }) => (
   <>
     <Safe><GlobalHeader /></Safe>
-    <div style={{ height: 60 }} />
+    <div style={{ height: gap }} />
     {children}
     <Safe><GlobalFooter /></Safe>
   </>
@@ -71,7 +71,7 @@ const TonightRoute = () => {
 
 /** Stand-in for the real sign-in screen, which this drawing does not change. */
 const SignInRoute = () => (
-  <Site>
+  <Site gap={120}>
     <div className="pm-note" data-testid="signin-standin">
       <h1>Sign in to join</h1>
       <p>The normal sign-in screen goes here. Your tap on &ldquo;Join the chat&rdquo; is kept, so you land on the card right after.</p>
@@ -113,7 +113,7 @@ const EmailRoute = () => {
 
 const StopRoute = () => {
   const s = useScene();
-  return <Site><StopEmailsPage kind={s.stop} onChat={() => restartAt(chatPath)} onTonight={() => showCase('t-one')} /></Site>;
+  return <Site gap={120}><StopEmailsPage kind={s.stop} onChat={() => restartAt(chatPath)} onTonight={() => showCase('t-one')} /></Site>;
 };
 
 const AdminRoute = () => {

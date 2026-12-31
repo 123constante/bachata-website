@@ -60,7 +60,7 @@ const MeetCard = ({ options, locked = false, canAddIdea, ideaError = null, onPic
         <div key={o.id}>
           <button type="button" className={o.on ? 'opt on' : 'opt'} aria-pressed={o.on} disabled={locked || o.on} data-testid={`meet-opt-${o.id}`} onClick={() => onPick(o.id)}>
             <span className="nm">{o.label}</span>
-            {!o.on && o.count > 0 && o.faces.length > 0 && <span className="blur">{o.faces.slice(0, 3).map((f, i) => <MeetPic key={i} face={f} />)}</span>}
+            {!o.on && o.count > 0 && o.faces.length > 0 && <span className="veil">{o.faces.slice(0, 3).map((f, i) => <MeetPic key={i} face={f} />)}</span>}
             {o.count > 0 && <span className="ct">{o.count}</span>}
           </button>
           {o.on && <MeetFaces faces={o.faces} total={o.count} />}
