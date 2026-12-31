@@ -24,9 +24,10 @@ export function AppToast() {
   const navigate = useNavigate();
   const made = (location.state as { p3Toast?: unknown } | null)?.p3Toast === CREATED_LIVE;
   const [live, setLive] = useState(false);
+  // Kept in state before the history entry is cleared (set while rendering, React's pattern for it).
+  if (made && !live) setLive(true);
   useEffect(() => {
     if (!made) return;
-    setLive(true);
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
   }, [made, navigate, location.pathname, location.search]);
   return <>{live && <Strip text="Your event is live." say />}{!made && <RemovedToast />}</>;
