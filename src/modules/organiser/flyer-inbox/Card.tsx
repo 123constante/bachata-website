@@ -284,7 +284,7 @@ function ChangedCard({ kit, about, event }: { kit: Kit; about: About; event: Eve
           {guest && (
             <TickRow
               href={event.editorHref} on={guest.on} title="People and guest" onClick={() => kit.tick(guest.id, !guest.on)}
-              why={guest.plan.state === 'still' && guest.plan.note !== 'Left out' ? `${guest.plan.note.replace(/\.$/, '')}.` : undefined}
+              why={guest.plan.state === 'still' ? `${guest.plan.note.replace(/\.$/, '')}.` : undefined}
               note={[guest.plan.replaced.length ? `Takes ${guest.plan.replaced.map((p) => p.name).join(', ')} off this date.` : '', guest.plan.note && `${guest.plan.note}.`].filter(Boolean).join(' ') || undefined}
             >
               {vals(guest.plan.now.join(', ') || 'Nobody yet', namesOn(about).map((x, i) => (guest.plan.already.includes(x.name) ? x.name : `${i ? 'guest' : 'Guest'} ${x.name}`)).join(', '))}
