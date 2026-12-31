@@ -14,3 +14,8 @@ tsc run on 08b82927: 0 errors in branch files (`tsc -p tsconfig.app.json`; `tsc 
 2. **Do not merge before the admin release job** (it sets the opening number to 5 and removes leaving in the database).
 3. Check one real reply once the meet-up functions are in production.
 4. The prototype files are still here: the admin job needs `AdminChatMeetup.tsx` and the emails.
+
+## Second round (ticket dt_68e3e80469e4, brief `party-meetup-fix-web`)
+tsc run after merging main: 0 errors in branch files.
+- Done: the six differing cases; INVENTORY.md says 32 of 32. `meetUpApi.ts` changed although the brief's file list omits it.
+- Left: set the PR body from `party-meetup-draw-pr-body.md`; check the field names `unsure`, `my_party_name`, `plan_message_id` against the admin PR.
