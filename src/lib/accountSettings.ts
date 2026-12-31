@@ -45,7 +45,7 @@ export type AccountExport = {
 };
 
 export type EraseBlocker = { entity_id: string; name: string };
-export type EraseCode = "admin_account" | "sole_organiser_owner";
+type EraseCode = "admin_account" | "sole_organiser_owner";
 export type EraseCheck = { can_erase: boolean; blockers: EraseBlocker[]; code: EraseCode | null };
 
 /** bachata-calendar-my-data-YYYY-MM-DD.json (the person's local date). */

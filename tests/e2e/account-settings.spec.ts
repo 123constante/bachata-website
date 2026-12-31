@@ -22,6 +22,8 @@ async function open(page: Page, path: string, o: { check?: Check; active?: boole
     const out = { id: 'persona-1', is_active: active, first_name: null, dance_role: null, avatar_url: null, based_city_id: null, city: null };
     return json(r, single ? out : [out]);
   });
+  // "Not deleted" is only said when the account itself confirms it (B59).
+  await page.route('**/rest/v1/rpc/my_account_deletion_status_v1', (r) => json(r, { state: 'none', requested_at: null, restore_until: null }));
   await page.route('**/rest/v1/rpc/my_account_erase_check_v1', (r) => json(r, o.check ?? OK));
   await page.route('**/rest/v1/rpc/my_account_export_v1', (r) =>
     json(r, { exported_at: '2026-10-13T00:00:00Z', email: 'diego@ritmo.example', profile: null, roles: {}, ratings: [], attendance: [] }));

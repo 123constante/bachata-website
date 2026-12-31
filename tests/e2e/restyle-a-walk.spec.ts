@@ -20,6 +20,7 @@ async function open(page: Page, path: string, o: { signedOut?: boolean; roles?: 
   await page.route('**/rest/v1/rpc/_my_dancer_profile_id_v1', (r) => json(r, 'persona-1'));
   await page.route('**/rest/v1/rpc/profile_complete_v1', (r) => json(r, true));
   await page.route('**/rest/v1/rpc/dancer_area_gate_v1', (r) => json(r, { open: false, allowed: false }));
+  await page.route('**/rest/v1/rpc/my_account_erase_check_v1', (r) => json(r, { can_erase: true, blockers: [], code: null }));
   await page.route('**/rest/v1/rpc/my_roles_v1', (r) => json(r, o.roles ?? ROLES));
   await page.route('**/rest/v1/rpc/my_profile_progress_v1', (r) => json(r, { percent: 60, required_left: 0, publish_ready: true, steps: [], declined: [] }));
   await page.route('**/rest/v1/rpc/my_role_details_v1', (r) => json(r, { role: r.request().postDataJSON()?.p_role, person_id: 'p1', details: r.request().postDataJSON()?.p_role === 'dj' ? DJ : TEACHER }));
