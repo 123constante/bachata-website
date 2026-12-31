@@ -126,7 +126,7 @@ ship-scoped ratchet is what actually gates eslint. If `check:legacy-tables` or
 
 Nobody calls a change "ready", asks for approval or merge, or asks Ricky to
 test it until it is verified against the real SHAPES of production data
-&mdash; not only fixtures or freshly created records.
+&mdash; not only fixtures or freshly created records. Why: `docs/claude-md-reference.md`.
 
 1. **Shape survey.** Read-only SELECT (Supabase MCP, prod project
    `stsdtacfauprzrdebmzg`) of the distinct shapes the screens will meet:
