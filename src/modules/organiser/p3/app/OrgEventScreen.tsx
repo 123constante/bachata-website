@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { flags } from '@/lib/featureFlags';
 import { londonDaysBetweenKeys, londonTodayKey } from '@/lib/londonDate';
 import type { EventWorkspace } from '../../events/eventModel';
+import { localAsZTime } from '../../shared/homeModel';
 import { useSendOnce } from '../../shared/runCommands';
 import { STATUS_LABEL, formatPence, seesMoney } from '../../tickets/ticketModel';
 import { setTicketStatuses } from '../../tickets/ticketsBatch';
@@ -61,12 +62,21 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const first = series ? orgNightsOf(series, today)[0] ?? null : null;
   const nextDate = dates.find((d) => d.occurrence_date >= today || (!!first && (first.occurrenceId ? d.id === first.occurrenceId : d.occurrence_date === first.date))) ?? null;
   const cancelled = nextDate?.lifecycle_status === 'cancelled';
-  const occ = nextDate?.id ?? null;
+
   const tonight = !!nextDate && !cancelled && nextDate.occurrence_date <= today;
   const past = usePastNights([{ id, name: ws.series.name }], today, view === 'past' ? PAST_CAP : 1, true);
   const yesterday = !tonight ? past.nights.find((n) => !n.cancelled && londonDaysBetweenKeys(n.date, today) === 1) ?? null : null;
-  const door = useDoor(id, occ, !!occ && !cancelled);
+  // The day after, the card and the people are last night's.
+  const occ = yesterday?.occurrenceId ?? nextDate?.id ?? null;
+  const door = useDoor(id, occ, !!occ);
   const d = door.data?.result === 'ok' ? door.data : null;
+  // What else is on this page: "TODAY" gets its time when two are on, and only the soonest is the "next event".
+  const others = c.rows.filter((r) => r.id !== id && r.lifecycle === 'live');
+  const start = series?.next_dates.find((n) => n.occurrence_date === nextDate?.occurrence_date)?.materialised_start_utc;
+  const twoToday = others.some((r) => { const s = organiserOfSeries(home.data, r.id)?.series; return !!s && orgNightsOf(s, today).some((n) => n.on); });
+  const soonest = !others.some((r) => r.next && nextDate && (r.next.date < nextDate.occurrence_date || (r.next.date === nextDate.occurrence_date && (r.nextStart ?? '99') < (localAsZTime(start) ?? '99'))));
+  const noPast = !past.loading && past.nights.length === 0;
+  const firstLive = others.length === 0 && noPast && d?.totalCount === 0;
   const eventPath = P3_PATHS.event(id);
   const at = (v: View) => `${eventPath}?view=${v}`;
 
@@ -123,20 +133,20 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     <div className="oa" data-testid="oa-event" data-state={cancelled ? 'cancelled' : tonight ? 'tonight' : yesterday ? 'after' : nextDate ? 'next' : 'none'}>
       <Head title={ws.series.name} back="Events" to={P3_PATHS.home} />
       {cancelled && day ? card('CANCELLED', `${day} is off. Dancers see it as cancelled.`, 'oa-del')
-        : tonight ? card('TODAY', d && typeof d.inCount === 'number' ? `${d.inCount} are in, ${d.totalCount} expected.` : place, 'oa-hot')
+        : tonight ? card(twoToday && localAsZTime(start) ? `TODAY, ${localAsZTime(start)}` : 'TODAY', d && typeof d.inCount === 'number' ? `${d.inCount} are in, ${d.totalCount} expected.` : place, 'oa-hot')
           : yesterday ? card('YESTERDAY', yesterday.cameIn != null ? `${yesterday.cameIn} came in` : null)
-            : day ? card(`NEXT EVENT, ${day.toUpperCase()}`, d ? `${d.totalCount} coming` : place)
+            : day ? card(`${soonest && !firstLive ? 'NEXT EVENT, ' : ''}${day.toUpperCase()}`, d ? `${d.totalCount} coming` : place)
               : card(null, 'No dates coming up. Edit the event to add one.')}
       {tonight && flags.organiserTicketing && <Link to={P3_PATHS.eventDoor(id)} className="oa-go" data-testid="oa-door">Check people in</Link>}
       {tonight && flags.organiserTicketing && <Link to={at('whoin')} className="oa-pill">See who is in</Link>}
       {!tonight && !cancelled && !yesterday && nextDate && (
-        <button type="button" className="oa-pill" disabled={!link || row?.lifecycle !== 'live'} onClick={() => void share()} data-testid="oa-share">Share this event</button>
+        <button type="button" className={firstLive ? 'oa-go' : 'oa-pill'} disabled={!link || row?.lifecycle !== 'live'} onClick={() => void share()} data-testid="oa-share">Share this event</button>
       )}
       {!tonight && !cancelled && !yesterday && nextDate && !link && <p className="oa-note">{waiting ? 'Still loading this event\u2026' : 'It gets a link once it is live.'}</p>}
       {said && <p className="oa-note" role="status">{said}</p>}
       <RemovedToast />
       {cancelled && nextDate && flags.organiserTicketing && flags.organiserCancelRefund && (owner
-        ? <R4NightRefund seriesId={id} occurrenceId={nextDate.id} date={nextDate.occurrence_date} />
+        ? <R4NightRefund seriesId={id} occurrenceId={nextDate.id} date={nextDate.occurrence_date} look="app" />
         : <p className="oa-note">Only the owner handles money.</p>)}
 
       <Li to={P3_PATHS.eventEditor(id)} title="Edit" sub="Name, date, venue, photo" end={MORE} testId="oa-edit" />
@@ -144,9 +154,12 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
       {flags.organiserTicketing && <Li to={at('people')} title="People coming" end={d ? d.totalCount : MORE} testId="oa-people" />}
       {!cancelled && flags.organiserTicketing && nextDate && <Li to={at('guests')} title="Guest list" end={MORE} testId="oa-guests" />}
       {!cancelled && raffle && <Li to={P3_PATHS.eventRaffle(id)} title="Raffle" end={MORE} testId="oa-raffle" />}
-      {!cancelled && plan && <Li onClick={() => setCancel(true)} title="Cancel this night" end={MORE} testId="oa-cancel" />}
+      {!cancelled && !yesterday && nextDate && (plan
+        ? <Li onClick={() => setCancel(true)} title="Cancel this night" end={MORE} testId="oa-cancel" />
+        // One night of a repeating event is cancelled on that night's own screen.
+        : flags.organiserEditorV2 && <Li to={P3_PATHS.eventNight(id, nextDate.id)} title="Cancel this night" end={MORE} testId="oa-cancel" />)}
       {!flags.organiserEditorV2 && <Li to={P3_PATHS.eventAll(id)} title="More settings" sub="Prices, repeats, status, organisers" end={MORE} testId="oa-more" />}
-      <Li to={at('past')} title="Past events" end={MORE} testId="oa-past-row" />
+      {!noPast && <Li to={at('past')} title="Past events" end={MORE} testId="oa-past-row" />}
       {cancel && plan && (
         <R4CancelSheetV2 name={ws.series.name} plan={plan} sold={d?.totalCount ?? null} send={sendOnce} onClose={() => setCancel(false)}
           onDone={(done) => { setCancel(false); toast.show(done); }} />

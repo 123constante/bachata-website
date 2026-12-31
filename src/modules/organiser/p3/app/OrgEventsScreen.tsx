@@ -20,7 +20,7 @@ import { P3_PATHS } from '../shell/paths';
 import { useNewEventPath } from '../shell/useNewEventPath';
 import { useEventChoice } from '../r4/EventChoice';
 import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from '../r4/r4Notices';
-import { R4BellPanel, R4JobsProvider } from '../r4/R4HomeBell';
+import { R4JobsProvider } from '../r4/R4HomeBell';
 import { R4_NO_JOBS, useR4JobsShared, type R4Job } from '../r4/useR4Jobs';
 import { Li, LoadError, MORE } from './parts';
 import { askWords, useRefundAsks } from './useRefundAsks';
@@ -69,6 +69,8 @@ function Events() {
   // The big card(s): every night on today; else yesterday's result; else the next night.
   const next = tonight.length === 0 && !yesterday ? scheduled[0] ?? null : null;
   const heroes = tonight.length > 0 ? tonight : next ? [next] : [];
+  // The page's one and only event, with nothing behind it: the card says so and Share leads.
+  const onlyOne = !!next && live.length === 1 && !past.loading && past.nights.length === 0;
 
   const doorReads = useQueries({
     queries: heroes.map((i) => ({
@@ -80,6 +82,7 @@ function Events() {
   });
   const doorOf = (i: number) => { const d = doorReads[i]?.data; return d?.result === 'ok' ? d : null; };
 
+  const firstLive = onlyOne && doorOf(0)?.totalCount === 0;
   const cancelled = items.filter((i) => i.cancelled);
   const refundReads = useQueries({
     queries: cancelled.map((i) => ({
@@ -111,8 +114,8 @@ function Events() {
     const out = await shareText(i.row.name, captionOf(i.row.name, orgDay(i.date), link), link);
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
   };
-  const shareButton = (i: Item, words: string) => (
-    <button type="button" className="oa-pill" disabled={!shareOf(i.row)} onClick={() => void share(i)} data-testid="oa-share">{words}</button>
+  const shareButton = (i: Item, words: string, lead = false) => (
+    <button type="button" className={lead ? 'oa-go' : 'oa-pill'} disabled={!shareOf(i.row)} onClick={() => void share(i)} data-testid="oa-share">{words}</button>
   );
   const drafts = rows.filter((r) => r.lifecycle === 'draft');
   // Every other live event keeps a row, so each is still one tap away.
@@ -158,7 +161,14 @@ function Events() {
           <small className="oa-lab">WAITING FOR YOU</small>
           {asks.length > 0 && <Li hot to={P3_PATHS.refunds} title={askWords(asks.length)} end="Answer" testId="oa-asks" />}
           {asksFailed && <p className="oa-note" role="alert">Could not check for refund requests. <button type="button" className="oa-chip" onClick={retryAsks}>Try again</button></p>}
-          {(asks.length === 0 || jobs.shown.length > 0 || jobs.failed) && <R4BellPanel jobs={jobs} onGo={goJob} />}
+          {jobs.failed && <p className="oa-note" role="alert" data-testid="r4-bell-error">{jobs.shown.length > 0 ? 'Could not load some jobs.' : 'We could not load your jobs.'} <button type="button" className="oa-chip" onClick={jobs.retry} data-testid="r4-bell-retry">Try again</button></p>}
+          {jobs.resend.error && <p className="oa-note oa-del" role="alert" data-testid="r4-bell-resend-error">{jobs.resend.error.text}</p>}
+          {jobs.shown.map((it) => (
+            <Li key={it.key} hot onClick={() => goJob(it)} disabled={it.go === 'resend' && jobs.resend.busyId !== null} title={it.title} sub={it.detail}
+              end={it.go === 'resend' && jobs.resend.busyId === it.id ? 'Sending\u2026' : it.action} testId="r4-bell-go" />
+          ))}
+          {jobs.more > 0 && <p className="oa-note" data-testid="r4-bell-more">and {jobs.more} more</p>}
+          {jobs.shown.length === 0 && asks.length === 0 && !jobs.failed && !asksFailed && <p className="oa-note" data-testid="r4-bell-empty">{jobs.loading ? 'Loading\u2026' : 'Nothing waiting for you.'}</p>}
         </div>
       )}
       {c.error && <p className="oa-note" role="alert">We could not load your events. <button type="button" className="oa-chip" onClick={c.retry}>Try again</button></p>}
@@ -212,10 +222,10 @@ function Events() {
         <>
           <Link to={P3_PATHS.event(next.seriesId)} className="oa-card" data-testid="oa-hero">
             <small className="oa-lab">NEXT EVENT, {orgDay(next.date).toUpperCase()}</small>
-            <b className="oa-big">{next.row.name}</b>
-            {doorOf(0) && <span>{doorOf(0)!.totalCount} coming</span>}
+            <b className="oa-big">{firstLive ? 'Your first event is live' : next.row.name}</b>
+            {firstLive ? <span>Send it to your group chats.</span> : doorOf(0) && <span>{doorOf(0)!.totalCount} coming</span>}
           </Link>
-          {shareButton(next, 'Share this event')}
+          {shareButton(next, 'Share this event', firstLive)}
         </>
       )}
       {said && <p className="oa-note" role="status">{said}</p>}

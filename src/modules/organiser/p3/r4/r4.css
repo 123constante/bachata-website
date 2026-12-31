@@ -157,9 +157,12 @@
 .r4-guest-in { color: #097C4F; font-weight: 500; white-space: nowrap; }
 
 /* Flag organiserLookYou: bottom tab tokens of the new look (docs/design/organiser-look-arc.md). Only with .r4-tabs-you. */
-.r4-tabs-you { border-top-color: #e4dbd2; }
-.r4-tabs-you .r4-tab { font-size: 12px; font-weight: 600; color: #5f5248; min-height: 44px; }
-.r4-tabs-you .r4-tab[aria-current="page"] { color: #a8461a; font-weight: 600; }
+/* Organiser app: Events / Money / More as words, spread evenly (prototype/organiser-app/app.html .nav). */
+.r4-tabs.r4-tabs-you { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: #eef0f4; }
+.r4-tabs-you::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; border-top: 1px solid #cfd2da; }
+.r4-tabs.r4-tabs-you { border-top: 0; }
+.r4-tabs-you .r4-tab { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 700; color: #555a66; min-height: 44px; }
+.r4-tabs-you .r4-tab[aria-current="page"] { color: #b84a00; font-weight: 700; }
 
 /* Home match screen (organiserMatchHome): label line-height from the spec. Only with .r4-tabs-mh. */
 .r4-tabs-mh .r4-tab { line-height: 16.2px; font-family: "Inter Variable", system-ui, sans-serif; letter-spacing: normal; }

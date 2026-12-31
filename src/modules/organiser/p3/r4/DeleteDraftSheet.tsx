@@ -12,7 +12,7 @@ const KEEP: CSSProperties = { display: 'block', width: '100%', minHeight: 48, ba
 export const deleteBodyOf = (name: string) => (name.trim() ? `${name} will be removed from your events.` : 'This draft will be removed from your events.');
 
 /** Confirm, running, failed. `onDeleted` runs once on success; Keep (or Close) never calls the server. */
-export function DeleteDraftSheet({ id, name, onDeleted, onClose, look = false }: { id: string; name: string; onDeleted: () => void; onClose: () => void; look?: boolean }) {
+export function DeleteDraftSheet({ id, name, onDeleted, onClose, look = false, inline = false }: { id: string; name: string; onDeleted: () => void; onClose: () => void; look?: boolean; /** Organiser app: drawn in the page, under the row that opened it. */ inline?: boolean }) {
   const qc = useQueryClient();
   const sent = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -27,6 +27,16 @@ export function DeleteDraftSheet({ id, name, onDeleted, onClose, look = false }:
     sent.current = false;
     setFail({ message: r.message, retry: r.retry });
   };
+  if (inline) {
+    return (
+      <div className="oa-sheet" data-testid="r4-delete-sheet">
+        <small className="oa-lab">DELETE THIS DRAFT?</small>
+        <p className={fail ? 'oa-note oa-del' : 'oa-note'} role={fail ? 'alert' : undefined} data-testid="r4-delete-body">{fail ? fail.message : deleteBodyOf(name)}</p>
+        {(!fail || fail.retry) && <button type="button" className="oa-pill oa-del" disabled={busy} onClick={() => void go()} data-testid="r4-delete-go">{busy ? 'Deleting\u2026' : fail ? 'Try again' : 'Yes, delete it'}</button>}
+        <button type="button" className="oa-pill" disabled={busy} onClick={onClose} data-testid="r4-delete-keep">Keep it</button>
+      </div>
+    );
+  }
   return (
     <Sheet title="Delete this draft?" onClose={onClose} locked={busy}>
       <div data-testid="r4-delete-sheet" className={look ? 'r4me-dsheet' : undefined}>

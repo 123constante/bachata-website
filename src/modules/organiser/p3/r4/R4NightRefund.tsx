@@ -27,7 +27,7 @@ const NIGHT_LOOK_COPY = {
  * block as well (the free guests are reachable only there) and the foot says "paid".
  */
 export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = null }: {
-  seriesId: string; occurrenceId: string; date: string; look?: 'night'; fallback?: ReactNode;
+  seriesId: string; occurrenceId: string; date: string; look?: 'night' | 'app'; fallback?: ReactNode;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -104,6 +104,42 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
       </div>
     </Sheet>
   );
+
+  // look 'app' = the organiser app (prototype/organiser-app event-cancelled*): one line, one button, the question
+  // under it. An order that also covers other nights is not part of "everyone", so it keeps its own Refund.
+  if (look === 'app') {
+    const n = summary?.ordersToRefund ?? 0;
+    const paid = `${n} paid ${n === 1 ? 'order' : 'orders'}`;
+    const say = (t: string) => t.replace('Tap Refund all', 'Tap Refund everyone');
+    const open = (a: Ask) => { setSaid(null); setSheetErr(null); setAsk(a); };
+    return (
+      <section aria-label={REFUND_COPY.title} data-testid="r4-refund">
+        {said && <p className={said.ok ? 'oa-note' : 'oa-note oa-del'} role="status" data-testid="r4-refund-said">{say(said.text)}</p>}
+        {!ask && b.allOn && summary && (
+          <>
+            <p className="oa-note oa-hot" data-testid="r4-refund-line">{paid} to refund, {gbp(summary.penceToRefund)}</p>
+            <button type="button" className="oa-go" disabled={q.isFetching} onClick={() => open({ kind: 'all', orders: n, pence: summary.penceToRefund })} data-testid="r4-refund-all">Refund everyone</button>
+          </>
+        )}
+        {!ask && !b.allOn && !said && <p className="oa-note" data-testid="r4-refund-line">{b.line}</p>}
+        {ask && (
+          <div className="oa-sheet" data-testid="r4-refund-sheet">
+            <small className="oa-lab">{ask.kind === 'all' ? 'REFUND EVERYONE?' : REFUND_COPY.askOne(ask.order).toUpperCase()}</small>
+            <p className="oa-note">{ask.kind === 'all' ? `${ask.orders} paid ${ask.orders === 1 ? 'order' : 'orders'}, ${gbp(ask.pence)}, go back to the buyers. Stripe keeps its payment fee.` : REFUND_COPY.askOneMixed}</p>
+            {sheetErr && <p className="oa-note oa-del" role="alert" data-testid="r4-refund-sheet-error">{sheetErr}</p>}
+            <button type="button" className="oa-go" disabled={busy} onClick={() => void go()} data-testid="r4-refund-go">{busy ? 'Sending\u2026' : ask.kind === 'all' ? 'Refund everyone' : REFUND_COPY.go}</button>
+            <button type="button" className="oa-pill" disabled={busy} onClick={close} data-testid="r4-refund-keep">Not now</button>
+          </div>
+        )}
+        {!ask && b.rows.filter((r) => r.canRefund && r.order.mixedNights).map((r) => (
+          <div key={r.order.orderId} className="oa-card" data-testid="r4-refund-row">
+            <b>{r.name}</b><span>{[r.tickets, r.amount].filter(Boolean).join(', ')}</span><small>{r.note}</small>
+            <button type="button" className="oa-pill" onClick={() => open({ kind: 'one', order: r.order })} data-testid="r4-refund-one">{REFUND_COPY.one}</button>
+          </div>
+        ))}
+      </section>
+    );
+  }
 
   if (look === 'night') {
     // after a success, the green note says it all: no line, no button while nothing is left or the list is re-read

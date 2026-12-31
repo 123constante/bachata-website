@@ -1,4 +1,4 @@
-import { Suspense, createContext, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { Suspense, createContext, useState, type Dispatch, type SetStateAction } from 'react';
 import { Calendar, ArrowUpRight } from 'lucide-react';
 import { GuardedLink } from '@/modules/areas/shared/GuardedLink';
 import { Link, Outlet, useLocation } from 'react-router-dom';
@@ -45,11 +45,6 @@ function ownTitle(pathname: string, search: string): boolean {
   return new RegExp(`^${P3_PATHS.events}/[^/]+$`).test(p) && !isEditorSearch(search);
 }
 
-const ICON: Record<R4Tab, ReactNode> = {
-  events: (<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></>),
-  money: (<><circle cx="12" cy="12" r="9" /><path d="M15 9a3 3 0 0 0-5 2v5h6" /><path d="M8 13h5" /></>),
-  more: (<><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></>),
-};
 
 export function R4Chevron({ dir = 'right' }: { dir?: 'right' | 'left' | 'down' }) {
   const d = dir === 'left' ? 'm15 6-6 6 6 6' : dir === 'down' ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6';
@@ -166,7 +161,7 @@ function MainNav({ tab }: { tab: R4Tab }) {
     <nav className="r4-tabs r4-tabs-you" aria-label="Main">
       {r4TabsFor(role).map((t) => (
         <Link key={t} to={R4_PATHS[t]} className="r4-tab" data-tab={t} aria-current={t === tab ? 'page' : undefined}>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{ICON[t]}</svg>
+
           {R4_TAB_WORD[t]}
         </Link>
       ))}

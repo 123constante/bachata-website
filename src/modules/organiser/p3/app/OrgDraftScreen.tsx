@@ -13,6 +13,13 @@ import { DeleteDraftSheet } from '../r4/DeleteDraftSheet';
 import { P3_PATHS } from '../shell/paths';
 import { Head, Li, MORE } from './parts';
 
+/** The drawing's words for the two usual gaps; every other gap keeps the shared go-live words. */
+const LEFT: Record<string, { title: string; sub: string }> = {
+  upcoming_date: { title: 'Add a date', sub: 'No date yet.' },
+  cover: { title: 'Add a cover photo', sub: 'Dancers see it before anything else.' },
+  no_flyer: { title: 'Add a cover photo', sub: 'Dancers see it before anything else.' },
+};
+
 function Draft({ ws }: { ws: EventWorkspace }) {
   const id = ws.series.id;
   const navigate = useNavigate();
@@ -37,7 +44,7 @@ function Draft({ ws }: { ws: EventWorkspace }) {
     sending.current = true;
     setBusy(true); setError(null);
     try {
-      const step = { part: 'Put it live', target: 'series' as const, id, version: null, command: lifecycleCommand('live'), order: 0 };
+      const step = { part: 'Put it live', target: 'series' as const, id, version: null, command: lifecycleCommand('live'), order: 0 as const };
       if (!(await save.run([step], ws.series.version))) throw save.thrown.current;
       // Stays locked: a second tap must send nothing while the page reloads.
       navigate(P3_PATHS.home, { replace: true, state: { p3Toast: `${ws.series.name} is live.` } });
@@ -58,17 +65,17 @@ function Draft({ ws }: { ws: EventWorkspace }) {
         <span>Not live yet. Dancers cannot see this event.</span>
       </div>
       {left.length > 0 && <small className="oa-lab">LEFT TO DO</small>}
-      {left.map((i) => <Li key={i.code} hot to={fixOf(i)} title={goLiveLabel(i.code)} end="Add" testId="oa-left" />)}
+      {left.map((i) => <Li key={i.code} hot to={fixOf(i)} title={LEFT[i.code]?.title ?? goLiveLabel(i.code)} sub={LEFT[i.code]?.sub} end="Add" testId="oa-left" />)}
       {check.isError
         ? <button type="button" className="oa-go" onClick={() => void check.refetch()}>Try again</button>
-        : <button type="button" className={ready ? 'oa-go' : 'oa-pill'} disabled={!check.data || busy} onClick={() => void putLive()} data-testid="oa-live">{busy ? 'Publishing\u2026' : 'Put it live'}</button>}
+        : <button type="button" className={ready ? 'oa-go' : 'oa-pill oa-off'} disabled={!check.data || busy} onClick={() => void putLive()} data-testid="oa-live">{busy ? 'Publishing\u2026' : 'Put it live'}</button>}
       {!ready && left.length > 0 && <p className="oa-note">Do the {things} above first.</p>}
       {error && <p className="oa-note oa-del" role="alert">{error}</p>}
       <Li to={P3_PATHS.eventEditor(id)} title="Name and details" end={MORE} />
       {owner
-        ? <button type="button" className="oa-note oa-del" style={{ width: '100%', minHeight: 44, border: 0, background: 'none' }} disabled={busy} onClick={() => setDel(true)} data-testid="oa-delete"><b>Delete draft</b></button>
+        ? !del && <button type="button" className="oa-note oa-del" style={{ width: '100%', minHeight: 44, border: 0, background: 'none' }} disabled={busy} onClick={() => setDel(true)} data-testid="oa-delete"><b>Delete draft</b></button>
         : <p className="oa-note">Only the owner can delete a draft.</p>}
-      {del && <DeleteDraftSheet id={id} name={ws.series.name} onClose={() => setDel(false)} onDeleted={() => navigate(P3_PATHS.home, { replace: true, state: { p3Toast: `${ws.series.name} is deleted.` } })} />}
+      {del && <DeleteDraftSheet inline id={id} name={ws.series.name} onClose={() => setDel(false)} onDeleted={() => navigate(P3_PATHS.home, { replace: true, state: { p3Toast: `${ws.series.name} is deleted.` } })} />}
     </div>
   );
 }
