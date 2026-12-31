@@ -61,16 +61,15 @@ export function OrgRefundsScreen() {
   };
 
   const busy = sending !== null;
-  let label = '';
+  const nightOf = (a: OrgAsk) => `${a.eventName}, ${orgDay(a.nightDate)}`.toUpperCase();
   return (
     <div className="oa" data-testid="oa-refunds">
       {back}
       {loading && asks.length === 0 && <KitLoading layout="list" onRetry={retry} testId="oa-refunds-loading" />}
       {!loading && asks.length === 0 && <p className="oa-note" data-testid="oa-refunds-empty">Nobody is waiting for money back.</p>}
-      {asks.map((a) => {
-        const night = `${a.eventName}, ${orgDay(a.nightDate)}`.toUpperCase();
-        const head = night !== label && <small className="oa-lab">{night}</small>;
-        label = night;
+      {asks.map((a, i) => {
+        const night = nightOf(a);
+        const head = (i === 0 || nightOf(asks[i - 1]) !== night) && <small className="oa-lab">{night}</small>;
         const open = pick?.id === a.requestId ? pick.what : null;
         const nothing = a.amountPence <= 0;
         const choose = (what: Pick['what']) => { setSaid(null); setPick({ id: a.requestId, what }); };
