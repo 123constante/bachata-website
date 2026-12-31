@@ -35,6 +35,16 @@ const PillWithDotInner = forwardRef<HTMLButtonElement, Omit<PillProps, 'withClie
   return <SwitchPill ref={ref} dot={dot} {...rest} />;
 });
 
+/** The organiser app's chip: the word Switch, orange with a dot when another role has answers left. */
+const SwitchChip = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; hasDancer: boolean }>(function SwitchChip({ open, onOpen, hasDancer }, ref) {
+  const left = useAnswersLeft(true, hasDancer);
+  const dot = (['dancer', 'teacher', 'dj'] as const).some((a) => (left[a] ?? 0) > 0);
+  return (
+    <button ref={ref} type="button" aria-label={dot ? `${SWITCH_TITLE}, answers left` : SWITCH_TITLE} aria-haspopup="dialog" aria-expanded={open}
+      data-testid="profile-switcher-button" onClick={onOpen} className={dot ? 'oa-chip oa-hot' : 'oa-chip'}>Switch{dot && <> &bull;</>}</button>
+  );
+});
+
 const ROLE_WORD_FOR = { teacher: 'teacher', dj: 'dj' } as const;
 
 /** The open sheet: the person's own reads, handed to the drawn screen. Read only while it is open. */
@@ -110,7 +120,7 @@ const Button = forwardRef<HTMLButtonElement, TriggerProps & { dot: boolean }>(fu
 });
 
 /** "Switch": the drawn button and sheet (flag switchSheetV2). The organiser area keeps its own pill. */
-export function SwitchSheetV2({ where, pill: pillProp = false }: { where: SwitcherWhere; pill?: boolean }) {
+export function SwitchSheetV2({ where, pill: pillProp = false, chip = false }: { where: SwitcherWhere; pill?: boolean; chip?: boolean }) {
   const { state } = useProfileSides();
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -126,7 +136,9 @@ export function SwitchSheetV2({ where, pill: pillProp = false }: { where: Switch
   const button = { ref: trigger, open, onOpen };
   return (
     <>
-      {drawn ? (
+      {chip && client ? (
+        <SwitchChip {...button} hasDancer={state.status === 'ready' && state.sides.some((s) => s.kind === 'dancer')} />
+      ) : drawn ? (
         // On the dancer's cream bar the button brings its own wrapper (red outline); on the pale bar the frame has one.
         where.area === 'dancer' ? onBar(<span className="th th-onbar" data-role="dancer"><DrawnTrigger {...button} where={where} withClient={!!client} /></span>) : <DrawnTrigger {...button} where={where} withClient={!!client} />
       ) : organiserPill ? (

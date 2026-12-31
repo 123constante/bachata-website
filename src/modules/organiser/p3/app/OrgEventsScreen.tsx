@@ -7,7 +7,7 @@ import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { londonDaysBetweenKeys } from '@/lib/londonDate';
-import { KitLoading, StateBlock } from '../../ui/StateKit';
+import { KitLoading } from '../../ui/StateKit';
 import { orgDay, orgNightsOf, onDayOf, type OrgNight, type P3Row } from '../data/home';
 import { useP3Home } from '../data/useP3Data';
 import { useP3RefLink } from '../data/useP3RefLink';
@@ -15,7 +15,6 @@ import { useDateProgramme, draftsOf as sessionsOf } from '../data/sessions';
 import { fetchDoorNight, usePastNights } from '../dash/pastNights';
 import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
 import { fetchNightRefundSummaryBatched, refundKeys } from '../door/refundData';
-import { fetchRefundRequests } from '../tickets/requestsApi';
 import { organiserOfSeries } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { useNewEventPath } from '../shell/useNewEventPath';
@@ -23,7 +22,8 @@ import { useEventChoice } from '../r4/EventChoice';
 import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from '../r4/r4Notices';
 import { R4BellPanel, R4JobsProvider } from '../r4/R4HomeBell';
 import { R4_NO_JOBS, useR4JobsShared, type R4Job } from '../r4/useR4Jobs';
-import { Li, MORE } from './parts';
+import { Li, LoadError, MORE } from './parts';
+import { askWords, useRefundAsks } from './useRefundAsks';
 
 const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
 
@@ -89,22 +89,7 @@ function Events() {
       retry: 1,
     })),
   });
-  // Refund asks (owner only): coming nights and the last 14 days' nights that sold.
-  const askNights = [
-    ...scheduled.map((i) => ({ seriesId: i.seriesId, occ: i.occurrenceId })),
-    ...past.nights.filter((n) => (n.ticketsSold ?? 0) > 0 && londonDaysBetweenKeys(n.date, today) <= 14).map((n) => ({ seriesId: n.seriesId, occ: n.occurrenceId ?? null })),
-  ].filter((n): n is { seriesId: string; occ: string } => !!n.occ);
-  const askReads = useQueries({
-    queries: askNights.map((n) => ({
-      queryKey: ['oa-refund-asks', user?.id ?? null, n.occ],
-      queryFn: () => fetchRefundRequests(n.occ),
-      enabled: flags.organiserTicketing && owner && !!user?.id,
-      retry: 1,
-    })),
-  });
-  const asks = askReads.reduce((t, q) => t + (q.data?.length ?? 0), 0);
-  const askSeries = askNights[askReads.findIndex((q) => (q.data?.length ?? 0) > 0)]?.seriesId ?? null;
-  const asksFailed = askReads.some((q) => q.isError);
+  const { asks, failed: asksFailed, retry: retryAsks } = useRefundAsks({ rows, today, on: owner });
 
   const hero = heroes[0] ?? null;
   const prog = useDateProgramme(tonight.length === 1 ? hero?.occurrenceId ?? null : null);
@@ -115,7 +100,7 @@ function Events() {
   if (redirect.to) return <Navigate to={redirect.to} replace />;
   if (redirect.loading || c.loading) return <div className="oa"><KitLoading layout="form" onRetry={c.retry} testId="oa-events-loading" /></div>;
   if (c.error && rows.length === 0) {
-    return <div className="oa" data-testid="oa-events"><div className="oa-h"><h1>Events</h1></div><StateBlock kind="error" onRetry={c.retry} /></div>;
+    return <div className="oa" data-testid="oa-events"><div className="oa-h"><h1>Events</h1></div><LoadError onRetry={c.retry} /></div>;
   }
 
   const shareOf = (row: P3Row) => { const l = nightLinkOf(window.location.origin, row.publicEventRef); return l ? refLink(l) : null; };
@@ -148,7 +133,7 @@ function Events() {
     const to = jobs.pathOf(it);
     if (to) navigate(to);
   };
-  const count = jobs.count + (asks > 0 ? 1 : 0);
+  const count = jobs.count + (asks.length > 0 ? 1 : 0);
   const newButton = <Link to={newEventPath(page?.id)} className="oa-pill" data-testid="oa-new">+ New event</Link>;
 
   return (
@@ -161,19 +146,19 @@ function Events() {
           </button>
           <ErrorBoundary fallback={<></>}>
             <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
-              <ProfileSwitcher where={{ area: 'organiser', organiserId: page?.id ?? null }} pill />
+              <ProfileSwitcher where={{ area: 'organiser', organiserId: page?.id ?? null }} chip />
             </Suspense>
           </ErrorBoundary>
         </div>
       </div>
-      <HomeNotices confirmation={confirmation} />
+      <HomeNotices confirmation={confirmation} settings={false} />
       <RemovedToast />
       {bell && (
         <div className="oa-sheet" data-testid="oa-bell">
           <small className="oa-lab">WAITING FOR YOU</small>
-          {asks > 0 && askSeries && <Li hot to={`${P3_PATHS.event(askSeries)}/tickets`} title={asks === 1 ? '1 person wants money back' : `${asks} people want money back`} end="Answer" testId="oa-asks" />}
-          {asksFailed && <p className="oa-note" role="alert">Could not check for refund requests. <button type="button" className="oa-chip" onClick={() => askReads.forEach((q) => { if (q.isError) void q.refetch(); })}>Try again</button></p>}
-          {(asks === 0 || jobs.shown.length > 0 || jobs.failed) && <R4BellPanel jobs={jobs} onGo={goJob} />}
+          {asks.length > 0 && <Li hot to={P3_PATHS.refunds} title={askWords(asks.length)} end="Answer" testId="oa-asks" />}
+          {asksFailed && <p className="oa-note" role="alert">Could not check for refund requests. <button type="button" className="oa-chip" onClick={retryAsks}>Try again</button></p>}
+          {(asks.length === 0 || jobs.shown.length > 0 || jobs.failed) && <R4BellPanel jobs={jobs} onGo={goJob} />}
         </div>
       )}
       {c.error && <p className="oa-note" role="alert">We could not load your events. <button type="button" className="oa-chip" onClick={c.retry}>Try again</button></p>}

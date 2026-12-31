@@ -26,6 +26,10 @@ export const P3_PATHS = {
   /** Slice 3: the read-only Who came / did not come sheet for one past night. */
   whoCame: (seriesId: string, occurrenceId: string, from?: string) =>
     `${P3_BASE}/events/${encodeURIComponent(seriesId)}/came/${encodeURIComponent(occurrenceId)}${from ? `?from=${from}` : ''}`,
+  /** Organiser app: Money (owner), every open refund ask, and one event's money (today's Tickets screen). */
+  money: `${P3_BASE}/money`,
+  refunds: `${P3_BASE}/refunds`,
+  moneyOf: (seriesId: string) => `${P3_BASE}/tickets?e=${encodeURIComponent(seriesId)}`,
   you: `${P3_BASE}/you`,
   /** One event's page (W2a). */
   event: (seriesId: string) => `${P3_BASE}/events/${encodeURIComponent(seriesId)}`,
@@ -47,6 +51,8 @@ export const P3_PATHS = {
   youSwitch: `${P3_BASE}/you/switch`,
   youPage: `${P3_BASE}/you/page`,
   youTeam: `${P3_BASE}/you/team`,
+  /** Today's full team screen: switches, invites, join requests, recent changes. */
+  youTeamAll: `${P3_BASE}/you/team/all`,
   youTeamAdd: `${P3_BASE}/you/team/add`,
   youTeamDoorInvite: `${P3_BASE}/you/team/door-invite`,
   youTeamAddFor: (name: string) => `${P3_BASE}/you/team/add?q=${encodeURIComponent(name)}`,

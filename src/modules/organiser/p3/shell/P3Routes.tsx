@@ -18,6 +18,11 @@ import { P3RouteBoundary, type P3RouteBack, type P3RouteFrame } from './P3RouteB
 // Organiser Round 4 is the only organiser UI: white + orange shell and screens, lazy so none lands in the app's first load.
 const OrgEventScreen = lazyWithRetry(() => import('../app/OrgEventScreen').then((m) => ({ default: m.OrgEventScreen })));
 const OrgDraftScreen = lazyWithRetry(() => import('../app/OrgDraftScreen').then((m) => ({ default: m.OrgDraftScreen })));
+const OrgMoneyScreen = lazyWithRetry(() => import('../app/OrgMoneyScreen').then((m) => ({ default: m.OrgMoneyScreen })));
+const OrgRefundsScreen = lazyWithRetry(() => import('../app/OrgRefundsScreen').then((m) => ({ default: m.OrgRefundsScreen })));
+const OrgMoreScreen = lazyWithRetry(() => import('../app/OrgMoreScreen').then((m) => ({ default: m.OrgMoreScreen })));
+const OrgTeamScreen = lazyWithRetry(() => import('../app/OrgTeamScreen').then((m) => ({ default: m.OrgTeamScreen })));
+const OrgAddScreen = lazyWithRetry(() => import('../app/OrgAddScreen').then((m) => ({ default: m.OrgAddScreen })));
 const R4Night = lazyWithRetry(() => import('../r4/R4Night').then((m) => ({ default: m.R4Night })));
 const R4EditNight = lazyWithRetry(() => import('../r4/R4EditNight').then((m) => ({ default: m.R4EditNight })));
 const R4Raffle = lazyWithRetry(() => import('../r4/R4Raffle').then((m) => ({ default: m.R4Raffle })));
@@ -37,7 +42,6 @@ const inSuspense = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>;
 
 // The You hub and the R1 screens it pushes: lazy, as in OrganiserRoutes. Static imports here put
 // every one of their chunks in AnimatedRoutes' preload list for this area, which /app/* loads first.
-const YouScreen = lazyWithRetry(() => import('../you/YouScreen').then((m) => ({ default: m.YouScreen })));
 // One event's page and All dates load on their own too, as W3a's edit screens do (PR #1082).
 const EventPage = lazyWithRetry(() => import('../screens/EventPage').then((m) => ({ default: m.EventPage })));
 const AllDatesScreen = lazyWithRetry(() => import('../screens/AllDatesScreen').then((m) => ({ default: m.AllDatesScreen })));
@@ -78,7 +82,7 @@ const DoorScreen = lazyWithRetry(() => import('../door/DoorScreen').then((m) => 
 // message, Try again and a way back instead of a blank screen. `back` is where that link goes.
 const toEvent = (p: Readonly<Params>) => ({ to: P3_PATHS.event(p.seriesId ?? ''), label: 'Event' });
 const toEvents = () => ({ to: P3_PATHS.events, label: 'Events' });
-const toYou = () => ({ to: P3_PATHS.you, label: 'You' });
+const toYou = () => ({ to: P3_PATHS.you, label: 'More' });
 const toHome = () => ({ to: P3_PATHS.home, label: 'Home' });
 /**
  * The interim bridge's URLs (#1202: R1's New event steps in P3's frame). They redirect now: the
@@ -161,6 +165,8 @@ export default function P3Routes() {
         <Route element={<P3Shell />}>
           <Route index element={<Suspense fallback={HOME_LOADING}><R4Home /></Suspense>} />
           <Route path="events" element={<ToEvents />} />
+          <Route path="money" element={lazyScreen(<OrgMoneyScreen />, 'tab', toEvents)} />
+          <Route path="refunds" element={lazyScreen(<OrgRefundsScreen />, 'tab', toEvents)} />
           <Route path="tickets" element={inSuspense(<R4Tickets />)} />
           <Route path="events/:seriesId" element={lazyScreen(<EventRoute />, 'tab', toEvents)} />
           <Route path="events/:seriesId/draft" element={lazyScreen(<OrgDraftScreen />, 'tab', toEvents)} />
@@ -185,13 +191,14 @@ export default function P3Routes() {
           {flags.organiserDash && <Route path="events/:seriesId/in" element={<P3PushedSurface back={toEvent}><WhoIsInRoute home={toHome()} /></P3PushedSurface>} />}
           {flags.organiserDash && <Route path="events/:seriesId/came/:occurrenceId" element={<P3PushedSurface back={toEvent}><WhoCameRoute home={toHome()} /></P3PushedSurface>} />}
           <Route path="you" element={<P3YouSurface />}>
-            <Route index element={<YouScreen />} />
+            <Route index element={<OrgMoreScreen />} />
             <Route path="switch" element={<SwitchPage />} />
             <Route path="welcome" element={<WelcomePage />} />
             <Route path="page" element={<PageScreen />} />
-            <Route path="team" element={inSuspense(<R4Team />)} />
+            <Route path="team" element={<OrgTeamScreen />} />
+            <Route path="team/all" element={inSuspense(<R4Team />)} />
             <Route path="team/door-invite" element={inSuspense(<R4DoorInvite />)} />
-            <Route path="team/add" element={<TeamFlow step="add" />} />
+            <Route path="team/add" element={<OrgAddScreen />} />
             <Route path="team/:userId" element={<TeamFlow step="person" />} />
             <Route path="handover" element={<HandoverFlow step="to" />} />
             <Route path="handover/:userId" element={<HandoverFlow step="confirm" />} />

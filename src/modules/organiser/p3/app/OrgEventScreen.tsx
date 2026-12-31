@@ -27,8 +27,8 @@ import { nightsOfChoice } from '../r4/r4Nights';
 import { R4CancelSheetV2 } from '../r4/R4CancelSheetV2';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { R4GuestList } from '../r4/R4GuestList';
-import { KitLoading, StateBlock } from '../../ui/StateKit';
-import { Head, Li, MORE } from './parts';
+import { KitLoading } from '../../ui/StateKit';
+import { Head, Li, LoadError, MORE } from './parts';
 
 type View = 'tickets' | 'people' | 'whoin' | 'past' | 'guests';
 const VIEWS: readonly View[] = ['tickets', 'people', 'whoin', 'past', 'guests'];
@@ -161,7 +161,7 @@ function DoorState({ door, title, id }: { door: DoorRead; title: string; id: str
   return (
     <div className="oa">
       <Head title={title} back="Event" to={P3_PATHS.event(id)} />
-      {door.isError ? <StateBlock kind="error" onRetry={() => void door.refetch()} />
+      {door.isError ? <LoadError onRetry={() => void door.refetch()} />
         : door.isFetching ? <KitLoading layout="list" onRetry={() => void door.refetch()} testId="oa-door-loading" />
           : <p className="oa-note">No night coming up, so there is no list.</p>}
     </div>
@@ -228,7 +228,7 @@ function Tickets({ id }: { id: string }) {
   return (
     <div className="oa" data-testid="oa-tickets-list">
       <Head title="Tickets and prices" back="Event" to={P3_PATHS.event(id)} />
-      {q.isError && <StateBlock kind="error" onRetry={() => void q.refetch()} />}
+      {q.isError && <LoadError onRetry={() => void q.refetch()} />}
       {q.isPending && <KitLoading layout="list" onRetry={() => void q.refetch()} testId="oa-tickets-loading" />}
       {q.data && types.length === 0 && <p className="oa-note">No tickets yet. Add one to start selling.</p>}
       {types.map((t) => (

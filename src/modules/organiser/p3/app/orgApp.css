@@ -25,3 +25,8 @@ button.oa-li{cursor:pointer}
 .oa-note{display:block;text-align:center;margin:0 0 10px;color:#555a66;font-size:14px}
 .oa-find{width:100%;border:1px solid #cfd2da;border-radius:22px;box-shadow:inset 3px 3px 8px #cfd2da,inset -3px -3px 8px #fff;background:#eef0f4;padding:14px;margin:0 0 10px;font:600 16px system-ui,sans-serif;color:#23262e;text-align:center}
 .oa-sheet{border:2px solid #23262e;border-radius:22px;padding:12px 12px 2px;margin:0 0 10px;background:#f6f7f9}
+.oa-card.oa-left{text-align:left;align-items:stretch}
+.oa-card small{font-size:13.33px}
+button.oa-card{cursor:pointer}
+button.oa-card:disabled{color:#555a66;background:#e4e6eb;cursor:default}
+.oa-li.oa-picked{border:2px solid #23262e}

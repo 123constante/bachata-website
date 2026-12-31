@@ -11,7 +11,7 @@ import { isEditorSearch } from '@/modules/organiser/p3/shell/paths';
 import { P3_BASE, P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { EventChoiceProvider } from '@/modules/organiser/p3/r4/EventChoice';
 import { R4ResendReady } from '@/modules/organiser/p3/r4/R4HomeBell';
-import { R4_TAB_WORD, r4TabsFor, type R4Tab } from '@/modules/organiser/p3/r4/r4Model';
+import { R4_EXIT_TO, R4_TAB_WORD, r4TabsFor, type R4Tab } from '@/modules/organiser/p3/r4/r4Model';
 import '@/modules/organiser/p3/theme';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -24,23 +24,23 @@ const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profile
 /** Flag organiserMatchCreatePicker: the create page picker tells the shell to draw no exit bar and no bottom nav. */
 export const R4PickerCtx = createContext<Dispatch<SetStateAction<boolean>> | null>(null);
 
-const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
 const R4_EXIT_WORD = 'Back to bachatacalendar.co.uk';
 
 const TICKETS = `${P3_BASE}/tickets`;
-const R4_PATHS: Record<R4Tab, string> = { events: P3_PATHS.home, money: TICKETS, more: P3_PATHS.you };
+const R4_PATHS: Record<R4Tab, string> = { events: P3_PATHS.home, money: P3_PATHS.money, more: P3_PATHS.you };
 
-/** Which tab a path belongs to: Money owns the tickets screen, More everything under You, Events the rest. */
+/** Which tab a path belongs to: Money owns refunds and one event's money (the tickets screen), More everything under You, Events the rest. */
 export function r4TabOf(pathname: string): R4Tab {
-  if (pathname.startsWith(TICKETS)) return 'money';
+  if ([P3_PATHS.money, P3_PATHS.refunds, TICKETS].some((p) => pathname.startsWith(p))) return 'money';
   if (pathname.startsWith(P3_PATHS.you)) return 'more';
   return 'events';
 }
 
-/** The new screens (Events, one event, a draft) draw their own title: no exit bar, no page header. */
+const OWN_TITLE: readonly string[] = [P3_PATHS.home, P3_PATHS.money, P3_PATHS.refunds, P3_PATHS.you, P3_PATHS.youTeam, P3_PATHS.youTeamAdd];
+/** The new screens (the three tabs, Refunds, Team, one event, a draft) draw their own title: no exit bar, no page header. */
 function ownTitle(pathname: string, search: string): boolean {
   const p = pathname.replace(/\/$/, '');
-  if (p === P3_PATHS.home) return true;
+  if (OWN_TITLE.includes(p)) return true;
   if (new RegExp(`^${P3_PATHS.events}/[^/]+/draft$`).test(p)) return true;
   return new RegExp(`^${P3_PATHS.events}/[^/]+$`).test(p) && !isEditorSearch(search);
 }

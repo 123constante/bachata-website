@@ -144,3 +144,15 @@ const slugOf = (s: string): string =>
   s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'event';
 
 export const csvFileName = (eventName: string, dateKey: string): string => `guests-${slugOf(eventName)}-${dateKey}.csv`;
+
+/** Hand the CSV to the browser as a file (built here from the loaded orders; nothing is sent anywhere). */
+export function downloadGuestCsv(csv: string, fileName: string): void {
+  const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

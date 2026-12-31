@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { formatCount, formatPence, type Order, type TicketType } from '../../tickets/ticketModel';
 import { doorKeys, fetchDoorList } from '../door/data';
-import { buildReport, csvFileName, downloadWhy, guestListCsv, reportEmptyText, REPORT_SOURCE_TEXT } from './salesReportModel';
+import { buildReport, csvFileName, downloadGuestCsv, downloadWhy, guestListCsv, reportEmptyText, REPORT_SOURCE_TEXT } from './salesReportModel';
 
 /**
  * The orders view's Sales report card (lazy chunk): per ticket type sold / refunded / left, money,
@@ -38,17 +38,7 @@ export function SalesReport({
   const d = door.data;
   const checkedIn = d && d.result === 'ok' && d.inCount !== null && d.totalCount !== null ? { inCount: d.inCount, total: d.totalCount } : null;
 
-  const download = () => {
-    const { csv } = guestListCsv(types, orders);
-    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = csvFileName(eventName, today);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  };
+  const download = () => downloadGuestCsv(guestListCsv(types, orders).csv, csvFileName(eventName, today));
 
   return (
     <div className="p3-card p3-tight" data-testid="tix-report">

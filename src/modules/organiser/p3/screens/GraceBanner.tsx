@@ -26,7 +26,7 @@ const readHidden = (): string | null => {
  * do (graceModel's one count, the same the You tab shows), never to admins; "Hide for today" is per device. No
  * grace end date is shown: the server has none yet (plan Q1 open), and the banner never invents one. A failed status read shows nothing (Home works).
  */
-export function GraceBanner({ fetcher = fetchOnboardingStatus }: { fetcher?: () => Promise<unknown> }) {
+export function GraceBanner({ fetcher = fetchOnboardingStatus, settingsLink = true }: { fetcher?: () => Promise<unknown>; settingsLink?: boolean }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: onboardingStatusKey(user?.id), queryFn: fetcher, enabled: !!user?.id, staleTime: 60_000, retry: false });
@@ -57,9 +57,9 @@ export function GraceBanner({ fetcher = fetchOnboardingStatus }: { fetcher?: () 
   const shown = graceShown(s, hiddenOn, today);
   return (
     <>
-      <div className="p3-grace-bar">
+      {settingsLink && <div className="p3-grace-bar">
         <button type="button" className="p3-link" onClick={() => setSettings(true)} data-testid="p3-home-settings">Settings</button>
-      </div>
+      </div>}
       {shown && s && (
         <section className="p3-card p3-grace" role="status" data-testid="p3-grace">
           <div className="p3-grace-txt">

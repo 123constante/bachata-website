@@ -24,3 +24,18 @@ export function Head({ title, back, to }: { title: string; back: string; to: str
     </div>
   );
 }
+
+/** A read that failed: the drawn state, with the way out. */
+export function LoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div role="alert" data-testid="oa-error">
+      <div className="oa-card"><b className="oa-big">We could not load this</b><span>Nothing was changed.</span></div>
+      <button type="button" className="oa-go" onClick={onRetry}>Try again</button>
+    </div>
+  );
+}
+
+/** Money and Refunds opened from an old link by someone who is not the owner. */
+export function OwnerOnly() {
+  return <div className="oa-card" data-testid="oa-owner-only"><b className="oa-big">Only the owner handles money</b><span>Ask the owner of this page.</span></div>;
+}

@@ -12,12 +12,12 @@ export function confirmationOf(state: unknown): string | null {
 }
 
 /** The claim / create line, ClaimNotice and GraceBanner: shared by R4 Home and Events. */
-export function HomeNotices({ confirmation }: { confirmation: string | null }) {
+export function HomeNotices({ confirmation, settings = true }: { confirmation: string | null; settings?: boolean }) {
   return (
     <>
       {confirmation && <p className="p3-ok" role="status" data-testid="p3-home-confirmation">{confirmation}</p>}
       <ClaimNotice />
-      <GraceBanner />
+      <GraceBanner settingsLink={settings} />
     </>
   );
 }

@@ -15,7 +15,7 @@ interface RequestsQuery {
   refetch: () => unknown;
 }
 
-const DECLINE_ERR: Record<Exclude<DeclineReason, 'not_open'>, string> = {
+export const DECLINE_ERR: Record<Exclude<DeclineReason, 'not_open'>, string> = {
   not_allowed: 'You cannot decline this request.',
   network: 'No answer. Try again.',
 };

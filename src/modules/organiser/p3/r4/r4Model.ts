@@ -6,11 +6,14 @@ import type { HomeClock, PastNight } from '../dash/dashModel';
 import { moneyTileOf, type R4NightMoney } from './r4MoneyModel';
 import type { NoTeacherClass, WaitingInvite } from '../v2/ClassInvites';
 
-/** Organiser app: Events / Money / More. Money is the owner's alone; in this job it opens today's Tickets screen. */
+/** Organiser app: Events / Money / More. Money is the owner's alone. */
 const R4_TABS = ['events', 'money', 'more'] as const;
 export type R4Tab = (typeof R4_TABS)[number];
 export const R4_TAB_WORD: Record<R4Tab, string> = { events: 'Events', money: 'Money', more: 'More' };
 export const r4TabsFor = (role: string | null | undefined): readonly R4Tab[] => (role === 'owner' ? R4_TABS : R4_TABS.filter((t) => t !== 'money'));
+
+/** The public site, out of the organiser app. */
+export const R4_EXIT_TO = 'https://bachatacalendar.co.uk';
 
 export interface R4NextNight {
   seriesId: string;

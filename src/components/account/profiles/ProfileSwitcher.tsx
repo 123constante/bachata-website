@@ -53,9 +53,10 @@ const SIGN_OUT_CONFIRM_LINE = 'You can sign back in any time with your email.';
  * background and min-height, which the inline style overrides. The organiser
  * area keeps the site tokens (bg-background / text-foreground).
  */
-export function ProfileSwitcher({ where, pill = false }: { where: SwitcherWhere; pill?: boolean }) {
+export function ProfileSwitcher({ where, pill = false, chip = false }: { where: SwitcherWhere; pill?: boolean; chip?: boolean }) {
   // Dashboard switch, Round-4 look (docs/briefs/dashboard-switch-build.md). OFF = the sheet below, unchanged.
-  if (flags.switchSheetV2) return <SwitchSheetV2 where={where} pill={pill} />;
+  // The organiser app's drawn Switch chip always opens the one drawn sheet.
+  if (flags.switchSheetV2 || chip) return <SwitchSheetV2 where={where} pill={pill} chip={chip} />;
   return flags.dashboardSwitchR4 ? <ProfileSwitcherR4 where={where} /> : <ClassicProfileSwitcher where={where} />;
 }
 
