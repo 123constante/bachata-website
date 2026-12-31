@@ -14,7 +14,7 @@ type UntypedRpc = { rpc(fn: string, args: Record<string, unknown>): PromiseLike<
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
 
 /** Throws TOWN_LIMITED when asked too often, 'town_search_failed' for anything else. */
-async function searchTowns(query: string): Promise<Town[]> {
+export async function searchTowns(query: string): Promise<Town[]> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('search_towns_v1', { p_query: query.trim(), p_limit: 10 });
   if (error) throw new Error(error.code === '54000' || error.message === 'rate_limited' ? TOWN_LIMITED : 'town_search_failed');
   return (Array.isArray(data) ? (data as Record<string, unknown>[]) : []).filter((r) => str(r?.town_key) && str(r?.town_name)).map((r) => ({

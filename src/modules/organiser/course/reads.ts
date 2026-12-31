@@ -6,6 +6,7 @@ import { asFlyerRead } from '../p3/new/linkRead';
 import { browserFlyerDeps, toBase64 } from '../p3/new/useFlyerRead';
 import type { VenueOption } from '../shared/publicVenues';
 import type { Answers } from './answers';
+import type { PageRow } from './publishModel';
 import { web } from './screens';
 import type { Found, Stop } from './step';
 
@@ -145,12 +146,14 @@ export async function postLink(url: string, signal: AbortSignal): Promise<Answer
 /** Not in the generated types yet (a bot refreshes them; never by hand). */
 type UntypedRpc = { rpc(fn: string): PromiseLike<{ data: unknown; error: { message: string } | null }> };
 
-/** Who may read, and how many pages the person runs. */
-export interface CourseState { readsOn: boolean; pages: number }
+/** Who may read, and the pages the person runs. */
+export interface CourseState { readsOn: boolean; pages: number; list: PageRow[] }
 export async function loadCourseState(): Promise<CourseState> {
   const { data, error } = await (supabase as unknown as UntypedRpc).rpc('course_everyone_state_v1');
   if (error) throw error;
   const b = data;
   if (!isObj(b) || b.ok !== true) throw new Error('course_everyone_state_v1: no answer');
-  return { readsOn: b.reads_on === true, pages: Array.isArray(b.pages) ? b.pages.length : 0 };
+  const list = (Array.isArray(b.pages) ? b.pages : []).filter(isObj)
+    .map((x) => ({ id: String(x.id ?? ''), name: String(x.name ?? ''), slug: String(x.slug ?? ''), live: x.live === true }));
+  return { readsOn: b.reads_on === true, pages: list.length, list };
 }

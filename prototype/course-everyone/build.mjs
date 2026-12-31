@@ -1,5 +1,5 @@
 // node prototype/course-everyone/build.mjs : builds app.html, one self-contained file (never part of the live build).
-// The one change to a real part: the fifth "Add event" icon in the header, swapped in at build time (src/ is untouched).
+// The header is the real one with COURSE_EVERYONE on (its "Add event" button); main.tsx catches the tap.
 import { build } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import fs from 'node:fs';
@@ -9,22 +9,10 @@ import path from 'node:path';
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
 process.chdir(root); // Tailwind reads its paths from here.
-const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'HOME_POLISH', 'ORGANISER_P3', 'ORGANISER_SELF_SERVE'];
-const addEvent = {
-  name: 'add-event-icon',
-  enforce: 'pre',
-  transform(code, id) {
-    if (!id.endsWith('/components/NavV3Bar.tsx')) return null;
-    code = code.replace(/\r\n/g, '\n');
-    const end = '      </nav>\n    </div>\n  );';
-    if (code.split(end).length !== 2) throw new Error('NavV3Bar changed: update the Add event swap');
-    const icon = '        <button type="button" className="nv3-btn" data-act="add-event" onClick={() => window.dispatchEvent(new Event(\'ce-add\'))}><i aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 13, background: \'#ffa600\', color: \'#000\', font: \'700 22px/25px system-ui\' }}>+</i><b>Add event</b></button>\n';
-    return { code: code.replace(end, () => icon + end), map: null };
-  },
-};
+const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'HOME_POLISH', 'ORGANISER_P3', 'ORGANISER_SELF_SERVE', 'COURSE_EVERYONE'];
 const out = fs.mkdtempSync(path.join(os.tmpdir(), 'ce-'));
 await build({
-  root: here, envDir: here, configFile: false, logLevel: 'warn', plugins: [addEvent, react()],
+  root: here, envDir: here, configFile: false, logLevel: 'warn', plugins: [react()],
   resolve: { alias: [{ find: /^@\/components\/(AnimatedRoutes|profile\/ProfileCompletionChrome|profile\/OldPhotoSheet)$/, replacement: path.join(here, 'mock.ts') }, { find: '@', replacement: path.join(root, 'src') }] },
   css: { postcss: root },
   define: {

@@ -8,7 +8,7 @@ export const OFTEN = ['Every week', 'Every 2 weeks', 'Every 4 weeks', 'Dates I p
 export interface Changed { date: string; s: string; e: string }
 /** `id` is missing for a venue the person typed: it is made when the course is published. */
 export interface Venue { id?: string; name: string; line: string }
-export interface Page { name: string; kind: string }
+export interface Page { id?: string; name: string; kind: string }
 
 export interface Answers {
   name: string; days: number[]; own: boolean; days2: number[]; t1s: string; t1e: string; t2s: string; t2e: string;

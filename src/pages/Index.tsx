@@ -33,6 +33,7 @@ import { useSeo, buildSeoForRoute, SITE_ORIGIN } from '@/lib/seo';
 import HomeMapShell from '@/modules/home-map/HomeMapShell';
 import HomeAnnounceBanner from '@/components/HomeAnnounceBanner';
 import JoinAsk from '@/components/JoinAsk';
+import CourseCarryOn from '@/components/CourseCarryOn';
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry, safeDynamicImport } from '@/lib/lazyWithRetry';
 import { homeOnRootOnClient } from '@/lib/homeOnRoot';
@@ -100,6 +101,7 @@ export const NearbyPage = (props: NearbyHomeProps) => {
   return (
     <PageErrorBoundary>
       <HomeAnnounceBanner />
+      {flags.courseEveryone && <CourseCarryOn />}
       {!flags.teacherWayIn && <JoinAsk />}
       {flags.teacherWayIn && <HomePopupDoor />}
       {Home ? <Home {...props} />
@@ -306,6 +308,7 @@ const Index = ({
           sr-only duplicate because the visible one was locked inside the
           client-only mobile surface. */}
       <HomeAnnounceBanner />
+      {flags.courseEveryone && <CourseCarryOn />}
       {/* The popup carries the same ask, so with it on the card would say it twice. */}
       {!flags.teacherWayIn && <JoinAsk />}
       {flags.teacherWayIn && <HomePopupDoor />}

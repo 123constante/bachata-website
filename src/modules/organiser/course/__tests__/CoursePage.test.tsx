@@ -29,11 +29,10 @@ const GOOD = { data: { ok: true, read: READ }, error: null };
 const FULL: Partial<Answers> = { name: 'Typed name', days: [1], t1s: '19:30', t1e: '20:30', n: 6, start: '2099-01-13', venue: 'Example Hall', venueId: 'v1', amt: '60', pay: ['Cash'], photo: true };
 const keep = (patch: Partial<CourseDraft>, a: Partial<Answers> = {}) => saveDraft({ ...newDraft(), ...patch, a: { ...BLANK, ...a } });
 
-let onPublish: ReturnType<typeof vi.fn>;
 const page = (reload = true) => (
   <StrictMode><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter initialEntries={[{ pathname: '/add-course', state: reload ? { ce: 0 } : null }]}>
-      <Routes><Route path="/add-course" element={<CoursePage onPublish={onPublish} />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
+      <Routes><Route path="/add-course" element={<CoursePage />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
     </MemoryRouter>
   </QueryClientProvider></StrictMode>
 );
@@ -45,7 +44,6 @@ const net = (yes: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnVal
 
 beforeEach(() => {
   h.user = null; h.db.clear();
-  onPublish = vi.fn();
   h.invoke.mockReset().mockResolvedValue(GOOD);
   h.rpc.mockReset().mockImplementation(async (fn: string) => (fn === 'course_everyone_state_v1' ? { data: { ok: true, reads_on: true, pages: [] }, error: null } : { data: [{ id: 'v1', name: 'Example Hall', city_name: 'London', address: '2 Sample Street', postcode: 'E1 6AN' }], error: null }));
   h.publicVenues.mockReset().mockResolvedValue([{ id: 'v1', name: 'Example Hall', city_name: 'London', address: '2 Sample Street', postcode: 'E1 6AN' }]);
@@ -74,9 +72,9 @@ describe('/add-course', () => {
     tap('Next'); await on('check');
     expect(screen.getByText('Your course is ready')).toBeTruthy();
     expect(loadDraft()?.a).toMatchObject({ venueId: 'v1', free: true, photo: true });
-    tap('Publish');
-    expect(onPublish).toHaveBeenCalledTimes(1);
-    expect(onPublish.mock.calls[0][0].key).toBe(loadDraft()?.key);
+    const { key } = loadDraft()!;
+    tap('Publish'); await on('email'); // the email comes first, with the same course behind it
+    expect(loadDraft()).toMatchObject({ key, pub: { want: true, owner: '' } });
     for (const f of [h.rpc, h.invoke, h.send, h.verify]) expect(f).not.toHaveBeenCalled();
   });
 
@@ -84,7 +82,7 @@ describe('/add-course', () => {
     keep({ s: 'check' }, { ...FULL, venue: '', venueId: '' });
     render(page()); await on('check');
     tap('Publish'); await on('venue');
-    expect(onPublish).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 
   it('signed out with a flyer: the email code comes first, the photo, link and answers survive, one read is sent', async () => {

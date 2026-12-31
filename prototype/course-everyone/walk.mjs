@@ -14,6 +14,11 @@ const browser = await chromium.launch();
 let failed = 0;
 const fail = (m) => { failed += 1; console.log(`FAIL ${m}`); };
 
+/** Until nothing slides or fades any more: a sheet measured half way up gives a different place each time. Looping ones (loading, the header) do not count. */
+const settled = async (page) => {
+  await page.waitForTimeout(150);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => undefined))));
+};
 const look = (page) => page.evaluate(() => ({
   spill: Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('#main-content button, #main-content input, .p3-ob-layer button, .p3-ob-layer input')].map((b) => Math.floor(b.getBoundingClientRect().right - innerWidth))),
   text: (document.querySelector('#main-content')?.innerText ?? '') + (document.querySelector('.p3-ob-layer')?.innerText ?? ''),
@@ -46,7 +51,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     page.on('pageerror', (e) => fail(`${c.k} ${w}: ${e.message}`));
     await page.goto(`${url}#${c.k}`);
     await page.waitForSelector('#main-content [data-screen]', { timeout: 15000 }).catch(() => fail(`${c.k} ${w}: nothing drawn`));
-    await page.waitForTimeout(150);
+    await settled(page);
     const seen = await look(page);
     if (seen.spill > 0) fail(`${c.k} ${w}: spills ${seen.spill}px`);
     if (/\bprice/i.test(seen.text)) fail(`${c.k} ${w}: says price`);
@@ -131,7 +136,7 @@ for (const [name, [key, run]] of Object.entries(REVIEW)) {
       await page.waitForSelector('#main-content [data-screen]', { timeout: 15000 });
       await run({
         page,
-        tap: (t) => page.getByRole('button', { name: t }).first().click({ timeout: 5000 }),
+        tap: (t) => page.getByRole(t === 'Add event' ? 'link' : 'button', { name: t }).first().click({ timeout: 5000 }),
         on: (s) => page.waitForSelector(`#main-content [data-screen="${s}"]`, { timeout: 5000 }).catch(() => { throw new Error(`not on ${s}`); }),
         has: async (t) => { if (!(await said()).includes(t)) throw new Error(`missing "${t}"`); },
         no: async (t) => { if ((await said()).includes(t)) throw new Error(`still says "${t}"`); },
@@ -156,7 +161,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     if (seen.spill > 0) fail(`journey ${w} ${screen}: spills ${seen.spill}px`);
     if (/\bprice/i.test(seen.text)) fail(`journey ${w} ${screen}: says price`);
   };
-  const tap = (t) => page.getByRole('button', { name: t }).first().click();
+  const tap = (t) => page.getByRole(t === 'Add event' ? 'link' : 'button', { name: t }).first().click();
   const fill = (l, t) => page.getByLabel(l, { exact: true }).fill(t);
   try {
     await on('home'); await tap('Add event');
