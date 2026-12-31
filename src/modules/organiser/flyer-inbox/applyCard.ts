@@ -179,7 +179,7 @@ export async function saveNew({ card, picture, onUploaded, who, onPeople, ...sav
     if (live.status === 'done') return { ok: true, replay: true, card: live };
     if (live.version !== card.version) return { ok: false, ...REFUSED.stale_version, card: live };
     const city = view.venue?.cityName ? await resolveCanonicalCity(view.venue.cityName) : null;
-    if (!city) return { ok: false, say: 'We could not find the city of this venue, so nothing was saved. Pick another venue.' };
+    if (!city?.cityId) return { ok: false, say: 'We could not find the city of this venue, so nothing was saved. Pick another venue.' };
     const cover = await coverFor(newSeriesIdFor(card.id), picture, onUploaded);
     if (typeof cover !== 'string') return cover;
     const ids = await peopleFor(card, view.who, who, onPeople);
