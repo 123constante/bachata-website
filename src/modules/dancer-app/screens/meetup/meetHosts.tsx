@@ -102,12 +102,17 @@ const useCard = (known: Night | null, foot: 'none' | { onDone: () => void; onSki
   };
   const addIdea = async (text: string): Promise<boolean> => {
     const before = m?.options.find((o) => plain(o.label) === plain(text));
+    // "Meet at the party" typed, not yet picked: only "Which party?". A pick is saved when the party is tapped.
+    if (before?.id === PARTY && !before.on) {
+      sentDraft(text);
+      openAsk();
+      return true;
+    }
     const r = await run('own', 'party_meetup_idea_v1', { ...at, p_text: text });
     if (!r.ok) return false;
     sentDraft(text);
-    // The words of an option already there pick that one; "Meet at the party" goes on to "Which party?".
-    if (before?.id === PARTY && !before.on) openAsk();
-    else if (before) setNote(before.on ? `You already picked \u201c${before.label}\u201d.` : `\u201c${before.label}\u201d was already on the list, so you joined it.`);
+    // The words of an option already there pick that one.
+    if (before) setNote(before.on ? `You already picked \u201c${before.label}\u201d.` : `\u201c${before.label}\u201d was already on the list, so you joined it.`);
     return true;
   };
   const report = (id: string) => void run(id, 'party_meetup_report_v1', { p_kind: 'idea', p_id: id.replace(/^idea:/, ''), p_reason: null });
@@ -127,8 +132,8 @@ const useCard = (known: Night | null, foot: 'none' | { onDone: () => void; onSki
       : !m.joined ? line(saveWords('not_joined'))
         : asking ? (
           <WhichParty
-            city={night.cityName} when={words.when} parties={m.parties} unsure={{ count: unsureCount(m), faces: [] }} error={error}
-            goneName={m.needsParty && !ask ? 'Your party' : null} onPick={(id) => void pickParty(id)} onBack={stopAsking}
+            city={night.cityName} when={words.when} parties={m.parties} unsure={m.unsure ?? { count: unsureCount(m), faces: [] }} error={error}
+            goneName={m.needsParty && !ask ? m.myPartyName ?? 'Your party' : null} onPick={(id) => void pickParty(id)} onBack={stopAsking}
           />
         ) : (
           <MeetCard
@@ -234,7 +239,8 @@ const Where = ({ w, m, uid, save }: { w: MeetWhereRow & { asked: number }; m: Me
         onAdd={(t) => void add(t)} onAgree={(id) => void run('party_meetup_agree_v1', { p_place_id: id })}
         onReport={(id) => void run('party_meetup_report_v1', { p_kind: 'place', p_id: id, p_reason: null })}
       />
-      {plan && <MeetPlanPost want={w.label} place={plan.text} />}
+      {/* No post of its own to stand on: the plan stays under the question. */}
+      {plan && !w.planMessageId && <MeetPlanPost want={w.label} place={plan.text} />}
     </>
   );
 };
@@ -264,10 +270,12 @@ export const MeetInChat = ({ chatId, children }: { chatId: string; children: (p:
     if (noNight) void findNight({ cancelRefetch: false });
     else if (night && !missing) void refetch({ cancelRefetch: false });
   }, [noNight, findNight, night, missing, refetch]);
-  const posts: MeetPost[] = !m || !m.joined ? [] : m.wheres.map((w) => ({
-    key: w.id, messageId: w.messageId,
-    node: (body) => <Where w={{ ...w, asked: askedCount(body) }} m={m} uid={uid} save={save} />,
-  }));
+  const posts: MeetPost[] = !m || !m.joined ? [] : m.wheres.flatMap((w) => {
+    const where: MeetPost = { key: w.id, messageId: w.messageId, node: (body) => <Where w={{ ...w, asked: askedCount(body) }} m={m} uid={uid} save={save} /> };
+    const plan = w.places.find((p) => p.id === w.planId);
+    // "Plan set" takes the place of the app's own plain post about it, so it is not said twice.
+    return plan && w.planMessageId ? [where, { key: `plan:${w.id}`, messageId: w.planMessageId, node: () => <MeetPlanPost want={w.label} place={plan.text} /> }] : [where];
+  });
   const top = !night || missing || (m && !m.joined) ? null : <div className="pmu"><div className="ph">{card.body}</div></div>;
   return children({ top, pinned: card.live && !card.any && !card.asking ? <MeetPickStrip onGo={toCard} /> : null, posts, draft, onDraft, onSynced });
 };

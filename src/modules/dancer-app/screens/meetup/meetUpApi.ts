@@ -9,12 +9,16 @@ import type { MeetFace, MeetOption, MeetParty, MeetPlace } from './meetTypes';
 /** One city and one London party date. */
 export type Night = { cityId: string; cityName: string; date: string };
 
-export type MeetWhereRow = { id: string; optionId: string; label: string; messageId: string | null; planId: string | null; places: MeetPlace[] };
+export type MeetWhereRow = { id: string; optionId: string; label: string; messageId: string | null; /** The app's "Plan set" post in the chat. */ planMessageId: string | null; planId: string | null; places: MeetPlace[] };
 export type Meetup = {
   joined: boolean; closed: boolean; paused: boolean;
   options: MeetOption[]; parties: MeetParty[]; wheres: MeetWhereRow[];
   /** A party id, "unsure", or null. */
   myParty: string | null;
+  /** The chosen party's name, also once it is no longer listed. */
+  myPartyName: string | null;
+  /** Who said "Not sure yet"; null when the server does not send it. */
+  unsure: { count: number; faces: MeetFace[] } | null;
   needsParty: boolean; ideaUsed: boolean; placesLeft: number; blurPending: boolean;
 };
 /** missing: the database does not have the meet-up yet, so today's screens stay as they are. */
@@ -44,8 +48,10 @@ export const parseMeetup = (data: unknown): Meetup | null => {
   if (d.ok !== true || !Array.isArray(d.options)) return null;
   const joined = d.joined === true;
   const myParty = str(d.my_party);
+  const unsure = d.unsure ? raw(d.unsure) : null;
   return {
-    joined, closed: d.closed === true, paused: d.paused === true, myParty,
+    joined, closed: d.closed === true, paused: d.paused === true, myParty, myPartyName: joined ? str(d.my_party_name) : null,
+    unsure: unsure ? { count: num(unsure.count), faces: !joined ? [] : myParty === 'unsure' ? faces(unsure.faces) : veiled(faces(unsure.faces)) } : null,
     needsParty: d.needs_party === true, ideaUsed: d.my_idea_used === true, placesLeft: num(d.my_places_left), blurPending: joined && d.blur_pending === true,
     options: rows(d.options, (r) => {
       const id = str(r.id);
@@ -62,7 +68,7 @@ export const parseMeetup = (data: unknown): Meetup | null => {
     wheres: rows(d.wheres, (r) => {
       const id = str(r.id);
       const label = str(r.label);
-      return id && label ? { id, label, optionId: str(r.option_id) ?? '', messageId: str(r.message_id), planId: str(r.plan_place_id), places: rows(r.places, readPlace(r.picked === true)) } : null;
+      return id && label ? { id, label, optionId: str(r.option_id) ?? '', messageId: str(r.message_id), planMessageId: str(r.plan_message_id), planId: str(r.plan_place_id), places: rows(r.places, readPlace(r.picked === true)) } : null;
     }),
   };
 };

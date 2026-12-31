@@ -98,6 +98,8 @@ describe('the card', () => {
     show();
     fireEvent.click(await el('meet-opt-party'));
     fireEvent.click(await el('meet-party-back'));
+    // The extra history entry goes again after Back; a tap in the same tick would be closed by it.
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
     fireEvent.click(await el('meet-opt-party'));
     expect(calls('party_meetup_pick_v1')).toHaveLength(0);
     fireEvent.click(await el('meet-party-unsure'));
@@ -136,6 +138,55 @@ describe('the card', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
     expect(h.faces).toHaveBeenCalledTimes(1);
     expect(calls(READ)).toHaveLength(2);
+  });
+});
+
+describe('the fields a newer reply adds', () => {
+  const tiny = { name: 'K', photo: 'data:image/png;base64,x' };
+  const gone = { needs_party: true };
+  it('"Not sure yet" shows the server\u2019s count and blurred faces', async () => {
+    h.rpc = async () => ok(card({ unsure: { count: 9, faces: [tiny, tiny, { name: 'Lee', photo: 'https://x/lee.jpg' }] } }));
+    show();
+    fireEvent.click(await el('meet-opt-party'));
+    const row = await el('meet-party-unsure');
+    expect(row.textContent).toContain('9');
+    expect(row.querySelectorAll('.veil .pic')).toHaveLength(3);
+    expect(row.innerHTML).not.toContain('lee.jpg');
+  });
+  it('the removed party is named; without the name it is "Your party"', async () => {
+    h.rpc = async () => ok(card({ ...gone, my_party_name: 'NYE Ball' }));
+    const a = show();
+    expect((await el('meet-which-party')).textContent).toContain('NYE Ball is no longer listed. Pick again.');
+    a.unmount();
+    qc.clear();
+    h.rpc = async () => ok(card({ ...gone, my_party_name: null }));
+    show();
+    expect((await el('meet-which-party')).textContent).toContain('Your party is no longer listed. Pick again.');
+  });
+  it('an old reply has none of them; not joined gets no faces and no name', () => {
+    expect(parseMeetup(card({ wheres: [{ id: 'w', label: 'After-party', places: [] }] }))).toMatchObject({ unsure: null, myPartyName: null, wheres: [{ planMessageId: null }] });
+    expect(parseMeetup(card({ joined: false, my_party_name: 'NYE Ball', unsure: { count: 2, faces: [tiny] } }))).toMatchObject({ myPartyName: null, unsure: { count: 2, faces: [] } });
+  });
+  it('eight sharp faces are drawn, then how many more', async () => {
+    const eight = Array.from({ length: 8 }, (_, i) => ({ name: `N${i}`, photo: null }));
+    h.rpc = async () => ok(card({ options: [opt('after', 'After-party', { on: true, count: 23, faces: eight })] }));
+    show();
+    const faces = await el('meet-faces');
+    expect(faces.querySelectorAll('.p')).toHaveLength(8);
+    expect(faces.textContent).toContain('+15 more');
+  });
+  it('typing "Meet at the party" opens "Which party?" and saves nothing, also after leaving and coming back', async () => {
+    const a = show();
+    fireEvent.click(await el('meet-own'));
+    fireEvent.change(await el('meet-own-input'), { target: { value: 'meet at the PARTY' } });
+    fireEvent.click(screen.getByTestId('meet-own-add'));
+    await el('meet-which-party');
+    expect(h.calls.filter(([f]) => f !== READ)).toEqual([]);
+    expect(window.sessionStorage.length).toBe(0);
+    a.unmount();
+    show();
+    await el('meet-card');
+    expect(screen.queryByText(/no longer listed/)).toBeNull();
   });
 });
 
