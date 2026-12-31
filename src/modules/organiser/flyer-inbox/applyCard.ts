@@ -5,7 +5,7 @@ import type { EventWorkspace } from '../events/eventModel';
 import { uploadEventPicture } from '../events/media';
 import { cityForVenue } from '../p3/data/details';
 import { checkVenuePeople, type VenuePeople, type VenueTarget } from '../p3/data/venueChange';
-import { commandErrorMessage, isNetworkFailure, isVersionConflict, programmeErrorCopy } from '../shared/selfServeErrors';
+import { commandErrorMessage, isNetworkFailure, isServerRefusal, isVersionConflict, programmeErrorCopy } from '../shared/selfServeErrors';
 import type { CommandEnvelope } from '../shared/seriesCommands';
 import { fetchDateDetailBatched } from '../shared/selfServeApi';
 import type { DateDetail } from '../shared/seriesModel';
@@ -183,12 +183,13 @@ export async function saveCancel({ card, job, series, detail, shown }: CancelInp
     // Tickets sold since the count: read it again, so the card shows them and the button goes.
     return out.ok === false && /^Tickets are sold/.test(out.say) ? { ...out, reload: 'people' } : out;
   } catch (e) {
-    return isNetworkFailure(e) && !asked ? { ok: false, say: 'The signal dropped, so nothing was saved. Try again.' } : cancelRefusal(e);
+    return asked || isServerRefusal(e) ? cancelRefusal(e) : { ok: false, say: 'We could not check this date first, so nothing was saved. Try again.' };
   }
 }
 
 function cancelRefusal(e: unknown): Applied {
-  if (isNetworkFailure(e)) return { ok: false, say: 'The signal dropped before the answer came, so we cannot tell if it is saved. Try again: it is never done twice.' };
+  // No code from the server (a dropped line, a gateway that gave up): it may have been saved all the same.
+  if (isNetworkFailure(e) || !isServerRefusal(e)) return { ok: false, say: 'The answer never came back, so we cannot tell if it is saved. Try again: it is never done twice.' };
   const out = refusal(e);
   // Every refusal here means the date is not as it was shown, so it is read again.
   return out.ok === true || out.reload ? out : { ...out, reload: 'event' };

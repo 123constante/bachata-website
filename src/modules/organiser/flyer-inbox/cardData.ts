@@ -197,7 +197,7 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
     return { s: 'ask', near, why: id ? 'gone' : !read ? 'unread' : match.kind === 'none' ? 'none' : 'unsure' };
   }
   if (urgent && ev) {
-    const job = planCancel({ moved: urgent === 'moved', facts, movedFrom: ev.movedFrom, movedTo: ev.movedTo }, series, draft.date, today);
+    const job = planCancel({ moved: urgent === 'moved', facts, lastDays: ev.lastDays, movedFrom: ev.movedFrom, movedTo: ev.movedTo }, series, draft.date, today);
     const day = weeklyDay(series);
     return { s: 'cancel', job, about: {
       facts, words: null, recurring: false, series, dates: series.dates.filter((d) => !d.cancelled && d.date >= today), date: job.date, pickDate: job.pick, dateNote: null,

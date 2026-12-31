@@ -1,9 +1,10 @@
 /** A flyer that says a date is cancelled or moved: which date, what stops it, and the one command. Pure. */
+import { isRealDateKey, londonDaysBetweenKeys } from '@/lib/londonDate';
 import type { EventWorkspace } from '../events/eventModel';
 import { shortLabel } from '../p3/v2/whenModel';
 import { cancelCommand, cancelOneOffCommand, envelope, moveDateCommand, type CommandEnvelope } from '../shared/seriesCommands';
 import type { DateDetail } from '../shared/seriesModel';
-import { settleDates, type FlyerFacts, type MatchDate, type MatchSeries } from './match';
+import type { FlyerFacts, MatchDate, MatchSeries } from './match';
 import type { DatePeople } from './soldRead';
 
 export interface CancelJob {
@@ -18,56 +19,75 @@ export interface CancelJob {
   pick: boolean;
   /** Several cancelled dates: listed, never saved from here. */
   many: { date: string; note: string }[];
+  /** Other days a flyer about a move names: nothing is done with them, so the card says so. */
+  also: string[];
 }
-export interface SaysCancelled { moved: boolean; facts: FlyerFacts; movedFrom: string | null; movedTo: string | null }
+export interface SaysCancelled { moved: boolean; facts: FlyerFacts; lastDays: string[]; movedFrom: string | null; movedTo: string | null }
 
-const days = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b));
-/** The new day has no year of its own to check, so a guessed year is the one nearest to the old day. */
-function settleTo(to: string, from: string, guessed: boolean): string {
-  if (!guessed) return to;
-  const near = [-1, 0, 1].map((n) => `${Number(to.slice(0, 4)) + n}${to.slice(4)}`).filter((d) => !Number.isNaN(Date.parse(d)));
-  return near.reduce((best, d) => (days(d, from) < days(best, from) ? d : best), to);
-}
+/** Further off than this, a day is said with its year, and a guessed year may be the wrong one. */
+const FAR = 180;
+const far = (day: string, today: string) => Math.abs(londonDaysBetweenKeys(today, day)) > FAR;
+/** "Tue 12 Jan", with the year when it is far off, so next year's date never looks like this one. */
+export const dayWord = (day: string, today: string): string => `${shortLabel(day)}${far(day, today) ? ` ${day.slice(0, 4)}` : ''}`;
+const yearOn = (day: string, by: number): string => {
+  const next = `${Number(day.slice(0, 4)) + by}${day.slice(4)}`;
+  return isRealDateKey(next) ? next : day;
+};
 
-export function planCancel({ moved, facts, movedFrom, movedTo }: SaysCancelled, series: MatchSeries, picked: string | undefined, today: string): CancelJob {
-  const none: CancelJob = { moved, date: null, to: null, stop: null, pick: false, many: [] };
+export function planCancel({ moved, facts, lastDays, movedFrom, movedTo }: SaysCancelled, series: MatchSeries, picked: string | undefined, today: string): CancelJob {
+  const none: CancelJob = { moved, date: null, to: null, stop: null, pick: false, many: [], also: [] };
   const stop = (why: string): CancelJob => ({ ...none, stop: why });
   const verb = moved ? 'moved' : 'cancelled';
-  const settle = (dates: string[]) => [...new Set(settleDates({ ...facts, dates }, series, today))].sort();
+  const say = (day: string) => dayWord(day, today);
+  // A move with no other date printed has nothing that says its year was read.
+  const guessed = facts.yearGuessed || (moved && !facts.dates.length);
+  // Not settleDates: that looks for the same day in any year on the calendar, and a date that passed last week would become next year's.
+  const settle = (dates: string[]) => [...new Set(dates.map((d) => {
+    if (!guessed || !far(d, today)) return d;
+    if (d < today) return yearOn(d, 1);
+    const before = yearOn(d, -1);
+    return !find(d) && before >= today && find(before) ? before : d;
+  }))].sort();
   // A date that is on wins over a cancelled one on the same day.
   const find = (day: string) => series.dates.find((d) => d.date === day && !d.cancelled) ?? series.dates.find((d) => d.date === day);
   const printed = moved ? settle(movedFrom ? [movedFrom] : facts.dates.filter((d) => d !== movedTo)) : settle(facts.dates);
 
-  if (!moved && printed.length > 1) {
+  // "8 to 22 January" is every date in between too. A festival over three days is still one date.
+  const last = moved ? undefined : settle(lastDays).at(-1);
+  const all = [...new Set([...printed, ...(last ? series.dates.map((d) => d.date).filter((d) => d > printed[0] && d <= last) : [])])].sort();
+  if (!moved && all.length > 1) {
     return {
-      ...stop(`The flyer names ${printed.length} cancelled dates. Cancel them one at a time on the event page.`),
-      many: printed.map((day) => {
+      ...stop(`The flyer names ${all.length} cancelled dates. Cancel them one at a time on the event page.`),
+      many: all.map((day) => {
         const d = find(day);
         return { date: day, note: day < today ? 'Date passed' : !d ? 'Not on the calendar' : d.cancelled ? 'Already cancelled' : 'On the calendar' };
       }),
     };
   }
   const said = printed.length === 1 ? printed[0] : null;
-  if (said && said < today) return stop(`${shortLabel(said)} has passed, so it cannot be ${verb}.`);
+  if (said && said < today) return stop(`${say(said)} has passed, so it cannot be ${verb}.`);
   const there = said ? find(said) : undefined;
-  if (said && !there) return stop(`${shortLabel(said)} is not on the calendar for ${series.name}.`);
-  if (there?.cancelled) return stop(`${shortLabel(there.date)} is already cancelled on the calendar.`);
+  if (said && !there) return stop(`${say(said)} is not on the calendar for ${series.name}.`);
+  if (there?.cancelled) return stop(`${say(there.date)} is already cancelled on the calendar.`);
 
   if (moved && !movedTo) return stop('The flyer does not say the new date. Open the event to move it.');
   const coming = series.dates.filter((d) => !d.cancelled && d.date >= today);
   if (!said && !coming.length) return stop(`${series.name} has no coming date on the calendar.`);
   const date = there ?? coming.find((d) => d.date === picked) ?? null;
-  const job: CancelJob = { ...none, date, pick: !said };
+  const also = moved && said ? settle(facts.dates).filter((d) => d !== said && d !== movedTo) : [];
+  const job: CancelJob = { ...none, date, pick: !said, also };
   if (!moved || !movedTo) return job;
 
-  const to = settleTo(movedTo, date?.date ?? today, facts.yearGuessed);
+  // The year as read stands, unless it was a guess that puts the new day far before the old one or today.
+  const old = date?.date ?? today;
+  const to = guessed && ((movedTo < today && far(movedTo, today)) || (movedTo < old && far(movedTo, old))) ? yearOn(movedTo, 1) : movedTo;
   // With the date picked by hand the pick stays on screen, so another one can be chosen.
   const no = (why: string): CancelJob => ({ ...job, date: null, stop: why });
-  if (to < today) return no(`The new date on the flyer, ${shortLabel(to)}, has passed.`);
-  if (date?.date === to) return no(`The flyer gives ${shortLabel(to)} as the old date and the new one.`);
+  if (to < today) return no(`The new date on the flyer, ${say(to)}, has passed.`);
+  if (date?.date === to) return no(`The flyer gives ${say(to)} as the old date and the new one.`);
   // A cancelled date takes the day too: the server refuses it.
   const taken = date && find(to);
-  if (taken) return no(`${series.name} already has a date on ${shortLabel(to)}${taken.cancelled ? ' (a cancelled one)' : ''}, so it cannot be moved there.`);
+  if (taken) return no(`${series.name} already has a date on ${say(to)}${taken.cancelled ? ' (a cancelled one)' : ''}, so it cannot be moved there.`);
   return { ...job, to };
 }
 

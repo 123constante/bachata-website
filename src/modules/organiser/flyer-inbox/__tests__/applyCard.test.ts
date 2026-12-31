@@ -797,6 +797,16 @@ describe('a flyer that says cancelled or moved', () => {
     show(); await tap(CANCEL); await text(/cannot tell if it is saved/);
     await tap(CANCEL); await text(/already saved/); expect(db.writes).toHaveLength(1);
   });
+  it('a gateway gave up after it saved: not called a failure, and trying again is a replay', async () => {
+    hook = async (fn, a) => { if (fn !== 'flyer_inbox_apply_v1') return null; hook = null; await server(fn, a); return { data: null, error: { message: '<html>504</html>' } }; };
+    show(); await tap(CANCEL); await text(/cannot tell if it is saved/);
+    await tap(CANCEL); await text(/already saved/); expect(db.writes).toHaveLength(1);
+  });
+  it('a date picked again is counted again', async () => {
+    cancelled({ dates: [] }); show();
+    await tap('Fri 8 Jan'); await btn(CANCEL); await tap('Fri 15 Jan'); await btn(/^Cancel Fri 15 Jan/);
+    db.counts.cancel_emails = 5; await tap('Fri 8 Jan'); await btn('Cancel Fri 8 Jan and email 5 people');
+  });
   it('no signal: said, nothing sent, and it works again after', async () => {
     show(); await btn(CANCEL); signal(false); await tap(CANCEL);
     await text(/No signal, so nothing was sent/); expect(applies()).toHaveLength(0);

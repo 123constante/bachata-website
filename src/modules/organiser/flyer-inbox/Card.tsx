@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { shortLabel } from '../p3/v2/whenModel';
 import { flyerChanges, type MatchSeries } from './match';
 import { everyWord, namesOn, usualWhen, type About, type Draft, type Stage } from './cardData';
-import { emailsFor, type CancelJob } from './cancelPlan';
+import { dayWord, emailsFor, type CancelJob } from './cancelPlan';
 import type { Plan, Scope } from './changePlan';
 import DatesCard, { WhoAreThey } from './DatesCard';
 import { nameKey, type GuestView } from './guestPlan';
@@ -353,9 +353,9 @@ function CancelMoveCard({ kit, about, job }: { kit: Kit; about: About; job: Canc
     ? <WordsOnly words={kit.sentWords} about={about} today={cancel.today} busy={kit.busy} onOther={() => kit.onPicking(true)} />
     : <Verdict kit={kit} label={moved ? 'Flyer says moved' : 'Flyer says cancelled'} tone="red" about={about} />;
   if (!cancel) return top;
-  const date = about.date ? shortLabel(about.date.date) : '';
+  const date = about.date ? dayWord(about.date.date, cancel.today) : '';
   const stop = job.stop ?? cancel.stop;
-  const open = <Link className="p3-btn" style={{ width: '100%', minHeight: 50 }} to={cancel.editorHref}>Open the event</Link>;
+  const open = <Link className="p3-btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 50 }} to={cancel.editorHref}>Open the event</Link>;
   const leaveIt = <Btn line disabled={kit.busy} onClick={kit.onLeave}>{moved ? 'Do not move it' : 'It is not cancelled'}</Btn>;
   if (stop) {
     return (
@@ -365,7 +365,7 @@ function CancelMoveCard({ kit, about, job }: { kit: Kit; about: About; job: Canc
         <p className="p3-warn">{stop}</p>
         {job.many.length > 0 && (
           <ul className="p3-card p3-list">
-            {job.many.map((x) => <li key={x.date} className="p3-row"><span className="p3-grow"><span className="p3-row-t" style={BLOCK}>{shortLabel(x.date)}</span><span className="p3-row-s" style={BLOCK}>{x.note}</span></span></li>)}
+            {job.many.map((x) => <li key={x.date} className="p3-row"><span className="p3-grow"><span className="p3-row-t" style={BLOCK}>{dayWord(x.date, cancel.today)}</span><span className="p3-row-s" style={BLOCK}>{x.note}</span></span></li>)}
           </ul>
         )}
         <Problem msg={kit.problem} />
@@ -382,10 +382,11 @@ function CancelMoveCard({ kit, about, job }: { kit: Kit; about: About; job: Canc
       {date && moved && to && (
         <div className="p3-card">
           <p className="p3-note">The flyer says this date has moved</p>
-          <p style={{ ...BIG, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 10 }}><s className="p3-mut">{date}</s><span aria-hidden="true">&rarr;</span><span>{shortLabel(to)}</span></p>
+          <p style={{ ...BIG, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 10 }}><s className="p3-mut">{date}</s><span aria-hidden="true">&rarr;</span><span>{dayWord(to, cancel.today)}</span></p>
           <p className="p3-note" style={{ marginTop: 6 }}>Moving keeps the same event page and the people on it.</p>
         </div>
       )}
+      {date && job.also.length > 0 && <p className="p3-warn">The flyer also names {job.also.map((x) => dayWord(x, cancel.today)).join(', ')}. Only {date} is moved here.</p>}
       {date && !moved && !wordsOnly && (
         <>
           <p className="p3-error" style={{ fontWeight: 600 }}>{job.pick ? 'The flyer says it is cancelled, but not which date.' : `The flyer says ${date} is cancelled.`}</p>
@@ -403,13 +404,13 @@ function CancelMoveCard({ kit, about, job }: { kit: Kit; about: About; job: Canc
         <p className="p3-warn"><b>{p.sold === 1 ? '1 ticket is' : `${p.sold} tickets are`} sold for {date}.</b> It cannot be {moved ? 'moved' : 'cancelled'} from here. Open the event to sort out the tickets first.</p>
       )}
       {date && p.state === 'known' && !p.sold && emails > 0 && (
-        <div className="p3-card" data-testid="emails"><strong>{emails === 1 ? '1 person has' : `${emails} people have`} a place{wordsOnly ? '' : ` on ${date}`}.</strong> We email them.</div>
+        <div className="p3-card" data-testid="emails"><strong>{emails === 1 ? '1 person has' : `${emails} people have`} a place on {date}.</strong> We email them.</div>
       )}
       <Problem msg={kit.problem} />
       <Bar why={date ? undefined : 'Pick the date first.'}>
         {date && p.state === 'known' && (p.sold > 0 ? open : (
           <Btn red disabled={kit.busy} onClick={kit.onCancel}>
-            {kit.saving ? 'Saving' : `${moved && to ? `Move it to ${shortLabel(to)}` : `Cancel ${date}`}${emails ? ` and email ${peopleWord(emails)}` : ''}`}
+            {kit.saving ? 'Saving' : `${moved && to ? `Move it to ${dayWord(to, cancel.today)}` : `Cancel ${date}`}${emails ? ` and email ${peopleWord(emails)}` : ''}`}
           </Btn>
         ))}
         {leaveIt}

@@ -13,7 +13,7 @@ import { loadVenueOptions, venueOptionsQueryKey } from '../shared/publicVenues';
 import { eventWorkspaceQueryKey, fetchEventWorkspace } from '../shared/runCommands';
 import { fetchDateDetailBatched, occurrenceProgrammeQueryKey } from '../shared/selfServeApi';
 import { saveCancel, saveCard, targetOf, type Applied } from './applyCard';
-import { emailsFor, festivalStop, stillThere } from './cancelPlan';
+import { dayWord, emailsFor, festivalStop, stillThere } from './cancelPlan';
 import Card, { type CancelView, type CardProps, type EventView } from './Card';
 import {
   BINNED, canOpen, eventIndex, everyWord, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, namesOn, offline, stageOf, type Draft,
@@ -63,10 +63,10 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const seriesId = about?.series.series_id;
   const dateId = about?.date?.occurrence_id;
   const ws = useQuery({ queryKey: [...eventWorkspaceQueryKey(seriesId), 'flyer'], queryFn: () => fetchEventWorkspace(seriesId as string), enabled: !!seriesId, ...ask });
-  const detail = useQuery({ queryKey: ['flyer-inbox', userId, 'date', dateId], queryFn: () => fetchDateDetailBatched(dateId as string), enabled: !!dateId, ...ask });
+  const detail = useQuery({ queryKey: ['flyer-inbox', userId, 'date', dateId], queryFn: () => fetchDateDetailBatched(dateId as string), enabled: !!dateId, ...ask, staleTime: 0 });
   const venues = useQuery({ queryKey: venueOptionsQueryKey, queryFn: () => loadVenueOptions(), enabled: !!seriesId && !job, ...ask, refetchOnMount: true, staleTime: 10 * 60_000 });
   // For the date on screen only: another event or date is counted afresh.
-  const sold = useQuery({ queryKey: ['flyer-inbox', userId, 'sold', dateId], queryFn: () => fetchDatePeople(dateId as string), enabled: !!job && !!dateId, ...ask });
+  const sold = useQuery({ queryKey: ['flyer-inbox', userId, 'sold', dateId], queryFn: () => fetchDatePeople(dateId as string), enabled: !!job && !!dateId, ...ask, staleTime: 0 });
   const ownDates = about?.dates.filter((x) => x.own_cover_url).slice(0, 90) ?? [];
   const ownIds = ownDates.map((x) => x.occurrence_id);
   const own = useQuery({ queryKey: ['flyer-inbox', userId, 'own', ownIds], queryFn: () => fetchDates(ownIds), enabled: ownIds.length > 0 && kept.scope === 'every', ...ask });
@@ -189,7 +189,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const refused = async (out: Extract<Applied, { ok: false }>) => {
     adopt(out.card);
     if (out.reload === 'card' && !out.card) await cardQ.refetch();
-    if (out.reload === 'event') { setNow(new Date()); await refreshEvent(); }
+    if (out.reload === 'event') { setNow(new Date()); await refreshEvent(); if (job) await cardQ.refetch(); }
     if (out.reload === 'people') await (job ? sold : people).refetch();
     if (alive.current) setProblem(out.say);
   };
@@ -236,9 +236,9 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     adopt(out.card);
     void refreshEvent();
     invalidatePublicEventCaches(qc);
-    const day = shortLabel(job.date.date), n = emailsFor(job, shown);
+    const day = dayWord(job.date.date, today), n = emailsFor(job, shown);
     finish(out.replay ? 'This flyer was already saved, so nothing was written again.'
-      : `${job.moved && job.to ? `Moved: ${about.series.name} from ${day} to ${shortLabel(job.to)}.` : `Cancelled: ${about.series.name}, ${day}.`} ${n ? `${n} ${n === 1 ? 'person' : 'people'} emailed.` : 'Nobody emailed.'}`);
+      : `${job.moved && job.to ? `Moved: ${about.series.name} from ${day} to ${dayWord(job.to, today)}.` : `Cancelled: ${about.series.name}, ${day}.`} ${n ? `${n} ${n === 1 ? 'person' : 'people'} emailed.` : 'Nobody emailed.'}`);
   });
 
   const today = londonTodayKey(now);
@@ -289,7 +289,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     sentWords: card.words?.trim() || null, pictures: links, hasPicture: paths.length > 0,
     people: !asksPeople ? { state: 'none' } : people.isError ? { state: 'failed' } : people.data && !people.isFetching ? { state: 'known', ...people.data } : { state: 'asking' },
     busy: !!busy, saving: busy === 'save', position: at < 0 ? '' : `${at + 1} of ${todo.length}`,
-    onBack: toList, onBin: () => bin(), onLeave: () => bin(`Left as it is. The ${paths.length ? 'flyer' : 'message'} is binned.`), onCancel: cancelDate, onRecount: () => void refreshEvent(), onPicking: (on) => { setPicking(on); setToast(''); window.scrollTo(0, 0); },
+    onBack: toList, onBin: () => bin(), onLeave: () => bin(`Left as it is. The ${paths.length ? 'flyer' : 'message'} is binned.`), onCancel: cancelDate, onRecount: () => { void refreshEvent(); void cardQ.refetch(); }, onPicking: (on) => { setPicking(on); setToast(''); window.scrollTo(0, 0); },
     onOther: several && stage.s !== 'several' ? () => set({ ev: -1, people: d.people, k: {} }) : undefined, onLookAgain: () => void lookup.refetch(), onChoose: choose, onSave: save, onReadAgain: again, onRetryPeople: () => void people.refetch(),
   };
   return (
