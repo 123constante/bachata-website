@@ -2,6 +2,7 @@
 // when a flyer is shared. The share is kept on the phone, then the inbox page opens and uploads it.
 // It caches nothing and leaves every other request alone. The database shape is read by
 // src/modules/organiser/flyer-inbox/shareStore.ts: change both together (shareSw.test.ts runs them on one database).
+// To undo it, replace this file with a worker that unregisters itself: deleting the file leaves this one installed on phones, still keeping shares.
 const INBOX = '/account/flyer-inbox';
 
 self.addEventListener('install', () => self.skipWaiting());

@@ -121,7 +121,8 @@ describe('sendShare', () => {
   it('the reader failing still leaves the card; a card already here is not read twice', async () => {
     h.invoke.mockResolvedValue({ data: null, error: new Error('503') });
     expect(await sendShare(share(), 'u1')).toEqual({ s: 'sent', already: false });
-    add = () => ({ data: { ok: true, already_here: true, card }, error: null });
+    // the live answer carries what the card holds
+    add = (a) => ({ data: { ok: true, already_here: true, card: { ...card, image_sha256: a.p_image_sha256, words: a.p_words } }, error: null });
     expect(await sendShare(share({ key: 'k2' }), 'u1')).toEqual({ s: 'sent', already: true });
     expect(h.invoke).toHaveBeenCalledTimes(1);
   });
@@ -142,7 +143,124 @@ describe('sendShare', () => {
   });
 });
 
+describe('part of the share waits already', () => {
+  type Row = { id: string; client_key: string; status: string; image_sha256: string[]; words: string | null };
+  let rows: Row[];
+  /** The live flyer_inbox_add_v1: the same key first, then the newest waiting card with any one of the pictures, else a new card. */
+  const server = (a: any) => {
+    const same = rows.find((r) => r.client_key === a.p_client_key);
+    const hit = same ?? [...rows].reverse().find((r) => ['reading', 'ready', 'failed'].includes(r.status) && r.image_sha256.some((x) => a.p_image_sha256.includes(x)));
+    if (!hit && !a.p_image_paths.length && !a.p_words) return { data: { ok: false, reason: 'nothing_to_add' }, error: null };
+    const row = hit ?? { id: `c${rows.length + 1}`, client_key: a.p_client_key, status: 'reading', image_sha256: a.p_image_sha256, words: a.p_words || null };
+    if (!hit) rows.push(row);
+    return { data: { ok: true, already_here: !!hit && !same, card: { ...row } }, error: null };
+  };
+  const pic = (n: number) => picture('image/jpeg', new Uint8Array([0xff, 0xd8, 0xff, n]));
+  const sha = async (n: number) => Buffer.from(await crypto.subtle.digest('SHA-256', new Uint8Array([0xff, 0xd8, 0xff, n, 119]))).toString('hex');
+  const waits = async (pics: number[], words: string | null, status = 'ready') => {
+    rows.push({ id: `c${rows.length + 1}`, client_key: `old${rows.length}`, status, image_sha256: await Promise.all(pics.map(sha)), words });
+  };
+  const readCards = () => h.invoke.mock.calls.map(([, o]) => o.body.card_id);
+  beforeEach(() => { rows = []; add = server; });
+
+  // waiting cards, what is shared, the cards that must be new
+  it.each([
+    ['A+B while A waits', [[[1], 'W']], [1, 2], 'W', [[[2], null]]],
+    ['A+B with new words while A waits', [[[1], 'old']], [1, 2], 'new', [[[2], 'new']]],
+    ['the same picture with new words', [[[1], 'W']], [1], 'cancelled tonight', [[[], 'cancelled tonight']]],
+    ['the same picture, the card has no words', [[[1], null]], [1], 'W', [[[], 'W']]],
+    ['new words that are part of the old ones', [[[1], 'not cancelled']], [1], 'cancelled', [[[], 'cancelled']]],
+    ['the same picture with the same words', [[[1], 'W']], [1], 'W', []],
+    ['the same picture with no words', [[[1], 'W']], [1], '', []],
+    ['all pictures on two cards, words on one', [[[1], 'W'], [[2], null]], [1, 2], 'W', []],
+    ['all pictures on two cards, new words', [[[1], 'x'], [[2], 'y']], [1, 2], 'W', [[[], 'W']]],
+    ['two cards and a new picture', [[[1], 'W'], [[2], null]], [1, 2, 3], 'W', [[[3], null]]],
+    ['the same new picture twice', [[[1], 'W']], [1, 2, 2], 'W', [[[2, 2], null]]],
+    ['nothing waits', [], [1, 2], 'W', [[[1, 2], 'W']]],
+  ] as [string, [number[], string | null][], number[], string, [number[], string | null][]][])('%s: nothing lost, nothing twice', async (_n, old, pics, words, fresh) => {
+    for (const [p, w] of old) await waits(p, w);
+    const s = share({ words, pictures: pics.map(pic) });
+    put(s);
+    expect(await sendShare(s, 'u1')).toEqual({ s: 'sent', already: fresh.length === 0 });
+    const made = rows.slice(old.length);
+    expect(made.map((r) => [r.image_sha256, r.words])).toEqual(await Promise.all(fresh.map(async ([p, w]) => [await Promise.all(p.map(sha)), w])));
+    expect(readCards()).toEqual(made.map((r) => r.id)); // new cards are read, cards already here are not
+    for (const a of adds()) expect(a.p_image_paths).toHaveLength(a.p_image_sha256.length);
+    expect(h.disk.size).toBe(0);
+  });
+  it.each([
+    ['a picture is missing', [1, 2], 'W'], ['only words are missing', [1], 'new'], ['both are missing', [1, 2], 'new'],
+  ] as [string, number[], string][])('%s and the second call fails or its answer is lost: kept, and the retry makes one card', async (_n, pics, words) => {
+    for (const stored of [false, true]) {
+      rows = []; h.rpc.mockClear(); h.invoke.mockClear();
+      await waits([1], 'W');
+      const s = share({ words, pictures: pics.map(pic) });
+      put(s);
+      add = (a) => { if (adds().length === 1) return server(a); if (stored) server(a); return { data: null, error: { message: 'Failed to fetch' } }; };
+      expect(await sendShare(s, 'u1')).toMatchObject({ s: 'retry' });
+      expect(h.disk.size).toBe(1);
+      expect(rows).toHaveLength(stored ? 2 : 1);
+      add = server;
+      expect(await sendShare(h.disk.get('k1') as Share, 'u1')).toEqual({ s: 'sent', already: false });
+      expect(rows).toHaveLength(2);
+      expect(readCards()).toEqual(['c2']);
+      expect(h.disk.size).toBe(0);
+    }
+  });
+  it('the lost answer made one card, the older card was binned since: the retry makes the other, and both are read', async () => {
+    await waits([1], 'W');
+    const s = share({ words: 'W', pictures: [pic(1), pic(2)] });
+    put(s);
+    add = (a) => { const out = server(a); return adds().length === 1 ? out : { data: null, error: { message: 'Failed to fetch' } }; };
+    expect(await sendShare(s, 'u1')).toMatchObject({ s: 'retry' });
+    rows[0].status = 'binned';
+    add = server;
+    expect(await sendShare(s, 'u1')).toEqual({ s: 'sent', already: false });
+    expect(rows.slice(1).map((r) => r.image_sha256)).toEqual([[await sha(2)], [await sha(1)]]);
+    expect(readCards()).toEqual(['c2', 'c3']);
+  });
+  it('no signal, or signed out, between the two calls: the share stays', async () => {
+    await waits([1], 'W');
+    const s = share({ words: 'W', pictures: [pic(1), pic(2)] });
+    put(s);
+    add = (a) => { if (adds().length === 1) return server(a); signal(false); return { data: null, error: { message: 'Failed to fetch' } }; };
+    expect(await sendShare(s, 'u1')).toEqual({ s: 'offline' });
+    signal(true); h.rpc.mockClear();
+    let live = true;
+    add = (a) => { live = false; return server(a); };
+    expect(await sendShare(s, 'u1', () => live)).toBeNull();
+    expect(adds()).toHaveLength(1);
+    expect(h.disk.size).toBe(1);
+  });
+  it('"already here" with a card that holds none of it: kept, and it does not ask for ever', async () => {
+    add = () => ({ data: { ok: true, already_here: true, card }, error: null });
+    put(share());
+    expect(await sendShare(share(), 'u1')).toMatchObject({ s: 'retry' });
+    expect(adds()).toHaveLength(1);
+    expect(h.disk.size).toBe(1);
+  });
+});
+
 describe('the page', () => {
+  it.each(['the inbox is opened', 'the page is left and opened again'])('%s while the card is being added: one card, one read', async (how) => {
+    const answers: ((v: unknown) => void)[] = [];
+    add = () => new Promise((r) => { answers.push(r); });
+    h.invoke.mockReturnValue(new Promise(() => undefined)); // a read takes about a minute
+    put(share());
+    show('/account/flyer-inbox?share=k1');
+    await waitFor(() => expect(answers).toHaveLength(1));
+    const opened = how === 'the inbox is opened';
+    if (opened) fireEvent.click(await screen.findByRole('button', { name: 'Open the inbox' }));
+    else { cleanup(); show(); }
+    expect(await screen.findByTestId('share-sending')).toBeTruthy();
+    if (!opened) await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => { for (const answer of answers) answer({ data: { ok: true, already_here: false, card: { ...card, id: how } }, error: null }); });
+    await waitFor(() => expect(h.disk.size).toBe(0));
+    await waitFor(() => expect(screen.queryByTestId('share-sending')).toBeNull());
+    expect(adds()).toHaveLength(opened ? 1 : 2);
+    expect(new Set(adds().map((a) => a.p_client_key)).size).toBe(1);
+    expect(h.invoke).toHaveBeenCalledTimes(1);
+  });
   it('a share lands: sending, then Got it, then the inbox; a reload makes no second card', async () => {
     let answer!: (v: unknown) => void;
     add = () => new Promise((r) => { answer = r; });

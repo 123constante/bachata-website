@@ -59,6 +59,11 @@ function refusal(share: Share, words: string): string | null {
   return null;
 }
 
+async function sha256(bytes: BufferSource): Promise<string> {
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  return Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function encode(p: SharedPicture): Promise<SharedPicture> {
   if (p.sha256) return p;
   const file = new Blob([p.bytes], { type: p.type });
@@ -66,8 +71,7 @@ async function encode(p: SharedPicture): Promise<SharedPicture> {
   if (problem) throw new FlyerError(problem);
   const { blob, mime, ext } = await reencodeFlyer(file);
   const bytes = await blob.arrayBuffer();
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return { type: mime, ext, bytes, sha256: Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') };
+  return { type: mime, ext, bytes, sha256: await sha256(bytes) };
 }
 
 function within<T>(call: PromiseLike<T>): Promise<T> {
@@ -81,9 +85,22 @@ const offline = () => typeof navigator !== 'undefined' && navigator.onLine === f
 const codeOf = (e: unknown): string => String((e as { statusCode?: unknown } | null)?.statusCode);
 const alreadyThere = (e: unknown): boolean => codeOf(e) === '409' || /already exists/i.test(String((e as { message?: unknown }).message));
 
+interface Card { id: string; status: string; client_key?: string; image_sha256?: string[] | null; words?: string | null }
+
+/** Reads under way from this page: each one is paid for, so a card is never read twice at once. */
+const reading = new Set<string>();
+function startRead(card: Card): void {
+  if (reading.has(card.id) || !['reading', 'failed'].includes(card.status)) return;
+  reading.add(card.id);
+  // Not waited for: it takes about a minute, and when it fails the inbox shows the card with Try again.
+  void readAgain(card.id, londonTodayKey()).catch(() => undefined).finally(() => reading.delete(card.id));
+}
+
 /**
  * One share. Every step can be done twice: a picture that is already there counts as uploaded, and the same key gives
  * the same card. `live` false = the person left or signed out: it stops, and the share stays on the phone (null).
+ * The server answers "already here" when ANY one picture is on a waiting card, and stores nothing: what that card
+ * does not hold is sent again as a card of its own, until every picture and the words are on a card.
  */
 export async function sendShare(share: Share, userId: string, live: () => boolean = () => true): Promise<Sending | null> {
   const words = share.words.replaceAll('\0', '').trim();
@@ -95,31 +112,47 @@ export async function sendShare(share: Share, userId: string, live: () => boolea
     for (const p of share.pictures) pictures.push(await encode(p));
     // Not kept = a retry encodes again, which gives the same picture.
     if (share.pictures.some((p) => !p.sha256)) await keepEncoded(share.key, pictures).catch(() => undefined);
-    const paths: string[] = [];
+    let left: { path: string; sha: string }[] = [];
     for (const [i, p] of pictures.entries()) {
       if (!live()) return null;
       // One folder deep: flyer_inbox_add_v1 refuses a path with a second slash.
       const path = `${userId}/${share.key}-${i + 1}.${p.ext}`;
       const { error } = await within(supabase.storage.from('flyer-inbox').upload(path, new Blob([p.bytes], { type: p.type }), { contentType: p.type, upsert: false }));
       if (error && !alreadyThere(error)) throw error;
-      paths.push(path);
+      left.push({ path, sha: p.sha256 ?? '' });
     }
-    if (!live()) return null;
-    const { data, error } = await within(supabase.rpc('flyer_inbox_add_v1', {
-      p_client_key: share.key, p_image_paths: paths, p_image_sha256: pictures.map((p) => p.sha256 ?? ''), p_words: words,
-    }));
-    if (error) throw error;
-    const answer = data as { ok?: boolean; reason?: string; already_here?: boolean; card?: { id: string; status: string } } | null;
-    if (answer?.ok !== true) {
-      const why = REFUSED[answer?.reason ?? ''];
-      return why ? { s: 'stuck', why } : { s: 'retry', why: NOT_SENT };
-    }
+    let wordsLeft = words;
+    let key = share.key;
+    let allHere = false;
+    const mine = new Map<string, Card>(); // the cards this share made, now or in a try whose answer was lost
+    do {
+      if (!live()) return null;
+      const { data, error } = await within(supabase.rpc('flyer_inbox_add_v1', {
+        p_client_key: key, p_image_paths: left.map((p) => p.path), p_image_sha256: left.map((p) => p.sha), p_words: wordsLeft,
+      }));
+      if (error) throw error;
+      const answer = data as { ok?: boolean; reason?: string; already_here?: boolean; card?: Card } | null;
+      if (answer?.ok !== true) {
+        const why = REFUSED[answer?.reason ?? ''];
+        return why ? { s: 'stuck', why } : { s: 'retry', why: NOT_SENT };
+      }
+      const card = answer.card;
+      if (card && (!answer.already_here || card.client_key?.startsWith(share.key))) mine.set(card.id, card);
+      allHere = answer.already_here === true && mine.size === 0;
+      if (!answer.already_here) break; // a card under this key holds all that was sent with it
+      const missing = left.filter((p) => !card?.image_sha256?.includes(p.sha));
+      // It matched a picture, so it holds one. If not, asking again would never end.
+      if (missing.length === left.length) return { s: 'retry', why: NOT_SENT };
+      left = missing;
+      // The very same words only: "cancelled" is not held by a card that says "not cancelled".
+      if (card?.words?.trim() === wordsLeft) wordsLeft = '';
+      // Named after what it holds, so a retry gives the same card whichever cards wait by then.
+      key = `${share.key}-${await sha256(new TextEncoder().encode([...left.map((p) => p.sha), wordsLeft].join('\n')))}`;
+    } while (left.length || wordsLeft);
     // Still on the phone after this? Sending it again gives the same card.
     await removeShare(share.key).catch(() => undefined);
-    const already = answer.already_here === true;
-    // Not waited for: it takes about a minute, and when it fails the inbox shows the card with Try again.
-    if (!already && answer.card && ['reading', 'failed'].includes(answer.card.status)) void readAgain(answer.card.id, londonTodayKey()).catch(() => undefined);
-    return { s: 'sent', already };
+    for (const card of mine.values()) startRead(card);
+    return { s: 'sent', already: allHere };
   } catch (e) {
     if (e instanceof FlyerError) return { s: 'stuck', why: pictureWords(e.problem) };
     if (offline()) return { s: 'offline' };
@@ -137,6 +170,14 @@ export function useShareUpload(userId: string, landing: string | null) {
   const [broken, setBroken] = useState(false);
   const settled = useRef(new Set<string>()); // sent, stuck or removed: not sent again on this page
   const start = useRef<() => void>(() => undefined);
+  const landed = useRef(landing);
+
+  // Opening the inbox changes the address, not what is being sent: the send under way goes on, and no second one starts.
+  useEffect(() => {
+    if (landed.current === landing) return;
+    landed.current = landing;
+    start.current();
+  }, [landing]);
 
   useEffect(() => {
     let live = true;
@@ -151,7 +192,7 @@ export function useShareUpload(userId: string, landing: string | null) {
         if (!live) return;
         setBroken(!waiting);
         if (!waiting) break;
-        setShares((old) => [...waiting, ...(old ?? []).filter((o) => o.key === landing && !waiting.some((w) => w.key === o.key))]);
+        setShares((old) => [...waiting, ...(old ?? []).filter((o) => o.key === landed.current && !waiting.some((w) => w.key === o.key))]);
         for (const share of waiting) {
           if (settled.current.has(share.key) || onlyInstagram(share)) continue;
           setStates((all) => ({ ...all, [share.key]: { s: 'sending' } }));
@@ -174,7 +215,7 @@ export function useShareUpload(userId: string, landing: string | null) {
       window.removeEventListener('online', seen);
       document.removeEventListener('visibilitychange', seen);
     };
-  }, [userId, landing, qc]);
+  }, [userId, qc]);
 
   const retry = useCallback(() => start.current(), []);
   const remove = useCallback(async (key: string) => {
