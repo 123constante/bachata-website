@@ -78,7 +78,7 @@ function Draft({ ws }: { ws: EventWorkspace }) {
       {error && <p className="oa-note oa-del" role="alert">{error}</p>}
       <Li to={P3_PATHS.eventEditor(id)} title="Name and details" end={MORE} />
       {owner
-        ? !del && <button type="button" className="oa-note oa-del" style={{ width: '100%', minHeight: 44, border: 0, background: 'none' }} disabled={busy} onClick={() => setDel(true)} data-testid="oa-delete"><b>Delete draft</b></button>
+        ? !del && <button type="button" className="oa-note oa-del oa-textbtn" disabled={busy} onClick={() => setDel(true)} data-testid="oa-delete"><b>Delete draft</b></button>
         : <p className="oa-note">Only the owner can delete a draft.</p>}
       {del && <DeleteDraftSheet inline id={id} name={ws.series.name} onClose={() => setDel(false)} onDeleted={() => navigate(P3_PATHS.home, { replace: true, state: { p3Toast: `${ws.series.name} is deleted.` } })} />}
     </div>

@@ -11,6 +11,7 @@ import type { Scope } from './changePlan';
 import { mergeNames, type FlyerName, type PeopleDraft } from './guestPlan';
 import { missingDay, type Adding } from './addDatePlan';
 import { planOff, type OffJob } from './pausePlan';
+import { firstDate, type Fresh, type FreshFrom } from './newEventPlan';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -30,7 +31,11 @@ export const fetchDates = (ids: string[]): Promise<DateDetail[]> => Promise.all(
 
 // ---- kept on this phone ----------------------------------------------------------------
 
+/** Picked instead of an event: the flyer is for one the calendar does not have. */
+export const NEW = 'new';
+
 export interface Draft {
+  /** The event picked, or NEW. */
   series?: string;
   /** Which event on a flyer that shows several; -1 = ask again. */
   ev?: number;
@@ -48,6 +53,10 @@ export interface Draft {
   people?: PeopleDraft;
   /** A missing date that was asked for: the answer may be lost, or the flyer may still be open. */
   adding?: Adding;
+  /** What was typed for a new event, for each event on the flyer (eventIndex). */
+  fresh?: Record<string, Fresh>;
+  /** This card put this event live: the done card links to it. */
+  live?: { id: string; name: string; every: boolean };
 }
 const draftKey = (userId: string, cardId: string) => `flyer-card:${userId}:${cardId}`;
 export function loadDraft(userId: string, cardId: string): Draft {
@@ -119,7 +128,12 @@ export const everyWord = (about: About, monthly: boolean): string => (monthly ? 
 export const namesOn = (about: About): FlyerName[] =>
   (about.date ? mergeNames([...about.people, ...about.nights.filter((n) => n.date === about.date?.date).flatMap((n) => n.names)]) : []);
 export type Stage =
-  | { s: 'reading' | 'unread' | 'later' | 'done' | 'binned' }
+  | { s: 'reading' | 'unread' | 'done' | 'binned' }
+  /** `fresh`: it could be a new event, but not one that can be saved here. */
+  | { s: 'later'; fresh?: boolean }
+  | { s: 'new'; from: FreshFrom }
+  /** Made on the create screens, not here. */
+  | { s: 'create'; kind: 'monthly' | 'course' | 'festival'; facts: FlyerFacts }
   | { s: 'several'; names: string[] }
   | { s: 'ask'; why: 'unsure' | 'none' | 'gone' | 'unread'; near: MatchSeries[] }
   | { s: 'cancel'; about: About; job: CancelJob }
@@ -169,10 +183,28 @@ function wordsOf(raw: unknown, i: number): string | null {
 /** The event on a flyer with several that this card is about. */
 export const eventIndex = (card: InboxCard, draft: Draft): number => draft.ev ?? (typeof card.picked?.ev === 'number' ? card.picked.ev : -1);
 
+/** Never read, or the reading failed. Its status is never changed from here: reading it again needs it as it is. */
+export const isUnread = (card: InboxCard): boolean => card.status === 'failed' || card.read === null || card.read === undefined;
+
+/** A flyer that says cancelled, moved or paused is about an event that is there already. */
+export function canBeNew(card: InboxCard, draft: Draft): boolean {
+  const events = parseRead(card.read)?.events ?? [];
+  return !urgentKind(card) && !events[events.length > 1 ? eventIndex(card, draft) : 0]?.pauseUntil;
+}
+
+function newStage(card: InboxCard, ev: NonNullable<ReturnType<typeof parseRead>>['events'][number] | undefined, words: string | null, today: string): Stage {
+  if (!ev) return { s: 'new', from: { facts: EMPTY, date: '', words: '', sessions: [], names: [], blank: true } };
+  const { facts, kind, weekday, sessions } = ev;
+  if (kind === 'monthly' || kind === 'course' || kind === 'festival') return { s: 'create', kind, facts };
+  if (settleDates(facts, null, today).length > 1) return { s: 'later', fresh: true };
+  return { s: 'new', from: {
+    facts, date: firstDate(facts, kind === 'weekly', weekday, today), words: words ?? '', sessions, blank: false,
+    names: mergeNames([...ev.people, ...ev.guests.flatMap((g) => g.names)]),
+  } };
+}
+
 export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Draft, now: Date): Stage {
   if (card.status === 'done' || card.status === 'binned' || card.status === 'reading') return { s: card.status };
-  // The server saves nothing from a card that was never read.
-  if (card.read === null || card.read === undefined) return { s: 'unread' };
   const today = londonDateKey(now);
   const read = parseRead(card.read);
   const urgent = urgentKind(card);
@@ -195,10 +227,14 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
 
   // A pick made for another event on this flyer says nothing about this one.
   const saved = typeof card.picked?.series_id === 'string' && (!many || card.picked.ev === i) ? card.picked.series_id : null;
-  const id = draft.series ?? saved;
+  const mayBeNew = canBeNew(card, draft);
+  if (draft.series === NEW && mayBeNew) return newStage(card, ev, wordsOf(card.read, i), today);
+  const id = (draft.series === NEW ? undefined : draft.series) ?? saved;
+  if (!id && (card.read === null || card.read === undefined)) return { s: 'unread' };
   const match = matchFlyer(facts, all, today);
   const series = id ? all.find((s) => s.series_id === id) : match.kind === 'sure' ? match.series : undefined;
   if (!series) {
+    if (!id && read && match.kind === 'none' && mayBeNew) return newStage(card, ev, wordsOf(card.read, i), today);
     const days = settleDates(facts, null, today);
     const near = all.filter((s) => s.dates.some((d) => days.includes(d.date)) || sameVenue(facts.venue, s.venue_name) === true).slice(0, 5);
     return { s: 'ask', near, why: id ? 'gone' : !read ? 'unread' : match.kind === 'none' ? 'none' : 'unsure' };
@@ -254,11 +290,10 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
   };
 }
 
-/** Which rows open: paused, several dates without guests and new events come later. A cancelled date is never a new event. */
+/** Which rows open: paused with no day, and several dates without guests, come later. */
 export function canOpen(card: InboxCard, all: readonly MatchSeries[] | null, now: Date): boolean {
   if (!all || card.status === 'reading') return false;
-  const stage = stageOf(card, all, { k: {} }, now);
-  return stage.s !== 'later' && !(stage.s === 'ask' && stage.why === 'none' && !urgentKind(card) && !parseRead(card.read)?.events.some((e) => e.pauseUntil));
+  return stageOf(card, all, { k: {} }, now).s !== 'later';
 }
 
 /** Another open flyer for the same event that came later, among the cards this phone has loaded. */

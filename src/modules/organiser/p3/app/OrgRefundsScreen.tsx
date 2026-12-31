@@ -9,7 +9,7 @@ import { gbp } from '../r4/r4MoneyModel';
 import { askedLabel, DECLINE_ERR } from '../tickets/RequestsBlock';
 import { refundFailV2 } from '../tickets/RefundSheet';
 import { declineRefundRequest } from '../tickets/requestsApi';
-import { Head, LoadError, OwnerOnly } from './parts';
+import { Head, LoadError, OwnerOnly, Strip } from './parts';
 import { useRefundAsks, type OrgAsk } from './useRefundAsks';
 
 const tickets = (n: number) => `${n} ${n === 1 ? 'ticket' : 'tickets'}`;
@@ -104,7 +104,7 @@ export function OrgRefundsScreen() {
         );
       })}
       {asks.length > 0 && failed && <p className="oa-note" role="alert">Some nights did not load. <button type="button" className="oa-chip" onClick={retry}>Try again</button></p>}
-      {said && <p className="oa-note" role="status">{said}</p>}
+      {said && <Strip text={said} say />}
     </div>
   );
 }

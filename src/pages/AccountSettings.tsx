@@ -1,4 +1,4 @@
-import { Component, Suspense, lazy, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -38,6 +38,7 @@ import { lazyWithRetry } from "@/lib/lazyWithRetry";
 import { DANCER_LAYOUT_C_ENABLED } from "@/modules/dancer-app/screens/home/layoutCFlag";
 import { ACCOUNT_SETTINGS_LABEL, HIDDEN_STATE_LINE, SHOW_AGAIN_LABEL } from "@/lib/accountRouting";
 import { MY_DANCER_SUMMARY_ROOT } from "@/lib/myPersona";
+import { trackAuthStep, type AuthFunnelCall } from "@/lib/trackAuthStep";
 
 /**
  * /account/settings, /account/settings/ownership, /account/settings/delete.
@@ -432,6 +433,21 @@ function Blocked({ text, names, code }: { text: string; names: string[]; code: E
   );
 }
 
+type DeleteStep = Extract<AuthFunnelCall["step"], `delete_${string}`>;
+
+/** Counts only: each step at most once per visit of the delete view, nothing signed out, never awaited. */
+function useDeleteCounter(signedIn: boolean) {
+  const sent = useRef(new Set<DeleteStep>());
+  return useCallback(
+    (step: DeleteStep) => {
+      if (!signedIn || sent.current.has(step)) return;
+      sent.current.add(step);
+      trackAuthStep({ step, outcome: "ok" });
+    },
+    [signedIn],
+  );
+}
+
 export function Delete() {
   const { user } = useAuth();
   const { signOutToHome } = useSignOutToHome();
@@ -462,8 +478,15 @@ export function Delete() {
   const canType = fact?.kind === "can_erase";
   const enabled = canType && canConfirmErase(typed) && !busy;
 
+  const count = useDeleteCounter(Boolean(user?.id));
+  useEffect(() => count("delete_view"), [count]);
+  useEffect(() => {
+    if (blocked) count("delete_blocked");
+  }, [blocked, count]);
+
   const erase = async () => {
     if (!enabled) return;
+    count("delete_tap");
     setBusy(true);
     setError(null);
     const out = await eraseAccount();
@@ -472,12 +495,14 @@ export function Delete() {
       // Review #789 B1: leave for /account/deleted FIRST, then sign out (the one sign-out path),
       // or AuthGuard sends the person to the sign-in form. The account is hidden either way, so a
       // failed sign-out stays on the deleted page, which says the other devices may be signed in.
+      count("delete_done"); // before the sign-out, while the visit is still signed in
       const outcome = await signOutToHome({ everywhere: true, to: DELETED_PATH, onFailed: "stay" });
       queryClient.clear();
       if (outcome !== "signed-out") navigate(DELETED_PATH, { replace: true, state: { otherDevicesSignedIn: true } });
       return;
     }
     setBusy(false);
+    if (out.kind === "unknown") count("delete_unknown");
     if (out.kind === "refused") setLate({ code: out.code, blockers: out.blockers });
     else setError(out.kind === "unknown" ? DELETE_UNCONFIRMED : deleteRefusalMessage(null));
   };
@@ -510,7 +535,7 @@ export function Delete() {
       </Section>
       <Section title="Or just hide your profile">
         <p className={NOTE}>Hiding is reversible and keeps your account.</p>
-        <Link to={withFromApp(SETTINGS_PATH, fromApp)} className={OUTLINE} data-testid="delete-hide-instead">
+        <Link to={withFromApp(SETTINGS_PATH, fromApp)} className={OUTLINE} data-testid="delete-hide-instead" onClick={() => count("delete_hide_instead")}>
           Hide my profile instead
         </Link>
       </Section>

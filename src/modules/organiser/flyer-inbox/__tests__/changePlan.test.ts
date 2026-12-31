@@ -62,7 +62,7 @@ describe('what differs', () => {
   });
   it('a pick made for one event on the flyer is not used for another', () => {
     const c = card([flyer(), flyer({ title: 'Mystery', dates: [] })], { picked: { series_id: 's1', ev: 0 } });
-    expect([undefined, 0, 1, -1].map((ev) => stageOf(c, [series()], { k: {}, ev }, NOW).s)).toEqual(['event', 'event', 'ask', 'several']);
+    expect([undefined, 0, 1, -1].map((ev) => stageOf(c, [series()], { k: {}, ev }, NOW).s)).toEqual(['event', 'event', 'new', 'several']);
   });
   it('an exact venue name wins over a longer one', () => {
     expect(venueOnList('Dance Loft', [...venues, { id: 'v9', name: 'Dance Loft Annex' } as (typeof venues)[number]])?.id).toBe('v2');
@@ -150,7 +150,7 @@ describe('what a card is about', () => {
     ['moved', card([flyer({ kind: 'moved' })]), [series()], 'cancel', true],
     ['paused', card([flyer({ kind: 'pause' })]), [series()], 'later', false],
     ['several dates', card([flyer(d([{ date_start: '2027-01-08', year_printed: true }, { date_start: '2027-01-15', year_printed: true }]))]), [series()], 'later', false],
-    ['a new event', card([flyer({ title: 'Zumba Aqua', venue_name: 'Pool' })]), [series()], 'ask none', false],
+    ['a new event', card([flyer({ title: 'Zumba Aqua', venue_name: 'Pool' })]), [series()], 'new', true],
     ['the date has passed', card([flyer(d([{ date_start: '2026-12-25', year_printed: true }]))]), [series()], 'event ask passed', true],
     ['its date is cancelled', card([flyer()]), [series({ dates: [on('2027-01-08', { cancelled: true }), on('2027-01-15')] })], 'event ask cancelled on', true],
     ['every week, no date', card([flyer({ kind: 'weekly', dates: [{ weekday_printed: 'Friday' }] })]), [series()], 'event 2027-01-08', true],
