@@ -14,7 +14,7 @@ import type { CityNearby } from '@/lib/cityValidity';
 import { flags } from '@/lib/featureFlags';
 import { optimizedImageUrl } from '@/lib/imageCdn';
 import { CityButton } from './CityButton';
-import type { CityGuess } from './openSavedCity';
+import { NEARBY_HOME, type CityGuess } from './openSavedCity';
 
 export type NearCity = { slug: string; name: string; country: string; lat: number; lng: number; week: number; km: number };
 export type NearFestival = { id: string; name: string; city: string; country: string; dates: string; poster: string | null; lat: number | null; lng: number | null; km: number | null };
@@ -86,7 +86,7 @@ function Row({ selected, poster, kicker, kickerClass, name, meta, onClick }: { s
   return (
     <button type="button" onClick={onClick} className={`flex w-full items-center gap-[10px] rounded-xl border bg-card px-2 py-[7px] text-left ${selected ? 'border-primary' : 'border-border'}`} style={{ minHeight: 56 }}>
       {poster !== undefined && (poster
-        ? <img src={poster} alt="" className="h-[54px] w-[42px] shrink-0 rounded-[7px] object-cover" />
+        ? <img src={poster} alt="" loading="lazy" decoding="async" className="h-[54px] w-[42px] shrink-0 rounded-[7px] object-cover" />
         : <span className="grid h-[54px] w-[42px] shrink-0 place-items-center rounded-[7px] bg-muted text-[9px] font-bold text-muted-foreground">Flyer</span>)}
       <span className="min-w-0 flex-1">
         <span className={`block text-[11px] font-bold ${kickerClass}`}>{kicker}</span>
@@ -127,7 +127,7 @@ export function NearbyView({ city, near, festivals, cityButton, onPickCity, onOp
         <button type="button" onClick={onAddEvent} className="rounded-xl border border-border bg-card px-2 text-[14px] font-bold text-foreground" style={{ minHeight: 46 }}>+ Add an event</button>
         {onCreateProfile && <button type="button" onClick={onCreateProfile} className="rounded-xl bg-primary px-2 text-[14px] font-bold text-black" style={{ minHeight: 46 }}>Create free profile</button>}
       </div>
-      <EmptyCityNote cityName={city.name} citySlug={city.slug} text={`Run a night or know a teacher in ${city.name}?`} className="mt-2" />
+      <EmptyCityNote cityName={city.name} citySlug={city.slug ?? city.name} text={`Run a night or know a teacher in ${city.name}?`} className="mt-2" />
       {rest.length > 0 && (
         <>
           <h2 className="mb-2 mt-5 px-1 text-[16px] font-bold text-foreground">Festivals coming up</h2>
@@ -151,7 +151,7 @@ export const festivalDates = (start: string, end: string | null) => {
 };
 
 /** city_nearby_v1's answer on the page: a town by its slug, or the visitor's guessed town on "/". */
-export function NearbyHome({ data, guess, onSignUp }: { data: CityNearby; guess?: CityGuess; onSignUp?: () => void }) {
+export function NearbyHome({ data, guess }: { data: CityNearby; guess?: CityGuess }) {
   const navigate = useNavigate();
   const { setCitySlug } = useCity();
   const { user } = useAuth();
@@ -170,7 +170,7 @@ export function NearbyHome({ data, guess, onSignUp }: { data: CityNearby; guess?
   useEffect(() => { go.current = navigate; });
   const pick = useCallback((slug: string) => { setCitySlug(slug); go.current(`/city/${slug}`); }, [setCitySlug]);
   const openFestival = useCallback((id: string) => go.current(`/festival/${id}`), []);
-  const signUp = () => { onSignUp?.(); navigate(buildSignInHref(city.slug ? `/city/${city.slug}` : '/', 'signup')); };
+  const signUp = () => navigate(buildSignInHref(city.slug ? `/city/${city.slug}` : NEARBY_HOME, 'signup'));
   return (
     <NearbyView city={city} near={near} festivals={festivals} onPickCity={pick} onOpenFestival={openFestival}
       cityButton={<CityButton slug={city.slug ?? ''} name={city.name} code={guess ? guess.code : data.city!.country_code ?? ''} />}

@@ -41,7 +41,7 @@ describe('A. HSTS on every Worker answer, as live Vercel sends it', () => {
   it('the Gateway entry wraps every route in withHsts (one exit)', () => {
     const src = readFileSync('workers/app.ts', 'utf8');
     const gw = src.slice(src.indexOf('export default class Gateway'));
-    expect(gw).toMatch(/async fetch\(request: Request\): Promise<Response> \{\s*return withHsts\(await this\.#route\(request\)\);\s*\}/);
+    expect(gw).toMatch(/async fetch\(request: Request\): Promise<Response> \{\s*return withHsts\(withGeo\(request, await this\.#route\(request\)\)\);\s*\}/);
     expect(gw.match(/async fetch\(/g)).toHaveLength(1);
   });
 });

@@ -103,12 +103,18 @@ async function fetchHomeDay(
 
 // A real town with nothing on in 90 days shows what is closest instead of an empty feed (cities S3).
 // null = its normal home, also when the lookup fails: the page then behaves as before.
+// So does one that hangs: the feed is already here and must not be lost to the loader's own deadline.
+const NEARBY_TIMEOUT_MS = 2_500;
 async function nearbyIfEmpty(citySlug: string): Promise<CityNearby | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const found = await cityNearby({ slug: citySlug });
+    const late = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), NEARBY_TIMEOUT_MS); });
+    const found = await Promise.race([cityNearby({ slug: citySlug }), late]);
     return found && found.has_events_90d === false ? found : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 

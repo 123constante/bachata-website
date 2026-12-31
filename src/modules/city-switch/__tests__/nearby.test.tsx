@@ -10,11 +10,13 @@ const h = vi.hoisted(() => ({
   nearby: null as unknown as (args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>,
   calls: [] as { fn: string; args: Record<string, unknown> }[],
   active: false, user: null as { id: string } | null, chunkFails: false, map: [] as unknown[],
+  tellUs: null as unknown as () => Promise<{ data: unknown; error: unknown }>,
 }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string, args: Record<string, unknown>) => {
     h.calls.push({ fn, args });
     if (fn === 'is_valid_city_slug') return { data: h.active, error: null };
+    if (fn === 'submit_listing_request_v1') return h.tellUs();
     return fn === 'city_nearby_v1' ? h.nearby(args) : { data: null, error: { message: 'no signal' } };
   },
 }));
@@ -22,6 +24,10 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
   getSupabase: async () => ({ rpc: () => ({ range: async () => ({ data: [], error: null }) }) }),
 }));
 vi.mock('@/integrations/supabase/eventRpcs', () => ({ getCalendarEvents: async () => [], getMapEvents: async () => h.map }));
+vi.mock('@/lib/lazyWithRetry', async (original) => {
+  const real = await original<typeof import('@/lib/lazyWithRetry')>();
+  return { ...real, safeDynamicImport: (f: () => Promise<unknown>) => (h.chunkFails ? Promise.reject(new Error('no signal')) : f()) };
+});
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready' }) }));
 vi.mock('@/components/HomeAnnounceBanner', () => ({ default: () => null }));
 vi.mock('@/components/JoinAsk', () => ({ default: () => null }));
@@ -40,7 +46,8 @@ vi.mock('leaflet', () => {
 import { CityProvider } from '@/contexts/CityContext';
 import { cityNearby, isRealCitySlug, type CityNearby } from '@/lib/cityValidity';
 import { NearbyPage, loadNearbyHome } from '@/pages/Index';
-import HomeRoute, { loader, meta } from '../../../../app/routes/home';
+import type HomeRoute from '../../../../app/routes/home';
+import { loader, meta } from '../../../../app/routes/home';
 import { geoServerTiming } from '../../../../workers/geo';
 import { festivalDates } from '../NearbyView';
 import { OpenSavedCity, resetNearby, SCRIPT } from '../openSavedCity';
@@ -55,7 +62,6 @@ const madrid = { slug: 'madrid-es', name: 'Madrid', country_name: 'Spain', count
 const answer = (extra: Record<string, unknown> = {}) =>
   ({ city: null, has_events_90d: false, near: [near('london-gb', 'London', 1264, 19), near('birmingham-gb', 'Birmingham', 1350, 1)], festivals: [fest('a')], ...extra }) as unknown as CityNearby;
 const ok = (data: unknown) => async (): Promise<Answer> => ({ data, error: null });
-const never = () => new Promise<Answer>(() => {});
 
 const WAIT = 'data-city-wait';
 const root = document.documentElement;
@@ -80,6 +86,8 @@ beforeEach(() => {
   dots.length = 0;
   localStorage.clear(); sessionStorage.clear(); resetNearby(); root.removeAttribute(WAIT);
   delete (window as { __cityGuess?: unknown }).__cityGuess;
+  delete (window as { __cityDoc?: unknown }).__cityDoc;
+  window.history.replaceState(null, '', '/');
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -113,8 +121,11 @@ describe('reading the guess', () => {
     expect(landOn(MADRID, { type: 'back_forward' })).toBe('guess');
     root.removeAttribute(WAIT);
     expect(landOn(MADRID, { redirectCount: 1 })).toBeNull();
-    sessionStorage.setItem('nearbyAt', 'return');
+    window.history.replaceState(null, '', '/?nearby=1');
     expect(landOn(MADRID, { redirectCount: 1 })).toBe('guess');
+    root.removeAttribute(WAIT);
+    localStorage.setItem('activeCitySlug', 'bristol-gb');
+    expect(landOn(MADRID, { redirectCount: 1 })).toBeNull();
   });
   it.each(['pointerdown', 'wheel', 'touchmove', 'keydown'])('%s ends the wait', (type) => {
     landOn(MADRID);
@@ -154,11 +165,38 @@ describe('"/" with a guess', () => {
     landOn(MADRID);
     const { router } = home();
     fireEvent.click(await screen.findByText('Create free profile'));
-    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/auth?mode=signup&returnTo=%2F'));
-    await act(async () => { await router.navigate('/'); });
+    await waitFor(() => expect(router.state.location.pathname + router.state.location.search).toBe('/auth?mode=signup&returnTo=%2F%3Fnearby%3D1'));
+    // The phone dropped the tab meanwhile: only storage is left, and this page load never drew "/".
+    resetNearby();
+    delete (window as { __cityDoc?: unknown }).__cityDoc;
+    await act(async () => { await router.navigate('/?nearby=1'); });
     expect(screen.queryByText('London home')).toBeNull();
     await act(async () => { await router.navigate('/parties'); });
     await act(async () => { await router.navigate('/'); });
+    expect(screen.getByText('London home')).toBeTruthy();
+  });
+  it('Back after the next page was reloaded still shows the nearby view', async () => {
+    sessionStorage.setItem('nearbyAt', 'default');
+    sessionStorage.setItem('nearbyFound', JSON.stringify({ data: answer(), guess: { city: 'Madrid', code: 'ES', country: 'Spain', lat: 40.4, lng: -3.7 } }));
+    home();
+    await screen.findByText('London, United Kingdom');
+  });
+  it('sign-up finished in another tab: loads "/" again for the guess; never over a saved city', async () => {
+    const { go, router } = home();
+    await act(async () => { await router.navigate('/parties'); });
+    await act(async () => { await router.navigate('/?nearby=1'); });
+    expect(go).toHaveBeenCalledWith('/?nearby=1');
+    root.removeAttribute(WAIT);
+    localStorage.setItem('activeCitySlug', 'bristol-gb');
+    await act(async () => { await router.navigate('/parties'); });
+    await act(async () => { await router.navigate('/?nearby=1'); });
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+  it('a London page clears an old mark, so its reload stays London', async () => {
+    sessionStorage.setItem('nearbyAt', 'default');
+    expect(landOn(MADRID, { redirectCount: 1 })).toBeNull();
+    home();
+    await waitFor(() => expect(sessionStorage.getItem('nearbyAt')).toBeNull());
     expect(screen.getByText('London home')).toBeTruthy();
   });
   it('tapping a city saves it and opens it', async () => {
@@ -207,7 +245,12 @@ describe('/city/<slug>', () => {
     expect(data.nearby?.city?.name).toBe('Madrid');
     expect(data.checkedCitySlug).toBe('madrid-es');
     expect(robots(data)).toHaveLength(1);
-    const html = renderToString(<MemoryRouter initialEntries={['/city/madrid-es']}><CityProvider><HomeRoute {...({ loaderData: data, params: {} } as never as Parameters<typeof HomeRoute>[0])} /></CityProvider></MemoryRouter>);
+    // A fresh copy, as on a server: the view's code is never loaded there.
+    vi.resetModules();
+    const { default: Route } = await import('../../../../app/routes/home');
+    const { CityProvider: Provider } = await import('@/contexts/CityContext');
+    const html = renderToString(<MemoryRouter initialEntries={['/city/madrid-es']}><Provider><Route {...({ loaderData: data, params: {} } as never as Parameters<typeof HomeRoute>[0])} /></Provider></MemoryRouter>);
+    expect(html).toContain('Finding the closest bachata to');
     expect(html).toContain('Madrid');
     expect(html).not.toMatch(/not found/i);
   });
@@ -234,6 +277,16 @@ describe('/city/<slug>', () => {
     expect((await load('madrid-es')).nearby).toBeUndefined();
     h.nearby = async () => ({ data: null, error: { message: 'down' } });
     expect((await load('madrid-es')).nearby).toBeUndefined();
+  });
+  it('a lookup that hangs does not lose the city its home', async () => {
+    h.active = true;
+    h.nearby = () => new Promise(() => {});
+    vi.useFakeTimers();
+    const pending = load('leeds-gb');
+    await vi.advanceTimersByTimeAsync(2600);
+    const data = await pending;
+    expect(data.nearby).toBeUndefined();
+    expect(data.checkedCitySlug).toBe('leeds-gb');
   });
   it('the listing pages of a real empty town exist too', async () => {
     h.nearby = ok(answer({ city: madrid }));
@@ -262,6 +315,36 @@ describe('the view', () => {
     expect(await screen.findByText('Know a night or a teacher there? Add it or tell us.')).toBeTruthy();
     expect(dots).toEqual([]);
   });
+  it('no signal for the view itself: Try again, then it opens', async () => {
+    vi.resetModules();
+    const { NearbyPage: Page } = await import('@/pages/Index');
+    const { CityProvider: Provider } = await import('@/contexts/CityContext');
+    h.chunkFails = true;
+    render(<MemoryRouter><Provider><Page data={answer({ city: madrid })} /></Provider></MemoryRouter>);
+    const again = await screen.findByText('Try again');
+    h.chunkFails = false;
+    fireEvent.click(again);
+    expect(await screen.findByText('Create free profile')).toBeTruthy();
+  });
+  it('Tell us: typed words stay after an error, and two taps send once', async () => {
+    open(answer({ city: madrid }));
+    fireEvent.click(await screen.findByText('Tell us'));
+    const type = async (label: string, value: string) => fireEvent.change(await screen.findByLabelText(label, { exact: false }), { target: { value } });
+    await type('Your name', 'Ana');
+    await type('Phone', '+34 600 000 000');
+    fireEvent.change(document.querySelector('input[inputmode=url]')!, { target: { value: 'https://example.com/night' } });
+    let answerIt: (a: Answer) => void = () => {};
+    h.tellUs = () => new Promise((r) => { answerIt = r; });
+    const send = screen.getByText('Send my details');
+    fireEvent.click(send);
+    await waitFor(() => expect((send as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.click(send);
+    const sent = () => h.calls.filter((c) => c.fn === 'submit_listing_request_v1');
+    expect(sent()).toHaveLength(1);
+    await act(async () => { answerIt({ data: null, error: { message: 'Failed to fetch' } }); });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Ana');
+  });
   it('all 40 festivals are listed', async () => {
     open(answer({ city: madrid, festivals: Array.from({ length: 40 }, (_, i) => fest(`n${i}`)) }));
     await screen.findByText('Fest n0');
@@ -286,5 +369,3 @@ describe('the view', () => {
     expect(festivalDates('2026-12-31', '2027-01-02')).toBe('31 Dec \u2013 2 Jan 2027');
   });
 });
-
-void never;

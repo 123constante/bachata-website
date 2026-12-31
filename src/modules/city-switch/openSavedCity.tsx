@@ -8,8 +8,11 @@ import { cityNearby, type CityNearby } from '@/lib/cityValidity';
 import { LONDON, SAVED_CITY_KEY, savedCityOrLondon } from './cityList';
 
 const WAIT = 'data-city-wait';
-/** sessionStorage: which "/" history entry shows the nearby view, or 'return' while its visitor is signing up. */
+/** sessionStorage: which "/" history entry shows the nearby view, and what it shows. */
 const NEARBY_AT = 'nearbyAt';
+const NEARBY_FOUND = 'nearbyFound';
+/** Where a sign-up from the guessed town comes back to. Not a bare "/": the sign-up questions read that as the app's Home. */
+export const NEARBY_HOME = '/?nearby=1';
 /** The guess from the page's own Server-Timing header (workers/geo.ts). Never saved. */
 export type CityGuess = { city: string; code: string; country: string; lat: number; lng: number };
 type Found = { data: CityNearby; guess: CityGuess };
@@ -20,7 +23,7 @@ type Found = { data: CityNearby; guess: CityGuess };
 // The timeout shows London if the app never starts. A guess waits 2 s at most, and a tap or a scroll ends it;
 // 'scroll' itself is not listened to, because a reload restores the scroll position with one.
 // The guess is read only with no saved city, and not within 40 km of London.
-export const SCRIPT = `(function(){try{var d=document.documentElement,s=localStorage.getItem('${SAVED_CITY_KEY}');if(s==='${LONDON}')return;var n=(window.performance&&performance.getEntriesByType('navigation')[0])||{},a=null;try{a=sessionStorage.getItem('${NEARBY_AT}')}catch(e){}var b=!s&&a&&(a==='return'||((n.type==='reload'||n.type==='back_forward')&&a===((history.state||{}).key||'default')));if(!b&&(n.redirectCount>0||n.type==='back_forward'||(document.referrer&&new URL(document.referrer).origin===location.origin)))return;if(s){d.setAttribute('${WAIT}','');setTimeout(function(){d.removeAttribute('${WAIT}')},8000);return}var t=Array.prototype.find.call(n.serverTiming||[],function(e){return e.name==='geo'});if(!t)return;var g=JSON.parse(decodeURIComponent(t.description));if(typeof g.lat!=='number'||typeof g.lng!=='number')return;var r=Math.PI/180,h=Math.pow(Math.sin((g.lat-51.5074)*r/2),2)+Math.cos(51.5074*r)*Math.cos(g.lat*r)*Math.pow(Math.sin((g.lng+0.1278)*r/2),2);if(12742*Math.asin(Math.sqrt(h))<40)return;window.__cityGuess=g;d.setAttribute('${WAIT}','guess');var end=function(){if(d.getAttribute('${WAIT}')==='guess')d.removeAttribute('${WAIT}')};setTimeout(end,2000);['pointerdown','touchmove','wheel','keydown'].forEach(function(k){addEventListener(k,end,{once:true,passive:true,capture:true})})}catch(e){}})()`;
+export const SCRIPT = `(function(){try{window.__cityDoc=true;var d=document.documentElement,s=localStorage.getItem('${SAVED_CITY_KEY}');if(s==='${LONDON}')return;var n=(window.performance&&performance.getEntriesByType('navigation')[0])||{},a=null;try{a=sessionStorage.getItem('${NEARBY_AT}')}catch(e){}var b=!s&&(/[?&]nearby=1(&|$)/.test(location.search)||(a&&(n.type==='reload'||n.type==='back_forward')&&a===((history.state||{}).key||'default')));if(!b&&(n.redirectCount>0||n.type==='back_forward'||(document.referrer&&new URL(document.referrer).origin===location.origin)))return;if(s){d.setAttribute('${WAIT}','');setTimeout(function(){d.removeAttribute('${WAIT}')},8000);return}var t=Array.prototype.find.call(n.serverTiming||[],function(e){return e.name==='geo'});if(!t)return;var g=JSON.parse(decodeURIComponent(t.description));if(typeof g.lat!=='number'||typeof g.lng!=='number')return;var r=Math.PI/180,h=Math.pow(Math.sin((g.lat-51.5074)*r/2),2)+Math.cos(51.5074*r)*Math.cos(g.lat*r)*Math.pow(Math.sin((g.lng+0.1278)*r/2),2);if(12742*Math.asin(Math.sqrt(h))<40)return;window.__cityGuess=g;d.setAttribute('${WAIT}','guess');var end=function(){if(d.getAttribute('${WAIT}')==='guess')d.removeAttribute('${WAIT}')};setTimeout(end,2000);['pointerdown','touchmove','wheel','keydown'].forEach(function(k){addEventListener(k,end,{once:true,passive:true,capture:true})})}catch(e){}})()`;
 
 const STYLE = `[${WAIT}] body{visibility:hidden}
 [${WAIT}=guess] body::before,[${WAIT}=leaving] body::before{content:"";visibility:visible;position:fixed;left:50%;top:40%;width:36px;height:36px;margin-left:-18px;border-radius:50%;border:3px solid rgba(255,166,0,.25);border-top-color:#FFA600;animation:city-wait .8s linear infinite}
@@ -38,35 +41,64 @@ function readGuess(): CityGuess | null {
   return { city: g.city || country, code: g.country ?? '', country, lat: g.lat, lng: g.lng };
 }
 
-const remember = (at: string) => { try { sessionStorage.setItem(NEARBY_AT, at); } catch { /* a reload then shows it as a new visit does */ } };
-
-/** The nearby view "/" is showing, kept for Back inside the app. */
-let last: (Found & { at: string }) | null = null;
-/** Sign-up comes back to "/": show the nearby view again, not London. */
-const willReturn = () => {
-  if (last) last.at = 'return';
-  remember('return');
+const store = (at: string, found: Found) => {
+  try {
+    sessionStorage.setItem(NEARBY_AT, at);
+    sessionStorage.setItem(NEARBY_FOUND, JSON.stringify(found));
+  } catch { /* storage blocked: `last` still holds until a reload */ }
 };
+const hasSaved = () => { try { return !!localStorage.getItem(SAVED_CITY_KEY); } catch { return false; } };
+const asked = (search: string) => new URLSearchParams(search).get('nearby') === '1';
+
+/** The nearby view "/" is showing, for Back inside the app when storage is blocked. */
+let last: { at: string; found: Found } | null = null;
+/** True once this document has drawn "/" the first time: until then it must match the server's London. */
+let drawn = false;
+const isFirstDraw = () => typeof window === 'undefined' || (!drawn && !!(window as { __cityDoc?: boolean }).__cityDoc);
+
+/** The nearby view this history entry showed, or the last one for somebody back from signing up. */
+function recall(key: string, search: string): Found | null {
+  if (isFirstDraw()) return null;
+  let at = last?.at, found = last?.found ?? null;
+  try {
+    const stored = sessionStorage.getItem(NEARBY_FOUND);
+    if (stored) { at = sessionStorage.getItem(NEARBY_AT) ?? undefined; found = JSON.parse(stored) as Found; }
+  } catch { /* storage blocked */ }
+  return at === key || (asked(search) && !hasSaved()) ? found : null;
+}
 /** Tests only. */
-export function resetNearby() { last = null; }
+export function resetNearby() { last = null; drawn = false; }
 
 export function OpenSavedCity({ go = (url: string) => window.location.replace(url), load, nearby, children }: {
   go?: (url: string) => void;
   /** Fetches the nearby view's code, so it is there when the page is shown. */
   load?: () => Promise<unknown>;
-  nearby?: (found: Found & { onSignUp: () => void }) => ReactNode;
+  nearby?: (found: Found) => ReactNode;
   /** The London page. */
   children?: ReactNode;
 }) {
   // The CSP refuses an inline script without it; React does not add it by itself.
   const nonce = useNonce();
-  const { key } = useLocation();
-  const [found, setFound] = useState<Found | null>(() => (last && (last.at === key || last.at === 'return') ? last : null));
+  const { key, search } = useLocation();
+  const [found, setFound] = useState<Found | null>(() => recall(key, search));
 
   useEffect(() => {
     const root = document.documentElement;
-    if (!root.hasAttribute(WAIT)) return;
     const showLondon = () => root.removeAttribute(WAIT);
+    const first = isFirstDraw();
+    drawn = true;
+    if (!root.hasAttribute(WAIT)) {
+      if (first) {
+        // London it is: a mark left by an earlier page on this entry must not turn a reload into the nearby view.
+        try { if (sessionStorage.getItem(NEARBY_AT) === key) sessionStorage.removeItem(NEARBY_AT); } catch { /* no storage */ }
+      } else if (!found && nearby && asked(search) && !hasSaved()) {
+        // Back from signing up in another tab: only a new page load carries the guess.
+        root.setAttribute(WAIT, 'leaving');
+        setTimeout(showLondon, 8000);
+        go(NEARBY_HOME);
+      }
+      return;
+    }
     if (root.getAttribute(WAIT) !== 'guess') {
       void savedCityOrLondon().then((slug) => {
         // The timeout already showed London: do not pull the page away from someone using it.
@@ -89,7 +121,7 @@ export function OpenSavedCity({ go = (url: string) => window.location.replace(ur
         // Past the 2 s limit now: London must not show and then jump while the city's page is on its way.
         root.setAttribute(WAIT, 'leaving');
         setTimeout(showLondon, 8000);
-        return go(`/city/${data.city.slug}${window.location.search}`);
+        return go(`/city/${data.city.slug}${asked(window.location.search) ? '' : window.location.search}`);
       }
       if (!data || !guess.city) return showLondon();
       await code;
@@ -100,8 +132,8 @@ export function OpenSavedCity({ go = (url: string) => window.location.replace(ur
 
   useEffect(() => {
     if (!found) return;
-    last = { ...found, at: key };
-    remember(key);
+    last = { at: key, found };
+    store(key, found);
     document.documentElement.removeAttribute(WAIT);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the entry it was first shown on; the city picker is an entry on top
   }, [found]);
@@ -110,7 +142,7 @@ export function OpenSavedCity({ go = (url: string) => window.location.replace(ur
     <>
       <style dangerouslySetInnerHTML={{ __html: STYLE }} />
       <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SCRIPT }} />
-      {found && nearby ? nearby({ data: found.data, guess: found.guess, onSignUp: willReturn }) : children}
+      {found && nearby ? nearby(found) : children}
     </>
   );
 }

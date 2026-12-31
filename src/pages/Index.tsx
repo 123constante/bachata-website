@@ -92,7 +92,6 @@ export const NearbyPage = (props: NearbyHomeProps) => {
   const [Home, setHome] = useState(() => nearbyHome);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
-    setFailed(false);
     loadNearbyHome().then(() => setHome(() => nearbyHome), () => setFailed(true));
   }, []);
   // The server never has it, so its HTML is the line below.
@@ -104,7 +103,7 @@ export const NearbyPage = (props: NearbyHomeProps) => {
       {!flags.teacherWayIn && <JoinAsk />}
       {flags.teacherWayIn && <HomePopupDoor />}
       {Home ? <Home {...props} />
-        : failed ? <RetryNotice onRetry={load} failure={navigator.onLine ? 'error' : 'offline'} />
+        : failed ? <RetryNotice onRetry={() => { setFailed(false); load(); }} failure={navigator.onLine ? 'error' : 'offline'} />
         : <p role="status" className="px-4 py-10 text-center text-sm text-muted-foreground">Finding the closest bachata to {town}&hellip;</p>}
     </PageErrorBoundary>
   );
