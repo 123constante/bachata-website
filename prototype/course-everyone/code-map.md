@@ -3,8 +3,8 @@
 No database was queried for this drawing. "NV" = not verified.
 
 ## Files here
-screens.tsx (only shows: answers and flags in, taps out) | data.ts (made-up data) | main.tsx (the pretend app: screen order) |
-course.css | cases.json (124 cases) | build.mjs > app.html | walk.mjs > spec/ | mock.ts, index.html (mockup plumbing).
+src/modules/organiser/course/screens.tsx and course.css (the app's own screens: answers and flags in, taps out) | data.ts (made-up data) | main.tsx (the pretend app: screen order) |
+cases.json (124 cases) | build.mjs > app.html | walk.mjs > spec/ | mock.ts, index.html (mockup plumbing).
 Open `app.html` for the whole journey; `app.html#<case key>` for one case.
 
 ## Screen -> reuse -> missing

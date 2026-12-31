@@ -64,7 +64,7 @@ export function classifyFlyerAnswer(status: number | null, body: unknown, online
   return read ? { kind: 'read', read } : { kind: 'refused', reason: 'read_failed', resetsAt: null };
 }
 
-async function toBase64(blob: Blob): Promise<string> {
+export async function toBase64(blob: Blob): Promise<string> {
   const bytes = new Uint8Array(await blob.arrayBuffer());
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));

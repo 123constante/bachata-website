@@ -37,6 +37,7 @@ const NO_SHEET = [
   /^\/raffle\/(win|door|gift)\//,
   /^\/start-organiser\/?$/,
   /^\/add-events\/?$/,
+  /^\/add-course\/?$/,
   /^\/teach(\/|$)/,
   /^\/door(\/|$)/,
   /^\/account\/(t|dj)\/?$/,

@@ -68,3 +68,7 @@
 .ce-tabs .r4-tab { border: 0; background: none; font-family: inherit; }
 .p3-ob-layer textarea.p3-ob-inp { min-height: 120px; }
 .ce-kit .org-sk { background: var(--card2); }
+.ce-fly.own, .ce-photo.got[style] { background-size: cover; background-position: center; }
+.ce-photo.got[style] { width: 100%; }
+.ce-proof > div { display: flex; flex-direction: column; gap: 12px; }
+.ce-proof .p3-ob-inp { width: 100%; margin-top: 0; }

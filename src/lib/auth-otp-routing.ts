@@ -113,7 +113,8 @@ const isBuyerTicketsReturnTo = (returnTo: string): boolean => BUYER_TICKETS_RETU
 
 // The task path itself and anything under it.
 // /door: a door invite link (organiser R4 slice a) and a door-seat holder's door screen.
-const TASK_PATHS = ["/invite", "/account", "/app", "/finish-profile", "/door"];
+// /add-course: a course being added waits on this phone, so the emailed link comes back to it.
+const TASK_PATHS = ["/invite", "/account", "/app", "/finish-profile", "/door", "/add-course"];
 // Only UNDER it: /organisers/<page> holds the claim card; /organisers alone is the browse directory.
 // /join/class/<code> (class invite) and /claim/<token> (claim, teacher claim, teacher link) are tasks too.
 const TASK_PREFIXES = ["/organisers/", "/join/class/", "/claim/"];

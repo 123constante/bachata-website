@@ -6,15 +6,16 @@ import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
-import './course.css';
+import '@/modules/organiser/course/course.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/hooks/useAuth';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppChrome } from '@/components/AppChrome';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
-import { BLANK, FULL, READS, type Answers, type Changed } from './data';
-import { KEYS, LINES, SCREENS, WHY, Sheet, gaps, type Flags, type P } from './screens';
+import { BLANK, type Answers, type Changed, type Venue } from '@/modules/organiser/course/answers';
+import { KEYS, LINES, SCREENS, WHY, Sheet, gaps, type Flags, type P } from '@/modules/organiser/course/screens';
+import { DRAFTS, FULL, LINK, MANY_DRAFTS, MANY_PEOPLE, MANY_VENUES, PAGES, PAST_START, PEOPLE, READS, VENUES } from './data';
 import cases from './cases.json';
 
 // `a` is what the screen shows. Once a course is live there are two sets of answers: that course and the one being made;
@@ -28,6 +29,7 @@ const caseOf = () => cases.find((c) => c.k === decodeURIComponent(location.hash.
 function initial(): State {
   const c = caseOf();
   const a = { ...BLANK, ...(c && 'full' in c ? FULL : {}), ...((c && 'a' in c ? c.a : {}) as Partial<Answers>) };
+  if (c && 'full' in c && (c as { f?: Flags }).f?.past) a.start = PAST_START;
   const f = { signed: false, pages: 0, ...((c && 'f' in c ? c.f : {}) as Flags) } as Flags;
   const live = PUB_CASES.includes(c?.s ?? '');
   return { s: c?.s ?? 'home', a, other: BLANK, published: live, live, f, hist: c ? ['home'] : [], sheet: (c && 'sheet' in c ? c.sheet : '') as string, chain: !!(c && 'chain' in c), one: '', note: '' };
@@ -66,6 +68,7 @@ function step(was: State, act: string, val?: unknown): State {
     case 'retry': return { ...v, f: { ...v.f, load: false, slow: false, err: false, off: false } };
     case 'sheet': return { ...v, sheet: x };
     case 'shut': return { ...v, sheet: '' };
+    case 'other': return { ...v, note: 'These go to the screens the app has today.', sheet: 'note' };
     case 'note': return { ...v, note: x, sheet: 'note' };
     case 'hand': { const g = gaps(v.a)[0]?.k ?? 'check'; return go(SCREEN_OF[g] ?? g, { chain: g !== 'check', f: { ...v.f, from: '' } }); }
     case 'next': {
@@ -123,7 +126,7 @@ function step(was: State, act: string, val?: unknown): State {
     case 'day2': return set({ days2: toggle(v.a.days2, val as number).sort(), days: v.a.days.filter((d) => d !== val), odd: {} });
     case 'num': return set({ n: Math.min(16, Math.max(2, Number(val))) });
     case 'often': return set({ often: x, odd: {}, skips: [] });
-    case 'adddate': return set({ picked: [...v.a.picked, x].sort() });
+    case 'adddate': return set({ picked: [...v.a.picked, x].sort() }, { sheet: '' });
     case 'drop': return set({ picked: v.a.picked.filter((d) => d !== x) });
     case 'one': return { ...v, sheet: 'one', one: x };
     case 'saveone': {
@@ -134,7 +137,7 @@ function step(was: State, act: string, val?: unknown): State {
     }
     case 'unodd': { const odd = { ...v.a.odd }; delete odd[x]; return set({ odd }, { sheet: '' }); }
     case 'skipw': return set({ skips: toggle(v.a.skips, val as number) }, { sheet: '' });
-    case 'pickvenue': return set({ venue: x, q: '' });
+    case 'pickvenue': return set({ venue: (val as Venue).name, q: '' });
     case 'usesame': case 'addmine': return set({ venue: act === 'usesame' ? 'Example Dance Studio' : v.a.vname.trim() }, { s: 'venue', sheet: '', hist: v.hist.filter((s) => s !== 'venue') });
     case 'free': return set({ free: !v.a.free });
     case 'one1': return set({ one: !v.a.one, amt1: '' });
@@ -157,6 +160,10 @@ function run(v: State, act: string, val?: unknown): State {
   return live === n.live ? n : { ...n, live, a: n.other, other: n.a };
 }
 
+/** The courses not finished yet: the one being made first. */
+const draftsOf = ({ a, f, published }: State) => (f.empty || (published && !a.name) ? [] : f.many ? MANY_DRAFTS
+  : a.name ? [a.name, ...DRAFTS.filter((d) => d !== a.name)].slice(0, f.signed === false ? 1 : 3) : DRAFTS.slice(0, 1));
+
 function Stage() {
   const [v, setV] = useState(initial);
   const send: P['send'] = (act, val) => { setV((p) => run(p, act, val)); if (!act.startsWith('set:') && ['go', 'edit', 'next', 'back', 'publish', 'golive', 'hand', 'found', 'authed', 'home', 'redo'].includes(act)) scrollTo(0, 0); };
@@ -165,7 +172,8 @@ function Stage() {
     addEventListener('ce-add', add);
     return () => removeEventListener('ce-add', add);
   }, []);
-  const p: P = { a: v.a, f: v.f, chain: v.chain, sheet: v.sheet, one: v.one, note: v.note, published: v.published, live: v.live, send };
+  const p: P = { a: v.a, f: v.f, chain: v.chain, sheet: v.sheet, one: v.one, note: v.note, published: v.published, live: v.live, send, today: '2026-12-31', near: VENUES[0], tapToFind: true,
+    lists: { venues: v.f.empty ? [] : v.f.many ? MANY_VENUES : VENUES, people: v.f.empty ? [] : v.f.many ? MANY_PEOPLE : PEOPLE, pages: PAGES, drafts: draftsOf(v), link: LINK } };
   const Screen = SCREENS[v.s];
   return (
     <>
