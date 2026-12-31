@@ -17,7 +17,8 @@ const q = vi.hoisted(() => ({ types: {} as Record<string, unknown> }));
 vi.mock('../../screens/EventPage', () => ({
   WorkspaceGate: ({ children }: { children: (ws: unknown) => React.ReactNode }) => <>{children({ series: { id: 'abc', name: 'Night', lifecycle_status: 'published' }, organiserIds: ['o1'], dates: [] })}</>,
 }));
-vi.mock('../../tickets/data', () => ({
+vi.mock('../../tickets/data', async (orig) => ({
+  ...(await orig<typeof import('../../tickets/data')>()),
   useSeriesTypes: () => q.types,
   useSummary: () => ({ data: undefined }),
   useManagedTypes: () => ({ data: undefined }),
