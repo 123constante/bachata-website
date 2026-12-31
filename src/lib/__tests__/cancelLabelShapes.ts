@@ -3,6 +3,7 @@
 export const CANCEL_REASON_SHAPES: { name: string; input: string | null; shown: string | null }[] = [
   { name: "reason 'Other'", input: 'Other', shown: null },
   { name: "'other' in another case with padding", input: '  other ', shown: null },
+  { name: "'No reason' choice", input: 'No reason', shown: null },
   { name: 'blank string', input: '', shown: null },
   { name: 'whitespace only', input: '   ', shown: null },
   { name: 'null', input: null, shown: null },
