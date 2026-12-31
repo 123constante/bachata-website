@@ -26,7 +26,7 @@ export const PartyChatStrip = ({ members, online, partyDate, onOpen, total }: { 
   const shown = sorted.slice(0, FACES);
   const rest = (total ?? sorted.length) - shown.length;
   return (
-    <button type="button" data-testid="party-chat-strip" onClick={onOpen} className="grid min-h-[44px] w-full gap-[6px] border-b border-[var(--line)] px-[12px] py-[8px] text-left">
+    <button type="button" data-testid="party-chat-strip" onClick={onOpen} className="grid min-h-[44px] w-full grid-cols-1 gap-[6px] border-b border-[var(--line)] px-[12px] py-[8px] text-left">
       <span className="flex items-center justify-between gap-[8px] text-[14px] font-bold">
         <span className="flex items-center gap-[8px]">
           <span aria-hidden="true" className="party-chat-pulse inline-block h-[8px] w-[8px] rounded-full bg-[var(--hot,#ff3d8b)]" />
@@ -36,12 +36,12 @@ export const PartyChatStrip = ({ members, online, partyDate, onOpen, total }: { 
       </span>
       <span className="flex items-center gap-[6px]">
         {shown.map((m) => (
-          <span key={m.profile_id} data-testid="party-chat-face" data-online={online.has(m.profile_id)} className="relative inline-block h-[30px] w-[30px]">
+          <span key={m.profile_id} data-testid="party-chat-face" data-online={online.has(m.profile_id)} className="relative inline-block h-[30px] w-[30px] min-w-0 shrink">
             <PersonAvatar photoUrl={m.avatar_url} name={m.first_name} size={30} />
             {online.has(m.profile_id) && <span aria-hidden="true" className="absolute bottom-0 right-0 h-[9px] w-[9px] rounded-full border border-[var(--da-bg)] bg-[#2ecc71]" />}
           </span>
         ))}
-        {rest > 0 && <span data-testid="party-chat-more" className="text-[13px] text-[var(--mut)]">+{rest}</span>}
+        {rest > 0 && <span data-testid="party-chat-more" className="shrink-0 text-[13px] text-[var(--mut)]">+{rest}</span>}
       </span>
       <style>{'@media (prefers-reduced-motion: no-preference){.party-chat-pulse{animation:party-chat-pulse 1.6s ease-in-out infinite}}@keyframes party-chat-pulse{50%{opacity:.35}}'}</style>
     </button>

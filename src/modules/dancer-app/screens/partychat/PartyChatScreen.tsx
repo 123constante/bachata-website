@@ -149,8 +149,8 @@ const PartyChatScreen = ({ top = null, pinned = null, posts = NO_POSTS, draft = 
     setChat(u.chat);
     stick.current = forceStick.current || (!older && atBottom.current);
     forceStick.current = false;
-    if (older) setHasMore(u.hasOlder);
-    else setHasMore((h) => (seen.current.size === 0 ? u.hasOlder : h));
+    // Read now, not in a state updater: that can run after the ids below are added.
+    if (older || seen.current.size === 0) setHasMore(u.hasOlder);
     const gone = new Set(u.removedIds);
     setMsgs((cur) => {
       const base = older ? cur : u.legacy ? dropRemoved(cur, u.messages) : cur;

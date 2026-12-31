@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   week: [] as unknown[],
   join: [] as unknown[],
   leave: [] as unknown[],
+  card: null as unknown,
   unread: {} as Record<string, unknown>,
   cities: [] as unknown[],
   home: { id: 'c-lon', name: 'London' } as { id: string; name: string } | null,
@@ -29,6 +30,7 @@ vi.mock('@/integrations/supabase/rpcLoose', async () => {
     if (fn === 'get_party_week_v1') return reply(await next(h.week));
     if (fn === 'register_party_interest_v1') { if (h.hold) await h.hold; const v = next(h.join); if (v === 'THROW') throw new Error('network down'); return reply(v); }
     if (fn === 'leave_party_date_v1') { if (h.hold) await h.hold; return reply(next(h.leave)); }
+    if (fn === 'get_party_meetup_v1' && h.card) return reply(h.card);
     if (fn === 'get_party_chat_unread_v1') return reply(h.unread[args?.p_chat_id as string] ?? { ok: true, muted: false, unread: 0 });
     return { data: null, error: { message: `unexpected ${fn}` } };
   }),
@@ -82,7 +84,7 @@ const day = (i: number) => screen.getByTestId(`party-day-${DATES[i]}`);
 
 beforeEach(() => {
   h.calls = []; h.week = [wk()]; h.join = [{ ok: true }]; h.leave = [{ ok: true, already: false }];
-  h.unread = {}; h.cities = [[LON, MAN]]; h.home = LON; h.user = { id: 'u1' }; h.hold = null; h.citiesHold = null;
+  h.card = null; h.unread = {}; h.cities = [[LON, MAN]]; h.home = LON; h.user = { id: 'u1' }; h.hold = null; h.citiesHold = null;
   flags(true);
 });
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
@@ -94,6 +96,21 @@ describe('flags', () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(container.querySelector('.pwk')).toBeNull();
     expect(h.calls).toHaveLength(0);
+  });
+});
+
+describe('the meet-up card', () => {
+  it.each([['tonight', 0], ['a later night', 3]])('joining %s shows it once, for that date and city', async (_n, i) => {
+    h.card = { ok: true, joined: true, options: [{ id: 'after', label: 'After-party', count: 0, faces: [], on: false }], parties: [], wheres: [] };
+    h.week = [wk(), wk({ [i]: inLon })];
+    mount();
+    await ready();
+    fireEvent.click(day(i));
+    fireEvent.click(await screen.findByTestId('party-join-home'));
+    expect(await screen.findByTestId('meet-opt-after')).toBeTruthy();
+    expect(document.querySelectorAll('.pmu-sheet')).toHaveLength(1);
+    expect(h.calls.find((c) => c.fn === 'get_party_meetup_v1')?.args).toEqual({ p_city_id: 'c-lon', p_party_date: DATES[i] });
+    expect(count('register_party_interest_v1')).toBe(1);
   });
 });
 
