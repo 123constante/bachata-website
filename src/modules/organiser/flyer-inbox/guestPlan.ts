@@ -212,7 +212,8 @@ export function guestView(dates: readonly { key: string; date: string; names: re
       ? { state: 'still', note: `${gone ?? 'Not on the calendar'}: left alone`, now: [], already: [], fresh: [], replaced: [], hasOwn: false, same: false }
       : planNight(night, whos);
     const tick = [id, ...plan.replaced.map((p) => p.id)].join('|');
-    return { id, tick, date, night, plan, on: plan.state !== 'still' && (ticks[tick] ?? !plan.hasOwn) };
+    // The one-date row ('guest') starts unticked like every other row on that card; the many-dates card ticks empty dates, as drawn.
+    return { id, tick, date, night, plan, on: plan.state !== 'still' && (ticks[tick] ?? (id !== 'guest' && !plan.hasOwn)) };
   });
   const used = new Map(rows.filter((r) => r.on).flatMap((r) => r.plan.fresh).map((w) => [w.key, w]));
   // A name that was left out or picked stays on screen, so it can be put back or changed.

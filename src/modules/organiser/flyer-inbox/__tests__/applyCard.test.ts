@@ -462,11 +462,14 @@ const dropped = () => db.programmes.flat().flatMap((p) => p.sessions.flatMap((s:
 const own = (id: string, name: string) => ({ profile_id: id, display_name: name, role: 'djing' });
 const pressed = async (name: RegExp) => (await btn(name)).getAttribute('aria-pressed');
 
+/** The one-date guest row starts unticked: open the card and tick it. A kept tick is left alone. */
+const openTicked = async () => { show(); if ((await pressed(/People and guest/)) === 'false') await tap(/People and guest/); };
+
 describe('a guest on one date', () => {
   beforeEach(() => { db.persons = [ALEX]; guestCard(); });
-  it('no guest yet: ticked, two taps save once, and a second save writes nothing', async () => {
+  it('no guest yet: not ticked until tapped, two taps save once, and a second save writes nothing', async () => {
     db.nights['o-2027-01-08'] = { people: [own('w', 'DJ Weekly')] };
-    show(); expect(await pressed(/People and guest/)).toBe('true');
+    await openTicked(); expect(await pressed(/People and guest/)).toBe('true');
     expect((await btn(/People and guest/)).textContent).toContain('DJ Weekly');
     const save = await btn('Save 1 change to Fri 8 Jan');
     fireEvent.click(save); fireEvent.click(save);
@@ -494,13 +497,13 @@ describe('a guest on one date', () => {
   });
   it('a time and a guest in one save: the new times go with the guest', async () => {
     guestCard({ start_time: '20:00', end_time: '01:00' });
-    show(); await tap(/^Time/); await tap('Save 2 changes to Fri 8 Jan');
+    await openTicked(); await tap(/^Time/); await tap('Save 2 changes to Fri 8 Jan');
     await waitFor(() => expect(db.programmes).toHaveLength(1));
     expect(db.writes[0][0].envelope).toMatchObject({ expected_version: 3, command: { kind: 'occurrence.set_time' } });
     expect(db.programmes[0][0]).toMatchObject({ expected_version: 3, sessions: [{ start_time: '20:00', end_time: '01:00', ends_next_day: true }] });
   });
   it('the date changed since: nothing saved, the next save sends the new version', async () => {
-    show(); await btn('Save 1 change to Fri 8 Jan'); db.dateVersion = 4;
+    await openTicked(); await btn('Save 1 change to Fri 8 Jan'); db.dateVersion = 4;
     await tap('Save 1 change to Fri 8 Jan'); await text(/The event changed since/);
     expect(db.programmes).toHaveLength(0);
     await tap('Save 1 change to Fri 8 Jan');
@@ -508,7 +511,7 @@ describe('a guest on one date', () => {
   });
   it('the server names the date it refused', async () => {
     hook = (fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { code: 'P0001', message: 'permission_denied: programme edit on a cancelled date is not allowed', details: 'programme_item:0' } } : null);
-    show(); await tap('Save 1 change to Fri 8 Jan');
+    await openTicked(); await tap('Save 1 change to Fri 8 Jan');
     await text(/Fri 8 Jan: This date is cancelled, so its schedule cannot be changed. Nothing was saved./);
   });
   it('no party on the date: said, nothing to tick', async () => {
@@ -519,7 +522,7 @@ describe('a guest on one date', () => {
   it('the search fails: Save waits, the rest can be saved, Look again works', async () => {
     guestCard({ venue_name: 'Dance Loft' });
     hook = (fn) => (fn === 'organiser_search_people_v1' ? { data: null, error: { message: 'boom' } } : null);
-    show(); await text(/We could not look up the names/);
+    await openTicked(); await text(/We could not look up the names/);
     expect(((await btn(/^Save 1 change/)) as HTMLButtonElement).disabled).toBe(true);
     hook = null; await tap('Look again');
     await waitFor(async () => expect(((await btn(/^Save 1 change/)) as HTMLButtonElement).disabled).toBe(false));
@@ -541,7 +544,7 @@ describe('who the guest is', () => {
   const OTHER_ALEX = { ...ALEX, id: 'alex2', city_name: 'Bristol' };
   it('two people: none picked, the pick survives a reload, then it saves that one', async () => {
     db.persons = [ALEX, OTHER_ALEX]; guestCard();
-    show(); await text(/two people have this name/); await text(/Say who Alex Example is first/);
+    await openTicked(); await text(/two people have this name/); await text(/Say who Alex Example is first/);
     await tap(/Bristol/); cleanup(); show();
     expect(await pressed(/Bristol/)).toBe('true');
     await tap('Save 1 change to Fri 8 Jan');
@@ -551,7 +554,7 @@ describe('who the guest is', () => {
   it('nobody: made only on Save, and a save that fails then works makes one person', async () => {
     guestCard(); let fail = true;
     hook = (fn) => (fn === 'flyer_inbox_apply_v1' && fail ? { data: null, error: { message: 'boom' } } : null);
-    show(); await tap(/Add a new person/);
+    await openTicked(); await tap(/Add a new person/);
     fireEvent.change(await screen.findByLabelText('Their name'), { target: { value: 'Alexa Example' } });
     expect(db.made).toHaveLength(0);
     await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(applies()).toHaveLength(1));
@@ -563,13 +566,13 @@ describe('who the guest is', () => {
   it('the answer to "add" was lost: asking again uses the same id', async () => {
     guestCard(); let lost = true;
     hook = async (fn, a) => { if (fn !== 'admin_add_named_person_v1' || !lost) return null; lost = false; db.made.push({ id: a.p_request_id, name: a.p_name }); return { data: null, error: { message: 'TypeError: Failed to fetch' } }; };
-    show(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan'); await text(/No signal, so this is not saved yet/);
+    await openTicked(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan'); await text(/No signal, so this is not saved yet/);
     await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(db.programmes).toHaveLength(1));
     expect(db.made).toHaveLength(1);
   });
   it('the site has that name already: they are offered, and a new one is made only when asked again', async () => {
     db.persons = [{ ...ALEX, roles: ['teaching'] }]; guestCard();
-    show(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
+    await openTicked(); await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
     await text(/already has someone called Alex Example/); await text(/On the site, but not listed as a DJ/);
     expect([db.made.length, applies().length]).toEqual([0, 0]);
     await tap(/Add a new person/); await tap('Save 1 change to Fri 8 Jan');
@@ -577,20 +580,20 @@ describe('who the guest is', () => {
     expect(db.made).toHaveLength(1);
   });
   it('saved on another phone meanwhile: no new person, no second write', async () => {
-    guestCard(); show(); await tap(/Add a new person/); await btn('Save 1 change to Fri 8 Jan');
+    guestCard(); await openTicked(); await tap(/Add a new person/); await btn('Save 1 change to Fri 8 Jan');
     Object.assign(db.cards[0], { status: 'done', version: 2 });
     await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(where).not.toContain(C1));
     expect([db.made.length, db.programmes.length]).toEqual([0, 0]);
   });
   it('no role on the flyer and a new person: DJ or Teacher is asked', async () => {
     guestCard({ people: [{ name: 'Alex Example' }] });
-    show(); await tap(/Add a new person/); await text(/Say if Alex Example is a DJ or a teacher first/);
+    await openTicked(); await tap(/Add a new person/); await text(/Say if Alex Example is a DJ or a teacher first/);
     await tap('DJ'); await tap('Save 1 change to Fri 8 Jan');
     await waitFor(() => expect(db.made).toMatchObject([{ role: 'djing' }]));
   });
   it('the name typed is kept when the site has it already, and somebody who is not a DJ cannot be picked', async () => {
     db.persons = [{ ...ALEX, display_name: 'Luca Rossi', roles: ['teaching'] }]; guestCard({ people: [{ name: 'Luca', role: 'DJ' }] });
-    show(); await tap(/Add a new person/); fireEvent.change(await screen.findByLabelText('Their name'), { target: { value: 'Luca Rossi' } });
+    await openTicked(); await tap(/Add a new person/); fireEvent.change(await screen.findByLabelText('Their name'), { target: { value: 'Luca Rossi' } });
     await tap('Save 1 change to Fri 8 Jan'); await text(/not listed as a DJ/);
     expect(((await btn(/Luca Rossi/)) as HTMLButtonElement).disabled).toBe(true);
     await tap(/Add a new person/);
@@ -600,14 +603,14 @@ describe('who the guest is', () => {
   });
   it('an accent on the site and none on the flyer: found by the other word', async () => {
     db.persons = [{ ...ALEX, display_name: 'Jos\u00e9 Diaz' }]; guestCard({ people: [{ name: 'JOSE DIAZ', role: 'DJ' }] });
-    show(); await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(added()).toEqual([['o-2027-01-08', 'alex']]));
+    await openTicked(); await tap('Save 1 change to Fri 8 Jan'); await waitFor(() => expect(added()).toEqual([['o-2027-01-08', 'alex']]));
   });
   it('a guest for a day that is not used is said, not dropped', async () => {
     guestCard({ people: [], dates: [], date_guests: [{ date: '2027-01-09', names: ['Alex Example'] }] });
-    show(); await tap('Fri 8 Jan'); await text(/The flyer names Alex Example for Sat 9 Jan only, so that guest is not saved here/);
+    await openTicked(); await tap('Fri 8 Jan'); await text(/The flyer names Alex Example for Sat 9 Jan only, so that guest is not saved here/);
   });
   it('left out, and put back', async () => {
-    guestCard(); show(); await tap('Leave Alex Example out'); await text(/Alex Example is left out/);
+    guestCard(); await openTicked(); await tap('Leave Alex Example out'); await text(/Alex Example is left out/);
     await tap('Put Alex Example back'); await text(/Say who Alex Example is first/);
   });
 });

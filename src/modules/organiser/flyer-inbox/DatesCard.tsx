@@ -95,7 +95,8 @@ export default function DatesCard({ top, tick, saving, problem, onSave, also, ..
     <div key={r.id} className="p3-check"><span className="p3-grow" style={{ minWidth: 0, overflowWrap: 'anywhere' }}><b style={BLOCK}>{shortLabel(r.date)}</b><span className="p3-row-s">{r.plan.note}</span></span></div>
   );
   const group = (title: string, state: GuestRow['plan']['state'], body: (r: GuestRow) => ReactNode) => {
-    const some = rows.filter((r) => r.plan.state === state);
+    // Already right comes before the dates left alone, as drawn.
+    const some = rows.filter((r) => r.plan.state === state).sort((a, b) => Number(b.plan.same) - Number(a.plan.same));
     return some.length > 0 && <><h2 className="p3-h2">{title}</h2><div className="p3-card p3-checks">{some.map(body)}</div></>;
   };
   const why = p.guests.why ?? (n ? undefined : rows.every((r) => r.plan.state === 'still') ? 'There is nothing to save from this flyer.' : 'Tick at least one date.');
