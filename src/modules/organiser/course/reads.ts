@@ -142,12 +142,15 @@ export async function postLink(url: string, signal: AbortSignal): Promise<Answer
   }
 }
 
+/** Not in the generated types yet (a bot refreshes them; never by hand). */
+type UntypedRpc = { rpc(fn: string): PromiseLike<{ data: unknown; error: { message: string } | null }> };
+
 /** Who may read, and how many pages the person runs. */
 export interface CourseState { readsOn: boolean; pages: number }
 export async function loadCourseState(): Promise<CourseState> {
-  const { data, error } = await supabase.rpc('course_everyone_state_v1' as never);
+  const { data, error } = await (supabase as unknown as UntypedRpc).rpc('course_everyone_state_v1');
   if (error) throw error;
-  const b = data as unknown;
+  const b = data;
   if (!isObj(b) || b.ok !== true) throw new Error('course_everyone_state_v1: no answer');
   return { readsOn: b.reads_on === true, pages: Array.isArray(b.pages) ? b.pages.length : 0 };
 }

@@ -632,7 +632,7 @@ export function Sheet({ p }: { p: P }) {
     date: ['Which date?', <OneMoreDate p={p} />],
     again: ['Start again?', <><M>This clears everything you typed.</M><Btn act="wipe" send={send}>Yes, clear it</Btn></>],
     same: ['Is it the same place?', <><M><b>{p.near?.name}</b>, {p.near?.line} is close to the address you typed.</M><Btn act="usesame" send={send}>Yes, use that one</Btn><Lnk act="addmine" send={send}>No, add mine</Lnk></>],
-    share: ['Share your course', <>{p.f.err ? <Err>The link did not copy. Press and hold it below.</Err> : null}<M>{p.lists.link}</M><Btn act="note" v="WhatsApp opens with your course name and link ready to send." send={send}>Send on WhatsApp</Btn><Lnk act="note" v="Link copied." send={send}>Copy link</Lnk></>],
+    share: ['Share your course', <>{p.f.err ? <Err>The link did not copy. Tap and hold it below.</Err> : null}<M>{p.lists.link}</M><Btn act="note" v="WhatsApp opens with your course name and link ready to send." send={send}>Send on WhatsApp</Btn><Lnk act="note" v="Link copied." send={send}>Copy link</Lnk></>],
     throw: ['Throw this course away?', <><M>This cannot be undone.</M><Btn act="thrown" send={send}>Yes, throw it away</Btn></>],
     stripe: ['Sell tickets in the app', <><M>Dancers pay by card. Money goes to your bank. About 5 minutes to set up.</M><Btn act="note" v={'Stripe\u2019s own pages open here.'} send={send}>Connect Stripe</Btn></>],
     note: ['In the live app', <M>{p.note}</M>],
