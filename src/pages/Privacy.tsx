@@ -109,11 +109,12 @@ const Privacy = () => {
       <Section title="Download or delete your data">
         <p>
           Go to <Link to={ACCOUNT_SETTINGS_PATH} className="underline">{ACCOUNT_SETTINGS_LABEL}</Link> (also under Options in the
-          dancer area). There you can download everything we hold about you, hide your profile, or delete your account.
+          dancer area). There you can download your data (email, profiles, roles, ratings and
+          attendance), hide your profile, or delete your account.
         </p>
         <p>
-          When you delete your account, it is hidden from everyone at once: your profile, name and photo are no longer
-          shown anywhere public. If you sign in again within 30 days, your account is restored.
+          When you delete your account, your account and dancer, teacher and DJ pages are hidden at once. Organiser,
+          videographer and vendor pages stay public. If you sign in again within 30 days, your account is restored.
         </p>
         <p>
           After 30 days your account stays hidden and we keep your data. We do not erase it automatically.

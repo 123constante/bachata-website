@@ -46,7 +46,7 @@ const DJ_HELD = ROLES.map((r) => ({ ...r, active: r.active || r.role === 'dj', c
 const ROUTES: { name: string; path: string; ready: string; primary?: string; signedOut?: boolean; crumbs?: boolean; roles?: typeof ROLES }[] = [
   { name: 'account-home', path: '/account/dancer', ready: 'account-areas-row', crumbs: true },
   { name: 'account-settings', path: '/account/settings', ready: 'settings-signout', crumbs: true },
-  { name: 'account-delete', path: '/account/settings/delete', ready: 'delete-confirm', crumbs: true },
+  { name: 'account-delete', path: '/account/settings/delete', ready: 'delete-back', crumbs: true },
   { name: 'your-areas', path: '/account/areas', ready: 'area-row-dj' },
   { name: 'teacher-area', path: '/account/t', ready: 'measure', primary: 'edit' },
   { name: 'teacher-details', path: '/account/t/details', ready: 'save', primary: 'save' },

@@ -44,7 +44,7 @@ export function DeletedCard({ deletedAt }: { deletedAt: string | null }) {
     <section className={CARD} data-testid="restore-deleted-card">
       <h2 className="text-[15px] font-semibold text-foreground">{on ? <>This account was deleted on {on}</> : "This account was deleted"}</h2>
       <p className="text-[14px] text-foreground">
-        It is hidden from everyone and more than 30 days have passed, so signing in no longer brings it back. We still
+        It is hidden and more than 30 days have passed, so signing in no longer brings it back. We still
         keep it, hidden. Write to us at <EmailText email={ACCOUNT_CONTACT_EMAIL} className="font-semibold" /> and we will help.
       </p>
       <a className={PILL} href={accountContactHref("Please restore my account")} data-testid="restore-ask-restore">

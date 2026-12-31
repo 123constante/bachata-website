@@ -154,6 +154,7 @@ export function DeleteSteps(p: DeleteStepsProps) {
         ) : (
           <button type="button" className={OUTLINE} onClick={p.onAskHide} data-testid="delete-hide-instead">Hide my profile instead</button>
         ))}
+        {p.hide.error && !p.hide.asking && <p role="alert" className={ERR}>{p.hide.error}</p>}
         {hideSheet}
       </div>
     );
@@ -263,8 +264,8 @@ export function DeleteSteps(p: DeleteStepsProps) {
             <button type="button" className={DANGER} disabled={!p.canDelete || p.deleting} onClick={p.onDelete} data-testid="delete-confirm">
               {p.deleting ? <>Deleting&hellip;</> : 'Delete my account'}
             </button>
-            {!p.canDelete && !p.deleting && <p className={NOTE}>The button works once you type DELETE.</p>}
-            {p.deleteError && <p role="alert" className={ERR}>{p.deleteError}</p>}
+            {!p.canDelete && !p.deleting && <p className={NOTE} data-testid="delete-confirm-reason">The button works once you type DELETE.</p>}
+            {p.deleteError && <p role="alert" className={ERR} data-testid="delete-error">{p.deleteError}</p>}
           </>
         )}
       </div>

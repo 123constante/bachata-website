@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { OrganiserFake, expectNoHorizontalScroll, json } from '../e2e/helpers/organiserFake';
+import { walkToDeleteField } from '../e2e/helpers/deleteSteps';
 
 // Delete = hide (admin PR #820; Website slice 3a + 3d). PRODUCTION build at 390x844
 // (playwright.build.config.ts) against mocked RPCs: the deletion status, restore, the
@@ -31,10 +32,13 @@ const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOTS}/${n
 test('delete hides: type DELETE, signed out on every device, the deleted page says hidden and 30 days', async ({ page }) => {
   const { calls } = await mocked(page, {});
   await page.goto('/account/settings/delete');
+  await page.getByRole('button', { name: 'Continue deleting' }).click();
   await expect(page.getByTestId('delete-lost')).toContainText('within 30 days');
   await expect(page.locator('body')).not.toContainText(FORBIDDEN);
   await expectNoHorizontalScroll(page);
   await shot(page, '01-delete-screen');
+  await page.getByTestId('delete-back').click();
+  await walkToDeleteField(page);
   await page.getByTestId('delete-type-input').fill('DELETE');
   await page.getByTestId('delete-confirm').click();
   await expect(page).toHaveURL(/\/account\/deleted$/);
@@ -50,6 +54,7 @@ test('a sole organiser owner is refused at delete, with the pages listed', async
     erase: { status: 409, body: { ok: false, code: 'sole_organiser_owner', blockers: [{ entity_id: 'o1', name: 'Late Club' }] } },
   });
   await page.goto('/account/settings/delete');
+  await walkToDeleteField(page);
   await page.getByTestId('delete-type-input').fill('DELETE');
   await page.getByTestId('delete-confirm').click();
   await expect(page.getByTestId('delete-blocked')).toContainText('Late Club');
@@ -61,6 +66,7 @@ test('a sole organiser owner is refused at delete, with the pages listed', async
 test('a rate-limited delete says to wait, and nothing changes', async ({ page }) => {
   await mocked(page, { erase: { status: 429, body: { ok: false, code: 'rate_limited' } } });
   await page.goto('/account/settings/delete');
+  await walkToDeleteField(page);
   await page.getByTestId('delete-type-input').fill('DELETE');
   await page.getByTestId('delete-confirm').click();
   await expect(page.getByTestId('delete-blocked')).toContainText('wait 24 hours');
@@ -124,6 +130,7 @@ for (const row of SIGN_OUT_ROWS) {
     const { calls } = await mocked(page, row.m);
     await page.goto(row.at);
     for (const id of row.taps) {
+      if (id === 'delete-type-input') await walkToDeleteField(page);
       if (id === 'delete-type-input') await page.getByTestId(id).fill('DELETE');
       else await page.getByTestId(id).click();
     }
@@ -131,5 +138,86 @@ for (const row of SIGN_OUT_ROWS) {
     await expect.poll(() => new URL(page.url()).pathname).toMatch(row.lands);
     await page.waitForTimeout(1500);
     expect(new URL(page.url()).pathname).toMatch(row.lands);
+  });
+}
+
+// The four delete steps (owner 2026-12-31). D1: the way on shows without scrolling on every step, nothing picked.
+const STEP_SHOTS = 'docs/handover/shots-delete-steps';
+const inView = (page: Page, name: string | RegExp) =>
+  expect(page.getByRole('button', { name }).last()).toBeInViewport({ ratio: 1 });
+
+for (const width of [390, 320]) {
+  test.describe(`delete steps at ${width}x844`, () => {
+    test.use({ viewport: { width, height: 844 } });
+
+    test('every step: the way on is on screen, nothing spills sideways, Back keeps the pick', async ({ page }) => {
+      const { calls } = await mocked(page, {});
+      let active = true;
+      await page.route('**/rest/v1/rpc/_my_dancer_profile_id_v1', (r) => json(r, 'persona-1'));
+      await page.route('**/rest/v1/dancer_profiles**', (r) => {
+        const row = { id: 'persona-1', is_active: active, first_name: 'Sam' };
+        return json(r, (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object') ? row : [row]);
+      });
+      await page.route('**/rest/v1/rpc/my_profile_disable_v1', (r) => {
+        active = !(r.request().postDataJSON() as { p_disabled: boolean }).p_disabled;
+        calls.push(`hide:${!active}`);
+        return json(r, { disabled: !active });
+      });
+      const snap = async (name: string) => {
+        await expectNoHorizontalScroll(page);
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: `${STEP_SHOTS}/${width}-${name}.png` });
+      };
+      const next = () => page.getByRole('button', { name: 'Continue deleting' }).click();
+
+      await page.goto('/account/settings');
+      await page.getByTestId('settings-delete-link').click();
+      await expect(page.getByText('Step 1 of 4')).toBeVisible();
+      await inView(page, 'Continue deleting');
+      await snap('1-why');
+      await page.getByRole('radio', { name: 'Privacy' }).click();
+      await next();
+      await expect(page.getByTestId('delete-lost')).toBeVisible();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await inView(page, 'Continue deleting');
+      await snap('2-before-you-go');
+      await next();
+      await expect(page.getByRole('heading', { name: 'Hide instead?' })).toBeVisible();
+      await inView(page, 'Continue deleting');
+      await inView(page, 'Hide my profile instead');
+      await snap('3-hide-instead');
+      await page.getByTestId('delete-hide-instead').click();
+      await expect(page.getByTestId('settings-disable-confirm')).toBeVisible();
+      await snap('3b-hide-sheet');
+      await page.getByTestId('settings-disable-confirm').click();
+      await expect(page.getByRole('heading', { name: 'Profile hidden' })).toBeVisible();
+      await inView(page, 'Continue deleting');
+      await snap('3c-hidden');
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect(page.getByRole('heading', { name: 'Hide instead?' })).toBeVisible();
+      expect(calls.filter((c) => c.startsWith('hide'))).toEqual(['hide:true', 'hide:false']);
+      await next();
+      await expect(page.getByTestId('delete-confirm')).toBeDisabled();
+      await inView(page, 'Delete my account');
+      await page.getByTestId('delete-type-input').fill('delete');
+      await expect(page.getByTestId('delete-confirm')).toBeEnabled();
+      await snap('4-type-delete');
+
+      // The phone's own Back: one step each, the pick kept; then Settings.
+      for (const h of ['Hide instead?', 'Before you go', 'Why are you leaving?']) {
+        await page.goBack();
+        await expect(page.getByRole('heading', { name: h })).toBeVisible();
+      }
+      await expect(page.getByRole('radio', { name: 'Privacy' })).toHaveAttribute('aria-checked', 'true');
+      // A reload in the middle starts at step 1, and one Back from there is Settings.
+      await next();
+      await next();
+      await expect(page.getByRole('heading', { name: 'Hide instead?' })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole('heading', { name: 'Why are you leaving?' })).toBeVisible();
+      await page.waitForTimeout(500);
+      await page.goBack();
+      await expect(page).toHaveURL(/\/account\/settings$/);
+    });
   });
 }

@@ -17,7 +17,7 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { AuthProvider } from '@/hooks/useAuth';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { ACCOUNT_CONTACT_EMAIL, DELETE_UNCONFIRMED, deleteRefusalMessage } from '@/lib/accountDeletionCopy';
-import { DeleteSteps, DeletedWords, SettingsDeleteCard, type DeleteStepNo, type DeleteStepsProps, type ReasonId } from './views/DeleteSteps';
+import { DeleteSteps, DeletedWords, SettingsDeleteCard, type DeleteStepNo, type DeleteStepsProps, type ReasonId } from '@/components/account/DeleteSteps';
 
 const CASES = {
   s1: '1 Why', s2: '2 Before you go', s3: '3 Hide offer', s4: '4 Type DELETE', noprofile: 'No profile to hide',

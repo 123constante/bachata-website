@@ -47,6 +47,7 @@ vi.mock('@/lib/accountSettings', async (orig) => {
 
 import AccountSettings from '../AccountSettings';
 import AccountDeleted from '../AccountDeleted';
+import { walkToDeleteField } from './walkDeleteSteps';
 import AccountRestore from '../AccountRestore';
 import Privacy from '../Privacy';
 import Terms from '../Terms';
@@ -110,12 +111,15 @@ describe('M4: Back to Options when the person came from the dancer app', () => {
       expect(screen.queryByTestId('settings-back-to-options')).toBeNull();
     });
   }
-  it('the from=app context survives settings -> delete -> hide instead', async () => {
+  it('the from=app context survives settings -> every delete step -> settings', async () => {
     mount('/account/settings?from=app');
-    expect((await screen.findByTestId('settings-delete-link')).getAttribute('href')).toBe('/account/settings/delete?from=app');
-    cleanup();
-    mount('/account/settings/delete?from=app');
-    expect((await screen.findByTestId('delete-hide-instead')).getAttribute('href')).toBe('/account/settings?from=app');
+    fireEvent.click(await screen.findByTestId('settings-delete-link'));
+    // Kept on every step, and on the way back out to settings.
+    await walkToDeleteField();
+    expect(screen.getByTestId('settings-back-to-options')).toBeTruthy();
+    for (let i = 0; i < 4; i++) fireEvent.click(screen.getByTestId('delete-back'));
+    expect(await screen.findByTestId('settings-delete-link')).toBeTruthy();
+    expect(screen.getByTestId('settings-back-to-options')).toBeTruthy();
   });
 });
 
@@ -178,19 +182,20 @@ describe('M21: Delete account, straight to the delete view', () => {
     mount('/account/settings');
     const link = await screen.findByTestId('settings-delete-link');
     expect(link.textContent).toBe('Delete account');
-    expect(link.getAttribute('href')).toBe('/account/settings/delete');
     expect(screen.getByRole('heading', { level: 2, name: 'Delete account' })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Account ownership/);
+    fireEvent.click(link);
+    expect(await screen.findByRole('heading', { name: 'Why are you leaving?' })).toBeTruthy();
   });
   it('the old /ownership link opens the delete view itself (title Delete account)', async () => {
     mount('/account/settings/ownership');
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Delete account');
-    expect(await screen.findByTestId('delete-confirm')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Why are you leaving?' })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Account ownership/);
   });
   it('ownership and delete share the delete breadcrumbs', async () => {
     mount('/account/settings/ownership');
-    await screen.findByTestId('delete-confirm');
+    await screen.findByRole('heading', { name: 'Why are you leaving?' });
     expect(h.layoutProps[h.layoutProps.length - 1]?.breadcrumbs).toEqual(buildBreadcrumbs('accountSettings.delete'));
   });
 });
@@ -243,7 +248,7 @@ describe('L19 + M3: the DELETE field', () => {
   it('capitalises on phones, says done, and submits on Enter', async () => {
     h.erase.mockResolvedValue({ kind: 'hidden' });
     mount('/account/settings/delete');
-    const input = await screen.findByTestId('delete-type-input');
+    const input = await walkToDeleteField();
     expect(input.getAttribute('autocapitalize')).toBe('characters');
     expect(input.getAttribute('enterkeyhint')).toBe('done');
     fireEvent.change(input, { target: { value: 'DELET' } });
@@ -258,8 +263,9 @@ describe('L19 + M3: the DELETE field', () => {
     ['DELETE', true],
     [' DELETE ', true],
     ['DELETE\n', true],
-    ['delete', false],
-    ['Delete', false],
+    ['delete', true],
+    ['Delete', true],
+    ['delet', false],
     ['DELET', false],
     ['', false],
   ])('canConfirmErase(%j) = %s', (typed, ok) => {
@@ -276,7 +282,7 @@ describe('L19 + M3: the DELETE field', () => {
 describe('L1: a long email wraps at a break point, never mid-word break-all', () => {
   const SCREENS: Array<[string, () => void]> = [
     ['/account/settings', () => undefined],
-    ['/account/settings/delete', () => undefined],
+    ['/account/settings/delete', () => { h.check = { can_erase: false, blockers: [], code: 'admin_account' }; }],
     ['/account/deleted', () => undefined],
     ['/account/restore', () => arrangeStatus(EXPIRED)],
   ];
@@ -303,6 +309,9 @@ describe('L13: one name for the account page', () => {
   });
   it('delete view links back with the same name', async () => {
     mount('/account/settings/delete');
+    const next = async () => fireEvent.click(await screen.findByRole('button', { name: 'Continue deleting' }));
+    await next();
+    await next();
     expect((await screen.findByTestId('delete-hide-instead')).textContent).toBe('Hide my profile instead');
     expect(document.body.textContent).not.toMatch(/Back to settings/);
   });

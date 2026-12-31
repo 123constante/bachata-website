@@ -70,7 +70,8 @@ describe('legal pages', () => {
     const { container } = wrap(<Privacy />);
     const text = (container.textContent ?? '').replace(/\s+/g, ' ');
     expect(text).toContain('30 days');
-    expect(text).toContain('hidden from everyone at once');
+    expect(text).toContain('dancer, teacher and DJ pages are hidden at once. Organiser, videographer and vendor pages stay public.');
+    expect(text).not.toMatch(/hidden from everyone|everything we hold/i);
     expect(text).toContain('Art. 17');
     expect(text).toContain('ask us to erase your data permanently at the contact address below');
     expect(text).not.toMatch(/(delet|eras)\w*[^.]{0,40}immediately/i);

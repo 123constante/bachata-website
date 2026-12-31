@@ -35,6 +35,7 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
   rpcLoose: async (fn: string) => {
     h.calls.push(fn);
+    if (fn === 'my_account_erase_check_v1') return { data: { can_erase: true, blockers: [], code: null }, error: null };
     if (fn === 'my_signin_emails_v1') return { data: await h.list(), error: null };
     return { data: null, error: null };
   },
@@ -216,6 +217,7 @@ describe('Page mounts', () => {
   it('switch OFF: delete page has no note and no RPC', async () => {
     h.on = false;
     render(wrap(<AccountSettings view="delete" />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue deleting' }));
     expect(await screen.findByTestId('delete-lost')).toBeTruthy();
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByTestId('delete-signin-emails-note')).toBeNull();
@@ -224,6 +226,7 @@ describe('Page mounts', () => {
 
   it('switch ON: delete page shows the note above the controls', async () => {
     render(wrap(<AccountSettings view="delete" />));
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue deleting' }));
     expect(await screen.findByTestId('delete-signin-emails-note')).toBeTruthy();
   });
 

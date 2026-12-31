@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import GlobalLayout from "@/components/layout/GlobalLayout";
-import { EmailText } from "@/components/account/EmailText";
+import { DeletedWords } from "@/components/account/DeleteSteps";
 import { useNoindexMeta } from "@/hooks/useNoindexMeta";
 import { buildBreadcrumbs } from "@/lib/breadcrumbs";
 import { buildSignInHref } from "@/lib/authRouting";
@@ -19,10 +19,7 @@ const AccountDeleted = () => {
       <div className="px-4 pb-24 pt-3">
         <div className="mx-auto w-full max-w-md space-y-3" data-testid="account-deleted">
           <h1 className="text-lg font-bold text-foreground">Your account was deleted</h1>
-          <p className="text-[14px] text-foreground" data-testid="account-deleted-copy">
-            Your profile is hidden now, and you&rsquo;re signed out. Sign in within 30 days to undo. After that it stays
-            hidden; ask us at <EmailText email={ACCOUNT_CONTACT_EMAIL} className="font-semibold" /> for a full erase.
-          </p>
+          <DeletedWords email={ACCOUNT_CONTACT_EMAIL} />
           {otherDevicesSignedIn && (
             <p role="alert" className="text-[14px] font-semibold text-foreground" data-testid="account-deleted-other-devices">
               {OTHER_DEVICES_NOT_SIGNED_OUT}

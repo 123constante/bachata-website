@@ -2,7 +2,7 @@
 
 exports[`account settings at '390x844' > /account/deleted 1`] = `
 "heading "Your account was deleted" level=1
-text "Your profile is hidden now, and you’re signed out. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
+text "Your account is hidden now, and you’re signed out. Organiser, videographer and vendor pages stay public. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
 text "support @bachatacalendar.co.uk"
 link "Sign in to undo" href=/auth?mode=signin&returnTo=%2Faccount%2Frestore
 text "You can still browse parties without an account."
@@ -25,8 +25,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -39,7 +39,7 @@ exports[`account settings at '390x844' > /account/settings (home) > hide switch:
 "dialog "Hide your dancer profile"
   heading "Hide your dancer profile" level=2
   button "Close"
-  text "Your profile will disappear from the site until you show it again."
+  text "Your profile, including any teacher or DJ page, is hidden until you show it again. Organiser pages stay public."
   button "Yes, hide it"
   button "Keep it visible""
 `;
@@ -48,7 +48,7 @@ exports[`account settings at '390x844' > /account/settings (home) > hide with no
 "dialog "Hide your dancer profile"
   heading "Hide your dancer profile" level=2
   button "Close"
-  text "Your profile will disappear from the site until you show it again."
+  text "Your profile, including any teacher or DJ page, is hidden until you show it again. Organiser pages stay public."
   alert
     text "You have no dancer profile, so there is nothing to hide."
   button "Yes, hide it"
@@ -77,8 +77,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -103,8 +103,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -128,8 +128,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -154,8 +154,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -166,58 +166,30 @@ button "Sign out of all devices""
 
 exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > a admin_account delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "This is an admin account, so it can't be deleted here. You can still hide your dancer profile instead."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > a already_archived delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "An admin has already hidden this profile, so there is nothing to delete here. Contact us at support@bachatacalendar.co.uk if you need help."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > a failed delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
+button "‹ Back"
+text "Step 4 of 4"
 heading "Delete my account" level=2
 text "Type DELETE to confirm"
 textbox "Type DELETE to confirm" value="DELETE"
@@ -228,68 +200,40 @@ alert
 
 exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > a rate_limited delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "You've tried this several times. Please wait 24 hours and try again."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > a sole_organiser_owner delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "You're the only owner of the organiser page(s) below. Add another owner, or remove the page, then come back to delete your account."
 text "Salsa Nights"
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
-exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed exactly, then hides, signs out, lands on /account/deleted > armed 1`] = `
+exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed, then hides, signs out, lands on /account/deleted > armed 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
+button "‹ Back"
+text "Step 4 of 4"
 heading "Delete my account" level=2
 text "Type DELETE to confirm"
 textbox "Type DELETE to confirm" value="DELETE"
 button "Delete my account""
 `;
 
-exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed exactly, then hides, signs out, lands on /account/deleted > deleted page 1`] = `
+exports[`account settings at '390x844' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed, then hides, signs out, lands on /account/deleted > deleted page 1`] = `
 "heading "Your account was deleted" level=1
-text "Your profile is hidden now, and you’re signed out. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
+text "Your account is hidden now, and you’re signed out. Organiser, videographer and vendor pages stay public. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
 text "support @bachatacalendar.co.uk"
 link "Sign in to undo" href=/auth?mode=signin&returnTo=%2Faccount%2Frestore
 text "You can still browse parties without an account."
@@ -298,131 +242,71 @@ link "Back to the calendar" href=/"
 
 exports[`account settings at '390x844' > check: admin > /account/settings/delete 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "This is an admin account, so it can't be deleted here. You can still hide your dancer profile instead."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at '390x844' > check: admin > /account/settings/ownership 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "This is an admin account, so it can't be deleted here. You can still hide your dancer profile instead."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at '390x844' > check: plain dancer > /account/settings/delete 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
+button "‹ Back"
+text "Step 4 of 4"
 heading "Delete my account" level=2
 text "Type DELETE to confirm"
 textbox "Type DELETE to confirm" value=""
 button "Delete my account" [disabled]
-text "The button works once you type DELETE in capital letters.""
+text "The button works once you type DELETE.""
 `;
 
 exports[`account settings at '390x844' > check: plain dancer > /account/settings/ownership 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
-text "Type DELETE to confirm"
-textbox "Type DELETE to confirm" value=""
-button "Delete my account" [disabled]
-text "The button works once you type DELETE in capital letters.""
+button "‹ Back"
+text "Step 1 of 4"
+heading "Why are you leaving?" level=2
+text "Optional."
+radiogroup "Why are you leaving?"
+  radio "Too many messages" [checked=false]
+  radio "I don’t dance here any more" [checked=false]
+  radio "Privacy" [checked=false]
+  radio "Something didn’t work" [checked=false]
+  radio "Something else" [checked=false]
+button "Continue deleting""
 `;
 
 exports[`account settings at '390x844' > check: sole organiser owner > /account/settings/delete 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "You're the only owner of the organiser page(s) below. Add another owner, or remove the page, then come back to delete your account."
 text "Salsa Nights"
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at '390x844' > check: sole organiser owner > /account/settings/ownership 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "You're the only owner of the organiser page(s) below. Add another owner, or remove the page, then come back to delete your account."
 text "Salsa Nights"
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > /account/deleted 1`] = `
 "heading "Your account was deleted" level=1
-text "Your profile is hidden now, and you’re signed out. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
+text "Your account is hidden now, and you’re signed out. Organiser, videographer and vendor pages stay public. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
 text "support @bachatacalendar.co.uk"
 link "Sign in to undo" href=/auth?mode=signin&returnTo=%2Faccount%2Frestore
 text "You can still browse parties without an account."
@@ -445,8 +329,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -459,7 +343,7 @@ exports[`account settings at 'desktop' > /account/settings (home) > hide switch:
 "dialog "Hide your dancer profile"
   heading "Hide your dancer profile" level=2
   button "Close"
-  text "Your profile will disappear from the site until you show it again."
+  text "Your profile, including any teacher or DJ page, is hidden until you show it again. Organiser pages stay public."
   button "Yes, hide it"
   button "Keep it visible""
 `;
@@ -468,7 +352,7 @@ exports[`account settings at 'desktop' > /account/settings (home) > hide with no
 "dialog "Hide your dancer profile"
   heading "Hide your dancer profile" level=2
   button "Close"
-  text "Your profile will disappear from the site until you show it again."
+  text "Your profile, including any teacher or DJ page, is hidden until you show it again. Organiser pages stay public."
   alert
     text "You have no dancer profile, so there is nothing to hide."
   button "Yes, hide it"
@@ -497,8 +381,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -523,8 +407,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -548,8 +432,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -574,8 +458,8 @@ heading "Your data" level=2
 text "Saves a file with what we hold about you: your profile, ratings and attendance."
 button "Download my data"
 heading "Delete account" level=2
-text "Your account is hidden from everyone at once. Sign in within 30 days to undo it."
-link "Delete account" href=/account/settings/delete
+text "Deleting hides your account and profile at once. Organiser pages stay public. Sign in within 30 days to undo it."
+button "Delete account"
 heading "Sign out" level=2
 text "Signed in as ."
 text "me @x.co"
@@ -586,58 +470,30 @@ button "Sign out of all devices""
 
 exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > a admin_account delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "This is an admin account, so it can't be deleted here. You can still hide your dancer profile instead."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > a already_archived delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "An admin has already hidden this profile, so there is nothing to delete here. Contact us at support@bachatacalendar.co.uk if you need help."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > a failed delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
+button "‹ Back"
+text "Step 4 of 4"
 heading "Delete my account" level=2
 text "Type DELETE to confirm"
 textbox "Type DELETE to confirm" value="DELETE"
@@ -648,68 +504,40 @@ alert
 
 exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > a rate_limited delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "You've tried this several times. Please wait 24 hours and try again."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > a sole_organiser_owner delete stays on the page, does not sign out, and says so 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
+button "‹ Back"
+text "Step 4 of 4"
 text "You're the only owner of the organiser page(s) below. Add another owner, or remove the page, then come back to delete your account."
 text "Salsa Nights"
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
-exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed exactly, then hides, signs out, lands on /account/deleted > armed 1`] = `
+exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed, then hides, signs out, lands on /account/deleted > armed 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
+button "‹ Back"
+text "Step 4 of 4"
 heading "Delete my account" level=2
 text "Type DELETE to confirm"
 textbox "Type DELETE to confirm" value="DELETE"
 button "Delete my account""
 `;
 
-exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed exactly, then hides, signs out, lands on /account/deleted > deleted page 1`] = `
+exports[`account settings at 'desktop' > /account/settings/delete: the delete (= hide) flow > delete is disabled until DELETE is typed, then hides, signs out, lands on /account/deleted > deleted page 1`] = `
 "heading "Your account was deleted" level=1
-text "Your profile is hidden now, and you’re signed out. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
+text "Your account is hidden now, and you’re signed out. Organiser, videographer and vendor pages stay public. Sign in within 30 days to undo. After that it stays hidden; ask us at for a full erase."
 text "support @bachatacalendar.co.uk"
 link "Sign in to undo" href=/auth?mode=signin&returnTo=%2Faccount%2Frestore
 text "You can still browse parties without an account."
@@ -718,124 +546,64 @@ link "Back to the calendar" href=/"
 
 exports[`account settings at 'desktop' > check: admin > /account/settings/delete 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "This is an admin account, so it can't be deleted here. You can still hide your dancer profile instead."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > check: admin > /account/settings/ownership 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "This is an admin account, so it can't be deleted here. You can still hide your dancer profile instead."
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > check: plain dancer > /account/settings/delete 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
+button "‹ Back"
+text "Step 4 of 4"
 heading "Delete my account" level=2
 text "Type DELETE to confirm"
 textbox "Type DELETE to confirm" value=""
 button "Delete my account" [disabled]
-text "The button works once you type DELETE in capital letters.""
+text "The button works once you type DELETE.""
 `;
 
 exports[`account settings at 'desktop' > check: plain dancer > /account/settings/ownership 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
-text "Type DELETE to confirm"
-textbox "Type DELETE to confirm" value=""
-button "Delete my account" [disabled]
-text "The button works once you type DELETE in capital letters.""
+button "‹ Back"
+text "Step 1 of 4"
+heading "Why are you leaving?" level=2
+text "Optional."
+radiogroup "Why are you leaving?"
+  radio "Too many messages" [checked=false]
+  radio "I don’t dance here any more" [checked=false]
+  radio "Privacy" [checked=false]
+  radio "Something didn’t work" [checked=false]
+  radio "Something else" [checked=false]
+button "Continue deleting""
 `;
 
 exports[`account settings at 'desktop' > check: sole organiser owner > /account/settings/delete 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "You're the only owner of the organiser page(s) below. Add another owner, or remove the page, then come back to delete your account."
 text "Salsa Nights"
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
 
 exports[`account settings at 'desktop' > check: sole organiser owner > /account/settings/ownership 1`] = `
 "heading "Delete account" level=1
-heading "What happens" level=2
-text "Your profile is hidden from everyone straight away, and you are signed out on every device."
-text "Sign in within 30 days to undo it: your account comes back as it was."
-text "You leave the raffle. A free entry you have not used is cancelled. You can join again."
-text "After that it stays hidden. For a full erase of your data, ask us at ."
-text "support @bachatacalendar.co.uk"
-heading "Keep a copy first?" level=2
-text "Download your data now, while you are signed in."
-button "Download my data"
-heading "Or just hide your profile" level=2
-text "Hiding is reversible and keeps your account."
-link "Hide my profile instead" href=/account/settings
-heading "Delete my account" level=2
 text "You're the only owner of the organiser page(s) below. Add another owner, or remove the page, then come back to delete your account."
 text "Salsa Nights"
-button "Delete my account" [disabled]
-text "You cannot delete your account yet. See the reason above.""
+text "Need help? Email us at ."
+text "support @bachatacalendar.co.uk"
+button "Download my data"
+button "Hide my profile instead""
 `;
