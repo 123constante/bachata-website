@@ -23,7 +23,8 @@ vi.mock('../../r4/useRowOnAnyPage', () => ({ useRowOnAnyPage: () => ({ page: pag
 vi.mock('../../r4/r4Notices', () => ({ RemovedToast: () => null }));
 vi.mock('../../r4/R4NightRefund', () => ({ R4NightRefund: ({ occurrenceId }: { occurrenceId: string }) => <p data-testid="refund-block">{occurrenceId}</p> }));
 vi.mock('../../data/useP3RefLink', () => ({ useP3RefLink: () => (l: string) => l }));
-vi.mock('../../dash/pastNights', () => ({ usePastNights: () => ({ loading: false, nights: [] }), fetchDoorNight: async () => ({ result: 'ok', inCount: 12, totalCount: 40, rows: [] }) }));
+const doorSays = vi.hoisted(() => ({ result: 'ok' }));
+vi.mock('../../dash/pastNights', () => ({ usePastNights: () => ({ loading: false, nights: [] }), fetchDoorNight: async () => ({ result: doorSays.result, inCount: 12, totalCount: 40, rows: [] }) }));
 vi.mock('../../screens/Toast', () => ({ useToast: () => ({ node: null, show: () => {} }) }));
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (ws: unknown, place: null) => ReactNode }) => <>{children({ series: { id: 's1', name: 'Winter Fest', version: 3, lifecycle_status: 'live', format: 'festival' }, dates: h.dates }, null)}</> }));
 vi.mock('../../data/eventPage', () => ({ cancelPlan: () => null }));
@@ -63,6 +64,16 @@ const mount = (el: ReactNode, path = '/x') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{el}</MemoryRouter></QueryClientProvider>,
 );
 const RUNNING = row('2027-01-07', '2027-01-09');
+// P939: the server answers not_allowed for an event with no ticket of this page's, which is not "no night".
+describe('People coming on an event with no tickets', () => {
+  it.each(['people', 'whoin'])('%s says there are no tickets, not that no night is coming', async (view) => {
+    doorSays.result = 'not_allowed';
+    mount(<OrgEventScreen draft={null} />, `/x?view=${view}`);
+    expect(await screen.findByText('No tickets from your page on this event, so there is no list.')).toBeTruthy();
+    expect(screen.queryByText(/No night coming up/)).toBeNull();
+    doorSays.result = 'ok';
+  });
+});
 
 const type = (id: string, status: string) => ({ id, name: id, pricePence: 1000, status });
 beforeEach(() => { set([]); h.money = []; h.types = [type('Early bird', 'on_sale')]; h.stop.mockReset(); });
