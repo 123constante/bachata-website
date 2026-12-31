@@ -3,12 +3,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { shortLabel } from '../p3/v2/whenModel';
 import { flyerChanges, type MatchSeries } from './match';
-import { everyWord, namesOn, usualWhen, type About, type Draft, type Stage } from './cardData';
+import AskCard, { Picker } from './AskCard';
+import { everyWord, namesOn, type About, type Draft, type Stage } from './cardData';
 import { dayWord, emailsFor, type CancelJob } from './cancelPlan';
 import type { Plan, Scope } from './changePlan';
 import DatesCard, { WhoAreThey } from './DatesCard';
 import { nameKey, type GuestView } from './guestPlan';
-import { MissingDate, OffUntil, OpenEvent, WordsOnly, type AddView, type OffView } from './NewSituations';
+import NewEventCard, { type NewEvent } from './NewEventCard';
+import { MissingDate, OffUntil, OnCreateScreens, OpenEvent, WordsOnly, type AddView, type OffView } from './NewSituations';
 import type { DatePeople } from './soldRead';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
 import type { Tone } from './inboxApi';
@@ -77,6 +79,12 @@ export interface CardProps {
   onBin: () => void;
   onPicking: (on: boolean) => void;
   onChoose: (series: MatchSeries) => void;
+  /** "It is a new event". Not set when the flyer cannot be for one. */
+  onNew?: () => void;
+  /** The event this flyer would make. null: it is not for a new one. */
+  fresh: NewEvent | null;
+  /** Opens the create screens with the picture. */
+  onCreate: () => void;
   /** Set when the flyer shows several events. */
   onOther?: () => void;
   onSave: (scope: Scope, onlyPicture: boolean) => void;
@@ -92,10 +100,6 @@ export interface CardProps {
 }
 type Kit = CardProps & { zoom: () => void; tick: (key: string, on: boolean) => void };
 
-const when = (s: MatchSeries) => {
-  const next = s.dates.find((d) => !d.cancelled);
-  return [s.venue_name, usualWhen(s) ?? (next ? shortLabel(next.date) : 'No coming date')].filter(Boolean).join(' \u00b7 ');
-};
 const whoProps = (kit: Kit, guests: GuestView) => ({ guests, people: kit.d.people ?? {}, busy: kit.busy, onLookAgain: kit.onLookAgain, setPeople: (people: NonNullable<Draft['people']>) => kit.set({ ...kit.d, people }) });
 const READ_MATCHES = 'The time, venue and name we could read match the calendar. The picture is new.';
 
@@ -440,47 +444,6 @@ function GuestCard({ kit, about }: { kit: Kit; about: About }) {
   );
 }
 
-const ASK = {
-  unsure: 'This could be more than one of your events, so nothing is picked.',
-  none: 'We found no event like this on the calendar. If it is there, pick it.',
-  gone: 'The event picked for this flyer is no longer on the calendar. Pick another one.',
-  unread: 'We could not read this flyer. Nothing is lost: tell us which event it is for.',
-};
-const row = (kit: Kit, s: MatchSeries) => <Pick key={s.series_id} title={s.name} sub={when(s)} disabled={kit.busy} onClick={() => kit.onChoose(s)} />;
-
-function AskCard({ kit, why, near }: { kit: Kit; why: keyof typeof ASK; near: MatchSeries[] }) {
-  return (
-    <>
-      <Verdict kit={kit} label={why === 'unread' ? 'Could not read it' : 'Not sure which event'} tone="amb" />
-      <p className="p3-warn">{ASK[why]}</p>
-      <h2 className="p3-h2">Which event is this flyer for?</h2>
-      <ul className="p3-card p3-list">
-        {near.map((s) => row(kit, s))}
-        <Pick title={near.length ? 'Another event' : 'Search your events'} sub="Search by event or venue" onClick={() => kit.onPicking(true)} />
-      </ul>
-      {why === 'unread' && <TextLink disabled={kit.busy} onClick={kit.onReadAgain}>Try reading it again</TextLink>}
-    </>
-  );
-}
-
-function Picker({ kit }: { kit: Kit }) {
-  const q = kit.d.search ?? '';
-  const found = kit.all.filter((s) => `${s.name} ${s.venue_name ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()));
-  return (
-    <>
-      <Top back="Back to the flyer" onBack={() => kit.onPicking(false)} />
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        {kit.hasPicture && <button type="button" onClick={kit.zoom} aria-label="See the flyer bigger" style={{ width: 72, flex: 'none', padding: 0, border: 0, background: 'none' }}><Pic src={kit.pictures[0]} title={kit.title} /></button>}
-        <h1 className="p3-name" style={{ minWidth: 0 }}>Which event is this flyer for?</h1>
-      </div>
-      <input className="p3-in" style={{ ...BLOCK, minHeight: 48 }} type="search" placeholder="Search by event or venue" aria-label="Search by event or venue" value={q} onChange={(e) => kit.set({ ...kit.d, search: e.target.value })} />
-      {found.length
-        ? <ul className="p3-card p3-list">{found.map((s) => row(kit, s))}</ul>
-        : <p className="p3-note" role="status">No event or venue has those words. Try fewer letters.</p>}
-    </>
-  );
-}
-
 /** The whole flyer, as big as the screen allows. */
 function Zoom({ kit, onClose }: { kit: Kit; onClose: () => void }) {
   const close = useRef<HTMLButtonElement>(null);
@@ -510,17 +473,23 @@ export default function Card(props: CardProps) {
   });
   const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...d.k, [key]: on } }) };
   const [close] = useState(() => () => setZoomed(false));
-  const inBar = stage.s === 'cancel' ? !!props.cancel : stage.s === 'off' ? !!props.off : (stage.s === 'event' || stage.s === 'dates') && !!(props.add ?? props.event);
+  const inBar = stage.s === 'cancel' ? !!props.cancel : stage.s === 'off' ? !!props.off : stage.s === 'new' || stage.s === 'create' ? true : (stage.s === 'event' || stage.s === 'dates') && !!(props.add ?? props.event);
   const situation = {
     today: props.today, busy: props.busy, saving: props.saving, problem: props.problem, words: props.sentWords, onOther: () => props.onPicking(true),
     pic: props.hasPicture && (
       <button type="button" onClick={kit.zoom} aria-label="See the flyer bigger" style={{ width: 84, padding: 0, border: 0, background: 'none', alignSelf: 'flex-start' }}><Pic src={props.pictures[0]} title={props.title} /></button>
     ),
   }; // these cards say a problem right above their buttons
+  const asked = { busy: props.busy, onChoose: props.onChoose, onNew: props.onNew, onSearch: () => props.onPicking(true), onReadAgain: props.onReadAgain };
   return (
     <div className="p3-stack">
       {zoomed && props.pictures.length > 0 && <Zoom kit={kit} onClose={close} />}
-      {props.picking ? <Picker kit={kit} /> : (
+      {props.picking ? (
+        <Picker
+          {...asked} all={props.all} search={d.search ?? ''} onSearch={(search) => set({ ...d, search })} onBack={() => props.onPicking(false)}
+          pic={props.hasPicture && <button type="button" onClick={kit.zoom} aria-label="See the flyer bigger" style={{ width: 72, flex: 'none', padding: 0, border: 0, background: 'none' }}><Pic src={props.pictures[0]} title={props.title} /></button>}
+        />
+      ) : (
         <>
           <Top onBack={props.onBack} middle={props.position} onBin={props.onBin} busy={props.busy} />
           <Toast msg={props.toast} />
@@ -532,7 +501,15 @@ export default function Card(props: CardProps) {
           {stage.s === 'off' && <OffUntil {...situation} about={stage.about} off={stage.off} view={props.off} onPause={props.onPause} onLeave={props.onLeave} />}
           {stage.s === 'cancel' && <CancelMoveCard kit={kit} about={stage.about} job={stage.job} />}
           {stage.s === 'dates' && <GuestCard kit={kit} about={stage.about} />}
-          {stage.s === 'ask' && <AskCard kit={kit} why={stage.why} near={stage.near} />}
+          {stage.s === 'ask' && <AskCard {...asked} top={<Verdict kit={kit} label={stage.why === 'unread' ? 'Could not read it' : 'Not sure which event'} tone="amb" />} why={stage.why} near={stage.near} />}
+          {stage.s === 'unread' && <AskCard {...asked} top={<Verdict kit={kit} label="Could not read it" tone="amb" />} why="unread" near={[]} />}
+          {stage.s === 'new' && props.fresh && (
+            <NewEventCard
+              {...props.fresh} top={<Verdict kit={kit} label="New event" tone="" />} people={d.people ?? {}} setPeople={(people) => set({ ...d, people })}
+              onLookAgain={props.onLookAgain} busy={props.busy} saving={props.saving} problem={props.problem} onOther={() => props.onPicking(true)}
+            />
+          )}
+          {stage.s === 'create' && <OnCreateScreens {...situation} stage={stage} onOpen={props.onCreate} onBack={props.onBack} />}
           {stage.s === 'several' && (
             <>
               <Verdict kit={kit} label={`${stage.names.length} events on one flyer`} tone="amb" />
@@ -541,17 +518,11 @@ export default function Card(props: CardProps) {
               <ul className="p3-card p3-list">{stage.names.map((n, i) => <Pick key={`${i}-${n}`} title={n} onClick={() => set({ ...d, ev: i, k: {} })} />)}</ul>
             </>
           )}
-          {stage.s === 'unread' && (
-            <>
-              <Verdict kit={kit} label="Could not read it" tone="amb" />
-              <p className="p3-warn">We could not read this flyer, so nothing can be saved from it yet. Try reading it again.</p>
-              <Btn line disabled={props.busy} onClick={props.onReadAgain}>Try reading it again</Btn>
-            </>
-          )}
           {stage.s === 'later' && (
             <>
               <Verdict kit={kit} label="Do this one on the event page" tone="" />
               <p className="p3-warn">Flyers that say paused but not until when, that show several events with one cancelled or moved, or that list several dates with no guests, cannot be saved from here yet.</p>
+              {stage.fresh && <TextLink disabled={props.busy} onClick={() => props.onPicking(true)}>Pick the event it belongs to</TextLink>}
             </>
           )}
           </fieldset>

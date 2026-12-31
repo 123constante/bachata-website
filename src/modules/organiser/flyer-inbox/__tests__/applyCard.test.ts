@@ -442,9 +442,9 @@ describe('the picture', () => {
 
 describe('which event', () => {
   beforeEach(() => { db.cards = [mk(C1, {}, { title: 'Mystery', venue_name: 'Sample Hall' })]; });
-  it('pick by search: kept on the card, no "new event", then checked against it', async () => {
+  it('pick by search: kept on the card, "a new event" is offered, then checked against it', async () => {
     show(); await tap(/Another event|Search your events/);
-    expect(document.body.textContent).not.toMatch(/new event/i);
+    expect(document.body.textContent).toMatch(/It is a new event/);
     fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'sunday' } });
     expect(screen.queryByRole('button', { name: /Friday Fusion/ })).toBeNull();
     await tap(/Sunday Social/);
@@ -1014,5 +1014,168 @@ describe('a flyer for a date the calendar does not have', () => {
   it('another event picked by hand gets the date', async () => {
     show(); await btn(ADD); await tap('Not this event?'); await tap(/^Sunday Social/); await text(/The calendar only has Sun 10 Jan/); await tap(ADD); await text(/Added: Sunday Social/);
     expect(adds()[0].p_envelope.target_id).toBe('s2');
+  });
+});
+
+describe('an event the calendar does not have', () => {
+  const NEWS = { title: 'Zumba Aqua', organiser_text: 'Pool People', description: 'Splash.', dates: [{ date_start: '2027-01-22', year_printed: true }] };
+  const PAGES = [['org1', 'Pool People', 'live'], ['org2', 'Dry Land', 'live'], ['org3', 'Old Page', 'draft']].map(([id, name, lifecycle_status]) => ({ id, name, lifecycle_status, is_active: true, avatar_url: null, city_id: null }));
+  const sent = () => applies().map(([, a]) => a.p_items.map((x: any) => x.envelope));
+  let pages: any;
+  const orgs = (more?: typeof hook) => { hook = async (fn, a) => (fn === 'table:organiser_profiles' ? pages : more?.(fn, a)); };
+  beforeEach(() => { pages = ok(PAGES); orgs(); db.cards = [mk(C1, {}, NEWS)]; });
+  const box = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+  const type = (label: string, value: string) => fireEvent.change(box(label), { target: { value } });
+  const live = async () => { await tap('One date only'); await tap('Go live'); };
+
+  it('from the row, as drawn; two taps: one batch, all of it, then a link to the event, also after a reload', async () => {
+    show(''); await tap(/^(?!Bin).*Zumba Aqua/);
+    await text(/We found no event like this on the calendar/);
+    await text(/Still needed: one date or every week\./);
+    expect(document.body.textContent).not.toMatch(/price|\u00a3/i);
+    await tap('One date only');
+    const go1 = await btn('Go live'); await waitFor(() => expect((go1 as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(go1); fireEvent.click(go1);
+    await text(/^Live: Zumba Aqua/);
+    expect(sent()).toHaveLength(1);
+    const [batch] = sent();
+    expect(batch.map((e: any) => e.command.kind)).toEqual(['series.upsert', 'series.upsert', 'series.set_program', 'series.set_lifecycle']);
+    expect(new Set(batch.map((e: any) => e.target_id)).size).toBe(1);
+    expect(new Set(batch.map((e: any) => e.idempotency_key)).size).toBe(4);
+    expect(batch.some((e: any) => 'expected_version' in e)).toBe(false);
+    expect(batch[0].command.payload).toMatchObject({ name: 'Zumba Aqua', format: 'one_off', default_start_date: '2027-01-22', default_venue_id: 'v1', default_city_id: 'city1', payment_methods: 'door', default_description: 'Splash.', organiser_ids: ['org1'] });
+    expect(batch[1].command.payload.default_cover_image_url).toBe('https://pub/new.webp');
+    expect(JSON.stringify(batch[2])).toContain('"start_time":"20:00","end_time":"23:30"');
+    expect(JSON.stringify(batch)).not.toMatch(/pass|price|ticket/i);
+    expect(applies()[0][1].p_programmes).toEqual([]);
+    expect(screen.getByRole('link', { name: 'See the event' }).getAttribute('href')).toContain(batch[0].target_id);
+    cleanup(); show(); await text(/^Live: Zumba Aqua/);
+    expect(applies()).toHaveLength(1);
+  });
+  it('every week: the weekly rule goes in the same batch', async () => {
+    show(); await tap('Every Friday'); await tap('Go live'); await text(/every week/);
+    expect(sent()[0].map((e: any) => e.command.kind)).toEqual(['series.upsert', 'series.upsert', 'series.set_recurrence', 'series.set_program', 'series.set_lifecycle']);
+    expect(sent()[0][2].command.payload).toMatchObject({ mode: 'weekly', weekdays: [5], interval: 1 });
+  });
+  it('the answer is lost: the same event and keys again, also after a reload, and a landed save is a replay', async () => {
+    orgs((fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { message: 'Failed to fetch' } } : null));
+    show(); await live(); await text(/The answer never came back/);
+    cleanup(); show(); await tap('Go live'); await waitFor(() => expect(applies()).toHaveLength(2)); await text(/The answer never came back/);
+    expect(sent()[1]).toEqual(sent()[0]);
+    expect(h.upload).toHaveBeenCalledTimes(1);
+    db.cards[0].status = 'done'; orgs(); await tap('Go live');
+    await text(/already saved/); expect(where).toBe('');
+    expect(applies()).toHaveLength(2);
+  });
+  it('refused half way: said, nothing made, everything typed stays, and the picture is not uploaded twice', async () => {
+    orgs((fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { code: 'P0001', message: 'invalid_payload: no', details: 'batch_item:3' } } : null));
+    show(); await btn('Go live'); type('Name', 'Aqua Night'); await live(); await text(/Nothing was saved\./);
+    expect([box('Name').value, db.cards[0].status]).toEqual(['Aqua Night', 'ready']);
+    orgs(); await tap('Go live'); await text(/^Live: Aqua Night/);
+    expect(h.upload).toHaveBeenCalledTimes(1);
+  });
+  it('saved or changed on another phone: no picture, no event', async () => {
+    show(); await tap('One date only'); db.cards[0].version = 5; await tap('Go live'); await text(/changed on another phone/);
+    db.cards[0].status = 'done'; await tap('Go live'); await text(/already saved/);
+    expect([applies().length, h.upload.mock.calls.length]).toEqual([0, 0]);
+  });
+  it('no signal: nothing is sent, everything typed stays through a reload, and it works after', async () => {
+    show(); await btn('Go live'); type('Name', 'Aqua Night'); type('Ends', '01:00'); await tap('One date only');
+    signal(false); await tap('Go live'); await text(/No signal, so nothing was sent/);
+    expect(applies()).toHaveLength(0);
+    signal(true); cleanup(); show(); await btn('Go live');
+    expect([box('Name').value, box('Ends').value]).toEqual(['Aqua Night', '01:00']);
+    await tap('Go live'); await text(/^Live: Aqua Night/);
+    expect(JSON.stringify(sent()[0])).toMatch(/"end_time":"01:00"/);
+  });
+  it('the date passes while the card is open: nothing sent', async () => {
+    show(); await tap('One date only'); await btn('Go live');
+    vi.setSystemTime(new Date('2027-01-23T12:00:00Z')); await tap('Go live');
+    await text(/The date has passed, so nothing was saved/); await text(/That date has passed\. Pick a coming date/);
+    expect(applies()).toHaveLength(0);
+  });
+  it('no organiser on the flyer: Go live waits for a pick, and a page that is not live cannot be picked', async () => {
+    db.cards = [mk(C1, {}, { ...NEWS, organiser_text: null })];
+    show(); await tap('One date only');
+    expect(((await btn('Pick the organiser to go live')) as HTMLButtonElement).disabled).toBe(true);
+    await tap(/Search all organisers/);
+    expect(((await btn(/Old Page/)) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dry' } });
+    expect(screen.queryByRole('button', { name: /Pool People/ })).toBeNull();
+    await tap(/Dry Land/); await tap('Go live'); await text(/^Live:/);
+    expect(sent()[0][0].command.payload.organiser_ids).toEqual(['org2']);
+  });
+  it('the organisers do not load: said, typed values stay, Try again works', async () => {
+    pages = { data: null, error: { message: 'x' } };
+    show(); await text(/could not load the organisers/); type('Name', 'Aqua Night');
+    pages = ok(PAGES); await tap('Try again'); await text(/Picked: Pool People/);
+    expect(box('Name').value).toBe('Aqua Night');
+  });
+  it('a venue with no city stops it, and a city that cannot be found saves nothing', async () => {
+    orgs((fn) => (fn === 'get_organiser_venue_options_v1' ? ok([{ id: 'v1', name: 'Sample Hall', city_name: null }]) : null));
+    show(); await tap('One date only'); await text(/Still needed: a venue with a city\./); cleanup();
+    orgs(); h.city.mockResolvedValue(null); show(); await tap('Go live'); await text(/could not find the city/);
+    expect([applies().length, h.upload.mock.calls.length]).toEqual([0, 0]);
+  });
+  it('two people have the guest\u2019s name: none picked; the picked one goes in the programme', async () => {
+    db.persons = [{ id: 'p1', display_name: 'Alex Example', roles: ['djing'] }, { id: 'p2', display_name: 'Alex Example', roles: ['djing'] }];
+    db.cards = [mk(C1, {}, { ...NEWS, people: [{ name: 'Alex Example', role: 'DJ' }] })];
+    show(); await tap('One date only'); await text(/two people have this name/); await text(/Say who Alex Example is first/);
+    fireEvent.click((await screen.findAllByRole('button', { name: /Alex Example.*No city/ }))[1]);
+    await tap('Go live'); await text(/^Live:/);
+    expect(JSON.stringify(sent()[0][2])).toMatch(/"profile_id":"p2"/);
+    expect(JSON.stringify(sent()[0][2])).not.toMatch(/"p1"/);
+  });
+  it('a guest with no profile is added once, also when the first save fails', async () => {
+    db.cards = [mk(C1, {}, { ...NEWS, people: [{ name: 'Nova', role: 'DJ' }] })];
+    orgs((fn) => (fn === 'flyer_inbox_apply_v1' ? { data: null, error: { code: 'P0001', message: 'invalid_payload: no' } } : null));
+    show(); await tap('One date only'); await tap(/Add a new person/); await tap('Go live'); await text(/Nothing was saved/);
+    orgs(); await tap('Go live'); await text(/^Live:/);
+    expect(db.made).toHaveLength(1);
+    expect(JSON.stringify(sent()[1])).toContain(db.made[0].id);
+  });
+  it('picked an existing event instead, then new again: what was typed is still there', async () => {
+    show(); await btn('Go live'); type('Name', 'Aqua Night');
+    await tap(/Not new\? Pick the event/); await tap(/Sunday Social/); await text(/Checked again against Sunday Social/);
+    await tap(/Not this event/); await tap(/It is a new event/); await btn('Go live');
+    expect(box('Name').value).toBe('Aqua Night');
+  });
+  it('a venue found in the list is kept through Back and a reload', async () => {
+    show(); await tap('Change'); await tap(/Search all venues/);
+    await tap(/Venue name/); fireEvent.change(await screen.findByRole('textbox', { name: /name/i }).catch(() => screen.getAllByRole('textbox').at(-1)!), { target: { value: 'Dance Loft' } });
+    await tap('Find it'); await tap(/Dance Loft/);
+    await waitFor(() => expect(document.body.textContent).toMatch(/Dance LoftLondon.*Change/));
+    cleanup(); show(); await waitFor(() => expect(document.body.textContent).toMatch(/Dance LoftLondon.*Change/));
+  });
+  it.each([['monthly', 'A monthly event'], ['course', 'A course'], ['festival', 'A festival']])('%s: the create screens, and nothing is saved', async (kind, title) => {
+    db.cards = [mk(C1, {}, { ...NEWS, kind })];
+    show(); await text(new RegExp(title)); await tap('Open and check it');
+    await waitFor(() => expect(h.download).toHaveBeenCalledWith(`u1/${C1}.webp`));
+    expect(applies()).toHaveLength(0);
+  });
+});
+
+describe('a flyer that could not be read', () => {
+  const PAGE = ok([{ id: 'org1', name: 'Pool People', lifecycle_status: 'live', is_active: true, avatar_url: null, city_id: null }]);
+  const statusCalls = () => h.rpc.mock.calls.filter(([fn, a]) => fn === 'flyer_inbox_save_v1' && a.p_expected_version !== -1);
+  beforeEach(() => { hook = (fn) => (fn === 'table:organiser_profiles' ? PAGE : null); db.cards = [mk(C1, { status: 'failed', read: null })]; });
+
+  it('a picked event stays on the phone, the status is never changed, and it saves from the failed card', async () => {
+    show(); await text(/Nothing is lost: tell us which event/); await btn('Try reading it again');
+    await tap(/Search your events/); await tap(/Friday Fusion/); await text(/Your pick is kept on this phone/);
+    cleanup(); show(); await tap(/^Fri 8 Jan/); fireEvent.click((await screen.findAllByRole('button', { name: /^Use/ }))[0]);
+    await waitFor(() => expect(applies()).toHaveLength(1));
+    expect(statusCalls()).toEqual([]);
+  });
+  it.each(['not_read', 'not_ready'])('a new event starts blank; the server answers %s: said plainly, typed values stay, it can still be read again', async (reason) => {
+    hook = (fn) => (fn === 'table:organiser_profiles' ? PAGE : fn === 'flyer_inbox_apply_v1' ? ok({ ok: false, reason, card: { ...db.cards[0] } }) : null);
+    show(); await tap(/It is a new event/); await text(/the boxes are empty/);
+    for (const [label, value] of [['Name', 'Aqua'], ['Date', '2027-01-08'], ['Starts', '20:00'], ['Ends', '23:00']]) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    await tap('One date only'); await text(/Still needed: venue\./);
+    await tap(/Search all venues/); await tap(/Venue name/); fireEvent.change(screen.getAllByRole('textbox').at(-1)!, { target: { value: 'Dance Loft' } }); await tap('Find it'); await tap(/Dance Loft/);
+    await tap(/Search all organisers/); await tap(/Pool People/); await tap('Go live');
+    await text(/This flyer could not be read, so it cannot be saved yet\. Try reading it again\./);
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Aqua');
+    expect([statusCalls(), db.cards[0].status]).toEqual([[], 'failed']);
   });
 });
