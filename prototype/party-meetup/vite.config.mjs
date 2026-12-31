@@ -8,7 +8,7 @@ import autoprefixer from 'autoprefixer';
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
 // The switches that are on for everyone on the live site, plus the party chat ones this drawing is about.
-const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'ORGANISER_SELF_SERVE', 'DASHBOARD_SWITCH_R4', 'SWITCH_PILL_V2', 'SWITCH_SHEET_V2', 'DANCER_LAYOUT_C', 'DANCER_BELL', 'SIGNIN_HINT', 'GIG_POSTER', 'HOME_GOLDEN_LOOK', 'RAFFLE_WIN_EXPIRY', 'PARTY_CHAT', 'PARTY_WEEK'];
+const on = ['NAV_V2', 'NAV_V3', 'MENU_V2', 'ORGANISER_SELF_SERVE', 'DASHBOARD_SWITCH_R4', 'SWITCH_PILL_V2', 'SWITCH_SHEET_V2', 'DANCER_LAYOUT_C', 'DANCER_BELL', 'SIGNIN_HINT', 'GIG_POSTER', 'HOME_GOLDEN_LOOK', 'RAFFLE_WIN_EXPIRY', 'PARTY_CHAT', 'PARTY_WEEK', 'DANCER_RATE_AND_GROUP'];
 export default defineConfig({
   root: here,
   envDir: here,
@@ -18,6 +18,7 @@ export default defineConfig({
     { find: /^@\/hooks\/useAuth$/, replacement: path.join(here, 'mockAuth.tsx') },
     // The real Nights screen loads the week picker through this file: it gets the drawing's copy instead.
     { find: /^\.\/partyWeekPickerLazy$/, replacement: path.join(here, 'pickerLazy.tsx') },
+    { find: /^\.\/rateListLazy$/, replacement: path.join(here, 'rateOff.tsx') },
     { find: '@', replacement: path.join(root, 'src') },
   ] },
   css: { postcss: { plugins: [tailwind(path.join(here, 'tailwind.config.ts')), autoprefixer()] } },
