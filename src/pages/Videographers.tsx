@@ -106,11 +106,13 @@ const Videographers = () => {
               className="group relative bg-card rounded-3xl overflow-hidden border border-border hover:border-blue-500/30 transition-colors"
             >
               {/* Image Aspect Ratio */}
-              <div className="aspect-[4/3] overflow-hidden relative">
-                <img 
-                  src={video.photo_url ? optimizedImageUrl(video.photo_url, 960) : 'https://images.unsplash.com/photo-1574701148212-8518049c7b2c?auto=format&fit=crop&q=80&w=800'}
-                  alt={video.business_name || 'Videographer'}
-                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy"/>
+              <div className="aspect-[4/3] overflow-hidden relative bg-muted">
+                {video.photo_url && (
+                  <img 
+                    src={optimizedImageUrl(video.photo_url, 960)}
+                    alt={video.business_name || 'Videographer'}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy"/>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                 <NationalityFlag code={pickNationalityCode(video)} size={TILE_FLAG_SIZE} placement="inset" inset={14} />
                 

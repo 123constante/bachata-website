@@ -13,7 +13,6 @@ import { PeopleChips } from "@/modules/people-directory/PeopleChips";
 
 import { useSeo, buildSeoForRoute } from '@/lib/seo';
 const PAGE_SIZE = 12;
-const FALLBACK_IMAGE = "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=1200&auto=format&fit=crop&q=80";
 
 // hunt_w3_b96_fixed: filters and page live in the URL.
 const readFilters = (p: URLSearchParams) => ({
@@ -224,7 +223,6 @@ const Vendors = () => {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {vendors.map((vendor) => {
-              const primaryImage = vendor.photo_url || FALLBACK_IMAGE;
               const location = vendor.city || "";
               const vendorName = vendor.business_name || "Untitled vendor";
               const upcomingEventCount = vendor.upcoming_event_count || 0;
@@ -245,10 +243,12 @@ const Vendors = () => {
                 >
                   <CardContent className="p-0 h-full">
                     <div className="h-44 w-full bg-muted/60 overflow-hidden">
-                      <img
-                        src={primaryImage}
-                        alt={vendorName}
-                        className="h-full w-full object-cover" loading="lazy"/>
+                      {vendor.photo_url && (
+                        <img
+                          src={vendor.photo_url}
+                          alt={vendorName}
+                          className="h-full w-full object-cover" loading="lazy"/>
+                      )}
                     </div>
                     <div className="p-4 space-y-3">
                       <h2 className="font-semibold text-lg line-clamp-1">
