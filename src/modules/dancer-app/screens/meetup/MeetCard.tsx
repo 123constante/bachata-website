@@ -7,7 +7,7 @@ const SHARP_MAX = 8;
 
 /** A face. No photo: a plain circle with the first letter. */
 export const MeetPic = ({ face }: { face: MeetFace }) => (
-  <span className="pic" aria-hidden="true">{face.photo ? <img src={face.photo} alt="" width={36} height={36} /> : <i>{face.name.slice(0, 1).toUpperCase()}</i>}</span>
+  <span className="pic" aria-hidden="true">{face.photo ? <img src={face.photo} alt="" width={36} height={36} loading="lazy" /> : <i>{face.name.slice(0, 1).toUpperCase()}</i>}</span>
 );
 
 /** Sharp faces with first names, then how many more. */
