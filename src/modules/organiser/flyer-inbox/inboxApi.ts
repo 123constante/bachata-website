@@ -177,6 +177,8 @@ interface ReadEvent {
   guests: { date: string; names: FlyerName[] }[];
   movedFrom: string | null;
   movedTo: string | null;
+  /** The day an event that is off for a while is back on. The kind stays what it was (weekly, monthly). */
+  pauseUntil: string | null;
   /** It names prices, people, class times or a ticket link, which the calendar data here cannot be compared with. */
   notCompared: boolean;
   /** The same without the people, which a card does compare. */
@@ -216,7 +218,7 @@ function readEvent(e: Obj): ReadEvent {
     weekday: dates.map((d) => weekday(d.weekday_printed)).find((w) => w !== null) ?? null,
     people,
     guests: [...byDay].filter(([, names]) => names.length > 0).map(([date, names]) => ({ date, names })).sort((a, b) => a.date.localeCompare(b.date)),
-    movedFrom: day(e.moved_from), movedTo: day(e.moved_to),
+    movedFrom: day(e.moved_from), movedTo: day(e.moved_to), pauseUntil: day(e.pause_until),
     notCompared: restNotCompared || list(e.people).length > 0 || guestDates.length > 0,
     restNotCompared,
   };
@@ -308,6 +310,7 @@ export function toRow(card: InboxCard, series: readonly MatchSeries[] | null, no
   if (kind === 'cancelled') return { ...base, what: 'Flyer says cancelled', tone: 'red' };
   if (kind === 'moved') return { ...base, what: ev.movedTo ? `Flyer says moved to ${shortLabel(ev.movedTo)}` : 'Flyer says moved', tone: 'red' };
   if (read.events.length > 1) return { ...base, what: 'Do them one at a time' };
+  if (ev.pauseUntil) return { ...base, date: shared, passed: false, cancelled: false, what: `Flyer says off until ${shortLabel(ev.pauseUntil)}`, tone: 'red' };
   if (passed) return base;
   if (match.kind === 'none') return { ...base, what: 'New event' };
   if (!found) return { ...base, what: 'Which event is it?', tone: 'amb' };

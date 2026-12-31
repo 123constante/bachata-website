@@ -1,6 +1,7 @@
 /** A flyer that says a date is cancelled or moved: which date, what stops it, and the one command. Pure. */
 import { isRealDateKey, londonDaysBetweenKeys } from '@/lib/londonDate';
 import type { EventWorkspace } from '../events/eventModel';
+import { canCancelOneOff } from '../p3/model/cancel';
 import { shortLabel } from '../p3/v2/whenModel';
 import { cancelCommand, cancelOneOffCommand, envelope, moveDateCommand, type CommandEnvelope } from '../shared/seriesCommands';
 import type { DateDetail } from '../shared/seriesModel';
@@ -26,10 +27,10 @@ export interface SaysCancelled { moved: boolean; facts: FlyerFacts; lastDays: st
 
 /** Further off than this, a day is said with its year, and a guessed year may be the wrong one. */
 const FAR = 180;
-const far = (day: string, today: string) => Math.abs(londonDaysBetweenKeys(today, day)) > FAR;
+export const far = (day: string, today: string) => Math.abs(londonDaysBetweenKeys(today, day)) > FAR;
 /** "Tue 12 Jan", with the year when it is far off, so next year's date never looks like this one. */
 export const dayWord = (day: string, today: string): string => `${shortLabel(day)}${far(day, today) ? ` ${day.slice(0, 4)}` : ''}`;
-const yearOn = (day: string, by: number): string => {
+export const yearOn = (day: string, by: number): string => {
   const next = `${Number(day.slice(0, 4)) + by}${day.slice(4)}`;
   return isRealDateKey(next) ? next : day;
 };
@@ -95,6 +96,16 @@ type EventRow = Pick<EventWorkspace['series'], 'id' | 'version' | 'format' | 'fe
 /** Festival days hang off the date, so the server never moves one. */
 export const festivalStop = (job: CancelJob, series: EventRow): string | null =>
   (job.moved && (series.format === 'festival' || series.festival_id) ? 'Festival dates cannot be moved from here.' : null);
+
+/** The rule of "Cancel the event" on the event page: a one-off that is paused, or has started, cannot be cancelled. */
+export function oneOffStop(job: CancelJob, { series, dates }: Pick<EventWorkspace, 'series' | 'dates'>, today: string, now: Date): string | null {
+  if (job.moved || series.format !== 'one_off') return null;
+  const rule = canCancelOneOff({
+    kind: 'oneoff', lifecycle: series.lifecycle_status,
+    dates: dates.map((d) => ({ date: d.occurrence_date, cancelled: d.lifecycle_status === 'cancelled', startUtc: d.materialised_start_utc })),
+  }, today, now);
+  return rule ? rule.reason : `${series.name} is not live, so it cannot be cancelled.`;
+}
 
 /** The date read now is still the one the button names. */
 export const stillThere = (job: CancelJob, detail: DateDetail): boolean => !detail.cancelled && detail.date === job.date?.date;

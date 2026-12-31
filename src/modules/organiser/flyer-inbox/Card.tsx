@@ -8,7 +8,7 @@ import { dayWord, emailsFor, type CancelJob } from './cancelPlan';
 import type { Plan, Scope } from './changePlan';
 import DatesCard, { WhoAreThey } from './DatesCard';
 import { nameKey, type GuestView } from './guestPlan';
-import { WordsOnly } from './NewSituations';
+import { MissingDate, OffUntil, OpenEvent, WordsOnly, type AddView, type OffView } from './NewSituations';
 import type { DatePeople } from './soldRead';
 import { Bar, BIG, BLOCK, Box, Btn, Opt, Pic, Pick, Problem, TextLink, Toast, TONE, Top } from './parts';
 import type { Tone } from './inboxApi';
@@ -57,6 +57,12 @@ export interface CardProps {
   d: Draft;
   event: EventView | null;
   cancel: CancelView | null;
+  /** The event of a flyer that says "off until", once it is known. */
+  off: OffView | null;
+  /** The date this flyer can add. null: it is an ordinary change. */
+  add: AddView | null;
+  /** The day it is, in London. */
+  today: string;
   /** Who has a place, when the venue is ticked. */
   people: { state: 'none' | 'asking' | 'failed' } | { state: 'known'; holders: number; guestList: number };
   all: readonly MatchSeries[];
@@ -75,6 +81,8 @@ export interface CardProps {
   onOther?: () => void;
   onSave: (scope: Scope, onlyPicture: boolean) => void;
   onCancel: () => void;
+  onPause: () => void;
+  onAdd: () => void;
   /** The flyer is wrong: binned, and the calendar stays as it is. */
   onLeave: () => void;
   onRecount: () => void;
@@ -355,7 +363,7 @@ function CancelMoveCard({ kit, about, job }: { kit: Kit; about: About; job: Canc
   if (!cancel) return top;
   const date = about.date ? dayWord(about.date.date, cancel.today) : '';
   const stop = job.stop ?? cancel.stop;
-  const open = <Link className="p3-btn" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', minHeight: 50 }} to={cancel.editorHref}>Open the event</Link>;
+  const open = <OpenEvent href={cancel.editorHref} />;
   const leaveIt = <Btn line disabled={kit.busy} onClick={kit.onLeave}>{moved ? 'Do not move it' : 'It is not cancelled'}</Btn>;
   if (stop) {
     return (
@@ -502,7 +510,13 @@ export default function Card(props: CardProps) {
   });
   const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...d.k, [key]: on } }) };
   const [close] = useState(() => () => setZoomed(false));
-  const inBar = stage.s === 'cancel' ? !!props.cancel : (stage.s === 'event' || stage.s === 'dates') && !!props.event; // these cards say a problem right above their buttons
+  const inBar = stage.s === 'cancel' ? !!props.cancel : stage.s === 'off' ? !!props.off : (stage.s === 'event' || stage.s === 'dates') && !!(props.add ?? props.event);
+  const situation = {
+    today: props.today, busy: props.busy, saving: props.saving, problem: props.problem, words: props.sentWords, onOther: () => props.onPicking(true),
+    pic: props.hasPicture && (
+      <button type="button" onClick={kit.zoom} aria-label="See the flyer bigger" style={{ width: 84, padding: 0, border: 0, background: 'none', alignSelf: 'flex-start' }}><Pic src={props.pictures[0]} title={props.title} /></button>
+    ),
+  }; // these cards say a problem right above their buttons
   return (
     <div className="p3-stack">
       {zoomed && props.pictures.length > 0 && <Zoom kit={kit} onClose={close} />}
@@ -514,7 +528,8 @@ export default function Card(props: CardProps) {
           {/* Nothing can be changed while it saves: what is on screen is what is saved. */}
           <fieldset disabled={props.saving} style={{ display: 'contents' }}>
           {props.onOther && <TextLink disabled={props.busy} onClick={props.onOther}>Choose another event from this flyer</TextLink>}
-          {stage.s === 'event' && <EventCard kit={kit} about={stage.about} />}
+          {stage.s === 'event' && (props.add ? <MissingDate {...situation} about={stage.about} add={props.add} onAdd={props.onAdd} /> : <EventCard kit={kit} about={stage.about} />)}
+          {stage.s === 'off' && <OffUntil {...situation} about={stage.about} off={stage.off} view={props.off} onPause={props.onPause} onLeave={props.onLeave} />}
           {stage.s === 'cancel' && <CancelMoveCard kit={kit} about={stage.about} job={stage.job} />}
           {stage.s === 'dates' && <GuestCard kit={kit} about={stage.about} />}
           {stage.s === 'ask' && <AskCard kit={kit} why={stage.why} near={stage.near} />}
@@ -536,7 +551,7 @@ export default function Card(props: CardProps) {
           {stage.s === 'later' && (
             <>
               <Verdict kit={kit} label="Do this one on the event page" tone="" />
-              <p className="p3-warn">Flyers that say paused, that show several events with one cancelled or moved, or that list several dates with no guests, cannot be saved from here yet.</p>
+              <p className="p3-warn">Flyers that say paused but not until when, that show several events with one cancelled or moved, or that list several dates with no guests, cannot be saved from here yet.</p>
             </>
           )}
           </fieldset>

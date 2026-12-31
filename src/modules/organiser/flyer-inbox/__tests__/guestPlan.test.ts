@@ -177,3 +177,35 @@ describe('the days on the card', () => {
     expect(stage({ dates: [{ date_start: '2027-01-15', year_printed: true }], date_guests: [g('2027-01-08')] }).s).toBe('later');
   });
 });
+
+describe('a guest is replaced only where the new one joins, and a tick is not lost', () => {
+  const TIA: FlyerName = { name: 'Tia', role: 'teaching' };
+  const both = night([S('c1', 'class', '19:00', '20:00', [['g1', 'Guest One', 'teaching']]), S('c2', 'class', '20:00', '21:00', [['g2', 'Guest Two', 'teaching']]), PARTY], [['c1', 'g1', 'teaching'], ['c2', 'g2', 'teaching']]);
+  it('two classes with a guest each: the first gets the new teacher, the second keeps its own', () => {
+    expect(planNight(both, [who(TIA)]).replaced.map((p) => p.id)).toEqual(['g1']);
+    const [one, two] = build(both, [TIA]).sessions;
+    expect(one).toMatchObject({ people_add: [{ profile_id: 'id-Tia', role: 'teaching' }], people_remove: ['g1'] });
+    expect(two).not.toHaveProperty('people_add'); expect(two).not.toHaveProperty('people_remove');
+  });
+  const free: FlyerName = { name: 'Alex', role: null };
+  const known = { alex: found(hit('a', 'Alex', 'djing', 'teaching')) };
+  const date = night([S('c', 'class', '19:00', '20:00', [['t1', 'Guest Tess', 'teaching']]), PARTY], [['c', 't1', 'teaching']]);
+  const view = (n: Night, ticks: Record<string, boolean>, role?: PeopleRole, key = 'guest') =>
+    guestView([{ key, date: '2027-01-08', names: [free], gone: null, night: n }], known, false, role ? { role: { alex: role } } : {}, ticks).rows[0];
+  it.each(['guest', 'k0'])('ticked, then answered: still ticked for DJ and for Teacher (%s)', (key) => {
+    const ticks = { [view(date, {}, undefined, key).tick]: true };
+    expect(Object.keys(ticks)).toEqual([`${key}|t1`]);
+    expect([view(date, ticks, 'djing', key).on, view(date, ticks, 'teaching', key).on]).toEqual([true, true]);
+    expect(view(date, ticks, 'djing', key).plan.replaced).toEqual([]);
+  });
+  it('unticked stays unticked, before the answer and after it', () => {
+    expect(view(date, { 'guest|t1': false }, 'djing').on).toBe(false);
+    expect(view(date, { 'guest|t1': true, guest: false }, 'djing').on).toBe(false);
+    expect(view(date, {}, 'djing').on).toBe(false);
+  });
+  it('somebody new who would go needs a new tick', () => {
+    expect(view(date, { guest: true }, 'teaching').on).toBe(false);
+    expect(view(date, { 'guest|t9': true }, 'teaching').on).toBe(false);
+    expect(view(date, { 'other|t1': true }, 'djing').on).toBe(false);
+  });
+});

@@ -12,17 +12,20 @@ import { invalidatePublicEventCaches } from '../shared/publicCache';
 import { loadVenueOptions, venueOptionsQueryKey } from '../shared/publicVenues';
 import { eventWorkspaceQueryKey, fetchEventWorkspace } from '../shared/runCommands';
 import { fetchDateDetailBatched, occurrenceProgrammeQueryKey } from '../shared/selfServeApi';
-import { saveCancel, saveCard, targetOf, type Applied } from './applyCard';
-import { dayWord, emailsFor, festivalStop, stillThere } from './cancelPlan';
+import { canTakeDate } from './addDatePlan';
+import { saveAddDate, saveCancel, saveCard, savePause, targetOf, type Applied } from './applyCard';
+import { dayWord, emailsFor, festivalStop, oneOffStop, stillThere } from './cancelPlan';
 import Card, { type CancelView, type CardProps, type EventView } from './Card';
 import {
-  BINNED, canOpen, eventIndex, everyWord, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, namesOn, offline, stageOf, type Draft,
+  BINNED, canOpen, eventIndex, everyWord, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, namesOn, newerFor, offline, stageOf, type Draft,
 } from './cardData';
 import { canEveryWeek, planChanges, type PlanInput, type Scope } from './changePlan';
 import { guestView, mergeNames, nameKey } from './guestPlan';
 import { NoAccess } from './Inbox';
 import { fetchInbox, fetchMatchData, fetchNights, fetchPictures, findPeople, isNoAccess, parseRead, readAgain, saveStatus, toRow, type InboxCard, type InboxList } from './inboxApi';
 import type { MatchSeries } from './match';
+import type { AddView, OffView } from './NewSituations';
+import { pauseStop } from './pausePlan';
 import { fetchDatePeople } from './soldRead';
 
 export default function CardPage({ userId, cardId }: { userId: string; cardId: string }) {
@@ -58,13 +61,14 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
 
   const stage = card && all ? stageOf(card, all, kept, now) : null;
   const job = stage?.s === 'cancel' ? stage.job : null;
-  const about = stage?.s === 'event' || stage?.s === 'dates' || stage?.s === 'cancel' ? stage.about : null;
+  const off = stage?.s === 'off' ? stage.off : null;
+  const about = stage && 'about' in stage ? stage.about : null;
   const many = stage?.s === 'dates';
   const seriesId = about?.series.series_id;
   const dateId = about?.date?.occurrence_id;
   const ws = useQuery({ queryKey: [...eventWorkspaceQueryKey(seriesId), 'flyer'], queryFn: () => fetchEventWorkspace(seriesId as string), enabled: !!seriesId, ...ask });
   const detail = useQuery({ queryKey: ['flyer-inbox', userId, 'date', dateId], queryFn: () => fetchDateDetailBatched(dateId as string), enabled: !!dateId, ...ask, staleTime: 0 });
-  const venues = useQuery({ queryKey: venueOptionsQueryKey, queryFn: () => loadVenueOptions(), enabled: !!seriesId && !job, ...ask, refetchOnMount: true, staleTime: 10 * 60_000 });
+  const venues = useQuery({ queryKey: venueOptionsQueryKey, queryFn: () => loadVenueOptions(), enabled: !!seriesId && !job && !off, ...ask, refetchOnMount: true, staleTime: 10 * 60_000 });
   // For the date on screen only: another event or date is counted afresh.
   const sold = useQuery({ queryKey: ['flyer-inbox', userId, 'sold', dateId], queryFn: () => fetchDatePeople(dateId as string), enabled: !!job && !!dateId, ...ask, staleTime: 0 });
   const ownDates = about?.dates.filter((x) => x.own_cover_url).slice(0, 90) ?? [];
@@ -103,14 +107,19 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const namesCompared = !!guests && scope !== 'every' && !!about?.nights.every((x) => x.date === about.date?.date);
   const cancel: CancelView | null = job && ws.data && seriesId && (!dateId || detail.data)
     ? {
-      publicHref: publicEventPath(ws.data.series), editorHref: P3_PATHS.event(seriesId), today: londonTodayKey(now), stop: festivalStop(job, ws.data.series),
+      publicHref: publicEventPath(ws.data.series), editorHref: P3_PATHS.event(seriesId), today: londonTodayKey(now), stop: festivalStop(job, ws.data.series) ?? oneOffStop(job, ws.data, londonTodayKey(now), now),
       people: sold.isFetching || detail.isFetching ? { state: 'asking' }
         : detail.data && !stillThere(job, detail.data) ? { state: 'changed' }
         : sold.isError || detail.isError ? { state: 'failed' }
         : sold.data ? { state: 'known', ...sold.data } : { state: 'asking' },
     }
     : null;
-  const event: EventView | null = !job && plan && ws.data && seriesId
+  const offView: OffView | null = off && ws.data && seriesId ? { stop: pauseStop(ws.data, londonTodayKey(now)), editorHref: P3_PATHS.event(seriesId) } : null;
+  const added = !!about?.missing && !!d.adding?.added && d.adding.series === seriesId && d.adding.date === about.missing;
+  const add: AddView | null = about?.missing && card && all && ws.data && seriesId && (added || canTakeDate(ws.data.series))
+    ? { date: about.missing, added, asked: about.series.dates.some((x) => x.date === about.missing), newer: newerFor(seriesId, card, list.data?.cards ?? [], all, now), editorHref: P3_PATHS.event(seriesId) }
+    : null;
+  const event: EventView | null = !job && !off && plan && ws.data && seriesId
     ? { guests, notCompared: !!about && (about.restNotCompared || (about.notCompared && !namesCompared)), plan, scope, canEvery, ownPictures: ownDates.map((x) => ({ id: x.occurrence_id, date: x.date })), publicHref: publicEventPath(ws.data.series), editorHref: P3_PATHS.event(seriesId) }
     : null;
 
@@ -120,7 +129,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const peopleKey = ['flyer-inbox', userId, 'people', target, venueId];
   const people = useQuery({ queryKey: peopleKey, queryFn: () => checkVenuePeople(target as NonNullable<typeof target>, venueId), enabled: asksPeople, ...ask });
 
-  const reads = job ? [ws, detail] : [ws, detail, venues, nights, ...(d.scope === 'every' ? [own] : [])];
+  const reads = off ? [ws] : job ? [ws, detail] : [ws, detail, venues, nights, ...(d.scope === 'every' ? [own] : [])];
   const eventError = reads.some((q) => q.isError && !q.data);
   const refreshEvent = () => Promise.all([
     qc.invalidateQueries({ queryKey: ['flyer-inbox', userId, 'calendar'] }),
@@ -189,7 +198,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const refused = async (out: Extract<Applied, { ok: false }>) => {
     adopt(out.card);
     if (out.reload === 'card' && !out.card) await cardQ.refetch();
-    if (out.reload === 'event') { setNow(new Date()); await refreshEvent(); if (job) await cardQ.refetch(); }
+    if (out.reload === 'event') { setNow(new Date()); await refreshEvent(); if (job || off || add) await cardQ.refetch(); }
     if (out.reload === 'people') await (job ? sold : people).refetch();
     if (alive.current) setProblem(out.say);
   };
@@ -241,6 +250,33 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
       : `${job.moved && job.to ? `Moved: ${about.series.name} from ${day} to ${dayWord(job.to, today)}.` : `Cancelled: ${about.series.name}, ${day}.`} ${n ? `${n} ${n === 1 ? 'person' : 'people'} emailed.` : 'Nobody emailed.'}`);
   });
 
+  const pause = () => void once('save', async () => {
+    if (!card || !off || !about || !ws.data || !offView || offView.stop) return;
+    const out = await savePause({ card, off, series: ws.data.series });
+    if (out.ok === false) { await refused(out); return; }
+    adopt(out.card);
+    void refreshEvent();
+    invalidatePublicEventCaches(qc);
+    finish(out.replay ? 'This flyer was already saved, so nothing was written again.' : `Paused: ${about.series.name}, back on ${dayWord(off.backOn, today)}.`);
+  });
+
+  const addDate = () => void once('save', async () => {
+    if (!card || !add || !about || !ws.data) return;
+    let mine: Draft = { ...d, for: sheet };
+    const keepMine = (more: Partial<Draft>) => { mine = { ...mine, ...more }; keepDraft(userId, cardId, mine); if (alive.current) setD(mine); };
+    const out = await saveAddDate({
+      card, series: ws.data.series, date: add.date, adding: d.adding,
+      picture: { path: paths[0], uploaded: d.cover?.series === about.series.series_id ? d.cover.url : null },
+      onUploaded: (url) => keepMine({ cover: { series: about.series.series_id, url } }),
+      onAdding: (adding) => keepMine({ adding }),
+    });
+    // The date is on the site from here, closed flyer or not.
+    if (out.ok === true || mine.adding?.added) { void refreshEvent(); invalidatePublicEventCaches(qc); }
+    if (out.ok === false) { await refused(out); return; }
+    adopt(out.card);
+    finish(out.replay ? 'This flyer was already saved, so nothing was written again.' : `Added: ${about.series.name}, ${dayWord(add.date, today)}, with this picture.`);
+  });
+
   const today = londonTodayKey(now);
   const shownRow = card ? toRow(card, all ?? null, now) : null;
   const bin = (said = BINNED) => void once('other', async () => {
@@ -284,18 +320,18 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const shared = londonDateKey(new Date(card.created_at));
   const several = (parseRead(card.read)?.events.length ?? 0) > 1;
   const props: CardProps = {
-    stage, d, set, all, event, picking, toast, problem, cancel,
+    stage, d, set, all, event, picking, toast, problem, cancel, off: offView, add, today,
     title: shownRow.title, name: shownRow.name, shared: `Shared ${shortLabel(shared)}`,
     sentWords: card.words?.trim() || null, pictures: links, hasPicture: paths.length > 0,
     people: !asksPeople ? { state: 'none' } : people.isError ? { state: 'failed' } : people.data && !people.isFetching ? { state: 'known', ...people.data } : { state: 'asking' },
     busy: !!busy, saving: busy === 'save', position: at < 0 ? '' : `${at + 1} of ${todo.length}`,
-    onBack: toList, onBin: () => bin(), onLeave: () => bin(`Left as it is. The ${paths.length ? 'flyer' : 'message'} is binned.`), onCancel: cancelDate, onRecount: () => { void refreshEvent(); void cardQ.refetch(); }, onPicking: (on) => { setPicking(on); setToast(''); window.scrollTo(0, 0); },
+    onBack: toList, onBin: () => bin(), onLeave: () => bin(`Left as it is. The ${paths.length ? 'flyer' : 'message'} is binned.`), onCancel: cancelDate, onPause: pause, onAdd: addDate, onRecount: () => { void refreshEvent(); void cardQ.refetch(); }, onPicking: (on) => { setPicking(on); setToast(''); window.scrollTo(0, 0); },
     onOther: several && stage.s !== 'several' ? () => set({ ev: -1, people: d.people, k: {} }) : undefined, onLookAgain: () => void lookup.refetch(), onChoose: choose, onSave: save, onReadAgain: again, onRetryPeople: () => void people.refetch(),
   };
   return (
     <>
       <Card {...props} />
-      {about && !(job ? cancel : event) && !picking && (eventError
+      {about && !(job ? cancel : off ? offView : add ?? event) && !picking && (eventError
         ? <StateCard title={offline() ? 'You are offline' : 'Could not load the event'} testId="card-event-error"><p>{offline() ? 'Your pick and ticks are kept. Try again when you have signal.' : 'Check your connection, then try again.'}</p><RetryButton onClick={() => { for (const q of reads) if (q.isError) void q.refetch(); }} /></StateCard>
         : <StateCard title="Loading the event" testId="card-event-loading"><p>One moment.</p></StateCard>)}
     </>

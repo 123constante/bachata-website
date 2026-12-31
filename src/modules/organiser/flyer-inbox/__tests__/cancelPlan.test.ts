@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc } }));
-import { cancelEnvelope, dayWord, festivalStop, planCancel, stillThere, type SaysCancelled } from '../cancelPlan';
+import { cancelEnvelope, dayWord, festivalStop, oneOffStop, planCancel, stillThere, type SaysCancelled } from '../cancelPlan';
 import { fetchDatePeople } from '../soldRead';
 import type { DateDetail } from '../../shared/seriesModel';
 import type { MatchDate, MatchSeries } from '../match';
@@ -129,4 +129,16 @@ describe('the counts', () => {
     rpc.mockResolvedValue({ data, error: null });
     await expect(fetchDatePeople('o1')).rejects.toThrow();
   });
+});
+
+describe('a one-off follows the rule of the event page', () => {
+  const NOW = new Date('2026-12-31T12:00:00Z');
+  const day = (date: string, start: string | null, o: object = {}) => ({ occurrence_date: date, lifecycle_status: 'scheduled', materialised_start_utc: start && `${date}T${start}:00Z`, ...o });
+  const stop = (dates: object[], o: object = {}, moving = false) => oneOffStop({ moved: moving } as never, { series: { name: 'Gala', format: 'one_off', lifecycle_status: 'live', ...o }, dates } as never, TODAY, NOW);
+  it.each<[string, string | null, RegExp | null]>([
+    ['still to come', stop([day('2027-01-12', '19:00')]), null], ['tonight, not started', stop([day(TODAY, '19:00')]), null], ['started', stop([day(TODAY, '11:00')]), /already started/],
+    ['today with no time', stop([day(TODAY, null)]), /already started/], ['passed', stop([day('2026-12-30', '19:00')]), /has passed/], ['paused', stop([day('2027-01-12', '19:00')], { lifecycle_status: 'paused' }), /It is hidden/],
+    ['ended', stop([day('2027-01-12', '19:00')], { lifecycle_status: 'ended' }), /is not live/], ['no dates', stop([]), /exactly one date/], ['cancelled', stop([day('2027-01-12', '19:00', { lifecycle_status: 'cancelled' })]), /already cancelled/],
+    ['a weekly event', stop([], { format: 'recurring' }), null], ['a move', stop([], {}, true), null],
+  ])('%s', (_n, said, why) => { if (why) expect(said).toMatch(why); else expect(said).toBeNull(); });
 });
