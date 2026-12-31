@@ -71,6 +71,12 @@ function CityButton({ onMap }: { onMap?: boolean }) {
   );
 }
 
+// A new city starts a new map, so it opens on that city.
+function Home() {
+  const { citySlug } = useParams();
+  return <><Index key={citySlug} /><CityButton /></>;
+}
+
 createRoot(document.getElementById('root')!).render(
   <AppProviders>
     <MemoryRouter initialEntries={[`/city/${startCity}${which === 'mappage' ? '/map' : ''}`]}>
@@ -78,7 +84,7 @@ createRoot(document.getElementById('root')!).render(
         <SearchProvider>
           <AppChrome>
             <Routes>
-              <Route path="/city/:citySlug" element={<><Index /><CityButton /></>} />
+              <Route path="/city/:citySlug" element={<Home />} />
               <Route path="/city/:slug/map" element={<><CityMap /><CityButton onMap /></>} />
               <Route path="*" element={<p style={{ padding: 24 }}>This opens another page on the real site.</p>} />
             </Routes>
