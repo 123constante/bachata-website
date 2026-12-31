@@ -91,7 +91,7 @@ describe('a date with several sessions', () => {
     else expect(rows).toEqual(row ? [{ id: 'time', title: 'Time', ...row }] : []);
     expect(send(i)).toEqual(commands);
   });
-  it('counts the sessions the date really has: added ones yes, cancelled and untimed ones no', () => {
+  it('counts the sessions the date really has: added ones yes, cancelled ones and base items with no time no', () => {
     const item = (o: object = {}) => ({ start_time: '20:00:00', end_time: '21:00:00', ...o });
     const count = (program: unknown, added: unknown) => parseDateDetail({ program, added_sessions: added }).sessionCount;
     expect([count([item(), item({ cancelled: true })], []), count([item()], [item()]), count([item(), item({ start_time: null })], null), count(null, null)]).toEqual([1, 2, 1, 0]);

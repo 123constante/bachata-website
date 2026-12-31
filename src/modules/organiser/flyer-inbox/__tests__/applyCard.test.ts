@@ -222,7 +222,7 @@ describe('a date with a class and a party', () => {
     show(); const row = await btn(/^Time/);
     expect(row.textContent).toContain('All sessions on this date move by the same amount.');
     expect(row.textContent).not.toContain('23:30');
-    await text(/The end is not changed here\. Change the end time on the event page\./);
+    await text(/The flyer.s end time is not set here\. Change the end time on the event page\./);
     expect(screen.getByRole('link', { name: 'Open the event' }).getAttribute('href')).toBe('/account/p3/events/s1');
     await tap(/^Time/); await tap(/^Save 1/);
     await waitFor(() => expect(db.writes).toHaveLength(1));
@@ -246,8 +246,10 @@ describe('a date with a class and a party', () => {
     db.program = undefined; db.cards = [mk(C1, {}, { start_time: '19:00' })];
     show(); await tap(/^Time/); cleanup();
     db.program = [{ start_time: '19:00:00' }, { start_time: '20:00:00' }];
-    show(); await screen.findByTestId('row-blocked'); await tap(/^Picture/); await btn('Save 1 change to Fri 8 Jan');
-    expect(Object.values(sessionStorage).join()).not.toContain('"time":true');
+    show(); await screen.findByTestId('row-blocked');
+    await waitFor(() => expect(Object.values(sessionStorage).join()).not.toContain('"time":true'));
+    cleanup(); db.program = undefined;
+    show(); expect((await btn(/^Time/)).getAttribute('aria-pressed')).toBe('false');
   });
 });
 

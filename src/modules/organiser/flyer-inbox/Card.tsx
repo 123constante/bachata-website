@@ -202,7 +202,7 @@ function TickRow({ on, title, onClick, children, why, note, elsewhere, href }: {
   return elsewhere ? (
     <div>
       {row}
-      <p className="p3-note" style={{ marginTop: 6 }}>The end is not changed here. {elsewhere}</p>
+      <p className="p3-note" style={{ marginTop: 6 }}>The flyer&rsquo;s end time is not set here. {elsewhere}</p>
       <Link className="p3-link" style={LINK} to={href}>Open the event</Link>
     </div>
   ) : row;
@@ -356,10 +356,13 @@ function Zoom({ kit, onClose }: { kit: Kit; onClose: () => void }) {
 export default function Card(props: CardProps) {
   const [zoomed, setZoomed] = useState(false);
   const { stage, d, set } = props;
-  // A tick from before a row was blocked is dropped, so it cannot come back later.
-  const blocked = props.event?.plan.rows.flatMap((r): string[] => (r.why ? [r.id] : [])) ?? [];
-  const ticks = Object.fromEntries(Object.entries(d.k).filter(([key]) => !blocked.includes(key)));
-  const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...ticks, [key]: on } }) };
+  // A tick from before a row was blocked is dropped, so it cannot come back later. Not while a problem is shown: `set` clears that.
+  const blocked = props.event?.plan.rows.flatMap((r): string[] => (r.why && d.k[r.id] ? [r.id] : [])) ?? [];
+  const drop = blocked.length > 0 && !props.busy && !props.problem;
+  useEffect(() => {
+    if (drop) set({ ...d, k: Object.fromEntries(Object.entries(d.k).filter(([key]) => !blocked.includes(key))) });
+  });
+  const kit: Kit = { ...props, zoom: () => setZoomed(true), tick: (key, on) => set({ ...d, k: { ...d.k, [key]: on } }) };
   const [close] = useState(() => () => setZoomed(false));
   const inBar = stage.s === 'event' && !!props.event; // these cards say a problem right above their buttons
   return (
