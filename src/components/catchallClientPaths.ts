@@ -42,6 +42,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/account',
   '/account/dancer',
   '/account/continue',
+  '/account/flyer-inbox',
   '/account/attendance',
   '/account/my-tickets', // flags.publicTicketing; while off the client redirects to /
   '/account/settings',

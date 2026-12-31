@@ -4364,6 +4364,54 @@ export type Database = {
         }
         Relationships: []
       }
+      flyer_inbox_card: {
+        Row: {
+          client_key: string
+          closed_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          image_paths: string[]
+          image_sha256: string[]
+          picked: Json
+          read: Json | null
+          status: string
+          updated_at: string
+          version: number
+          words: string | null
+        }
+        Insert: {
+          client_key: string
+          closed_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          image_paths?: string[]
+          image_sha256?: string[]
+          picked?: Json
+          read?: Json | null
+          status?: string
+          updated_at?: string
+          version?: number
+          words?: string | null
+        }
+        Update: {
+          client_key?: string
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          image_paths?: string[]
+          image_sha256?: string[]
+          picked?: Json
+          read?: Json | null
+          status?: string
+          updated_at?: string
+          version?: number
+          words?: string | null
+        }
+        Relationships: []
+      }
       flyer_read_settings: {
         Row: {
           id: boolean
@@ -15520,6 +15568,29 @@ export type Database = {
       }
       flag_my_profile_photo_v1: {
         Args: { p_note?: string; p_reason: string }
+        Returns: Json
+      }
+      flyer_inbox_add_v1: {
+        Args: {
+          p_client_key: string
+          p_image_paths: string[]
+          p_image_sha256: string[]
+          p_words: string
+        }
+        Returns: Json
+      }
+      flyer_inbox_list_v1: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      flyer_inbox_match_v1: { Args: never; Returns: Json }
+      flyer_inbox_save_v1: {
+        Args: {
+          p_expected_version: number
+          p_id: string
+          p_picked: Json
+          p_status: string
+        }
         Returns: Json
       }
       flyer_read_commit_v1: {

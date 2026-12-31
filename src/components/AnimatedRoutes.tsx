@@ -62,6 +62,7 @@ const AreaRoutes = lazyWithRetry(() => import("@/modules/areas/home/AreaRoutes")
 const AdminOrganisers = lazyWithRetry(() => import("@/modules/admin-organisers/AdminOrganisersPage"));
 const AdminFrontDoor = lazyWithRetry(() => import("@/modules/admin-organisers/FrontDoorPage"));
 const AmbassadorQueue = lazyWithRetry(() => import("@/modules/ambassador/AmbassadorQueuePage"));
+const FlyerInbox = lazyWithRetry(() => import("@/modules/organiser/flyer-inbox/InboxPage"));
 const InviteRedeem = lazyWithRetry(() => import("@/modules/admin-organisers/InviteRedeemPage"));
 const AdminTeachersUnclaimed = lazyWithRetry(() => import("@/modules/teacher-claim/AdminTeachersUnclaimedPage"));
 const TeacherLinkClaim = lazyWithRetry(() => import("@/modules/teacher-claim/TeacherLinkClaimPage"));
@@ -326,6 +327,7 @@ export const AnimatedRoutes = () => {
             {flags.teacherAdminClaim && <Route path="/admin/teachers-unclaimed" element={<PageTransition><AdminTeachersUnclaimed /></PageTransition>} />}
             {flags.teacherAdminClaim && <Route path="/claim/teacher-link/:token" element={<PageTransition><TeacherLinkClaim /></PageTransition>} />}
             <Route path="/admin/organisers" element={<PageTransition><AdminOrganisers /></PageTransition>} />
+            <Route path="/account/flyer-inbox" element={<PageTransition><FlyerInbox /></PageTransition>} />
             <Route path="/ambassador/*" element={<PageTransition><AmbassadorQueue /></PageTransition>} />
             <Route path="/admin/organisers/front-door" element={<PageTransition><AdminFrontDoor /></PageTransition>} />
             <Route path="/invite" element={<PageTransition><InviteRedeem /></PageTransition>} />
