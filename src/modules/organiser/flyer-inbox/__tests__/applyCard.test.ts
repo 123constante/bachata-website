@@ -607,7 +607,7 @@ describe('who the guest is', () => {
   });
   it('a guest for a day that is not used is said, not dropped', async () => {
     guestCard({ people: [], dates: [], date_guests: [{ date: '2027-01-09', names: ['Alex Example'] }] });
-    await openTicked(); await tap('Fri 8 Jan'); await text(/The flyer names Alex Example for Sat 9 Jan only, so that guest is not saved here/);
+    show(); await tap('Fri 8 Jan'); await text(/The flyer names Alex Example for Sat 9 Jan only, so that guest is not saved here/);
   });
   it('left out, and put back', async () => {
     guestCard(); await openTicked(); await tap('Leave Alex Example out'); await text(/Alex Example is left out/);
