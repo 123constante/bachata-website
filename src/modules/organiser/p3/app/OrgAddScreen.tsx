@@ -38,7 +38,9 @@ export function OrgAddScreen() {
   };
 
   const head = <Head title="Add someone" back="Team" to={P3_PATHS.youTeam} />;
-  const say = (line: string) => <div className="oa" data-testid="oa-add">{head}<p className="oa-note" data-testid="add-read-only">{line}</p></div>;
+  // Two or more pages on the login: say which one this is about.
+  const which = a.ctx.organisers.length >= 2 && a.pageName ? <p className="oa-note" data-testid="p3-team-page-name">{a.pageName}</p> : null;
+  const say = (line: string) => <div className="oa" data-testid="oa-add">{head}{which}<p className="oa-note" data-testid="add-read-only">{line}</p></div>;
   if (a.ctx.loading) return <div className="oa">{head}<KitLoading layout="list" onRetry={a.ctx.retry} testId="oa-add-loading" /></div>;
   if (a.ctx.failed) return <div className="oa" data-testid="oa-add">{head}<LoadError onRetry={a.ctx.retry} /></div>;
   if (!a.organiser) return say('Choose a page on Team first.');
@@ -55,6 +57,7 @@ export function OrgAddScreen() {
   return (
     <div className="oa" data-testid="oa-add">
       {head}
+      {which}
       <small className="oa-lab" id="oa-add-role">WHAT WILL THEY DO?</small>
       <div role="radiogroup" aria-labelledby="oa-add-role">
         {ROLES.map((r) => (

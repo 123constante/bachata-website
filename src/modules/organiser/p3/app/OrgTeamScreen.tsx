@@ -24,8 +24,8 @@ export function OrgTeamScreen() {
   if (answer) return <Navigate to={`${P3_PATHS.youTeamAll}?answer=${encodeURIComponent(answer)}`} replace />;
 
   const head = <Head title="Team" back="More" to={P3_PATHS.you} />;
-  if (ctx.loading || (editor && people.isLoading)) return <div className="oa">{head}<KitLoading layout="list" onRetry={ctx.retry} testId="oa-team-loading" /></div>;
   if (ctx.failed) return <div className="oa" data-testid="oa-team">{head}<LoadError onRetry={ctx.retry} /></div>;
+  if (ctx.loading || (editor && people.isLoading)) return <div className="oa">{head}<KitLoading layout="list" onRetry={ctx.retry} testId="oa-team-loading" /></div>;
   if (!org) return <div className="oa" data-testid="oa-team">{head}<p className="oa-note">{YOU.teamNoPage}</p><Link to={P3_PATHS.youAdd} className="oa-pill">Add a page</Link></div>;
   const rows: Row[] = people.data
     ? people.data.people.filter((p) => !p.doorExpired).map((p) => ({ id: p.userId, name: p.name, you: p.isYou, role: p.role === 'door' ? 'Door' : ROLE_LABEL[p.role] }))

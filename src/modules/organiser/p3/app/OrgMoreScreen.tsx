@@ -40,10 +40,10 @@ export function OrgMoreScreen() {
           {viewerRole === 'owner' && paid.interim && <p className="oa-note">{paid.interim}</p>}
         </>
       ) : (
-        <>
+        <div data-testid="oa-more-nopage">
           <div className="oa-card"><b className="oa-big">{NO_PAGE_ADD.title}</b><span>{NO_PAGE_ADD.body}</span></div>
           <Li to={P3_PATHS.youAdd} title={NO_PAGE_ADD.action} end={MORE} testId="oa-more-add" />
-        </>
+        </div>
       )}
       <small className="oa-lab">YOU</small>
       <Li to={organiser ? P3_PATHS.youDetailsFor(organiser.id) : P3_PATHS.youDetails} title="My details" end={MORE} testId="oa-more-details" />

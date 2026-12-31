@@ -36,12 +36,12 @@ describe('R4Shell, flag organiserMatchHome', () => {
   });
   it('flag on, another tab: header stays', () => {
     f.organiserMatchHome = true;
-    view(P3_PATHS.youTeam);
+    view(P3_PATHS.youTeamAll);
     expect(document.querySelector('header')).not.toBeNull();
   });
   it('home-simple A, pill flags on, other tabs: the old R4Header, no Home top bar', () => {
     f.organiserMatchHome = true; pill();
-    for (const p of [P3_PATHS.youTeam, P3_PATHS.you]) {
+    for (const p of [P3_PATHS.youTeamAll, '/account/p3/tickets']) {
       view(p);
       expect(document.querySelector('[data-testid="r4-header"]')).not.toBeNull();
       expect(document.querySelector('[data-testid="r4-home-topbar"]')).toBeNull();

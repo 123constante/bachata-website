@@ -21,11 +21,11 @@ const current = () => tabs().filter((a) => a.getAttribute('aria-current') === 'p
 
 // Organiser app (job A): one bar, Events / Money / More, in place of the two flagged four-tab bars.
 describe('the organiser bar', () => {
-  it('owner: Events, Money (today\u2019s Tickets), More (today\u2019s You)', () => {
+  it('owner: Events, Money, More', () => {
     who.role = 'owner';
     mount(P3_PATHS.home);
     expect(tabs().map((a) => a.textContent)).toEqual(['Events', 'Money', 'More']);
-    expect(tabs().map((a) => a.getAttribute('href'))).toEqual([P3_PATHS.home, `${P3_BASE}/tickets`, P3_PATHS.you]);
+    expect(tabs().map((a) => a.getAttribute('href'))).toEqual([P3_PATHS.home, P3_PATHS.money, P3_PATHS.you]);
   });
   it.each(['manager', 'contributor'])('%s: no Money tab', (role) => {
     who.role = role;
@@ -39,10 +39,10 @@ describe('the organiser bar', () => {
     mount(p);
     expect(current()).toEqual(['more']);
   });
-  it('Events stays current on event pages, Money on /tickets', () => {
+  it('Events stays current on event pages, Money on its own screens and one event\u2019s money', () => {
     who.role = 'owner';
     expect(r4TabOf(`${P3_PATHS.events}/abc`)).toBe('events');
-    expect(r4TabOf(`${P3_BASE}/tickets`)).toBe('money');
+    for (const p of [P3_PATHS.money, P3_PATHS.refunds, `${P3_BASE}/tickets`]) expect(r4TabOf(p)).toBe('money');
     expect(r4TabOf(P3_PATHS.home)).toBe('events');
     mount(`${P3_BASE}/tickets`);
     expect(current()).toEqual(['money']);
