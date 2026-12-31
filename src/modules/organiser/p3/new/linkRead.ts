@@ -79,7 +79,7 @@ function kindOf(format: unknown, mode: unknown): FlyerRead['kind'] {
 }
 
 /** The page's answer in the flyer reader's own shape. A field that is not there, or not usable, stays empty. No prices. */
-function asFlyerRead(p: Raw, venueName: string | null): FlyerRead {
+export function asFlyerRead(p: Raw, venueName: string | null): FlyerRead {
   const rec = isObj(p.recurrence) ? p.recurrence : {};
   const kind = kindOf(p.format, rec.mode);
   const first = day(p.date_iso);

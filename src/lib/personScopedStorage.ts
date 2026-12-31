@@ -39,6 +39,7 @@ export const PERSON_SCOPED_LOCAL_KEYS: readonly string[] = [
   'dancer_app_held_ratings', // dancer-app/screens/nights/heldRatings: ratings held until the profile is finished
   'bc_home_shape', // lib/profileHomeShape: which grey loading shape to draw for this account
   'tonight_tap_v1', // components/tonight/tonightTap: a Join or See who tap waiting for sign-in
+  'course-everyone-draft', // organiser/course/phoneDraft: the course being added, typed text and email
 ];
 
 export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
@@ -75,6 +76,16 @@ const FLYER_DB = 'p3-create-flyer';
 const clearFlyers = () => {
   try {
     window.indexedDB?.deleteDatabase(FLYER_DB);
+  } catch {
+    /* storage blocked: nothing was stored either */
+  }
+};
+
+/** The pictures of a course being added (organiser/course/phoneDraft COURSE_PHOTO_DB). Only a chosen sign-out deletes them. */
+const COURSE_PHOTO_DB = 'course-everyone-photo';
+const clearCoursePhotos = () => {
+  try {
+    window.indexedDB?.deleteDatabase(COURSE_PHOTO_DB);
   } catch {
     /* storage blocked: nothing was stored either */
   }
@@ -129,6 +140,7 @@ export const clearPersonScopedStorage = (): void => {
   clearFrom(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES);
   clearCookies();
   clearFlyers();
+  clearCoursePhotos();
 };
 
 /**
@@ -146,6 +158,7 @@ const SIGN_IN_FLOW_KEYS: ReadonlySet<string> = new Set([
   'invite_prefill_v1',
   'finish_profile_prompt_pending', // armed by the sign-in itself; finish_profile_skipped IS cleared
   'dancer_app_held_ratings', // every entry carries its own user id
+  'course-everyone-draft', // typed before the email step, by whoever is signing in now
 ]);
 
 /** Unsaved typing. An expired session must not lose it (the same person usually signs straight back in). */

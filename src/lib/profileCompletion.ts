@@ -236,6 +236,8 @@ const BANNER_HIDDEN_ON = (pathname: string) =>
   isAccountPath(pathname) ||
   pathname.toLowerCase() === "/app" ||
   pathname.toLowerCase().startsWith("/app/") ||
+  // Adding a course: signing in half way must not leave it for the profile.
+  pathname === "/add-course" ||
   // The teacher way in is a full drawn page with its own one job.
   pathname === "/teach" ||
   pathname.startsWith("/teach/") ||
@@ -311,7 +313,8 @@ export const postLoginDecision = (input: {
   pathname: string;
 }): PostLoginDecision => {
   if (!input.pending) return "none";
-  if (input.pathname === "/auth" || input.pathname.startsWith("/auth/")) return "wait";
+  // A course being added is finished first: the question waits for the next page.
+  if (input.pathname === "/auth" || input.pathname.startsWith("/auth/") || input.pathname === "/add-course") return "wait";
   if (input.status === "loading" || input.status === "signed_out") return "wait";
   if (input.skipped || input.pathname === FINISH_PROFILE_PATH) return "clear";
   return needsFinishing(input) ? "redirect" : "clear";

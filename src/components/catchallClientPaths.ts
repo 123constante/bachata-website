@@ -27,6 +27,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/claim/:token',
   '/start-organiser',
   '/add-events', // flags.organiserDoor: the organiser front door; while off the client redirects to /start-organiser
+  '/add-course', // flags.courseEveryone; while off the client renders its NotFound
   '/teach', // flags.teacherWayIn; while off the client renders its NotFound
   '/teach/questions', // flags.teacherWayIn, as above
   '/teacher-claim/undo/:id', // the owner's claim email links here, flag on or off

@@ -76,6 +76,8 @@ function DoorRedirect({ to }: { to: "/add-events" | "/start-organiser" }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
 }
+// Course for everyone (flags.courseEveryone): its own lazy chunk; off = no route.
+const AddCourse = /* @__PURE__ */ lazyWithRetry(() => import("@/modules/organiser/course/CoursePage"));
 // The teacher way in (flags.teacherWayIn): its own lazy chunk; off = no route.
 const TeachPage = lazyWithRetry(() => import("@/modules/teacher-way-in/TeachPage"));
 const TeachQuestionsPage = lazyWithRetry(() => import("@/modules/teacher-way-in/TeachQuestionsPage"));
@@ -338,6 +340,7 @@ export const AnimatedRoutes = () => {
             {/* The organiser front door. Off: the address opens the old sign-up page and nothing else changes.
                 No PageTransition: its transform + filter would clip the door's position:fixed frame. */}
             <Route path="/add-events" element={flags.organiserDoor ? <OrganiserDoor /> : <DoorRedirect to="/start-organiser" />} />
+            {flags.courseEveryone && <Route path="/add-course" element={<AddCourse />} />}
             {flags.teacherWayIn && <Route path="/teach" element={<TeachPage />} />}
             {flags.teacherWayIn && <Route path="/teach/questions" element={<TeachQuestionsPage />} />}
             {/* Not behind the flag: the email the owner gets about a claim links here. */}
