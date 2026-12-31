@@ -18,6 +18,9 @@ function Row({ to, onGo, title, sub, end, hot, testId }: { to: string; onGo: (to
   );
 }
 
+/** The drawn words count answers, where the other areas count things. */
+const answers = (left: string) => left.replace(/^(\d+) things? left$/, (_m, n: string) => `${n} ${n === '1' ? 'answer' : 'answers'} left`);
+
 /** The organiser app's Switch panel, drawn in the page under the title. Same reads and rows as the sheet other areas open. */
 export function OrgSwitchPanel(p: SwitchSheetProps) {
   const missing = useMissingDetails(useEventChoice().page);
@@ -39,7 +42,7 @@ export function OrgSwitchPanel(p: SwitchSheetProps) {
       {p.state === 'ready' && missing && <Row to={missing.to} onGo={p.onGo} hot title={missing.title} sub={missing.names} end="Add" testId="oa-switch-details" />}
       {p.state === 'ready' && mine.filter((r) => r !== here && r.to).map((r) => (
         <Row key={r.key} to={r.left && r.role === 'dancer' ? FINISH_PROFILE_PATH : r.to as string} onGo={p.onGo} hot={!!r.left} title={r.name || AREAS[r.role].word}
-          sub={r.left ? `${AREAS[r.role].word}. Finish your profile, ${r.left}.` : AREAS[r.role].word} end={r.left ? 'Finish' : MORE} testId={`oa-switch-${r.key}`} />
+          sub={r.left ? `${AREAS[r.role].word}. Finish your profile, ${answers(r.left)}.` : AREAS[r.role].word} end={r.left ? 'Finish' : MORE} testId={`oa-switch-${r.key}`} />
       ))}
       {p.state === 'ready' && more.length > 0 && <small className="oa-lab">ADD A PROFILE</small>}
       {p.state === 'ready' && more.map((r) => {

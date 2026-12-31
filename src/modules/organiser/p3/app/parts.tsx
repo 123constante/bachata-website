@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { RemovedToast } from '../r4/r4Notices';
 import './orgApp.css';
 
 /** A row of the soft look: words left, a short word right. `to` = a link, `onClick` = a button, neither = plain. */
@@ -11,7 +12,30 @@ export function Li({ to, onClick, title, sub, end, hot, testId, disabled }: { to
   return <div className={cls} data-testid={testId}>{body}</div>;
 }
 
-export const MORE = <>&rsaquo;</>;
+/** A row's lone chevron, at the drawn size. */
+export const MORE = <span className="oa-chev">&rsaquo;</span>;
+
+/** The create flow's words for "it went live" (RESULT_COPY.live); the drawing says it shorter. */
+const CREATED_LIVE = 'It is live. Dancers can find it now.';
+
+/** The finished-action message a screen was sent here with. A new live event gets the drawn words. */
+export function AppToast() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const made = (location.state as { p3Toast?: unknown } | null)?.p3Toast === CREATED_LIVE;
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    if (!made) return;
+    setLive(true);
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [made, navigate, location.pathname, location.search]);
+  useEffect(() => {
+    if (!live) return;
+    const t = window.setTimeout(() => setLive(false), 6000);
+    return () => window.clearTimeout(t);
+  }, [live]);
+  return <>{live && <p className="r4-toast" role="status" data-testid="oa-live-toast">Your event is live.</p>}{!made && <RemovedToast />}</>;
+}
 
 /** The pushed screen's title with its way back: the previous screen, else `to` (opened from its address). */
 export function Head({ title, back, to }: { title: string; back: string; to: string }) {

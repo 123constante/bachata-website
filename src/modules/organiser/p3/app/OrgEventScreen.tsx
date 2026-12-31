@@ -23,14 +23,13 @@ import { useSeriesTypes, organiserOfSeries } from '../tickets/data';
 import { P3_PATHS } from '../shell/paths';
 import { useRowOnAnyPage } from '../r4/useRowOnAnyPage';
 import { useEventChoice } from '../r4/EventChoice';
-import { RemovedToast } from '../r4/r4Notices';
 import { nightsOfChoice } from '../r4/r4Nights';
 import { R4CancelSheetV2 } from '../r4/R4CancelSheetV2';
 import { R4NightRefund } from '../r4/R4NightRefund';
 import { refundNightsOf } from '../r4/r4RefundModel';
 import { R4GuestList } from '../r4/R4GuestList';
 import { KitLoading } from '../../ui/StateKit';
-import { Head, Li, LoadError, MORE } from './parts';
+import { AppToast, Head, Li, LoadError, MORE } from './parts';
 
 type View = 'tickets' | 'people' | 'whoin' | 'past' | 'guests';
 const VIEWS: readonly View[] = ['tickets', 'people', 'whoin', 'past', 'guests'];
@@ -160,7 +159,7 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
       )}
       {!tonight && !cancelled && !yesterday && nextDate && !link && <p className="oa-note">{waiting ? 'Still loading this event\u2026' : 'It gets a link once it is live.'}</p>}
       {said && <p className="oa-note" role="status">{said}</p>}
-      <RemovedToast />
+      <AppToast />
       {owner && [...refunds].map(([occurrenceId, date]) => (
         <R4NightRefund key={occurrenceId} seriesId={id} occurrenceId={occurrenceId} date={date} look="app" named={!(cancelled && occurrenceId === nextDate?.id)} />
       ))}
