@@ -51,17 +51,18 @@ function CityButton({ onMap }: { onMap?: boolean }) {
     <>
       {card && createPortal(
         <>
-          {!onMap && (
-            <span style={{ position: 'absolute', left: 10, top: 8, zIndex: 700, maxWidth: 'calc(100% - 60px)', display: 'flex', alignItems: 'baseline', gap: 8, color: '#fff', textShadow: '0 1px 4px #000', pointerEvents: 'none' }}>
-              <b style={{ fontSize: 18, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{flag(city.code)} {city.name}</b>
-              <span style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{[info.today, info.venues].filter(Boolean).join(' \u00b7 ')}</span>
-            </span>
-          )}
+          {/* The city name and "Change city" are one button, in the same corner on both pages. */}
           <button type="button" data-testid="city-chip" aria-haspopup="dialog" aria-label={`Events in ${city.name}. Change city`}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
-            style={{ position: 'absolute', left: onMap ? 12 : 8, bottom: onMap ? 14 : 6, zIndex: 700, minHeight: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, borderRadius: 22, background: 'rgba(10,10,11,.92)', border: '1px solid rgba(255,255,255,.18)', color: '#fff', fontSize: 13, fontWeight: 700 }}>
-            <span aria-hidden="true">&#127760;</span>Change city
+            style={{ position: 'absolute', left: 8, top: 8, zIndex: 700, maxWidth: 'calc(100% - 60px)', minHeight: 44, padding: '0 6px 0 12px', display: 'flex', alignItems: 'center', gap: 10, borderRadius: 22, background: 'rgba(10,10,11,.92)', border: '1px solid rgba(255,255,255,.18)', color: '#fff' }}>
+            <b style={{ fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{flag(city.code)} {city.name}</b>
+            <span style={{ flexShrink: 0, fontSize: 12, fontWeight: 700, padding: '6px 10px', borderRadius: 16, background: 'rgba(255,255,255,.12)' }}>Change city &#9662;</span>
           </button>
+          {!onMap && (
+            <span style={{ position: 'absolute', left: 12, bottom: 14, zIndex: 700, fontSize: 12, color: '#fff', textShadow: '0 1px 4px #000', pointerEvents: 'none' }}>
+              {[info.today, info.venues].filter(Boolean).join(' \u00b7 ')}
+            </span>
+          )}
         </>, card)}
       <CityZoom open={open} onClose={close} cities={many} current={here}
         state={which === 'loading' ? 'loading' : which === 'error' ? 'error' : 'ready'}
