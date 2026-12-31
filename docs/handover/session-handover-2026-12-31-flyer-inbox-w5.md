@@ -34,5 +34,12 @@ Items 1 to 4 of the brief: `newEventPlan.ts`, `NewEventCard.tsx`, `AskCard.tsx`,
 - `VenueSheet` already holds search and "add a venue". `onPick(null)` is "Skip for now": treat it as close.
 - One session is saved, start to end. Say so on the card, and name any DJ or teacher on the flyer that is not saved.
 
+## Pull request: none yet
+`gh pr create` is refused in a cloud session, and the only other way (`gh api`) is forbidden by the worker rules. The text is ready in `docs/handover/flyer-inbox-w5-pr-body.md` and passes both PR checks. No preview address was looked up.
+Do not merge part 1 alone: a flyer that now reads "New event" cannot be opened until item 4 is built.
+
 ## Checks
-See the pull request text in `docs/handover/flyer-inbox-w5-pr-body.md`.
+- tsc run on e1d482c: 0 errors in branch files (`tsconfig.app.json`).
+- The unit suite, eslint, knip, isolation and mojibake results are in the PR text. Run the unit suite as 6 shards, 2 at a time: in one go it takes over 7 minutes. It rewrites line endings in some `.snap` files; restore those.
+- The `.githooks` files are not executable in a fresh clone, so git skips them without an error you would notice.
+- The admin repo cannot be reached from this session, so the pending `not_read` job was not read.
