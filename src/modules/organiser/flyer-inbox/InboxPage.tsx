@@ -1,6 +1,6 @@
 // /account/flyer-inbox: admin only, not linked from anywhere yet.
 import { useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useAuth } from '@/hooks/useAuth';
@@ -9,6 +9,7 @@ import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import '../p3/theme';
 import { RetryButton, StateCard } from '../p3/screens/parts';
+import CardPage from './CardPage';
 import Inbox, { NoAccess } from './Inbox';
 import ShareLanding, { type Landing } from './ShareLanding';
 import { registerShareWorker, type Share } from './shareStore';
@@ -37,6 +38,8 @@ function Held({ share, state, onRetry, onRemove }: { share: Share; state: Sendin
 function AdminInbox({ userId }: { userId: string }) {
   const [params, setParams] = useSearchParams();
   const key = params.get('share');
+  const cardId = params.get('card');
+  const navigate = useNavigate();
   const { shares, states, broken, retry, remove } = useShareUpload(userId, key);
   useEffect(registerShareWorker, []);
 
@@ -71,6 +74,8 @@ function AdminInbox({ userId }: { userId: string }) {
   }
   if (key && !shares) return <StateCard title="Loading" testId="share-loading"><p>One moment.</p></StateCard>;
 
+  // Keyed: another card starts with its own ticks.
+  if (cardId) return <CardPage key={cardId} userId={userId} cardId={cardId} />;
   if (landed) {
     const state = states[landed.key];
     if (state?.s === 'stuck' || state?.s === 'retry') {
@@ -84,7 +89,7 @@ function AdminInbox({ userId }: { userId: string }) {
   return (
     <div className="p3-stack">
       {held.map((x) => <Held key={x.key} share={x} state={states[x.key]} onRetry={retry} onRemove={() => void remove(x.key)} />)}
-      <Inbox userId={userId} />
+      <Inbox userId={userId} onOpen={(id) => navigate(`?card=${encodeURIComponent(id)}`, { state: { fromList: true } })} />
     </div>
   );
 }
