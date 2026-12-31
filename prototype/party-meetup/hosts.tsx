@@ -94,7 +94,8 @@ export const MyPicks = () => {
   );
 };
 
-const toCard = () => document.querySelector('[data-testid="party-chat-list"] .pmu')?.scrollIntoView({ block: 'start' });
+// Only the message list moves: the card is its first row.
+const toCard = () => { const list = document.querySelector('[data-testid="party-chat-list"]'); if (list) list.scrollTop = 0; };
 
 export const ChatRoute = () => {
   const s = useScene();
