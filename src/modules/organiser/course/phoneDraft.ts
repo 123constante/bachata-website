@@ -51,7 +51,7 @@ export function readDraft(text: string | null): CourseDraft | null {
   const s = typeof r.s === 'string' && SCREEN_IDS.includes(r.s) && (live || !LIVE_IDS.includes(r.s)) ? r.s : 'type';
   return {
     ...newDraft(), key: r.key, a, s, chain: r.chain === true, oldDates: r.oldDates === true,
-    hist: Array.isArray(r.hist) ? r.hist.filter((x): x is string => SCREEN_IDS.includes(x as string)) : [],
+    hist: Array.isArray(r.hist) ? r.hist.filter((x): x is string => SCREEN_IDS.includes(x as string) && (!!live || !LIVE_IDS.includes(x as string))) : [],
     from: r.from === 'flyer' || r.from === 'link' ? r.from : '', filled: isObj(r.filled) ? (r.filled as Partial<Answers>) : {},
     stop: STOPS.includes(r.stop as string) ? (r.stop as CourseDraft['stop']) : '', sentTo: typeof r.sentTo === 'string' ? r.sentTo : '',
     photoFrom: r.photoFrom === 'flyer' || r.photoFrom === 'own' ? r.photoFrom : '', pub: pubFrom(r.pub), live,

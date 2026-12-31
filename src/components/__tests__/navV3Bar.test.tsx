@@ -13,7 +13,7 @@ import { MemoryRouter } from 'react-router-dom';
 type AuthStatus = 'resolving' | 'ready' | 'unavailable';
 const auth = vi.hoisted(() => ({ value: { user: null as unknown, isLoading: false, authStatus: 'ready' as AuthStatus } }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
-const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, homePolish: true, navV2: false, navV3: true, signinHint: false, menuV2: false }));
+const flags = vi.hoisted(() => ({ organiserSelfServe: true, searchV5: true, homePolish: true, navV2: false, navV3: true, signinHint: false, menuV2: false, courseEveryone: false }));
 vi.mock('@/lib/featureFlags', () => ({ flags }));
 const city = vi.hoisted(() => ({ slug: 'london-gb' as string | null }));
 vi.mock('@/contexts/CityContext', () => ({ useCity: () => ({ citySlug: city.slug }) }));
@@ -58,6 +58,18 @@ describe('navV3 phone header', () => {
     expect(screen.queryByTestId('nav-v3-bar')).toBeNull();
     expect(container.querySelector('#app-header')?.className).toContain('h-[60px]');
     expect(container.querySelector('#app-header > nav')?.className).toBe('flex items-center gap-2 h-[58px] px-4');
+  });
+
+  it('courseEveryone: a fifth button to the type cards, after Profile; off = the bar as it was', () => {
+    mount();
+    expect(bar().queryByTestId('nav-v3-add-event')).toBeNull();
+    cleanup();
+    flags.courseEveryone = true;
+    mount();
+    flags.courseEveryone = false;
+    const labels = Array.from(screen.getByTestId('nav-v3-bar').querySelectorAll('.nv3-btn b')).map((b) => b.textContent);
+    expect(labels).toEqual(['Raffles', 'Dancers', 'Community', 'Profile', 'Add event']);
+    expect(bar().getByTestId('nav-v3-add-event').getAttribute('href')).toBe('/add-course');
   });
 
   it('flag ON: four labelled buttons in C4 order, bar phone-only, old row computer-only', () => {

@@ -72,9 +72,9 @@ describe('/add-course', () => {
     tap('Next'); await on('check');
     expect(screen.getByText('Your course is ready')).toBeTruthy();
     expect(loadDraft()?.a).toMatchObject({ venueId: 'v1', free: true, photo: true });
-    tap('Publish');
-    expect(onPublish).toHaveBeenCalledTimes(1);
-    expect(onPublish.mock.calls[0][0].key).toBe(loadDraft()?.key);
+    const { key } = loadDraft()!;
+    tap('Publish'); await on('email'); // the email comes first, with the same course behind it
+    expect(loadDraft()).toMatchObject({ key, pub: { want: true, owner: '' } });
     for (const f of [h.rpc, h.invoke, h.send, h.verify]) expect(f).not.toHaveBeenCalled();
   });
 
@@ -82,7 +82,7 @@ describe('/add-course', () => {
     keep({ s: 'check' }, { ...FULL, venue: '', venueId: '' });
     render(page()); await on('check');
     tap('Publish'); await on('venue');
-    expect(onPublish).not.toHaveBeenCalled();
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 
   it('signed out with a flyer: the email code comes first, the photo, link and answers survive, one read is sent', async () => {
