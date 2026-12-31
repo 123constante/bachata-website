@@ -244,7 +244,7 @@ describe('publish', () => {
     visit({ ce: 1 }); await on('check'); tap('Publish');
     await screen.findByRole('button', { name: 'No, add mine' });
     act(() => phone(-1)); await on('addvenue');
-    tap('Use this venue'); await on('check');
+    tap('Use this venue'); await on('venue');
     expect(goes()).toHaveLength(1);
   });
 
