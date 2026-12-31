@@ -47,6 +47,7 @@ import {
   withVaryAccept,
   type ImagesBinding,
 } from "./images";
+import { CHECK_PATH, checkPage, withGeo } from "./geo";
 
 const requestHandler = createRequestHandler(
   // @ts-expect-error virtual module provided by @react-router/dev
@@ -86,6 +87,11 @@ export default class Gateway extends WorkerEntrypoint<Env> {
   }
 
   async #route(request: Request): Promise<Response> {
+    if (new URL(request.url).pathname === CHECK_PATH) return withGeo(request, checkPage());
+    return withGeo(request, await this.#answer(request));
+  }
+
+  async #answer(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const props = resolveHost(url, this.env.CF_HOST_OVERRIDE);
 
