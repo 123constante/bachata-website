@@ -27,6 +27,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 vi.mock('../shareStore', () => ({ loadShares: async () => [], keepEncoded: vi.fn(), removeShare: vi.fn(), registerShareWorker: vi.fn() }));
 
 import InboxPage from '../InboxPage';
+import { linkedOrganiserIds } from '../../shared/selfServeApi';
 import { fetchNights } from '../inboxApi';
 
 const C1 = '11111111-1111-4111-8111-111111111111', C2 = '22222222-2222-4222-8222-222222222222';
@@ -1043,7 +1044,8 @@ describe('an event the calendar does not have', () => {
     expect(new Set(batch.map((e: any) => e.target_id)).size).toBe(1);
     expect(new Set(batch.map((e: any) => e.idempotency_key)).size).toBe(4);
     expect(batch.some((e: any) => 'expected_version' in e)).toBe(false);
-    expect(batch[0].command.payload).toMatchObject({ name: 'Zumba Aqua', format: 'one_off', default_start_date: '2027-01-22', default_venue_id: 'v1', default_city_id: 'city1', payment_methods: 'door', default_description: 'Splash.', organiser_ids: ['org1'] });
+    expect(batch[0].command.payload).toMatchObject({ name: 'Zumba Aqua', format: 'one_off', default_start_date: '2027-01-22', default_venue_id: 'v1', default_city_id: 'city1', payment_methods: 'door', default_description: 'Splash.' });
+    expect(linkedOrganiserIds(batch[0].command.payload)).toEqual(['org1']);
     expect(batch[1].command.payload.default_cover_image_url).toBe('https://pub/new.webp');
     expect(JSON.stringify(batch[2])).toContain('"start_time":"20:00","end_time":"23:30"');
     expect(JSON.stringify(batch)).not.toMatch(/pass|price|ticket/i);
@@ -1103,7 +1105,7 @@ describe('an event the calendar does not have', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dry' } });
     expect(screen.queryByRole('button', { name: /Pool People/ })).toBeNull();
     await tap(/Dry Land/); await tap('Go live'); await text(/^Live:/);
-    expect(sent()[0][0].command.payload.organiser_ids).toEqual(['org2']);
+    expect(linkedOrganiserIds(sent()[0][0].command.payload)).toEqual(['org2']);
   });
   it('the organisers do not load: said, typed values stay, Try again works', async () => {
     pages = { data: null, error: { message: 'x' } };

@@ -1,34 +1,87 @@
-**PARTIAL: do not merge as W5.** Only item 5 of the brief (which event a flyer is for) is built. The new event card, organiser pick, "not sure" and "could not read" cards are not started. What is left, and three questions for the owner: `docs/handover/session-handover-2026-12-31-flyer-inbox-w5.md`.
-
 ## Summary
-- Two names whose day, month or time words disagree ("Bachata Fridays" / "Bachata Saturdays") are never a sure match, even when the date, venue and organiser agree.
-- Two names that share only a kind-of-night word ("Moonlight Social" / "Sunday Social") are no longer alike. Such a flyer reads as "New event" instead of "Which event is it?".
-- The same venue on the same day still asks, because that is a real candidate.
+- An admin can put a brand new event live from a flyer, for one date or every week: name, date, times, venue, description, organiser and guests. One all-or-nothing save makes the event, adds the picture and programme, puts it live and closes the flyer.
+- "Which event is this flyer for?" now offers "It is a new event". A flyer that could not be read can be put on an event or made into a new one, with empty boxes.
+- A "New event" row opens. Monthly, course and festival flyers open today's create screens with the picture.
+- Names whose day or time words disagree are never a sure match, and "Moonlight Social" with nothing like it on the calendar reads as new.
 
-"New event" rows still do not open: that is item 4, not built. Until it is, a flyer that moves from "Which event is it?" to "New event" can no longer be opened from the inbox. **This is a step back if merged alone.**
+**Needs the database job that lets a never-read or failed flyer be saved.** It is not on production yet (read 2026-12-31). Until then an unread flyer answers "This flyer could not be read, so it cannot be saved yet. Try reading it again." and keeps everything typed. Flyers that were read do not need it.
+
+### Choices to check
+- Organiser and guest are on the same card as the boxes, not a second screen. There is one Go live button.
+- One session is saved, start to end. When the flyer names several, the card says so.
+- After Go live the card stays, with "See the event" and "Next flyer", because the saved line in the list cannot hold a link.
+- No price is read, shown or saved. Payment is "at the door", as the brief says.
+
+### From the save to the live pages (read in the live functions, not run)
+| Fact | Saved as | Event page | Calendar |
+| --- | --- | --- | --- |
+| Name | `series.upsert` name | snapshot from `event_view_p5` | `get_calendar_events_v2`: series name, unless the date has its own title |
+| Date | `default_start_date`, or the weekly rule | the event's dates | `event_occurrence_p5.occurrence_date` |
+| Times | one programme session | the session, and the date's hours | session times, and the date's start and end |
+| Venue, city | `default_venue_id`, `default_city_id` | snapshot | joins on `venues` and `cities` |
+| Organiser | the organiser list, one page | snapshot | first organiser in the list |
+| Picture | `default_cover_image_url` | snapshot | `_occurrence_flyer_v1` |
+| Description | `default_description` | snapshot | not shown |
+| Live | `series.set_lifecycle` | `resolve_public_event_ref_v1` finds a live event by its id | live events only |
+
+For the event page I read the entry function and the id lookup, not every line of the snapshot builder.
 
 ## Verified on real data
-- Shapes surveyed: the 55 names of live and paused events, compared old rule against new rule (3192 comparisons, 3162 the same, 30 changed). An event's own name, its name with a day and time, and its name with "Winter Edition" gave the same answer as before for all 55. 20 changes are wrong "sure" matches between five "... Salsa & Bachata" events, which now ask. 10 are flyers that asked and now read as new. The inbox holds 1 real card.
-- Checks run: see the table below.
-- NOT verified: the real card's own match was not run. Create plus go live in one batch was read in the live functions, not run (read-only access).
+- Shapes surveyed: 1 inbox card on production (weekly, read, both times, no organiser named, sessions class and social); 56 organiser pages, 53 of them live, no two live pages with the same name; 81 venues. Earlier for match.ts: 55 live and paused event names, 3192 comparisons, 30 changed.
+- Checks run: 621 flyer-inbox tests; the live text of the batch, programme and apply functions; the table below.
+- NOT verified: no save was made on production (read-only access), so create plus go live in one batch is proven by reading only. The real card was not opened in the new screens.
+
+## Phone QA
+- Sizes checked: 390x844 and 320x844, nothing spills sideways
+- Walked: inbox, new event (Change venue, venue sheet, guest pick, Go live, live card), no organiser, all organisers, could not read, blank new event, not sure, search, monthly to the create screens. Fake server, made-up data
+- Not verified: a real phone, a real sign-in, adding a new venue in the browser, a production build preview
 
 | CI job / check | Result |
 | --- | --- |
-| New tests on the old code | 6 of 18 fail, as they should |
-| flyer-inbox tests | all pass (one shareUpload test failed once in the first full run, before any change, and passed since) |
-| `npm run test:unit` | 49407 pass, 17 fail in 5 files this change does not touch: 12 need a Supabase key this sandbox lacks ("Invalid API key"), 5 in `integrityCouldNotRun.test.ts` need typescript in a temp folder. Not re-run on main |
-| `tsc -p tsconfig.app.json` | 0 errors in branch files (27 elsewhere; the one naming this area is a missing generated route type) |
-| eslint on the 2 files | pass |
-| `check-knip.mjs`, `check:dancer-area-isolation`, `check:mojibake` | pass |
-| Browser walk, e2e, full lint chain, integrity job | not run |
-| Git hooks | did not run: `.githooks` files are not executable in this clone |
+| Unit tests, 6 shards | 49462 pass, 17 fail in 5 files this change does not touch: 12 need a real Supabase key, 5 in `integrityCouldNotRun.test.ts` (the same 17 as the first part of this branch). Run just before the city check and a test-only lint fix; not run on main |
+| flyer-inbox tests (on the last code) | 621 pass |
+| Typecheck (`tsconfig.app.json`) | 0 errors in branch files |
+| eslint on the folder | 0 errors, 3 warnings in `parts.tsx`, not changed here |
+| knip, dancer-area isolation, mojibake, `check-integrity.sh`, image widths, legacy tables, legacy RPCs, P3 specs, entry points, going RPCs | pass |
+| `lint:architecture`, `check:images` (strict), `check:onboarding-write-doors`, `check:rpc-typing`, `check:wallclock-brand` | red, with the same findings on main |
+| `check:p3-refusal-reasons` | cannot run here, same on main |
+| Build, chunk cycles | pass |
+| `check:bundle-budget`, `check:doc-weight` | red here and on main (the budget guard cannot read `vite.config.ts`), so bundle size was not measured |
+| `check:lazy-route-css` | red here and on main, 44 findings each. One differs: a shared style file is named `V2Sheet` here and `ClassInvites` on main |
+| `check:first-load-requests` | cannot measure here (no `index.html` in the build) |
+| e2e smoke, lighthouse, contract checks against the database | not run |
 
-Build rules: 1 to 3, 6, 7: n/a (no save, screen, typed input or guard changed). 4: `match.test.ts`, "over 100 other socials", "no name read". 5: `matchFlyer` callers (`toRow`, `stageOf`, `canOpen`, `newerFor`) are unchanged and take the same three answers.
+### Tests changed
+- `changePlan.test.ts`: "a new event" now opens (allowed in the brief). A second case, "a pick made for one event on the flyer is not used for another", expected `ask` for a flyer with no match; that is now `new` for the same reason.
+- `applyCard.test.ts`: one case said the picker never offers "new event". It now must.
+
+### Build rules
+1. Busy lock `once()`, card version, same event id and keys for each card: "two taps", "the answer is lost", "saved or changed on another phone". Boxes are locked while saving.
+2. n/a (nothing merged, erased or moved).
+3. "the organisers do not load", "no signal", names lookup failed.
+4. `newEventPlan.test.ts`: empty, past, today, after midnight, clock change, over 100 organisers.
+5. Every caller of `sendReady` now sends straight from the card; a failed card keeps its status.
+6. "everything typed stays" after refusal, no signal, reload, and picking another event and back.
+7. n/a.
 
 | Button | Destination | Prototype / OLD |
 | --- | --- | --- |
-| none added | | the four prototype screens are still to build |
+| New event row | new event card | prototype |
+| Not new? Pick the event it belongs to | search | prototype |
+| Change, venue rows, Search all venues, Add a new venue | venue list, venue sheet | prototype |
+| Organiser rows, Search all organisers | picked, full list | prototype |
+| Guest rows, Add a new person | picked, name box | prototype |
+| Go live | live card | prototype |
+| See the event, Next flyer | public event page, next card | asked for in the brief |
+| It is a new event | new event card | prototype |
+| Try reading it again | reads again | prototype |
+| Open and check it | create screens | prototype (its destination is today's create screens) |
+
+- [x] New event
+- [x] Organiser pick
+- [x] Not sure which event
+- [x] Could not read
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_01WoGkiCB17Jd9VpCvqn8k62
+https://claude.ai/code/session_01WoGkiDnTLunR6qGzbvChws
