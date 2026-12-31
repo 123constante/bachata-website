@@ -45,7 +45,8 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
     L.tileLayer(TILE_REF_URL, { maxNativeZoom: 16 }).addTo(map);
     // Cities close together merge into one dot until it is tapped.
     const group = L.markerClusterGroup({
-      maxClusterRadius: 60, showCoverageOnHover: false,
+      // Zoomed in, the name pills are wider than the dots are apart, so merge from further away.
+      maxClusterRadius: (zoom: number) => (zoom < 4 ? 60 : 100), showCoverageOnHover: false,
       // The dot holding the current city says so, so the visitor still sees where they are.
       iconCreateFunction: (cl) => (here && cl.getAllChildMarkers().some((m) => m.options.title === here.name)
         ? dot(`${flag(here.code)} ${esc(here.name)} +${cl.getChildCount() - 1}`, true)
