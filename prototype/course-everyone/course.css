@@ -1,0 +1,63 @@
+/* Only what the approved drawing adds to the real parts. Colours are the p3 tokens; every size is px. */
+.ce-frame.p3-ob { position: static; height: auto; min-height: calc(100dvh - 120px); overflow: visible; container-type: normal; z-index: auto; }
+.ce-frame .p3-ob-main { overflow: visible; }
+.ce-frame .p3-ob-foot { position: sticky; bottom: 0; z-index: 5; }
+.ce-frame .p3-ob-prog { visibility: visible; }
+.ce-frame .p3-ob-main > * { flex-shrink: 0; }
+.ce-frame .p3-ob-inp { box-sizing: border-box; min-width: 0; }
+.ce-home { background: var(--bg); color: var(--fg); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; min-height: 60dvh; font-family: var(--font-ui); }
+.ce-map { border-radius: 20px; background: #17181b; color: #a3a9b3; min-height: 330px; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; font-size: 14px; }
+.ce-line.p3-ob-btn { background: transparent; border: 1px solid var(--line-strong); color: var(--fg); }
+.ce-why { margin: 0; font-size: 13px; color: var(--mut); text-align: center; }
+.ce-h { margin: 6px 0 0; font-size: 16px; font-weight: 700; }
+.ce-sel { outline: 2px solid var(--fg); }
+.ce-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ce-chips button, .ce-days button, .ce-step button { border: 1px solid var(--line-strong); background: var(--card); color: var(--fg); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.ce-chips button { min-height: 44px; border-radius: 999px; padding: 0 16px; }
+.ce-chips button[aria-pressed="true"], .ce-days button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); }
+.ce-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ce-days button { min-height: 46px; border-radius: 14px; padding: 0; font-size: 12px; }
+.ce-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ce-two label { min-width: 0; }
+.ce-frame .ce-two input[type="time"] { padding: 0 10px; }
+.ce-card { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.ce-big { font-size: 20px; overflow-wrap: anywhere; }
+.ce-center { display: flex; align-items: center; justify-content: center; color: var(--mut); }
+.ce-step { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.ce-step button { width: 52px; height: 52px; border-radius: 50%; font-size: 26px; }
+.ce-step button:disabled { opacity: .3; }
+.ce-step b { font-size: 46px; min-width: 64px; text-align: center; }
+.ce-dashed, .ce-photo { min-height: 52px; border: 1px dashed var(--gold-fg); border-radius: 15px; background: var(--card); color: var(--gold-fg); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ce-photo { min-height: 190px; border-radius: 20px; display: flex; align-items: center; justify-content: center; }
+.ce-photo.got { border: 0; background: linear-gradient(135deg, #c9b8a8, #8a7d71); color: #fff; }
+.ce-card .ce-photo { min-height: 120px; }
+.ce-hero { border: 2px dashed var(--gold); border-radius: 24px; background: var(--card); padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.ce-stage { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ce-fly { width: 110px; height: 150px; flex: none; border-radius: 9px; background: linear-gradient(160deg, #2a0a2b, #a12a4b 55%, #f0703a); color: #fff; padding: 9px; font-size: 8px; line-height: 1.25; display: flex; flex-direction: column; justify-content: space-between; text-align: left; position: relative; overflow: hidden; }
+.ce-fly b { font-size: 16px; line-height: 1; text-transform: uppercase; }
+.ce-mini { width: 100px; height: 136px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 9px; display: flex; flex-direction: column; gap: 8px; }
+.ce-mini u { height: 38px; border-radius: 7px; background: linear-gradient(160deg, #2a0a2b, #a12a4b 55%, #f0703a); }
+.ce-mini i, .ce-page i { display: block; height: 9px; border-radius: 9px; background: #d9cdc1; }
+.ce-mini em { font-style: normal; font-size: 10px; color: var(--mut); margin-top: auto; }
+.ce-or { text-align: center; color: var(--mut); font-size: 14px; }
+.ce-build { display: flex; gap: 12px; align-items: center; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 0; cursor: pointer; }
+.ce-page { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 7px; }
+.ce-page em { font-style: normal; font-size: 12px; color: var(--gold-fg); font-weight: 600; }
+.ce-page small { font-size: 12px; color: var(--mut); }
+.ce-web { width: 124px; height: 168px; flex: none; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); padding: 8px; font-size: 9px; overflow: hidden; overflow-wrap: anywhere; }
+.ce-fly.scan::after { content: ""; position: absolute; left: 0; right: 0; top: 40%; height: 30%; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.55)); border-bottom: 2px solid #fff; }
+.ce-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--card2); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.ce-f:last-child { border-bottom: 0; }
+.ce-f .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ce-f small { display: block; color: var(--mut); font-size: 12px; }
+.ce-f b { font-size: 15px; font-weight: 600; }
+.ce-f.gap b { color: var(--gold-fg); }
+.ce-ok, .ce-add { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.ce-ok { background: var(--ok-fg); color: #fff; }
+.ce-add { background: var(--gold); color: var(--btnfg); }
+.ce-links { display: flex; justify-content: space-around; flex-wrap: wrap; }
+.ce-kit .org-state-kit, .ce-kit.org-theme { background: transparent; }
+.ce-tabs.r4-tabs { z-index: 6; }
+.ce-tabs .r4-tab { border: 0; background: none; font-family: inherit; }
+.p3-ob-layer textarea.p3-ob-inp { min-height: 120px; }
+.ce-kit .org-sk { background: var(--card2); }
