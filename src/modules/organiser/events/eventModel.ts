@@ -27,6 +27,8 @@ import { MAX_UPCOMING, endWithinCap, type CapInput } from './dateCap';
 import { ownerOneDate, scheduleView } from './schedule';
 
 export interface EventWorkspace extends SeriesWorkspace {
+  /** `timezone`: event_series_p5.timezone as stored; the door screens' clock. */
+  series: SeriesWorkspace['series'] & { timezone?: string | null };
   musicStyles: string[];
   gallery: string[];
   videoUrls: string[];
@@ -85,8 +87,10 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is
 export function parseEventWorkspace(raw: unknown): EventWorkspace {
   const root = raw as { series?: { series?: Record<string, unknown> }; meta?: { has_more?: unknown; total?: unknown; class_count?: unknown; last_class_date?: unknown } } | null;
   const row = (root?.series?.series ?? {}) as Record<string, unknown>;
+  const base = parseWorkspace(raw);
   return {
-    ...parseWorkspace(raw),
+    ...base,
+    series: { ...base.series, timezone: typeof row.timezone === 'string' ? row.timezone : null },
     musicStyles: strings(row.default_music_styles),
     gallery: strings(row.gallery),
     videoUrls: strings(row.video_urls),

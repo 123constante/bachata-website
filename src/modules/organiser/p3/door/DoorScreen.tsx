@@ -65,13 +65,14 @@ export function DoorScreen({ r4 = false }: { r4?: boolean }) {
   // A later retry (back to the tab, signal back) reports "pending" again: an open scanner is never taken away for it.
   const [doorShown, setDoorShown] = useState<string | null>(null);
   const waiting = ws.isPending && ws.fetchStatus === 'fetching' && doorShown !== seriesId;
-  const closed = ws.data && nightNotOpenYet(listedNights(ws.data.dates), { festival: ws.data.series.format === 'festival', hasMore: ws.data.hasMore });
+  const zone = ws.data?.series.timezone;
+  const closed = ws.data && nightNotOpenYet(listedNights(ws.data.dates), { festival: ws.data.series.format === 'festival', hasMore: ws.data.hasMore, zone });
   if (waiting) return <DoorNotice seriesId={seriesId} line={<>Loading&hellip;</>} />;
   if (closed) {
     return <DoorNotice seriesId={seriesId} nightName={ws.data?.series.name} testId="door-not-open" title="NOT OPEN YET" line={<>Check in opens on {nightWord(closed.date)}.</>} />;
   }
   if (doorShown !== seriesId) setDoorShown(seriesId);
-  return <Door seriesId={seriesId} nightName={ws.data?.series.name} r4={r4} />;
+  return <Door seriesId={seriesId} nightName={ws.data?.series.name} zone={zone} r4={r4} />;
 }
 
 /** The door with no camera, code box or list: the first load, and days before the night. */
@@ -116,8 +117,8 @@ interface Undo { ticketId: string; name: string | null; text: string; phase: 're
 export function Door({ seatOnly = false, ...p }: DoorProps & { seatOnly?: boolean }) {
   return <SeatOnly.Provider value={seatOnly}><DoorInner {...p} /></SeatOnly.Provider>;
 }
-interface DoorProps { seriesId: string; deps?: ScannerDeps; shortCodes?: boolean; nightName?: string | null; r4?: boolean }
-function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, nightName = null, r4 = false }: DoorProps) {
+interface DoorProps { seriesId: string; deps?: ScannerDeps; shortCodes?: boolean; nightName?: string | null; zone?: string | null; r4?: boolean }
+function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, nightName = null, zone, r4 = false }: DoorProps) {
   const seat = useContext(SeatOnly);
   const { user } = useAuth();
   const uid = user?.id;
@@ -162,6 +163,8 @@ function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, 
   const notAllowed = list.data?.result === 'not_allowed' || shown?.kind === 'not_allowed';
   const noneSold = list.data?.result === 'ok' && list.data.totalCount === 0;
   const out = signedOut || isSignedOut(list.error);
+  // The answer's clock words ("Scanned at 21:42") are read on the event's clock.
+  const zoned = shown?.c ? { ...shown, c: { ...shown.c, zone } } : shown;
 
   const run = useCallback(async (code: string, call: () => Promise<CheckIn>, from: Tab = 'scan', ticketId: string | null = null) => {
     // one check at a time, whatever started it: no double submit
@@ -319,7 +322,7 @@ function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, 
           </div>
         ) : tab === 'scan' ? (
           <ScanTab
-            video={video} cam={cam} counts={shownCounts} shown={shown} busy={busy} notAllowed={notAllowed}
+            video={video} cam={cam} counts={shownCounts} shown={zoned} busy={busy} notAllowed={notAllowed}
             noneSold={noneSold} seriesId={seriesId} act={act} codeInput={codeInput} onCode={submitCode} shortCodes={shortCodes}
             startCamera={startCamera} tries={denials} openList={() => setTab('list')}
             recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} r4={r4}
@@ -328,8 +331,8 @@ function DoorInner({ seriesId, deps = browserDeps, shortCodes = ticketDoorCode, 
           <ListTab
             retryCamera={() => { setTab('scan'); startCamera(); }}
             recheck={recheck} rechecking={rechecking} recheckNote={recheckNote}
-            list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={submitCode} act={act} seriesId={seriesId}
-            shortCodes={shortCodes} pendingId={pendingId} onCheckIn={checkInRow} notAllowed={notAllowed} r4={r4}
+            list={list} shown={zoned} cam={cam} busy={busy} codeInput={codeInput} onCode={submitCode} act={act} seriesId={seriesId}
+            shortCodes={shortCodes} pendingId={pendingId} onCheckIn={checkInRow} notAllowed={notAllowed} r4={r4} zone={zone}
           />
         )}
       </main>
@@ -576,20 +579,20 @@ interface ListProps {
   shown: Shown | null; cam: CameraState; busy: boolean;
   codeInput: React.RefObject<HTMLInputElement>; onCode: (code: TypedCode) => void; act: (a: NextAction) => void; seriesId: string;
   shortCodes: boolean; pendingId: string | null; onCheckIn: (ticketId: string) => void; notAllowed: boolean;
-  retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; r4?: boolean;
+  retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; r4?: boolean; zone?: string | null;
 }
 
-function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, shortCodes, pendingId, onCheckIn, notAllowed, retryCamera, recheck, rechecking, recheckNote, r4 = false }: ListProps) {
+function ListTab({ list, shown, cam, busy, codeInput, onCode, act, seriesId, shortCodes, pendingId, onCheckIn, notAllowed, retryCamera, recheck, rechecking, recheckNote, r4 = false, zone }: ListProps) {
   const [q, setQ] = useState('');
   const searchId = useId();
   const rows = list.data?.rows;
   const term = q.trim().toLowerCase();
   const hits = useMemo(() => (term ? (rows ?? []).filter((r) => (r.firstName ?? '').toLowerCase().includes(term)) : rows ?? []), [rows, term]);
   const offline = shown?.kind === 'no_signal';
-  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString()) : null;
+  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString(), undefined, zone) : null;
   const seat = useContext(SeatOnly);
   if (flags.organiserLookNight) {
-    return <ListFaceV2 list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={onCode} act={act} seriesId={seriesId} shortCodes={shortCodes} pendingId={pendingId} onCheckIn={onCheckIn} notAllowed={notAllowed} retryCamera={retryCamera} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
+    return <ListFaceV2 zone={zone} list={list} shown={shown} cam={cam} busy={busy} codeInput={codeInput} onCode={onCode} act={act} seriesId={seriesId} shortCodes={shortCodes} pendingId={pendingId} onCheckIn={onCheckIn} notAllowed={notAllowed} retryCamera={retryCamera} recheck={recheck} rechecking={rechecking} recheckNote={recheckNote} seat={seat} />;
   }
 
   const top = (

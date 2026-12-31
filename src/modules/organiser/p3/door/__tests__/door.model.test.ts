@@ -86,6 +86,19 @@ describe('londonClock', () => {
     expect(londonClock(null, now)).toBeNull();
     expect(londonClock('nope', now)).toBeNull();
   });
+  it.each([
+    ['Mumbai', 'Asia/Kolkata', '02:12', '02:12 on 2 July'],
+    ['New York', 'America/New_York', '16:42', '16:42'],
+    ['UTC counts as London', 'UTC', '21:42', '21:42'],
+    ['unknown counts as London', 'Not/AZone', '21:42', '21:42'],
+  ])('%s: the event\u2019s clock and its today', (_n, zone, sameDay, fromLondonEvening) => {
+    const iso = '2026-07-01T20:42:00Z';
+    expect(londonClock(iso, new Date(iso), zone)).toBe(sameDay);
+    expect(londonClock(iso, new Date('2026-07-01T18:00:00Z'), zone)).toBe(fromLondonEvening);
+  });
+  it('the already-in line reads the zone the screen adds', () => {
+    expect(RESULT_TABLE.already_in.sub(reply({ result: 'already_in', zone: 'Asia/Kolkata' }))).toMatch(/^Scanned at 0\d:\d\d/);
+  });
 });
 
 describe('counterText', () => {

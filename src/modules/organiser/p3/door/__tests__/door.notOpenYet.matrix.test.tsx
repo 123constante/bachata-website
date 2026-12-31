@@ -31,10 +31,10 @@ describe('nightNotOpenYet', () => {
   ] as const)('%s', (_n, nights, o, want) => expect(nightNotOpenYet([...nights], o, NOW)?.id ?? null).toBe(want));
 });
 
-const read = (date: string) => ({
+const read = (date: string, timezone: string | null = null) => ({
   isPending: false, fetchStatus: 'idle',
   data: {
-    series: { name: 'Made-up Night', format: 'weekly' }, hasMore: false,
+    series: { name: 'Made-up Night', format: 'weekly', timezone }, hasMore: false,
     dates: [{ id: 'a', occurrence_date: date, materialised_start_utc: `${date}T19:30:00+00:00`, lifecycle_status: 'scheduled' }],
   },
 });
@@ -63,6 +63,18 @@ describe('live door screen before the night', () => {
     show();
     expect(screen.queryByTestId('door-not-open')).toBeNull();
     expect(screen.getByTestId('door-tab-scan')).toBeTruthy();
+  });
+  it('Mumbai: open once the night\u2019s day has started there, while London would still wait', () => {
+    vi.setSystemTime(new Date('2027-01-01T20:00:00Z'));
+    ws.current = read('2027-01-02', 'Asia/Kolkata');
+    show();
+    expect(screen.queryByTestId('door-not-open')).toBeNull();
+  });
+  it('New York: not open yet while London is already on the day', () => {
+    vi.setSystemTime(new Date('2027-01-02T02:00:00Z'));
+    ws.current = read('2027-01-02', 'America/New_York');
+    show();
+    expect(screen.getByTestId('door-not-open').textContent).toContain('Sat 2 January');
   });
   it('a failed event read: the door as before', () => {
     ws.current = { isPending: false, fetchStatus: 'idle', isError: true, data: undefined };

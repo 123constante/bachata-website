@@ -230,7 +230,7 @@ export function ScanFaceV2(p: ScanFaceV2Props) {
 export interface ListFaceV2Props {
   list: { data?: DoorList; isPending: boolean; isError: boolean; refetch: () => unknown; isFetching: boolean };
   shown: ShownV2 | null; cam: CameraState; busy: boolean; codeInput: RefObject<HTMLInputElement>; onCode: (c: TypedCode) => void; act: (a: NextAction) => void; seriesId: string;
-  shortCodes: boolean; pendingId: string | null; onCheckIn: (id: string) => void; notAllowed: boolean; retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; seat: boolean;
+  shortCodes: boolean; pendingId: string | null; onCheckIn: (id: string) => void; notAllowed: boolean; retryCamera: () => void; recheck: () => void; rechecking: boolean; recheckNote: string | null; seat: boolean; zone?: string | null;
 }
 
 export function ListFaceV2(p: ListFaceV2Props) {
@@ -240,7 +240,7 @@ export function ListFaceV2(p: ListFaceV2Props) {
   const rows = list.data?.rows;
   const term = q.trim().toLowerCase();
   const hits = useMemo(() => (term ? (rows ?? []).filter((r) => (r.firstName ?? '').toLowerCase().includes(term)) : rows ?? []), [rows, term]);
-  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString()) : null;
+  const loadedAt = list.data ? londonClock(new Date(list.data.loadedAt).toISOString(), undefined, p.zone) : null;
   const card = (testId: string, title: string, note: string, btn: ReactNode) => (
     <Page><div data-testid={testId}><h2 className="wk-door-h">{title}</h2><p className="nb-why">{note}</p>{btn}</div></Page>
   );

@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 const fl = vi.hoisted(() => ({ organiserLookNight: false, organiserTicketing: true, organiserRaffleLive: true }));
 vi.mock('@/lib/featureFlags', () => ({ flags: fl }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
-vi.mock('@/lib/londonDate', () => ({ londonTodayKey: () => '2026-12-01' }));
+vi.mock('@/lib/londonDate', async (orig) => ({ ...(await orig<typeof import('@/lib/londonDate')>()), londonTodayKey: () => '2026-12-01' }));
 
 const door = vi.hoisted(() => ({ fn: vi.fn() }));
 vi.mock('../../door/data', async (orig) => ({ ...(await orig<typeof import('../../door/data')>()), fetchDoorList: (...a: unknown[]) => door.fn(...a) }));

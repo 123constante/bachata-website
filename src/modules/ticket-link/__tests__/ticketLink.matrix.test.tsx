@@ -24,7 +24,7 @@ const DATES = [date('n3', '2027-01-05'), date('n2', '2026-12-29'), date('n1', '2
 const row = (o: Any = {}): Any => ({ ticket_id: 't1', first_name: 'Alex', quantity_in_order: 1, ticket_type_name: 'Door and class', checked_in_at: null, ...o });
 const FAIL = { data: null, error: { message: 'Failed to fetch' } };
 
-interface World { ticket?: Any | null | 'fail' | 'out'; type?: Any | null | 'fail'; list?: Any | 'fail'; dates?: Any[]; format?: string; program?: Any[]; hasMore?: boolean; ws?: 'fail'; seats?: Any[] | 'fail'; check?: Any | 'fail' | Promise<unknown>; undo?: Any | 'fail' }
+interface World { ticket?: Any | null | 'fail' | 'out'; type?: Any | null | 'fail'; list?: Any | 'fail'; dates?: Any[]; format?: string; program?: Any[]; hasMore?: boolean; zone?: string; ws?: 'fail'; seats?: Any[] | 'fail'; check?: Any | 'fail' | Promise<unknown>; undo?: Any | 'fail' }
 let w: World;
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const answer = (r: string): Any => ({ result: r, ticket_type_name: 'Door and class', first_name: 'Alex', quantity: 1, checked_in_at: '2026-12-29T21:14:00Z', checked_in_by_first_name: 'Sam', in_count: 1, total_count: 2 });
@@ -48,7 +48,7 @@ beforeEach(() => {
     const give = (v: unknown) => (v === 'fail' ? FAIL : { data: v, error: null });
     if (fn === 'ticket_door_list_v3') return give(w.list);
     if (fn === 'my_door_seats_v1') return give(w.seats === 'fail' ? 'fail' : { result: 'ok', rows: w.seats });
-    if (fn === 'admin_event_workspace_p5') return w.ws === 'fail' ? FAIL : give({ series: { series: { id: SER, name: 'Tuesday Bachata Social', format: w.format, lifecycle_status: 'active', version: 1 }, program: w.program ?? [], organisers: [] }, occurrences: w.dates, meta: { version: 1, has_more: !!w.hasMore } });
+    if (fn === 'admin_event_workspace_p5') return w.ws === 'fail' ? FAIL : give({ series: { series: { id: SER, name: 'Tuesday Bachata Social', format: w.format, timezone: w.zone ?? null, lifecycle_status: 'active', version: 1 }, program: w.program ?? [], organisers: [] }, occurrences: w.dates, meta: { version: 1, has_more: !!w.hasMore } });
     if (fn === 'ticket_check_in_v3') return give(await w.check);
     if (fn === 'ticket_undo_check_in_v1') return give(w.undo);
     throw new Error(`unexpected rpc ${fn}`);
@@ -110,6 +110,28 @@ describe('staff view x ticket shape', () => {
     open();
     const text = await settle('staff');
     expect(text.includes('Sun 27 December')).toBe(hasDays);
+  });
+  // NOW = 29 December 21:30Z: 30 December 03:00 in Mumbai, 29 December 16:30 in New York.
+  const next = [date('n2', '2026-12-30'), DATES[2]];
+  const used = { ...none, rows: [row({ checked_in_at: '2026-12-29T21:14:00Z' })] };
+  it.each([
+    ['London, tomorrow night: not open yet', () => ({ dates: next }), 'NOT OPEN YET'],
+    ['Mumbai, the same night is today there: open', () => ({ zone: 'Asia/Kolkata', dates: next }), 'Wed 30 December'],
+    ['New York, tomorrow night: not open yet', () => ({ zone: 'America/New_York', dates: next }), 'NOT OPEN YET'],
+    ['Mumbai, a 14:00 start on the 29th is over', () => ({ zone: 'Asia/Kolkata', dates: [date('n2', '2026-12-29', '2026-12-29T14:00:00+00:00')], list: { result: 'ok', rows: [], truncated: false } }), 'WRONG NIGHT'],
+    ['Mumbai scan time', () => ({ zone: 'Asia/Kolkata', list: used }), 'Checked in at 02:44'],
+    ['New York scan time', () => ({ zone: 'America/New_York', list: used }), 'Checked in at 16:14'],
+  ] as Array<[string, () => World, string]>)('event clock: %s', async (_n, world, words) => {
+    w = { ...w, ...world() };
+    open();
+    expect(await settle('staff')).toContain(words);
+  });
+  it('event clock: the tap\u2019s answer reads the scan time in New York', async () => {
+    w = { ...w, zone: 'America/New_York', check: answer('already_in') };
+    open();
+    await settle('staff');
+    fireEvent.click(btn('Check in')!);
+    expect(await settle('result')).toContain('Scanned at 16:14 by Sam');
   });
   it('00:30, the night still on: Check in stays', async () => {
     vi.setSystemTime(new Date('2026-12-30T00:30:00Z'));
