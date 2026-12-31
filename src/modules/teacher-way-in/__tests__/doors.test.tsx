@@ -82,6 +82,15 @@ describe('the home popup', () => {
     await wait(5200);
     expect(popup() !== null).toBe(opens);
   });
+  it('stays away while the city picker is open', async () => {
+    vi.resetModules();
+    const { default: Index } = await import('@/pages/Index');
+    vi.useFakeTimers();
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[{ pathname: '/', state: { cityPicker: true } }]}><Index /></MemoryRouter></QueryClientProvider>);
+    await wait(6000);
+    expect(popup()).toBeNull();
+    expect(localStorage.getItem('home-join-popup-shown')).toBeNull();
+  });
   it('opens after 5 seconds, not again on the next load; Escape closes it', async () => {
     const first = await home();
     await wait(4900);

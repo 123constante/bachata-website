@@ -54,8 +54,10 @@ const HomePopupDoor = () => {
   const { user, authStatus } = useAuth();
   const [open, setOpen] = useState(false);
   const signedOut = authStatus === 'ready' && !user;
+  // Not over the city picker: this dialog would take its keyboard and taps from underneath. Closing it starts the wait again.
+  const picking = !!(useLocation().state as { cityPicker?: boolean } | null)?.cityPicker;
   useEffect(() => {
-    if (!signedOut) return;
+    if (!signedOut || picking) return;
     const timer = setTimeout(() => {
       if (popupShown) return;
       try {
@@ -69,7 +71,7 @@ const HomePopupDoor = () => {
       setOpen(true);
     }, HOME_POPUP_WAIT_MS);
     return () => clearTimeout(timer);
-  }, [signedOut]);
+  }, [signedOut, picking]);
   if (!open || !signedOut) return null;
   // An optional popup never takes the home page down with it.
   return (
