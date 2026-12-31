@@ -1,0 +1,8 @@
+/* The holder block: venue, address, Map and See the event. Colours come from the ticket it sits in. px only (the site's small root font shrinks rem). */
+.nf{margin-top:6px}
+.nf-where{margin:0;display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.35;max-width:none}
+.nf-where svg{flex:none;margin-top:3px;color:var(--muted,currentColor)}
+.nf-where b{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.nf-addr{display:block;color:var(--muted,inherit);overflow-wrap:anywhere}
+.nf-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.nf-btn{min-height:46px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:0 8px;border:1.5px solid var(--muted,currentColor);border-radius:14px;font-weight:800;font-size:15px;line-height:1.15;text-align:center;text-decoration:none;color:var(--ink,inherit)}

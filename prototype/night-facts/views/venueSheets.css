@@ -1,0 +1,21 @@
+/* Additions to the "Move this date" sheet look for the venue sheets. px only. */
+.nfs h2{color:#1d0a03}
+.nfs b{font-weight:700}
+.nfs .md-main{margin-top:4px}
+.nfs .nfs-err{margin:0 0 12px}
+.nfs-flyer{display:flex;gap:12px;align-items:flex-start;margin:6px 0 12px}
+.nfs-flyer img{flex:none;width:64px;height:80px;object-fit:cover;border-radius:8px}
+.nfs-flyer .md-why{margin:0;font-size:14px;line-height:18.9px}
+.nfs-tick{display:flex;align-items:center;gap:12px;min-height:52px;margin:0 0 12px;padding:0 12px;border:2px solid #e8e2dc;border-radius:14px;font-size:15px;font-weight:600}
+.nfs-tick input{flex:none;width:24px;height:24px;accent-color:#b9481a}
+.nfs .md-ghost + .md-ghost{margin-top:8px}
+/* The "flyer is hidden" card on the date screen. */
+.nfc{margin:12px 0;padding:12px;border:1.5px solid #e8e2dc;border-radius:14px;background:#fff;color:#1d0a03}
+.nfc-top{display:flex;gap:12px;align-items:flex-start}
+.nfc-top img{flex:none;width:48px;height:60px;object-fit:cover;border-radius:6px;opacity:.35}
+.nfc-top p{margin:0;min-width:0;max-width:none;font-size:14px;line-height:1.35}
+.nfc-top b{display:block;font-size:15px;font-weight:700}
+.nfc-top span{color:#6b5d55}
+.nfc-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.nfc-btn{min-height:46px;padding:4px 8px;border:1.5px solid #d9cfc7;border-radius:12px;background:#fff;color:#1d0a03;font-size:14.5px;font-weight:700;line-height:1.15}
+.nfc-main{border-color:#b9481a;background:#b9481a;color:#fff}
