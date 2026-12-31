@@ -28,7 +28,7 @@ const APP_COPY = {
   again: ' Tap Refund everyone to try again.',
   changed: 'The orders changed since you looked. Nothing was sent.',
   own: (n: number) => `${n} paid ${n === 1 ? 'order' : 'orders'} to refund one by one`,
-  noStripe: 'No card payment on record, so it is not part of Refund everyone.',
+  payBack: (n: number) => `${n} paid ${n === 1 ? 'order' : 'orders'} to pay back another way`,
   freeFailed: ' Free tickets for this night are not closed yet. Ask us to close them: More, then Help.',
   unclear: 'We could not tell which orders were refunded.',
 } as const;
@@ -147,11 +147,12 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
 
   // look 'app' = the organiser app (prototype/organiser-app event-cancelled*): one line, one button, the question
   // under it. An order that also covers other nights, or has no Stripe record, is not part of "everyone", so it
-  // keeps its own Refund. The server lists only orders with money, so with none left the refunds have started.
+  // keeps its own row; only the first has a Refund (there is no card payment to send back on the second). The server lists only orders with money, so with none left the refunds have started.
   if (app) {
     const n = summary?.ordersToRefund ?? 0;
     const paid = `${n} paid ${n === 1 ? 'order' : 'orders'}`;
     const own = b.rows.filter((r) => r.canRefund && (!b.allOn || r.order.mixedNights || r.order.noStripe));
+    const byHand = own.filter((r) => !r.order.noStripe).length;
     // Just sent: the numbers on hand are the old ones until the list is read again.
     const old = !!said?.ok && q.isFetching;
     const open = (a: Ask) => { setSaid(null); setSheetErr(null); setAsk(a); };
@@ -166,7 +167,7 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
             <button type="button" className="oa-go" disabled={q.isFetching} onClick={() => open({ kind: 'all', orders: n, pence: summary.penceToRefund })} data-testid="r4-refund-all">Refund everyone</button>
           </>
         )}
-        {!ask && !old && !b.allOn && own.length > 0 && <p className="oa-note oa-hot" data-testid="r4-refund-line">{APP_COPY.own(own.length)}</p>}
+        {!ask && !old && !b.allOn && own.length > 0 && <p className="oa-note oa-hot" data-testid="r4-refund-line">{byHand > 0 ? APP_COPY.own(byHand) : APP_COPY.payBack(own.length)}</p>}
         {!ask && !b.allOn && own.length === 0 && !said && <p className="oa-note" data-testid="r4-refund-line">{APP_COPY.started}</p>}
         {ask && (
           <div className="oa-sheet" data-testid="r4-refund-sheet">
@@ -179,8 +180,8 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
         )}
         {!ask && !old && own.map((r) => (
           <div key={r.order.orderId} className="oa-card" data-testid="r4-refund-row">
-            <b>{r.name}</b><span>{[r.tickets, r.amount].filter(Boolean).join(', ')}</span>{(r.note || r.order.noStripe) && <small>{r.note ?? APP_COPY.noStripe}</small>}
-            <button type="button" className="oa-pill" disabled={q.isFetching} onClick={() => open({ kind: 'one', order: r.order })} data-testid="r4-refund-one">{REFUND_COPY.one}</button>
+            <b>{r.name}</b><span>{[r.tickets, r.amount].filter(Boolean).join(', ')}</span>{r.note && <small>{r.note}</small>}
+            {!r.order.noStripe && <button type="button" className="oa-pill" disabled={q.isFetching} onClick={() => open({ kind: 'one', order: r.order })} data-testid="r4-refund-one">{REFUND_COPY.one}</button>}
           </div>
         ))}
       </section>
@@ -210,9 +211,9 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
                   <span className="rn-sub">{r.canRefund ? [r.tickets, r.amount].filter(Boolean).join(', ') : r.tickets}</span>
                   {r.note && <span className="rn-sub rn-note">{r.note}</span>}
                 </span>
-                {r.canRefund
-                  ? <button type="button" className="rn-one" data-testid="r4-refund-one" onClick={() => { setSaid(null); setSheetErr(null); setAsk({ kind: 'one', order: r.order }); }}>{REFUND_COPY.one}</button>
-                  : <span className="rn-done" data-testid="r4-refund-done">{REFUND_COPY.refunded}</span>}
+                {!r.canRefund
+                  ? <span className="rn-done" data-testid="r4-refund-done">{REFUND_COPY.refunded}</span>
+                  : !r.order.noStripe && <button type="button" className="rn-one" data-testid="r4-refund-one" onClick={() => { setSaid(null); setSheetErr(null); setAsk({ kind: 'one', order: r.order }); }}>{REFUND_COPY.one}</button>}
               </li>
             ))}
           </ul>
@@ -245,9 +246,9 @@ export function R4NightRefund({ seriesId, occurrenceId, date, look, fallback = n
                 <span className="r4-row-line">{[r.tickets, r.amount].filter(Boolean).join(', ')}</span>
                 {r.note && <span className="r4-row-line">{r.note}</span>}
               </span>
-              {r.canRefund
-                ? <button type="button" className="r4-chip r4-chip-44" data-testid="r4-refund-one" onClick={() => { setSaid(null); setSheetErr(null); setAsk({ kind: 'one', order: r.order }); }}>{REFUND_COPY.one}</button>
-                : <span className="r4-mut" data-testid="r4-refund-done">{REFUND_COPY.refunded}</span>}
+              {!r.canRefund
+                ? <span className="r4-mut" data-testid="r4-refund-done">{REFUND_COPY.refunded}</span>
+                : !r.order.noStripe && <button type="button" className="r4-chip r4-chip-44" data-testid="r4-refund-one" onClick={() => { setSaid(null); setSheetErr(null); setAsk({ kind: 'one', order: r.order }); }}>{REFUND_COPY.one}</button>}
             </li>
           ))}
         </ul>

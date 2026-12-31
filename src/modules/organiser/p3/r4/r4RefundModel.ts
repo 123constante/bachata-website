@@ -64,6 +64,7 @@ export const REFUND_COPY = {
   unsure: 'We couldn\u2019t confirm the refund. Check the list before you try again.',
   freeFailed: 'Free tickets for this night were not closed yet. Tap Refund all again later, or ask us.',
   notConfigured: 'Refunds are not switched on yet.',
+  noStripe: 'No card payment on record. Pay them back another way, or ask us.',
   partial: (done: number, names: string[]) => `${orders(done)} refunded. Not refunded yet: ${names.join(', ')}. Tap Refund all to try those again.`,
   done: (n: number) => `${orders(n)} refunded.`,
   doneOne: (name: string) => `${name} refunded.`,
@@ -85,7 +86,8 @@ export function refundBlockOf(s: NightRefundSummary | undefined): RefundBlock | 
       amount: o.remainingPence === null ? '' : gbp(o.remainingPence),
       // an unknown amount is not a refunded order: only the server's own refunded flag (or nothing left) says Refunded
       canRefund: !o.refunded && o.remainingPence !== 0,
-      note: !o.refunded && o.mixedNights ? REFUND_COPY.mixed : null,
+      // no card payment on record: the server can never refund it, so no look draws a button on this row
+      note: o.refunded ? null : o.noStripe ? REFUND_COPY.noStripe : o.mixedNights ? REFUND_COPY.mixed : null,
     })),
   };
 }

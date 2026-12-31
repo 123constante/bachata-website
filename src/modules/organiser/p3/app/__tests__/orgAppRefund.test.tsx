@@ -86,9 +86,15 @@ describe('Refund everyone', () => {
     await act(async () => { fireEvent.click(screen.getByTestId('r4-refund-go')); });
     expect(screen.getByTestId('r4-refund-said').textContent).toBe('Refunds started for 1 order. Not refunded: Carl. Tap Refund everyone to try again.');
   });
+  it('a paid order with no Stripe record: no Refund button, says to pay back another way', async () => {
+    h.sum = sum(0, 0, [order('Dina', { noStripe: true })]);
+    mount();
+    expect((await screen.findByTestId('r4-refund-line')).textContent).toBe('1 paid order to pay back another way');
+    expect(screen.getByTestId('r4-refund-row').textContent).toContain('Pay them back another way');
+    expect(screen.queryByTestId('r4-refund-one')).toBeNull();
+  });
   it.each([
     ['on several nights', { mixedNights: true }, 'Also on other nights'],
-    ['no Stripe record', { noStripe: true }, 'No card payment on record'],
   ])('a paid order left, %s: shown with its own Refund, never "No paid tickets"', async (_n, over, note) => {
     h.sum = sum(0, 0, [order('Dina', over)]);
     mount();
