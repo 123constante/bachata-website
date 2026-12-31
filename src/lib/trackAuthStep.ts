@@ -63,6 +63,13 @@ export const AUTH_FUNNEL_STEPS = [
   'v3_partner',
   'v3_photo',
   'v3_bio',
+  // The delete-account view (pages/AccountSettings): each at most once per visit, always 'ok'.
+  'delete_view',
+  'delete_blocked',
+  'delete_hide_instead',
+  'delete_tap',
+  'delete_done',
+  'delete_unknown',
 ] as const;
 export const AUTH_FUNNEL_OUTCOMES = ['ok', 'wrong', 'expired', 'timeout', 'fallback', 'refused', 'error', 'shown', 'skipped'] as const;
 /** A landing state id, only valid with step 'landing'. */

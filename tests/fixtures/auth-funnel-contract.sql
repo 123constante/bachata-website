@@ -9,6 +9,8 @@
 -- 2026-12-26), so until then those calls are refused and swallowed.
 -- The nine v3_* names: sign-up question counter; admin PR 3773. NOT in the production constraint yet (production read
 -- 2026-12-27), so until the admin migration is applied those calls are refused and swallowed.
+-- The six delete_* names: delete-account counts. The admin change ships separately and may NOT be live yet,
+-- so until then those calls are refused and swallowed.
 CONSTRAINT auth_funnel_daily_step_chk CHECK (step IN ('auth_view', 'code_sent', 'code_ok', 'code_fail',
     'callback', 'landing', 'onboarding_end', 'invite_redeem', 'claim', 'join_redeem', 'ticket_role',
     'org_email', 'org_code', 'org_name', 'org_photo', 'org_event', 'org_venue', 'org_flyer', 'org_pay', 'org_live',
@@ -16,6 +18,7 @@ CONSTRAINT auth_funnel_daily_step_chk CHECK (step IN ('auth_view', 'code_sent', 
     'q_nationality', 'q_year', 'q_partner', 'q_whatsapp', 'q_languages', 'q_styles', 'q_bio', 'q_instagram',
     'q_surname', 'q_phone', 'q_display', 'q_songs', 'q_achievements', 'q_facebook', 'q_website',
     'join_home', 'join_classes', 'join_parties', 'join_weekday', 'join_tonight',
-    'v3_name', 'v3_city', 'v3_lead', 'v3_roles', 'v3_styles', 'v3_years', 'v3_partner', 'v3_photo', 'v3_bio')),
+    'v3_name', 'v3_city', 'v3_lead', 'v3_roles', 'v3_styles', 'v3_years', 'v3_partner', 'v3_photo', 'v3_bio',
+    'delete_view', 'delete_blocked', 'delete_hide_instead', 'delete_tap', 'delete_done', 'delete_unknown')),
 CONSTRAINT auth_funnel_daily_outcome_chk CHECK (outcome IN ('ok', 'wrong', 'expired', 'timeout',
     'fallback', 'refused', 'error', 'shown', 'skipped') OR (step = 'landing' AND outcome ~ '^S-[A-Z0-9-]{1,20}$')),
