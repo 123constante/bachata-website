@@ -24,6 +24,15 @@ const realFetch = window.fetch.bind(window);
 window.fetch = async (input, init) => {
   const url = String(input instanceof Request ? input.url : input);
   if (!url.includes('mockup.invalid')) return realFetch(input, init);
+  // The city list, for ?real=1: the built screens read it themselves.
+  if (url.includes('list_city_picker_v1')) {
+    const which = new URLSearchParams(location.search).get('case');
+    if (which === 'loading') return new Promise<Response>(() => {});
+    const more = which === 'many' ? Array.from({ length: 120 }, (_, i) => ({ slug: `x${i}`, name: `Sample town ${i + 1}`, country: 'Example', code: 'eu', lat: 36 + (i % 12) * 2, lng: -9 + Math.floor(i / 12) * 4, week: 1 + (i % 5) })) : [];
+    const rows = [...CITIES, ...more].map((c) => ({ slug: c.slug, name: c.name, country_name: c.country, country_code: c.code, lat: c.lat, lng: c.lng, events_next_7d: c.week, aliases: [] }));
+    const offset = Number(new URL(url).searchParams.get('offset') ?? 0);
+    return new Response(JSON.stringify(which === 'error' ? { message: 'missing' } : rows.slice(offset, offset + 100)), { status: which === 'error' ? 404 : 200, headers: { 'content-type': 'application/json' } });
+  }
   const city = CITIES.find((c) => (url + String(init?.body ?? '')).includes(c.slug)) ?? CITIES[mumbai ? 5 : 0];
   const body = url.includes('get_map_events_v1') ? eventsFor(city.slug === 'mumbai-in', city) : url.includes('is_valid_city_slug') ? true : [];
   return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });

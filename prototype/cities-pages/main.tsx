@@ -17,6 +17,8 @@ import { flag } from '@/modules/city-switch/cityList';
 import { CITIES } from './stub';
 
 const which = new URLSearchParams(location.search).get('case') ?? '';
+// ?real=1: the app's own button and picker, for the compare walk.
+const real = new URLSearchParams(location.search).has('real');
 const startCity = which === 'mumbai' ? 'mumbai-in' : 'london-gb';
 
 // Sits on the home map card and on the full map page. The choice is kept for every page.
@@ -75,7 +77,7 @@ function CityButton({ onMap }: { onMap?: boolean }) {
 // A new city starts a new map, so it opens on that city.
 function Home() {
   const { citySlug } = useParams();
-  return <><Index key={citySlug} /><CityButton /></>;
+  return <><Index key={citySlug} />{!real && <CityButton />}</>;
 }
 
 createRoot(document.getElementById('root')!).render(
@@ -86,7 +88,7 @@ createRoot(document.getElementById('root')!).render(
           <AppChrome>
             <Routes>
               <Route path="/city/:citySlug" element={<Home />} />
-              <Route path="/city/:slug/map" element={<><CityMap /><CityButton onMap /></>} />
+              <Route path="/city/:slug/map" element={<><CityMap />{!real && <CityButton onMap />}</>} />
               <Route path="*" element={<p style={{ padding: 24 }}>This opens another page on the real site.</p>} />
             </Routes>
           </AppChrome>

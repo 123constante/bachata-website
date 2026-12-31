@@ -1,0 +1,14 @@
+[
+{"tag": "button", "class": "", "text": "", "box": [27, 345, 212, 44], "font": "400 13.572px Inter", "colour": "rgb(255, 255, 255) on rgba(10, 10, 11, 0.92)", "padding": "0px 6px 0px 12px", "radius": "22px"},
+{"tag": "b", "class": "", "text": "🇬🇧 London", "box": [40, 355, 82, 24], "font": "700 16px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "0px", "radius": "0px"},
+{"tag": "span", "class": "", "text": "Change city ▾", "box": [132, 352, 99, 30], "font": "700 12px Inter", "colour": "rgb(255, 255, 255) on rgba(255, 255, 255, 0.12)", "padding": "6px 10px", "radius": "16px"},
+{"tag": "div", "class": "", "text": "", "box": [0, 0, 390, 844], "font": "400 13.572px Inter", "colour": "rgb(255, 255, 255) on rgb(23, 25, 32)", "padding": "0px", "radius": "0px"},
+{"tag": "div", "class": "", "text": "", "box": [0, 0, 390, 68], "font": "400 13.572px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "10px 12px", "radius": "0px"},
+{"tag": "div", "class": "", "text": "", "box": [12, 10, 312, 48], "font": "400 13.572px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "0px", "radius": "0px"},
+{"tag": "b", "class": "", "text": "Where are you dancing?", "box": [12, 10, 312, 27], "font": "700 18px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "0px", "radius": "0px"},
+{"tag": "span", "class": "", "text": "Tap a city to see its events.", "box": [12, 39, 167, 16], "font": "400 13px Inter", "colour": "rgb(201, 203, 211) on rgba(0, 0, 0, 0)", "padding": "0px", "radius": "0px"},
+{"tag": "button", "class": "", "text": "✕", "box": [334, 12, 44, 44], "font": "400 18px Inter", "colour": "rgb(255, 255, 255) on rgb(17, 18, 26)", "padding": "0px", "radius": "22px"},
+{"tag": "div", "class": "", "text": "", "box": [0, 68, 390, 58], "font": "400 13.572px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "0px 12px 10px", "radius": "0px"},
+{"tag": "input", "class": "", "text": "", "box": [12, 68, 366, 48], "font": "400 16px Inter", "colour": "rgb(255, 255, 255) on rgb(17, 18, 26)", "padding": "0px 14px", "radius": "12px"},
+{"tag": "p", "class": "", "text": "Loading cities…", "box": [0, 126, 390, 59], "font": "400 11.8755px Inter", "colour": "rgb(255, 255, 255) on rgba(0, 0, 0, 0)", "padding": "20px", "radius": "0px"}
+]
