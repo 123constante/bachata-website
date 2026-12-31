@@ -139,66 +139,52 @@ describe('youRows (the one row list): shape -> rows', () => {
   });
 });
 
-describe('You hub x shape', () => {
-  it('single page, owner, live: title, role fact (shared role + status words), no Switch row, Add another page', async () => {
-    at(P3_PATHS.you);
-    expect(await screen.findByTestId('p3-you-page-name', {}, { timeout: 10_000 })).toHaveProperty('textContent', 'Bachata Sensual London');
-    expect(screen.getByTestId('p3-you-fact-role').textContent).toContain(ROLE_LABEL.owner);
-    expect(screen.getByTestId('p3-you-page-status').textContent).toBe('Live');
-    await waitFor(() => expect(within(screen.getByTestId('p3-you-fact-team')).getByText('5 people')).toBeTruthy());
-    expect(rowIds()).toEqual(['page', 'team', 'account', 'help']);
-    expect(screen.getByTestId('p3-you-add-page').getAttribute('href')).toBe(P3_PATHS.youAdd);
-    expect(screen.getByTestId('p3-you-account').getAttribute('href')).toBe(P3_PATHS.youAccount);
-  });
+const moreRows = () => within(screen.getByTestId('oa-more')).queryAllByTestId(/^oa-more-/).map((e) => e.dataset.testid!.replace('oa-more-', ''));
 
-  it('3 pages, manager on a draft one with a long name: Switch chip and fact, Draft tag, Manager', async () => {
-    pages = [page('org-2', LONG, 'manager', 'draft'), page('org-1', 'Bachata Sensual London', 'owner'), page('org-3', 'Dance Fusion', 'manager')];
+// Organiser app job B: the More tab took the You hub's place; the same facts, one row each.
+describe('More x shape', () => {
+  it('single page, owner: the page name, every row a real address', async () => {
+    at(P3_PATHS.you);
+    expect((await screen.findByTestId('oa-more-page', {}, { timeout: 10_000 })).textContent).toBe('BACHATA SENSUAL LONDON');
+    expect(moreRows().filter((r) => r !== 'paid')).toEqual(['page', 'team', 'public', 'details', 'account', 'help', 'site', 'signout']);
+    expect(screen.getByTestId('oa-more-account').getAttribute('href')).toBe(P3_PATHS.youAccount);
+    expect(screen.getByTestId('oa-more-details').getAttribute('href')).toBe(P3_PATHS.youDetailsFor('org-1'));
+  });
+  it('manager on a draft page with a long name (?o=): that page, things left, no Get paid', async () => {
+    pages = [page('org-2', LONG, 'manager', 'draft'), page('org-1', 'Bachata Sensual London', 'owner')];
     myRole = 'manager';
     members = [ME('manager'), ...others(11)];
     left = 2;
-    // no page chosen yet lands on the first by name (F-26), so the long-named draft page is chosen via ?o=
     at(`${P3_PATHS.you}?o=org-2`);
-    expect((await screen.findByTestId('p3-you-page-name')).textContent).toBe(LONG);
-    expect(screen.getByTestId('p3-you-page-status').textContent).toBe('Draft');
-    expect(screen.getByTestId('p3-you-fact-role').textContent).toContain(ROLE_LABEL.manager);
-    expect(rowIds()).toEqual(['page', 'team', 'account', 'help', 'switch']);
-    expect(screen.getByTestId('p3-you-fact-switch').textContent).toContain('3 pages');
-    await waitFor(() => expect(screen.getByTestId('p3-you-fact-page').textContent).toContain('To finish: 2 things left'));
-    await waitFor(() => expect(screen.getByTestId('p3-you-fact-team').textContent).toContain('12 people'));
+    expect((await screen.findByTestId('oa-more-page')).textContent).toBe(LONG.toUpperCase());
+    await waitFor(() => expect(screen.getByTestId('oa-more-public').textContent).toContain('To finish: 2 things left'));
+    expect(moreRows()).not.toContain('paid');
   });
-
-  it('a join request badges Team with its count, labelled for screen readers', async () => {
+  it('a join request: Team says so', async () => {
     requests = [REQUEST];
     at(P3_PATHS.you);
-    const badge = await screen.findByLabelText('1 person wants to join');
-    expect(badge.textContent).toBe('1');
+    await waitFor(() => expect(screen.getByTestId('oa-more-team').textContent).toContain('1 person wants to join'));
   });
-
-  it('no page: says what to do (invite-only copy, Message us), Team disabled with why', async () => {
+  it('no page: says what to do, no Team row', async () => {
     pages = [];
     at(P3_PATHS.you);
-    const empty = await screen.findByTestId('p3-you-no-page');
-    expect(empty.textContent).toContain(NO_PAGE_ADD.body);
-    expect(screen.getByTestId('p3-you-add-page-link').getAttribute('href')).toBe(P3_PATHS.youAdd);
-    expect(screen.getByTestId('p3-you-team').getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByTestId('p3-you-team-why').textContent).toContain(YOU.teamNoPage);
+    expect((await screen.findByTestId('oa-more')).textContent).toContain(NO_PAGE_ADD.body);
+    expect(screen.getByTestId('oa-more-add').getAttribute('href')).toBe(P3_PATHS.youAdd);
+    expect(moreRows()).not.toContain('team');
   });
-
   it('loading, then did-not-load with a retry that reads again', async () => {
     let fail = true;
     h.home.mockImplementation(async () => { if (fail) throw new Error('offline'); return { today: '2026-10-27', organisers: pages }; });
     at(P3_PATHS.you);
-    expect(screen.getByTestId('p3-you-loading')).toBeTruthy();
-    expect(await screen.findByTestId('p3-you-error')).toBeTruthy();
+    expect(await screen.findByTestId('oa-error')).toBeTruthy();
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByTestId('p3-you-page-name')).toBeTruthy();
+    expect(await screen.findByTestId('oa-more-page')).toBeTruthy();
   });
-
-  it('reading the hub sends no write', async () => {
+  it('opening More sends no write', async () => {
     requests = [REQUEST];
     at(P3_PATHS.you);
-    await screen.findByTestId('p3-you-page-name');
+    await screen.findByTestId('oa-more-page');
     await waitFor(() => expect(sent).toContain('organiser_onboarding_status_v1'));
     expect(sent.filter((f) => WRITES.includes(f))).toEqual([]);
   });
@@ -246,7 +232,8 @@ describe('Person, Add, Hand over in P3', () => {
     at(P3_PATHS.youTeamAdd);
     const ro = await screen.findByTestId('add-read-only');
     expect(ro.textContent).toContain(ADD_ROLE_REASON);
-    expect(within(ro).getByRole('link').getAttribute('href')).toBe(P3_PATHS.youTeam);
+    expect(screen.getByTestId('oa-back').textContent).toContain('Team');
+    expect(screen.queryByTestId('add-whatsapp')).toBeNull();
   });
 });
 
@@ -258,7 +245,7 @@ describe('Switch page, Organiser page, Welcome in P3', () => {
     expect(rows.map((r) => r.textContent)).toEqual([`Bachata Sensual London${ROLE_LABEL.owner} \u00b7 Live \u00b7 Showing`, `${LONG}${ROLE_LABEL.manager}`]);
     expect(screen.getByTestId('switch-add-page').getAttribute('href')).toBe(P3_PATHS.youAdd);
     fireEvent.click(rows[1]);
-    expect(await screen.findByTestId('p3-you-page-name')).toHaveProperty('textContent', LONG);
+    expect(await screen.findByTestId('oa-more-page')).toHaveProperty('textContent', LONG.toUpperCase());
   });
 
   it('Organiser page: back = You, Team link stays in P3', async () => {
@@ -281,7 +268,7 @@ describe('Switch page, Organiser page, Welcome in P3', () => {
     at(P3_PATHS.youWelcome('org-2'));
     expect((await screen.findByTestId('org-welcome-sub')).textContent).toBe('You also manage Bachata Sensual London. Switch any time from You.');
     fireEvent.click(screen.getByTestId('org-welcome-home'));
-    await waitFor(() => expect(document.querySelector('.r4-tab[data-tab="home"]')?.getAttribute('aria-current')).toBe('page'));
+    await waitFor(() => expect(document.querySelector('.r4-tab[data-tab="events"]')?.getAttribute('aria-current')).toBe('page'));
   });
 });
 
@@ -373,7 +360,7 @@ describe('W4a fix 1 (b): no title is clipped under the top bar', () => {
 
   it.each([
     ['Organiser page', P3_PATHS.youPage, 'page-name'],
-    ['You', P3_PATHS.you, 'p3-you-page-name'],
+    ['You', P3_PATHS.you, 'oa-more-page'],
   ])('%s: the title sits in the top bar row, never in a negative-offset container', async (_n, path, ready) => {
     at(path);
     await screen.findAllByTestId(ready);
@@ -415,12 +402,12 @@ describe('W4a fix 1 (c): Done in P3 is P3 and returns into P3', () => {
     const home = await screen.findByTestId('org-done-home');
     expect(home.textContent).toBe('Back to You');
     fireEvent.click(home);
-    expect(await screen.findByTestId('p3-you-page-name')).toBeTruthy();
+    expect(await screen.findByTestId('oa-more-page')).toBeTruthy();
   });
 
   it('a reload of P3 Done (no router state) goes to You, not R1 Home', async () => {
     at(P3_PATHS.youDone);
-    expect(await screen.findByTestId('p3-you-page-name')).toBeTruthy();
+    expect(await screen.findByTestId('oa-more-page')).toBeTruthy();
   });
 
   it.each([
@@ -436,7 +423,7 @@ describe('W4a fix 1 (c): Done in P3 is P3 and returns into P3', () => {
     expect(sent).toContain(rpc);
     expect(done.closest('[data-testid="r4-shell"]')).not.toBeNull();
     fireEvent.click(screen.getByTestId('org-done-back'));
-    expect(await screen.findByTestId('r4-team')).toBeTruthy();
+    expect(await screen.findByTestId('oa-team')).toBeTruthy();
   });
 
   it('Hand over from P3 lands on P3 Done', async () => {
@@ -450,18 +437,19 @@ describe('W4a fix 1 (c): Done in P3 is P3 and returns into P3', () => {
 
 // ---- W4a fix 2 (the orchestrator's re-walk of 3319e20 at 390x844) -------------------------------
 
-describe('the Team line in You counts door helpers, as Team does', () => {
-  const helper = () => member('door-1', 'door' as Role, { display_name: 'Dee Door' });
+// Organiser app job B: More shows no head count; the Team screen lists the people themselves.
+describe('Team lists door helpers with the seats', () => {
   it('members plus a door helper', async () => {
-    members = [ME('owner'), ...others(4), helper()];
-    at(P3_PATHS.you);
-    await waitFor(() => expect(screen.getByTestId('p3-you-fact-team').textContent).toContain('6 people'));
+    members = [ME('owner'), ...others(4), member('door-1', 'door' as Role, { display_name: 'Dee Door' })];
+    at(P3_PATHS.youTeam);
+    await waitFor(() => expect(screen.getAllByTestId('oa-team-row')).toHaveLength(6));
+    expect(screen.getAllByTestId('oa-team-row').at(-1)!.textContent).toContain('Door');
   });
-  it('shows no count while the team read is failing', async () => {
+  it('a failing team read shows the error with a retry, never a short list', async () => {
     teamFails = true;
-    at(P3_PATHS.you);
-    await screen.findByTestId('p3-you-page-name');
-    expect(screen.getByTestId('p3-you-fact-team').textContent).not.toMatch(/\d+ people|Just you/);
+    at(P3_PATHS.youTeam);
+    expect(await screen.findByTestId('oa-error')).toBeTruthy();
+    expect(screen.queryByTestId('oa-team-row')).toBeNull();
   });
 });
 
@@ -568,7 +556,7 @@ describe('W4a fix 3: role x shape -> what Team, Person and Hand over offer (the 
   // p3-prefix-b (owner click 2026-10-30): 0 pages on You and the page editor points at Add a page (find, claim,
   // ask to join), the screen Home sends a 0-page person to; never the invite-only line. Team is not in that scope.
   it.each([
-    { where: 'You', path: P3_PATHS.you, id: 'p3-you-no-page' },
+    { where: 'You', path: P3_PATHS.you, id: 'oa-more-nopage' },
     { where: 'page editor', path: P3_PATHS.youPage, id: 'page-no-organiser' },
   ])('0 pages / $where: says what the person CAN do, and its link is Add a page', async ({ path, id }) => {
     pages = [];
@@ -578,15 +566,15 @@ describe('W4a fix 3: role x shape -> what Team, Person and Hand over offer (the 
     expect(box.textContent).toContain(NO_PAGE_ADD.body);
     expect(box.textContent).not.toContain(INVITE_REQUIRED_COPY);
     const links = within(box).getAllByRole('link');
-    expect(links.map((l) => [l.textContent?.replace(/^\+ /, ''), l.getAttribute('href')])).toEqual([[NO_PAGE_ADD.action, P3_PATHS.youAdd]]);
+    expect(links.map((l) => [l.textContent?.replace(/^\+ |\u203a$/g, ''), l.getAttribute('href')])).toEqual([[NO_PAGE_ADD.action, P3_PATHS.youAdd]]);
   });
 
   // p3-prefix-a x p3-prefix-b: no dancer row (the person's own items all missing) and 0 pages. The #1183 next step
   // (Add a page) shows, and no screen shows a "things left" number other than the banner's one mapping.
   it.each([
-    { where: 'You', path: P3_PATHS.you, id: 'p3-you-no-page', personMissing: ['photo', 'first_name', 'languages'] },
+    { where: 'You', path: P3_PATHS.you, id: 'oa-more-nopage', personMissing: ['photo', 'first_name', 'languages'] },
     { where: 'page editor', path: P3_PATHS.youPage, id: 'page-no-organiser', personMissing: ['photo', 'first_name', 'languages'] },
-    { where: 'You, person done', path: P3_PATHS.you, id: 'p3-you-no-page', personMissing: [] },
+    { where: 'You, person done', path: P3_PATHS.you, id: 'oa-more-nopage', personMissing: [] },
   ])('no dancer row, 0 pages / $where: Add a page, and any count matches the banner', async ({ path, id, personMissing }) => {
     pages = [];
     const raw = { v: 1, is_admin: false, complete: personMissing.length === 0, person: { complete: personMissing.length === 0, missing: personMissing }, organisers: [] };
@@ -595,7 +583,7 @@ describe('W4a fix 3: role x shape -> what Team, Person and Hand over offer (the 
     expect(banner).toBe(personMissing.length);
     at(path);
     const box = await screen.findByTestId(id);
-    expect(within(box).getByRole('link', { name: new RegExp(`^(\\+ )?${NO_PAGE_ADD.action}$`) }).getAttribute('href')).toBe(P3_PATHS.youAdd);
+    expect(within(box).getByRole('link', { name: new RegExp(`^(\\+ )?${NO_PAGE_ADD.action}`) }).getAttribute('href')).toBe(P3_PATHS.youAdd);
     // No page row and no editor line at 0 pages; a "To finish" anywhere must be the banner's own words.
     expect(screen.queryByTestId('page-required-line')).toBeNull();
     for (const m of document.body.textContent?.match(/To finish: [^.]*?thing[s]? left/g) ?? []) expect(m).toBe(toFinish(banner));

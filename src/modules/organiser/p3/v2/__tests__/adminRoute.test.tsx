@@ -14,7 +14,7 @@ vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, isLoading: f
 vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: h.admin, isPending: h.pending }) }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('../../r4/R4Shell', () => ({ R4Shell: () => <Outlet /> }));
-vi.mock('../../r4/R4Home', () => ({ R4Home: () => <p data-testid="stub-home" /> }));
+vi.mock('../../app/OrgEventsScreen', () => ({ OrgEventsScreen: () => <p data-testid="stub-home" /> }));
 vi.mock('../ArchivedControl', () => ({ ArchivedControl: () => <p data-testid="p3-event-archived-admin" /> }));
 vi.mock('../EditorV2', () => ({ EditorV2: () => <p data-testid="stub-editor" /> }));
 vi.mock('../../screens/FinishedPopup', () => ({ FinishedPopup: () => <p data-testid="stub-popup" /> }));
@@ -44,7 +44,7 @@ describe('an admin who runs no page', () => {
   it.each([EVENT, P3_PATHS.eventEdit('s1'), P3_PATHS.eventNight('s1', 'd1')])('%s opens the editor and stays on the event', async (path) => {
     at(path);
     expect(await screen.findByTestId('stub-editor')).toBeTruthy();
-    expect(where()).toMatch(new RegExp(`^${EVENT}(\\?night=d1)?$`));
+    expect(where()).toMatch(new RegExp(`^${EVENT}(\\?(night=d1&)?edit=1)?$`));
   });
   it('without an event id: the ordinary organiser home, no event read', async () => {
     at(P3_PATHS.home);

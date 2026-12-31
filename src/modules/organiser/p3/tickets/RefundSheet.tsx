@@ -48,7 +48,7 @@ export const refundBodyV2 = (o: Pick<Order, 'quantity' | 'bookingFeePence' | 'to
 };
 
 /** Why a refund did not start, in words. Network failures arrive as reason null (invokeEdge). */
-const refundFailV2 = (out: { kind: 'not_configured' } | { kind: 'failed'; reason: string | null }): string => {
+export const refundFailV2 = (out: { kind: 'not_configured' } | { kind: 'failed'; reason: string | null }): string => {
   if (out.kind === 'not_configured') return NOT_SWITCHED_ON;
   if (out.reason === 'stripe_error') return STRIPE_SAID_NO;
   if (out.reason === null || out.reason === 'network') return NO_ANSWER;

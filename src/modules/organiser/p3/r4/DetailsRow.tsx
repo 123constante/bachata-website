@@ -13,16 +13,18 @@ const CARD_HASH = '#complete-your-page';
 /** The page the dashboard is showing, as organiser_home_v1 gives it. */
 export type DetailsPage = { id: string; slug: string | null; role: string | null; lifecycle_status: string } | null;
 
+const titleOf = (m: CardModel) => (m.rows.length === 1 ? '1 detail missing' : `${m.rows.length} details missing`);
+const namesOf = (m: CardModel) => m.rows.map((r) => r.label).join(', ');
+
 /** The prototype's row (prototype/page-details/DetailsRow.tsx): markup, sizes, colours and words unchanged. */
 function DetailsRowView({ model, onOpen }: { model: CardModel; onOpen: () => void }) {
   if (!model.show) return null;
-  const n = model.rows.length;
   return (
     <button type="button" className="pd-row" onClick={onOpen} data-testid="details-row">
       <span className="pd-row-top">
         <span className="pd-row-words">
-          <b>{n === 1 ? '1 detail missing' : `${n} details missing`}</b>
-          <span className="pd-row-names">{model.rows.map((r) => r.label).join(', ')}</span>
+          <b>{titleOf(model)}</b>
+          <span className="pd-row-names">{namesOf(model)}</span>
         </span>
         <ChevronRight width={22} height={22} aria-hidden="true" />
       </span>
@@ -40,6 +42,19 @@ function DetailsRowView({ model, onOpen }: { model: CardModel; onOpen: () => voi
  */
 export function DetailsRow({ page, answersShown = false }: { page: DetailsPage; answersShown?: boolean }) {
   const navigate = useNavigate();
+  const missing = useMissingDetails(page);
+  if (answersShown || !missing) return null;
+  return (
+    <>
+      {/* In a home with a spaced column, the column's gap is the space above; 16px below, as the mockup has. */}
+      <style>{`${DETAILS_CSS}[data-v2]:not([data-mh]) > .pd-row, .r4-stack > .pd-row { margin: 0 0 -12px; }`}</style>
+      <DetailsRowView model={missing.model} onOpen={() => navigate(missing.to)} />
+    </>
+  );
+}
+
+/** What the shown page's public page still lacks, its words and where to add it; null = nothing to show (rules above). */
+export function useMissingDetails(page: DetailsPage): { model: CardModel; title: string; names: string; to: string } | null {
   const editor = !!page && (page.role === 'owner' || page.role === 'manager');
   const live = page?.lifecycle_status === 'live';
   const id = editor && live ? page!.id : undefined;
@@ -50,15 +65,8 @@ export function DetailsRow({ page, answersShown = false }: { page: DetailsPage; 
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-  if (!id || answersShown || !entity.isSuccess || !entity.data) return null;
+  if (!id || !entity.isSuccess || !entity.data) return null;
   const model = pageDetails(entity.data as ProfileEntity);
   if (!model.show) return null;
-  const open = () => navigate(`/organisers/${encodeURIComponent(page!.slug || page!.id)}${CARD_HASH}`);
-  return (
-    <>
-      {/* In a home with a spaced column, the column's gap is the space above; 16px below, as the mockup has. */}
-      <style>{`${DETAILS_CSS}[data-v2]:not([data-mh]) > .pd-row, .r4-stack > .pd-row { margin: 0 0 -12px; }`}</style>
-      <DetailsRowView model={model} onOpen={open} />
-    </>
-  );
+  return { model, title: titleOf(model), names: namesOf(model), to: `/organisers/${encodeURIComponent(page!.slug || page!.id)}${CARD_HASH}` };
 }

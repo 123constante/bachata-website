@@ -3,7 +3,7 @@
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { HomeShape } from '@/lib/profileHomeShape';
-import { P3_BASE, P3_PATHS } from '@/modules/organiser/p3/shell/paths';
+import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import './profileLoading.css';
 
 interface Props { shape: HomeShape; failed?: boolean; onRetry?: () => void }
@@ -20,7 +20,7 @@ const Failed = ({ onRetry }: { onRetry?: () => void }) => (
   </div>
 );
 
-/** Organiser frame: same classes and icons as the real R4 top bar and tabs (whoever draws it loads p3.css and r4.css). */
+/** Organiser frame: same classes as the real R4 top bar and tabs (whoever draws it loads p3.css and r4.css). */
 const OrganiserFrame = ({ children }: { children: React.ReactNode }) => (
   <div className="p3-theme p3-frame r4-look r4-mh" data-theme="light">
     <header className="pl-ohead">
@@ -34,25 +34,16 @@ const OrganiserFrame = ({ children }: { children: React.ReactNode }) => (
       <Bar w="106px" h={44} />
     </header>
     <main className="r4-main p3-main">{children}</main>
-    <nav className="r4-tabs r4-tabs-you r4-tabs-mh" aria-label="Main">
-      {(['Home', 'Events', 'Tickets', 'You'] as const).map((t) => (
-        <Link key={t} to={TAB_TO[t]} className="r4-tab" aria-current={t === 'Home' ? 'page' : undefined}>
-          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">{ICON[t]}</svg>
-          {t}
-        </Link>
+    <nav className="r4-tabs r4-tabs-you" aria-label="Main">
+      {(['Events', 'Money', 'More'] as const).map((t) => (
+        <Link key={t} to={TAB_TO[t]} className="r4-tab" aria-current={t === 'Events' ? 'page' : undefined}>{t}</Link>
       ))}
     </nav>
   </div>
 );
 
-const TAB_TO = { Home: P3_PATHS.home, Events: P3_PATHS.events, Tickets: `${P3_BASE}/tickets`, You: P3_PATHS.you };
-
-const ICON = {
-  Home: (<><path d="M3 11 12 3l9 8" /><path d="M5 10v10h14V10" /><path d="M10 20v-6h4v6" /></>),
-  Events: (<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></>),
-  Tickets: (<><path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a3 3 0 0 0 0 6v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a3 3 0 0 0 0-6Z" /><path d="M14 5v14" strokeDasharray="2 3" /></>),
-  You: (<><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>),
-};
+/** The bar's three words. Who the person is on the page is not known yet, so Money is drawn for everyone; its screen tells a manager it is the owner's. */
+const TAB_TO = { Events: P3_PATHS.home, Money: P3_PATHS.money, More: P3_PATHS.you };
 
 function ProfileLoading({ shape, failed = false, onRetry }: Props) {
   if (shape === 'dancer') {

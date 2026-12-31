@@ -39,6 +39,7 @@ function install() {
       if (reqs === 'not_authorised') return { data: null, error: { message: 'not_authorised' } };
       return { data: reqs === 'ok-2' ? [REQ, { ...REQ, request_id: 'r2', user_id: 'u2' }] : [], error: null };
     }
+    if (fn === 'organiser_team_search_people_v1') return { data: [{ profile_id: 'pf-p', display_name: 'Priya Sharma', photo_url: null, city_name: null }], error: null };
     if (fn === 'organiser_team_browse_people_v1') return { data: [{ profile_id: 'pf-p', display_name: 'Priya Sharma', photo_url: null, fact: null, can_add: true }], error: null };
     if (fn === 'organiser_team_add_member_by_profile_v1') { adds++; return { data: { ok: true }, error: null }; }
     return { data: null, error: null };
@@ -92,7 +93,10 @@ describe('Add someone + Done', () => {
     await waitFor(() => expect(h.home).toHaveBeenCalled());
     const allowed = p > 0 && r !== 'contributor';
     if (allowed) {
-      const face = await screen.findByTestId('add-face');
+      fireEvent.click(await screen.findByTestId('role-chip-manager'));
+      fireEvent.click(screen.getByTestId('oa-find-open'));
+      fireEvent.change(screen.getByTestId('add-search'), { target: { value: 'Priya' } });
+      const face = await screen.findByTestId('add-result', {}, { timeout: 3000 });
       const cap = screen.queryByTestId('p3-team-page-name');
       if (p >= 2) expect(cap?.textContent).toBe(NAMES[0]); else expect(cap).toBeNull();
       fireEvent.click(face);
@@ -101,7 +105,7 @@ describe('Add someone + Done', () => {
       const msg = await screen.findByText(/is a Manager/);
       expect(msg.textContent).toBe(p >= 2 ? `Priya S. is a Manager of ${NAMES[0]}` : 'Priya S. is a Manager');
     } else {
-      await waitFor(() => expect(screen.queryByTestId('add-loading')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('oa-add-loading')).toBeNull());
       expect(adds).toBe(0);
       if (p >= 2) expect(screen.getByTestId('p3-team-page-name')).not.toBeNull();
     }

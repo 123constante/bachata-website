@@ -556,7 +556,7 @@ function Entry({ org, realRole, series, startOn, onOrdersClose }: { org: HomeOrg
           {statsRow}
           {moneyNotes}
           <p className="p3-note" data-testid="tix-event-rules">
-            {eventDateLine(series)}. {buyerRulesLine()}
+            {eventDateLine(series, today)}. {buyerRulesLine()}
           </p>
           {externalLine && <p className="p3-note" data-testid="tix-external-link">{externalLine}</p>}
           {goingLine && <p className="p3-note" data-testid="tix-going-count">{goingLine}</p>}

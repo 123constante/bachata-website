@@ -31,7 +31,13 @@ it('fails after 15 seconds, and Try again starts the wait over', () => {
   expect(screen.getByRole('alert')).toBeTruthy();
 });
 
-it.each([['Home', '/account/p3'], ['Events', '/account/p3/events'], ['Tickets', '/account/p3/tickets'], ['You', '/account/p3/you']])('the %s tab opens %s, and Back skips the loading screen', async (tab, to) => {
+it('draws the three-word bar, no icons', () => {
+  mount();
+  expect(screen.getAllByRole('link').filter((a) => a.closest('nav')).map((a) => a.textContent)).toEqual(['Events', 'Money', 'More']);
+  expect(document.querySelector('nav svg')).toBeNull();
+});
+
+it.each([['Events', '/account/p3'], ['Money', '/account/p3/money'], ['More', '/account/p3/you']])('the %s tab opens %s, and Back skips the loading screen', async (tab, to) => {
   const router = mount();
   await act(async () => { fireEvent.click(screen.getByRole('link', { name: tab })); });
   expect(router.state.location.pathname).toBe(to);

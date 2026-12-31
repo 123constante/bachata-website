@@ -1,0 +1,23 @@
+# Spec: app/event-cancelled-manager (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.ph @ 0,0,390,844: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); pad 14px 16px; display flex; align start
+- h2 "Friday Sensual" @ 16,14,358,34: font 22px/normal w700 ls normal; color rgb(35, 38, 46); margin 0px 0px 10px; display flex; align start
+- em "‹ Events" @ 289.1,14,84.9,34: font 15px/normal w700 ls normal; color rgb(35, 38, 46); border 1px solid rgb(185, 189, 200); radius 20px; pad 6px 14px; display block; align start
+- div.card @ 16,58,358,116: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 6px; display flex; align center
+- small.lab.del "CANCELLED" @ 31,73,328,17: font 13.3333px/normal w800 ls normal; color rgb(179, 38, 30); margin 0px 0px 6px; display block; align center
+- b.big "Friday Sensual" @ 31,102,328,30: font 22px/normal w700 ls normal; color rgb(35, 38, 46); display block; align center
+- span "Fri 8 Jan is off. Dancers see it as cancelled." @ 31,138,328,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align center
+- small.note "Only the owner handles money." @ 16,184,358,17: font 13.3333px/normal w400 ls normal; color rgb(85, 90, 102); margin 0px 0px 10px; display block; align center
+- div.li @ 16,211,358,68: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Edit" @ 31,226,162.1,38: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- small "Name, date, venue, photo" @ 31,247,162.1,17: font 13.3333px/normal w700 ls normal; color rgb(35, 38, 46); display inline; align start
+- span "›" @ 353.9,226,5.1,38: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,289,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "People coming" @ 31,304,111.6,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "12" @ 341.8,304,17.3,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.li @ 16,350,358,51: font 16px/normal w400 ls normal; color rgb(35, 38, 46); bg rgb(238, 240, 244); border 1px solid rgb(207, 210, 218); radius 22px; pad 14px; margin 0px 0px 10px; gap 8px; display flex; align start
+- b "Past events" @ 31,365,84.5,21: font 16px/normal w700 ls normal; color rgb(35, 38, 46); display block; align start
+- span "›" @ 353.9,365,5.1,21: font 16px/normal w400 ls normal; color rgb(35, 38, 46); display block; align start
+- div.nav @ 16,786,358,44: font 13px/normal w700 ls normal; color rgb(85, 90, 102); border 1px solid rgb(207, 210, 218); pad 10px 0px 0px; margin 375px 0px 0px; display flex; align start
+- i.on "Events" @ 65.5,797,83.5,33: font 13px/normal w700 ls normal; color rgb(184, 74, 0); pad 8px 22px; display block; align start
+- i "More" @ 248,797,76.5,33: font 13px/normal w700 ls normal; color rgb(85, 90, 102); pad 8px 22px; display block; align start

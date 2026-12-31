@@ -28,7 +28,7 @@ vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: () => und
 const gone = (name: string) => () => { throw new Error(`Failed to fetch dynamically imported module: ${name}`); };
 vi.mock('../../door/DoorScreen', () => ({ get DoorScreen() { return gone('door')(); } }));
 vi.mock('../../screens/EventPage', () => ({ get EventPage() { return gone('event')(); } }));
-vi.mock('../../you/YouScreen', () => ({ get YouScreen() { return gone('you')(); } }));
+vi.mock('../../app/OrgMoreScreen', () => ({ get OrgMoreScreen() { return gone('you')(); } }));
 vi.mock('../../../switch', () => ({ get default() { return gone('switch')(); } }));
 // a plain bug in a screen that did load: not a signal problem
 vi.mock('../../screens/AllDatesScreen', () => ({ AllDatesScreen: () => { throw new Error('boom'); } }));
@@ -69,7 +69,7 @@ describe('the boundary inside the You hub and on a plain render bug', () => {
     const { container } = at(P3_PATHS.you);
     expect((await screen.findByTestId('p3-route-error')).textContent).toContain('This screen did not load');
     expect(screen.queryByTestId('p3-route-error-back')).toBeNull();
-    expect(container.querySelectorAll('header').length).toBe(1);
+    expect(container.querySelectorAll('header').length, 'More draws its own title').toBe(0);
     expect(container.querySelectorAll('main').length).toBe(1);
   });
 

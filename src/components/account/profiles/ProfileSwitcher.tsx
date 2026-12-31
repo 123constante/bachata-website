@@ -12,7 +12,7 @@ import { useProfileSides } from './useProfileSides';
 import { SIGN_OUT_FAILED, useSignOutToHome } from './signOutToHome';
 import { flags } from '@/lib/featureFlags';
 import { ProfileSwitcherR4 } from './ProfileSwitcherR4';
-import { SwitchSheetV2 } from './SwitchSheetV2';
+import { SwitchSheetV2, type SwitchPanel } from './SwitchSheetV2';
 import { editFinishFlag } from '@/modules/dancer-app/screens/edit/editFinishFlag';
 
 /** Re-exported for older importers; the one value lives in ./signOutToHome. */
@@ -53,9 +53,10 @@ const SIGN_OUT_CONFIRM_LINE = 'You can sign back in any time with your email.';
  * background and min-height, which the inline style overrides. The organiser
  * area keeps the site tokens (bg-background / text-foreground).
  */
-export function ProfileSwitcher({ where, pill = false }: { where: SwitcherWhere; pill?: boolean }) {
+export function ProfileSwitcher({ where, pill = false, panel }: { where: SwitcherWhere; pill?: boolean; panel?: SwitchPanel }) {
   // Dashboard switch, Round-4 look (docs/briefs/dashboard-switch-build.md). OFF = the sheet below, unchanged.
-  if (flags.switchSheetV2) return <SwitchSheetV2 where={where} pill={pill} />;
+  // The organiser app's drawn Switch chip opens its own panel in the page.
+  if (flags.switchSheetV2 || panel) return <SwitchSheetV2 where={where} pill={pill} panel={panel} />;
   return flags.dashboardSwitchR4 ? <ProfileSwitcherR4 where={where} /> : <ClassicProfileSwitcher where={where} />;
 }
 

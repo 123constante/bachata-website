@@ -32,7 +32,8 @@ test.describe('dashboard switch, P3 area 390x844', () => {
   test('R4 organiser header and sheet', async ({ page }) => {
     test.skip(!P3_ON, 'needs VITE_ENABLE_ORGANISER_P3=true (the P3 walks run it)');
     await fake(page, { organiser: true, picked: [] });
-    await page.goto('/account/p3');
+    // Organiser app: Events draws its own title; the R4 header stays on the Money (tickets) tab.
+    await page.goto('/account/p3/tickets');
     await expect(page.getByTestId('r4-header')).toBeVisible();
     const btn = page.getByTestId('profile-switcher-button');
     if (!ON) {

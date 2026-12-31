@@ -218,6 +218,10 @@ export const londonDaysFromTodayForKey = (key: string, now: Date = new Date()): 
 export const londonDaysBetweenKeys = (fromKey: string, toKey: string): number =>
   Math.round((keyToUtcNoon(toKey) - keyToUtcNoon(fromKey)) / 86_400_000);
 
+/** Today falls on this date or, for a run of days (`end_date`), on any of its days. No end = it ends the day it starts. */
+export const isOnToday = (d: { occurrence_date: string; end_date?: string | null }, today: string): boolean =>
+  d.occurrence_date <= today && (d.end_date || d.occurrence_date) >= today;
+
 /** Weekday (0=Sun … 6=Sat) of a YYYY-MM-DD calendar key, timezone-independent. */
 export const weekdayOfKey = (key: string): number => new Date(keyToUtcNoon(key)).getUTCDay();
 

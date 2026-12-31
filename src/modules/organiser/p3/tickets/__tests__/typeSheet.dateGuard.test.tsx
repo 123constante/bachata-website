@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { EVERY_DATE_NOTE, defaultCloseFor, formOf, isoToLondonInput } from '../../../tickets/ticketModel';
 import { SHAPES, home, org, series, type } from './fixtures';
@@ -55,6 +55,9 @@ describe.each(Object.keys(SERIES_SHAPES))('series %s', (k) => {
   });
 
   it('new ticket (manager): note under the sales window only for 2+ dates; Sales close prefilled, editable, clearable', () => {
+    // The fixture's dates are November 2026: stand before them, as a start already past is never prefilled (eventStartOf).
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-01T12:00:00Z') });
+    onTestFinished(() => { vi.useRealTimers(); });
     setup(shape, 'owner');
     show(<TicketsEntry seriesId="ser-1" />);
     fireEvent.click(screen.getByTestId('tix-row'));

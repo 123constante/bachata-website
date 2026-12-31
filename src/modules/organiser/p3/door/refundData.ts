@@ -6,13 +6,13 @@ import { classifyEdge, refundOrder, type EdgeOutcome } from '../../tickets/ticke
  * R4 cancel refund reads and writes (admin 20261119160159_ticket_night_cancel_refund_v1 + edge fn
  * ticket-refund-night, slice A). Who may see or move money is the server's call: the summary answers
  * not_allowed to anyone who is not the organiser's owner seat or a platform admin, and the screen then
- * draws nothing. Unknown fields (slice B's no_stripe_record / orders_without_stripe) are ignored.
+ * draws nothing. Unknown fields (slice B's orders_without_stripe) are ignored.
  */
 
 type Resp = PromiseLike<{ data: unknown; error: { message?: string; code?: string } | null }>;
 const db = () => supabase as unknown as { rpc(fn: string, args: Record<string, unknown>): Resp };
 
-export interface RefundOrderRow { orderId: string; firstName: string | null; tickets: number | null; remainingPence: number | null; refunded: boolean; mixedNights: boolean }
+export interface RefundOrderRow { orderId: string; firstName: string | null; tickets: number | null; remainingPence: number | null; refunded: boolean; mixedNights: boolean; /** Paid, but with no Stripe payment on record: "Refund all" leaves it out. */ noStripe?: true }
 export type NightRefundSummary =
   | { kind: 'not_allowed' }
   | { kind: 'wrong_night' }
@@ -42,6 +42,7 @@ export function parseRefundSummary(d: unknown): NightRefundSummary {
       remainingPence: int(o.remaining_pence),
       refunded: o.refunded === true,
       mixedNights: o.mixed_nights === true,
+      ...(o.no_stripe_record === true ? { noStripe: true as const } : {}),
     }));
   return { kind: 'ok', nightCancelled: r.night_cancelled === true, ordersToRefund: n, penceToRefund: p, freeOrdersToEnd: int(r.free_orders_to_end) ?? 0, orders };
 }

@@ -249,3 +249,73 @@ export function groupsOf(rows: readonly P3Row[]): { on: P3Row[]; hidden: P3Row[]
   for (const r of rows) (r.status.key === 'hidden' ? g.hidden : r.status.past ? g.finished : g.on).push(r);
   return g;
 }
+
+/**
+ * Organiser app: one coming night per row of the Events tab and event screen, from the raw
+ * home_v1 series. `end_date` (next_dates) and `home_cancelled_nights` (per series) are additive
+ * server keys that may be absent: then a night ends the day it starts and no cancelled night is listed.
+ */
+export interface OrgNight {
+  seriesId: string;
+  occurrenceId: string | null;
+  /** First day of the night (YYYY-MM-DD). */
+  date: string;
+  cancelled: boolean;
+  /** Today falls on this night (a festival: on any of its days). */
+  on: boolean;
+}
+
+type RawNight = { occurrence_id?: string | null; occurrence_date?: string | null; lifecycle_status?: string | null; end_date?: string | null };
+
+export function orgNightsOf(series: { id: string; next_dates?: readonly unknown[] | null }, today: IsoDate): OrgNight[] {
+  const cancelledRaw = (series as { home_cancelled_nights?: unknown }).home_cancelled_nights;
+  const raw: Array<RawNight & { off: boolean }> = [
+    ...((series.next_dates ?? []) as RawNight[]).map((d) => ({ ...d, off: d.lifecycle_status === 'cancelled' })),
+    ...(Array.isArray(cancelledRaw) ? (cancelledRaw as RawNight[]).map((d) => ({ ...d, off: true })) : []),
+  ];
+  const out = new Map<string, OrgNight>();
+  for (const d of raw) {
+    const date = d?.occurrence_date;
+    if (!date) continue;
+    const end = d.end_date && d.end_date > date ? d.end_date : date;
+    if (end < today) continue;
+    out.set(d.occurrence_id ?? date, { seriesId: series.id, occurrenceId: d.occurrence_id ?? null, date, cancelled: d.off, on: !d.off && date <= today });
+  }
+  return [...out.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
+/** Last day of every night the home read lists, by occurrence id. A night not in it ends the day it starts. */
+export function nightEndsOf(home: { organisers: readonly { series: readonly { next_dates?: readonly unknown[] | null }[] }[] } | null | undefined): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const o of home?.organisers ?? []) {
+    for (const s of o.series) {
+      const off = (s as { home_cancelled_nights?: unknown }).home_cancelled_nights;
+      for (const d of [...(s.next_dates ?? []), ...(Array.isArray(off) ? off : [])] as RawNight[]) {
+        if (d?.occurrence_id && d.end_date) out.set(d.occurrence_id, d.end_date);
+      }
+    }
+  }
+  return out;
+}
+
+// The mockup's short row date ("Fri 8 Jan"), cut from the full words.
+const DOW3 = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].map((n) => n.slice(0, 3));
+const MON3 = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((n) => n.slice(0, 3));
+/** "Fri 8 Jan"; the text itself when it is not an ISO date. */
+export function orgDay(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  if (!m) return iso;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return `${DOW3[d.getUTCDay()]} ${d.getUTCDate()} ${MON3[d.getUTCMonth()]}`;
+}
+
+/**
+ * Today's sessions of a night that may run over several days: `day_offset` (additive) says which
+ * day a session belongs to. Absent on a session = shown, as today.
+ */
+export function onDayOf<T extends { original?: unknown }>(sessions: readonly T[], dayIndex: number): T[] {
+  return sessions.filter((s) => {
+    const off = (s.original as { day_offset?: unknown } | null | undefined)?.day_offset;
+    return typeof off !== 'number' || off === dayIndex;
+  });
+}
