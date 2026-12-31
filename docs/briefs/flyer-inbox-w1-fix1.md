@@ -24,3 +24,7 @@ In `__tests__/inboxModel.test.ts`: the three cases above give not-sure; same num
 
 ## Limits
 Only `match.ts` and its test (plus the PR body file). Run the inbox tests and `tsc --noEmit -p .`. Commit with `[worker-done <your ticket>]`, push, stop. Never merge or approve.
+
+Size: 3 files, 80 lines
+
+Six situations: none (pure matching function and its tests; no screen and no save)
