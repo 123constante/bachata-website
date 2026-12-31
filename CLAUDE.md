@@ -128,8 +128,8 @@ Nobody calls a change "ready", asks for approval or merge, or asks Ricky to
 test it until it is verified against the real SHAPES of production data
 &mdash; not only fixtures or freshly created records. Why: `docs/claude-md-reference.md`.
 
-1. **Shape survey.** Read-only SELECT (Supabase MCP, prod project
-   `stsdtacfauprzrdebmzg`) of the distinct shapes the screens will meet:
+1. **Shape survey.** Read-only SELECT (`node ~/.claude/bin/prod-sql.mjs
+   --read`, prod project `stsdtacfauprzrdebmzg`) of the distinct shapes the screens will meet:
    lifecycle/status x format x counts x null/empty x past/cancelled x lists
    over the 100-row API cap. Counts only, no personal data, never any write.
 2. **Consistency matrix.** Table-driven vitest for every screen x every shape.
@@ -172,7 +172,7 @@ Use HTML entities (`&mdash;`, `&hellip;`, `&rsquo;`) in JSX, never raw Unicode p
 
 ## Operating model
 
-Classify every request (TRIVIAL / BUILD-visual / BUILD-non-visual / MIGRATE / GUARD-CI / PERF / AUDIT / ARC). Every code-bearing diff gets `/code-review` BEFORE commit; state the stopping rule before a review round (ONE round, risky classes only: migrations, RPC/ACL, money, approval automation, screens with saves, uploads, routing or cache; owner click 2026-11-12, was two for user-facing). Ship gate: `npm run pre-ship`. One PR per unit of work ([`docs/pr-batching-policy.md`](docs/pr-batching-policy.md)). Full doctrine: [`docs/claude-md-reference.md`](docs/claude-md-reference.md#operating-model-pointer----doctrine-lives-in-the-project-memory-dir).
+Classify every request (TRIVIAL / BUILD-visual / BUILD-non-visual / MIGRATE / GUARD-CI / PERF / AUDIT / ARC). Every change gets an independent review (quick; deep for SQL, money, sign-in, saves): step 9 of `~/.claude/CLAUDE.md`. Ship gate: `npm run pre-ship`. One PR per unit of work ([`docs/pr-batching-policy.md`](docs/pr-batching-policy.md)). Full doctrine: [`docs/claude-md-reference.md`](docs/claude-md-reference.md#operating-model-pointer----doctrine-lives-in-the-project-memory-dir).
 
 ## Recent changes
 

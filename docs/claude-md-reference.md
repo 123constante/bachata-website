@@ -46,14 +46,11 @@ Classify every request and say the class: TRIVIAL / BUILD-visual /
 BUILD-non-visual / MIGRATE / GUARD-CI / PERF / AUDIT / ARC &mdash; pipelines in
 `feedback_operating_model.md` (project memory). Non-trivial work runs the
 7-step workflow. Decisions reach Ricky as clickable questions at genuine forks
-only. Every code-bearing diff gets
-`/code-review` BEFORE commit &mdash; Ricky types it when told; findings become
-edits, never follow-up commits. SQL/guards &rarr; xhigh; keystone/arc-close/
-DB-contract PRs &rarr; ultra.
+only. Every change gets an
+independent review (quick; deep for SQL, money, sign-in, saves): step 9 of
+`~/.claude/CLAUDE.md`.
 
-**State the stopping rule out loud before a review round runs.** ONE round, risky
-classes only (migrations, RPC/ACL, money, approval automation, screens with saves,
-uploads, routing or cache; owner click 2026-11-12, was two for user-facing). A finding
+**State the stopping rule out loud before a review round runs** (step 9 sets it). A finding
 proved by MUTATION (the gate stays green against the mutant it exists to catch)
 means revert now and queue the defect &mdash; no further round. Fixes to findings
 are unreviewed code.
