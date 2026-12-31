@@ -74,8 +74,7 @@ export function planCancel({ moved, facts, lastDays, movedFrom, movedTo }: SaysC
   const coming = series.dates.filter((d) => !d.cancelled && d.date >= today);
   if (!said && !coming.length) return stop(`${series.name} has no coming date on the calendar.`);
   const date = there ?? coming.find((d) => d.date === picked) ?? null;
-  const also = moved && said ? settle(facts.dates).filter((d) => d !== said && d !== movedTo) : [];
-  const job: CancelJob = { ...none, date, pick: !said, also };
+  const job: CancelJob = { ...none, date, pick: !said };
   if (!moved || !movedTo) return job;
 
   // The year as read stands, unless it was a guess that puts the new day far before the old one or today.
@@ -88,7 +87,7 @@ export function planCancel({ moved, facts, lastDays, movedFrom, movedTo }: SaysC
   // A cancelled date takes the day too: the server refuses it.
   const taken = date && find(to);
   if (taken) return no(`${series.name} already has a date on ${say(to)}${taken.cancelled ? ' (a cancelled one)' : ''}, so it cannot be moved there.`);
-  return { ...job, to };
+  return { ...job, to, also: said ? settle(facts.dates.filter((d) => d !== movedTo)).filter((d) => d !== said && d !== to) : [] };
 }
 
 type EventRow = Pick<EventWorkspace['series'], 'id' | 'version' | 'format' | 'festival_id'>;

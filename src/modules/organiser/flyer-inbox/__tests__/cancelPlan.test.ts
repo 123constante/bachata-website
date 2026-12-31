@@ -78,6 +78,9 @@ describe('which date, and what stops it', () => {
   });
   it('a move says which other days it leaves alone', () => {
     expect(plan(moved('2027-01-12', '2027-01-13', ['2027-01-05', '2027-01-12', '2027-01-13'])).also).toEqual(['2027-01-05']);
+    // The new day, read in the wrong year, is not another day.
+    const over = { ...moved('2027-12-28', '2027-01-04'), facts: says(['2027-01-04', '2027-12-28'], {}, true).facts };
+    expect(plan(over, { ...SERIES, dates: [on('2027-12-28')] })).toMatchObject({ to: '2028-01-04', also: [] });
   });
   it('a move over the new year takes the nearest year when the year was a guess', () => {
     const series = { ...SERIES, dates: [on('2027-12-28')] };
