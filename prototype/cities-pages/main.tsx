@@ -29,7 +29,8 @@ function CityButton({ onMap }: { onMap?: boolean }) {
   const [info, setInfo] = useState({ today: '', venues: '' });
   useEffect(() => {
     const timer = setInterval(() => {
-      const found = onMap ? document.body : document.querySelector('.hm-mapcard');
+      // On the map page the button sits inside the map box, so it never floats over the venue card or footer.
+      const found = onMap ? document.querySelector('#root .leaflet-container')?.parentElement ?? null : document.querySelector('.hm-mapcard');
       setCard(found);
       if (onMap || !found) return;
       const label = [...found.querySelectorAll('span')].find((s) => / (today|on \w+) in /.test(s.textContent ?? ''));
@@ -58,7 +59,7 @@ function CityButton({ onMap }: { onMap?: boolean }) {
           )}
           <button type="button" data-testid="city-chip" aria-haspopup="dialog" aria-label={`Events in ${city.name}. Change city`}
             onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
-            style={{ position: onMap ? 'fixed' : 'absolute', left: onMap ? 12 : 8, bottom: onMap ? 14 : 6, zIndex: 700, minHeight: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, borderRadius: 22, background: 'rgba(10,10,11,.92)', border: '1px solid rgba(255,255,255,.18)', color: '#fff', fontSize: 13, fontWeight: 700 }}>
+            style={{ position: 'absolute', left: onMap ? 12 : 8, bottom: onMap ? 14 : 6, zIndex: 700, minHeight: 44, padding: '0 16px', display: 'flex', alignItems: 'center', gap: 8, borderRadius: 22, background: 'rgba(10,10,11,.92)', border: '1px solid rgba(255,255,255,.18)', color: '#fff', fontSize: 13, fontWeight: 700 }}>
             <span aria-hidden="true">&#127760;</span>Change city
           </button>
         </>, card)}
