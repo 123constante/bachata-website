@@ -26,7 +26,7 @@ export interface PublishHost {
 /** What the screen says about the last try, and the screen it belongs to. */
 export interface Said { on: string; words: string }
 
-export function usePublish({ now, act, go, photo, who }: PublishHost) {
+export function usePublish({ now: nowRef, act, go, photo, who }: PublishHost) {
   const client = useQueryClient();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -40,26 +40,26 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   const pub = useCallback((patch: Partial<Pub>) => act('pub', patch), [act]);
-  const say = useCallback((words: string) => setSaid(words ? { on: now.current.d.s, words } : null), [now]);
+  const say = useCallback((words: string) => setSaid(words ? { on: nowRef.current.d.s, words } : null), [nowRef]);
   /** To a screen, with words on it. */
   const show = useCallback((to: string, words: string) => {
-    if (to && to !== now.current.d.s) go('go', to);
+    if (to && to !== nowRef.current.d.s) go('go', to);
     say(words);
-  }, [go, now, say]);
+  }, [go, nowRef, say]);
 
   const refuse = useCallback((r: Answer, id: string) => {
     const x = refusalOf(r);
     pub({ sending: false, want: x.to === 'email' });
     if (x.to === 'email') barred.current = id;
-    setBadMail(r.reason === 'signin_doorway_read_only' ? now.current.d.a.me.trim() : null);
+    setBadMail(r.reason === 'signin_doorway_read_only' ? nowRef.current.d.a.me.trim() : null);
     if (['name_taken', 'page_run_by_someone_else'].includes(r.reason)) {
       const twin = r.body.page as Pub['twin'] | undefined;
-      pub({ taken: now.current.d.a.pname.trim(), twin: twin?.id ? { id: twin.id, name: twin.name } : null });
+      pub({ taken: nowRef.current.d.a.pname.trim(), twin: twin?.id ? { id: twin.id, name: twin.name } : null });
     }
     if (r.reason === 'signed_out') act('sent', '');
     if (x.near) { setNear(x.near); act('sheet', 'same'); return; }
     show(x.to, x.words);
-  }, [act, now, pub, show]);
+  }, [act, nowRef, pub, show]);
 
   /** One piece of work at a time. A late answer for a course that is no longer here changes nothing. */
   const alone = useCallback(async (work: (here: () => boolean) => Promise<void>) => {
@@ -67,29 +67,29 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     lock.current = true;
     setBusy(true);
     setSaid(null);
-    const { key } = now.current.d;
-    try { await work(() => alive.current && now.current.d.key === key); } finally { lock.current = false; if (alive.current) setBusy(false); }
-  }, [now]);
+    const { key } = nowRef.current.d;
+    try { await work(() => alive.current && nowRef.current.d.key === key); } finally { lock.current = false; if (alive.current) setBusy(false); }
+  }, [nowRef]);
 
   /** The draft on this account, once. The account was another one before: its uploads stay with it. */
   const move = useCallback(async (id: string, pageId: string): Promise<Answer | null> => {
-    const { d } = now.current;
+    const { d } = nowRef.current;
     if (d.pub.owner === id) return null;
     const r = await saveCourse(d.key, draftPart(d.a, d.key, { ...d.pub, cover: '' }, pageId), false);
-    if (r.ok && now.current.d.key === d.key) pub({ owner: id, cover: '', pic: '' });
+    if (r.ok && nowRef.current.d.key === d.key) pub({ owner: id, cover: '', pic: '' });
     return r.ok ? null : r;
-  }, [now, pub]);
+  }, [nowRef, pub]);
 
   /** The page of a new person: its town, then whether its name is free. False = it said why. */
   const town = useCallback(async (here: () => boolean): Promise<boolean> => {
-    const { a } = now.current.d;
-    if (townOf(a, now.current.d.pub)) return true;
+    const { a } = nowRef.current.d;
+    if (townOf(a, nowRef.current.d.pub)) return true;
     const t = await findTown(a.town);
     if (!here()) return false;
     if (typeof t === 'string') { pub({ sending: false }); show(t === 'lost' ? 'page' : '', t === 'lost' ? SAY.town : SAY.noReply); return false; }
     pub({ town: t });
     return true;
-  }, [now, pub, show]);
+  }, [nowRef, pub, show]);
 
   const picture = useCallback(async (slot: 'flyer' | 'own' | 'page', here: () => boolean): Promise<string> => {
     const screen = slot === 'page' ? 'pic' : 'photo';
@@ -111,7 +111,7 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
   }, [act, photo, pub, refuse, show]);
 
   const send = useCallback(async (id: string, pageId: string, here: () => boolean) => {
-    const d = () => now.current.d;
+    const d = () => nowRef.current.d;
     pub({ sending: true, want: false });
     // Kept first, before anything that can fail: from here the account has it too.
     const moved = await move(id, pageId);
@@ -157,11 +157,11 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     invalidatePublicEventCaches(client);
     void client.invalidateQueries({ queryKey: ['course-everyone-state'] });
     void client.invalidateQueries({ queryKey: ['organiser-home'] });
-  }, [act, client, move, now, picture, pub, refuse, say, show, town]);
+  }, [act, client, move, nowRef, picture, pub, refuse, say, show, town]);
 
   /** The Publish tap, and every way back to it: signed in, page named, page picked. */
   const publish = useCallback(() => alone(async (here) => {
-    const { a } = now.current.d;
+    const { a } = nowRef.current.d;
     if (isPast(a) || gaps(a).length) { go('publish'); return; }
     const list = classes(a);
     if (new Set(list.map((c) => c.at)).size < list.length) { show('many', SAY.twice); return; }
@@ -179,7 +179,7 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     if (pages.length > 1 && !pageId) { pub({ want: false, sending: false }); show('pick', ''); return; }
     if (!pages.length && !pageReady(a)) { pub({ want: false, sending: false }); show(a.pname.trim() && a.town.trim() ? 'pic' : 'page', ''); return; }
     await send(id, pageId, here);
-  }), [act, alone, client, go, now, pub, say, send, show]);
+  }), [act, alone, client, go, nowRef, pub, say, send, show]);
 
   /** Page name, then Next: a taken name is said here, before the photo. */
   const named = useCallback(() => alone(async (here) => {
@@ -187,26 +187,26 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     if (!here()) return;
     if (!id) { pub({ want: true }); act('sent', ''); go('go', 'email'); return; }
     if (!(await town(here))) return;
-    const { d } = now.current;
+    const { d } = nowRef.current;
     const r = await saveCourse(d.key, draftPart(d.a, d.key, d.pub, ''), false);
     if (!here()) return;
     if (r.ok) { pub({ owner: id, taken: '', twin: null }); go('go', 'pic'); return; }
     refuse(r, id);
-  }), [act, alone, go, now, pub, refuse, town]);
+  }), [act, alone, go, nowRef, pub, refuse, town]);
 
   const join = useCallback(() => alone(async (here) => {
-    const { twin } = now.current.d.pub;
+    const { twin } = nowRef.current.d.pub;
     const sent = !!twin && await askToJoin(twin.id);
     if (!here()) return;
     if (sent) go('go', 'waiting'); else say(SAY.ask);
-  }), [alone, go, now, say]);
+  }), [alone, go, nowRef, say]);
 
   /** "Is it the same place?" while publishing: the answer, then on with it. */
   const same = useCallback((yes: boolean) => {
-    if (yes) act('usesame', near); else { pub({ sure: venueKey(now.current.d.a) }); act('shut'); }
+    if (yes) act('usesame', near); else { pub({ sure: venueKey(nowRef.current.d.a) }); act('shut'); }
     setNear(null);
     void publish();
-  }, [act, near, now, pub, publish]);
+  }, [act, near, nowRef, pub, publish]);
 
   /** Keeps the draft on the account without a word: Finish later. */
   const keep = useCallback(async () => {
@@ -218,7 +218,7 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
   const later = useRef(false);
   const [stuck, setStuck] = useState(false);
   const finish = useCallback(async () => {
-    const first = now.current.d.live;
+    const first = nowRef.current.d.live;
     if (later.current || !first?.todo.length || (await me()) !== first.owner) return;
     if (later.current) return;
     later.current = true;
@@ -227,12 +227,12 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     for (const t of first.todo) {
       const ok = await finishOne(t, first, client);
       if (!ok) bad = true;
-      else if (alive.current && now.current.d.live?.seriesId === first.seriesId) act('did', t);
+      else if (alive.current && nowRef.current.d.live?.seriesId === first.seriesId) act('did', t);
     }
     later.current = false;
     if (alive.current) setStuck(bad);
-  }, [act, client, now]);
-  const { live, s } = now.current.d;
+  }, [act, client, nowRef]);
+  const { live, s } = nowRef.current.d;
   const left = live?.todo.length ?? 0;
   const course = live?.seriesId;
   useEffect(() => { if (who && left && course) void finish(); /* once per course: a retry is a tap */ }, [who, course]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -242,8 +242,8 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
   useEffect(() => {
     if (!who || resumed.current) return;
     resumed.current = true;
-    if (now.current.d.pub.sending && ['check', 'pic', 'pick'].includes(now.current.d.s)) void publish();
-  }, [who, now, publish]);
+    if (nowRef.current.d.pub.sending && ['check', 'pic', 'pick'].includes(nowRef.current.d.s)) void publish();
+  }, [who, nowRef, publish]);
 
-  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck && left > 0 ? now.current.d.live?.todo ?? [] : [], lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
+  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck && left > 0 ? nowRef.current.d.live?.todo ?? [] : [], lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
 }

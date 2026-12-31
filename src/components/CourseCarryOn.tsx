@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 
 /** Same record as organiser/course/phoneDraft (a dancer page may not import that module; courseCarryOn.test.tsx pins the two). */
@@ -12,10 +12,11 @@ function hasDraft(): boolean {
   } catch { return false; }
 }
 
+const never = () => () => {};
+
 /** Home page (flags.courseEveryone): back to the course being added on this phone. Nothing on the first paint, so the server's page matches. */
 export default function CourseCarryOn() {
-  const [on, setOn] = useState(false);
-  useEffect(() => { setOn(hasDraft()); }, []);
+  const on = useSyncExternalStore(never, hasDraft, () => false);
   if (!on) return null;
   return (
     <div className="md:hidden" style={{ padding: '12px 16px' }}>
