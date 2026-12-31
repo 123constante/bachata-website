@@ -45,7 +45,9 @@ function pinsPlace(pins: UseMapListResult['pins'], citySlug: string) {
   if (!own.length) return null;
   const lat = own.reduce((n, p) => n + Number(p.lat), 0) / own.length;
   const lng = own.reduce((n, p) => n + Number(p.lng), 0) / own.length;
-  return { centre: [lat, lng] as LatLng, bounds: [[lat - 0.22, lng - 0.45], [lat + 0.22, lng + 0.45]] as [LatLng, LatLng] };
+  const centre: [number, number] = [lat, lng];
+  const bounds: [[number, number], [number, number]] = [[lat - 0.22, lng - 0.45], [lat + 0.22, lng + 0.45]];
+  return { centre, bounds };
 }
 
 /** Distinct venues among the pins the map is ACTUALLY drawing right now.
