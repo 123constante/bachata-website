@@ -200,7 +200,8 @@ function DoorState({ door, title, id }: { door: DoorRead; title: string; id: str
       <Head title={title} back="Event" to={P3_PATHS.event(id)} />
       {door.isError ? <LoadError onRetry={() => void door.refetch()} />
         : door.isFetching ? <KitLoading layout="list" onRetry={() => void door.refetch()} testId="oa-door-loading" />
-          : <p className="oa-note">No night coming up, so there is no list.</p>}
+          // not_allowed = no ticket type of this page's on the event (a free night): there is a night.
+          : <p className="oa-note">{door.data?.result === 'not_allowed' ? 'No tickets from your page on this event, so there is no list.' : 'No night coming up, so there is no list.'}</p>}
     </div>
   );
 }
