@@ -58,7 +58,7 @@ const TonightRoute = () => {
   const meet = {
     date: TODAY, joined: s.joined, chatOpen: s.joined >= NEED, paused: false, full: false,
     mine: { state: mine, chatId: mine === 'none' ? null : CHAT_ID, otherCity: false, otherCityName: null, lastNightChatId: null },
-    partner: { count: 4, meLooking: false, faces: [] }, needsPhoto: false,
+    partner: { count: s.id === 't-none' ? 0 : 4, meLooking: false, faces: [] }, needsPhoto: false,
   } as TonightMeet;
   return (
     <Site>
