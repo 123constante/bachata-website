@@ -39,10 +39,3 @@ function write(userId: string, next: NudgeState, store: StorageLike | null): voi
 export function markFinishLater(userId: string, now: number = Date.now(), store: StorageLike | null = storage()): void {
   write(userId, { ...readNudge(userId, store), finishLaterAt: now }, store);
 }
-
-export function markNotNow(userId: string, now: number = Date.now(), store: StorageLike | null = storage()): NudgeState {
-  const prev = readNudge(userId, store);
-  const next = { ...prev, notNowAt: now, notNowCount: prev.notNowCount + 1 };
-  write(userId, next, store);
-  return next;
-}

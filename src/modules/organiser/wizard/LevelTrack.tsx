@@ -6,22 +6,6 @@ import { requiredLeftText } from '@/modules/organiser/shared/profileProgress';
 import { usePrefersReducedMotion } from '../motion';
 import { LEVELS, levelName, levelOf, type LevelId } from './wizardModel';
 
-export function ProgressRing({ percent, size = 44, testId }: { percent: number; size?: number; testId?: string }) {
-  const p = Math.max(0, Math.min(100, Math.round(percent)));
-  const stroke = 4;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  return (
-    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }} data-testid={testId} data-percent={p}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--card2)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--gold)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - p / 100)} />
-      </svg>
-      <span className="absolute text-[12px] font-bold text-[var(--fg)]">{p}%</span>
-    </span>
-  );
-}
-
 /** The bar on top of every wizard screen: the server's percent, and while required answers are missing, how many (the ONE "N left" wording). */
 export function ProgressBar({ percent, requiredLeft = 0 }: { percent: number; requiredLeft?: number }) {
   const p = Math.max(0, Math.min(100, Math.round(percent)));

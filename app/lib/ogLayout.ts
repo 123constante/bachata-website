@@ -221,8 +221,3 @@ export function acceptBakedKey(imageUrl: string, layout: OgLayout): CanvasSize |
   }
   return null;
 }
-
-/** Is this image_url already on `layout`? Used by the backfill skip filter. */
-export function isOnLayout(imageUrl: string | null | undefined, layout: OgLayout): boolean {
-  return Boolean(imageUrl) && acceptBakedKey(String(imageUrl), layout) !== null;
-}
