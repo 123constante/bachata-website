@@ -47,6 +47,7 @@ import {
   withVaryAccept,
   type ImagesBinding,
 } from "./images";
+import { CHECK_PATH, checkPage, withGeo } from "./geo";
 
 const requestHandler = createRequestHandler(
   // @ts-expect-error virtual module provided by @react-router/dev
@@ -82,7 +83,8 @@ export default class Gateway extends WorkerEntrypoint<Env> {
   // Every answer, whatever path made it (redirect, middleware, image, asset
   // miss, api, 508 loop guard), leaves with HSTS as on Vercel.
   async fetch(request: Request): Promise<Response> {
-    return withHsts(await this.#route(request));
+    if (new URL(request.url).pathname === CHECK_PATH) return withHsts(withGeo(request, checkPage()));
+    return withHsts(withGeo(request, await this.#route(request)));
   }
 
   async #route(request: Request): Promise<Response> {
