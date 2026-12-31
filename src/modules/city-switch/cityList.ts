@@ -73,7 +73,7 @@ export async function savedCityOrLondon(): Promise<string> {
   try {
     return (await isRealCitySlug(saved)) ? saved : LONDON;
   } catch {
-    return LONDON;
+    return saved; // nothing answers (no signal): never guess London
   }
 }
 

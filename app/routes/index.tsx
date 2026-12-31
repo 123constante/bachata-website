@@ -3,7 +3,6 @@ import { data as routerData, redirect, UNSAFE_RouteContext } from "react-router"
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
 import { HOME_ROOT_CITY_SLUG, homeOnRootOnClient, homeServedOnRoot } from "@/lib/homeOnRoot";
-import { savedCityOrLondon } from "@/modules/city-switch/cityList";
 import { OpenSavedCity } from "@/modules/city-switch/openSavedCity";
 import { isSubdomainLabel, parseEventHost } from "../lib/eventSubdomain";
 import { organiserHostServable, organiserSubdomainOrigin } from "../lib/organiserSubdomain";
@@ -104,9 +103,6 @@ export async function clientLoader({
   serverLoader: () => Promise<unknown>;
 }) {
   if (parseEventHost(window.location.host).kind !== "none") return serverLoader();
-  // "/" opens the saved city; London's own path is below.
-  const saved = await savedCityOrLondon();
-  if (saved !== HOME_ROOT_CITY_SLUG) throw redirect(`/city/${saved}${new URL(request.url).search}`);
   // Switch on (root loader said so): "/" is the home page -- fetch it, no redirect.
   if (homeOnRootOnClient()) return serverLoader();
   // Search comes from the TARGET request: window.location is still the page being left.

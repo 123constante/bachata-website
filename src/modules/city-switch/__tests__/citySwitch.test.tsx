@@ -148,6 +148,15 @@ describe('a new visit to /', () => {
     await waitFor(() => expect(go).toHaveBeenCalledWith('/city/bristol-gb'));
     expect(document.documentElement.hasAttribute('data-city-wait')).toBe(true);
   });
+  it('a list that answers after the page was shown does not pull it away', async () => {
+    localStorage.setItem('activeCitySlug', 'bristol-gb');
+    document.documentElement.setAttribute('data-city-wait', '');
+    const go = visit();
+    document.documentElement.removeAttribute('data-city-wait');
+    await fetchCityList();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(go).not.toHaveBeenCalled();
+  });
   it('shows London when the saved city is gone', async () => {
     localStorage.setItem('activeCitySlug', 'gone-gb');
     document.documentElement.setAttribute('data-city-wait', '');

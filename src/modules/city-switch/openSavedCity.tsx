@@ -4,14 +4,18 @@ import { useEffect } from 'react';
 import { LONDON, SAVED_CITY_KEY, savedCityOrLondon } from './cityList';
 
 const WAIT = 'data-city-wait';
-// Not from our own pages: that is not a new visit. The timeout shows London if the app never starts.
-const SCRIPT = `(function(){try{var s=localStorage.getItem('${SAVED_CITY_KEY}');if(!s||s==='${LONDON}'||(document.referrer&&new URL(document.referrer).origin===location.origin))return;var d=document.documentElement;d.setAttribute('${WAIT}','');setTimeout(function(){d.removeAttribute('${WAIT}')},8000)}catch(e){}})()`;
+// A new visit only: not from our own pages, not Back, and not a redirect here (a London link under
+// LONDON_301 arrives as one). In-app moves to "/" never come through here, so London links stay London.
+// The timeout shows London if the app never starts.
+const SCRIPT = `(function(){try{var s=localStorage.getItem('${SAVED_CITY_KEY}');var n=(window.performance&&performance.getEntriesByType('navigation')[0])||{};if(!s||s==='${LONDON}'||n.redirectCount>0||n.type==='back_forward'||(document.referrer&&new URL(document.referrer).origin===location.origin))return;var d=document.documentElement;d.setAttribute('${WAIT}','');setTimeout(function(){d.removeAttribute('${WAIT}')},8000)}catch(e){}})()`;
 
 export function OpenSavedCity({ go = (url: string) => window.location.replace(url) }: { go?: (url: string) => void }) {
   useEffect(() => {
     const root = document.documentElement;
     if (!root.hasAttribute(WAIT)) return;
     void savedCityOrLondon().then((slug) => {
+      // The timeout already showed London: do not pull the page away from someone using it.
+      if (!root.hasAttribute(WAIT)) return;
       // Stays hidden while leaving: London must not flash first.
       if (slug !== LONDON) go(`/city/${slug}${window.location.search}`);
       else root.removeAttribute(WAIT);
