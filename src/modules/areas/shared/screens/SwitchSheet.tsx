@@ -31,7 +31,7 @@ export const SwitchButton = forwardRef<HTMLButtonElement, SwitchButtonProps>(fun
   );
 });
 
-interface SwitchSheetProps {
+export interface SwitchSheetProps {
   state: 'ready' | 'loading' | 'error';
   current: Area;
   rows: AreaRow[];

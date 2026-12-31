@@ -27,6 +27,7 @@ import { RemovedToast } from '../r4/r4Notices';
 import { nightsOfChoice } from '../r4/r4Nights';
 import { R4CancelSheetV2 } from '../r4/R4CancelSheetV2';
 import { R4NightRefund } from '../r4/R4NightRefund';
+import { refundNightsOf } from '../r4/r4RefundModel';
 import { R4GuestList } from '../r4/R4GuestList';
 import { KitLoading } from '../../ui/StateKit';
 import { Head, Li, LoadError, MORE } from './parts';
@@ -59,13 +60,15 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const dates = [...ws.dates].sort((a, b) => a.occurrence_date.localeCompare(b.occurrence_date));
   // The home read knows when a festival ends, so its first night may have started before today; this
   // event's own read says whether a night is cancelled (it is the fresher one after a cancel).
-  const first = series ? orgNightsOf(series, today)[0] ?? null : null;
+  const homeNights = series ? orgNightsOf(series, today) : [];
+  const first = homeNights[0] ?? null;
   const nextDate = dates.find((d) => d.occurrence_date >= today || (!!first && (first.occurrenceId ? d.id === first.occurrenceId : d.occurrence_date === first.date))) ?? null;
   const cancelled = nextDate?.lifecycle_status === 'cancelled';
 
   const tonight = !!nextDate && !cancelled && nextDate.occurrence_date <= today;
   const past = usePastNights([{ id, name: ws.series.name }], today, view === 'past' ? PAST_CAP : 1, true);
-  const yesterday = !tonight ? past.nights.find((n) => !n.cancelled && londonDaysBetweenKeys(n.date, today) === 1) ?? null : null;
+  // A cancelled next night is what this screen is about, so last night's people are not listed under it.
+  const yesterday = !tonight && !cancelled ? past.nights.find((n) => !n.cancelled && londonDaysBetweenKeys(n.date, today) === 1) ?? null : null;
   // The day after, the card and the people are last night's.
   const occ = yesterday?.occurrenceId ?? nextDate?.id ?? null;
   const door = useDoor(id, occ, !!occ);
@@ -75,8 +78,21 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
   const start = series?.next_dates.find((n) => n.occurrence_date === nextDate?.occurrence_date)?.materialised_start_utc;
   const twoToday = others.some((r) => { const s = organiserOfSeries(home.data, r.id)?.series; return !!s && orgNightsOf(s, today).some((n) => n.on); });
   const soonest = !others.some((r) => r.next && nextDate && (r.next.date < nextDate.occurrence_date || (r.next.date === nextDate.occurrence_date && (r.nextStart ?? '99') < (localAsZTime(start) ?? '99'))));
-  const noPast = !past.loading && past.nights.length === 0;
-  const firstLive = others.length === 0 && noPast && d?.totalCount === 0;
+  // The drawing gives Guest list and Past events only to the event that has run before. A failed read is not "never ran".
+  const hasRun = past.nights.length > 0 || !!past.failed;
+  const firstLive = others.length === 0 && !past.loading && !hasRun && d?.totalCount === 0;
+  // The first event, with nobody coming: People coming and Cancel are left out. Cancel is then in Edit (the new editor only).
+  const bare = firstLive && !tonight && !cancelled && flags.organiserEditorV2;
+  // Raffle only where the event has one; the new editor is where it is turned on.
+  const raffleRow = !flags.organiserEditorV2 || (!past.loading && past.raffle !== false);
+  // One refund block per cancelled night: this card's, every one the Events tab lists, then the recent past ones.
+  const stands = new Set(dates.filter((x) => x.lifecycle_status !== 'cancelled').map((x) => x.id));
+  const refunds = new Map<string, string>();
+  if (flags.organiserTicketing && flags.organiserCancelRefund) {
+    if (cancelled && nextDate) refunds.set(nextDate.id, nextDate.occurrence_date);
+    for (const n of homeNights) if (n.cancelled && n.occurrenceId && !stands.has(n.occurrenceId)) refunds.set(n.occurrenceId, n.date);
+    for (const n of refundNightsOf(true, ws.dates, today)) refunds.set(n.occurrenceId, n.date);
+  }
   const eventPath = P3_PATHS.event(id);
   const at = (v: View) => `${eventPath}?view=${v}`;
 
@@ -97,7 +113,7 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
     setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
   };
 
-  if (view === 'tickets') return <Tickets id={id} />;
+  if (view === 'tickets') return <Tickets id={id} orgId={ws.organiserIds?.[0]} />;
   if (view === 'people') return <People id={id} door={door} />;
   if (view === 'whoin') return <WhoIn id={id} door={door} />;
   if (view === 'guests') return <div className="oa"><Head title="Guest list" back="Event" to={eventPath} /><R4GuestList seriesId={id} embedded /></div>;
@@ -138,28 +154,35 @@ function Screen({ ws, place }: { ws: EventWorkspace; place: string | null }) {
             : day ? card(`${soonest && !firstLive ? 'NEXT EVENT, ' : ''}${day.toUpperCase()}`, d ? `${d.totalCount} coming` : place)
               : card(null, 'No dates coming up. Edit the event to add one.')}
       {tonight && flags.organiserTicketing && <Link to={P3_PATHS.eventDoor(id)} className="oa-go" data-testid="oa-door">Check people in</Link>}
-      {tonight && flags.organiserTicketing && <Link to={at('whoin')} className="oa-pill">See who is in</Link>}
+      {tonight && flags.organiserTicketing && d?.inCount !== 0 && <Link to={at('whoin')} className="oa-pill">See who is in</Link>}
       {!tonight && !cancelled && !yesterday && nextDate && (
         <button type="button" className={firstLive ? 'oa-go' : 'oa-pill'} disabled={!link || row?.lifecycle !== 'live'} onClick={() => void share()} data-testid="oa-share">Share this event</button>
       )}
       {!tonight && !cancelled && !yesterday && nextDate && !link && <p className="oa-note">{waiting ? 'Still loading this event\u2026' : 'It gets a link once it is live.'}</p>}
       {said && <p className="oa-note" role="status">{said}</p>}
       <RemovedToast />
-      {cancelled && nextDate && flags.organiserTicketing && flags.organiserCancelRefund && (owner
-        ? <R4NightRefund seriesId={id} occurrenceId={nextDate.id} date={nextDate.occurrence_date} look="app" />
-        : <p className="oa-note">Only the owner handles money.</p>)}
+      {owner && [...refunds].map(([occurrenceId, date]) => (
+        <R4NightRefund key={occurrenceId} seriesId={id} occurrenceId={occurrenceId} date={date} look="app" named={!(cancelled && occurrenceId === nextDate?.id)} />
+      ))}
+      {cancelled && refunds.size > 0 && page && !owner && <p className="oa-note">Only the owner handles money.</p>}
+      {refunds.size > 0 && !page && home.isError && (
+        <div role="alert" data-testid="oa-home-error">
+          <p className="oa-note">We could not check for refunds.</p>
+          <button type="button" className="oa-pill" onClick={() => void home.refetch()}>Try again</button>
+        </div>
+      )}
 
       <Li to={P3_PATHS.eventEditor(id)} title="Edit" sub="Name, date, venue, photo" end={MORE} testId="oa-edit" />
       {!cancelled && flags.organiserTicketing && <Li to={at('tickets')} title="Tickets and prices" end={MORE} testId="oa-tickets" />}
-      {flags.organiserTicketing && <Li to={at('people')} title="People coming" end={d ? d.totalCount : MORE} testId="oa-people" />}
-      {!cancelled && flags.organiserTicketing && nextDate && <Li to={at('guests')} title="Guest list" end={MORE} testId="oa-guests" />}
-      {!cancelled && raffle && <Li to={P3_PATHS.eventRaffle(id)} title="Raffle" end={MORE} testId="oa-raffle" />}
-      {!cancelled && !yesterday && nextDate && (plan
+      {flags.organiserTicketing && !bare && <Li to={at('people')} title="People coming" end={d ? d.totalCount : MORE} testId="oa-people" />}
+      {!cancelled && flags.organiserTicketing && nextDate && hasRun && <Li to={at('guests')} title="Guest list" end={MORE} testId="oa-guests" />}
+      {!cancelled && raffle && raffleRow && <Li to={P3_PATHS.eventRaffle(id)} title="Raffle" end={MORE} testId="oa-raffle" />}
+      {!cancelled && !yesterday && !bare && nextDate && (plan
         ? <Li onClick={() => setCancel(true)} title="Cancel this night" end={MORE} testId="oa-cancel" />
         // One night of a repeating event is cancelled on that night's own screen.
         : flags.organiserEditorV2 && <Li to={P3_PATHS.eventNight(id, nextDate.id)} title="Cancel this night" end={MORE} testId="oa-cancel" />)}
       {!flags.organiserEditorV2 && <Li to={P3_PATHS.eventAll(id)} title="More settings" sub="Prices, repeats, status, organisers" end={MORE} testId="oa-more" />}
-      {!noPast && <Li to={at('past')} title="Past events" end={MORE} testId="oa-past-row" />}
+      {hasRun && <Li to={at('past')} title="Past events" end={MORE} testId="oa-past-row" />}
       {cancel && plan && (
         <R4CancelSheetV2 name={ws.series.name} plan={plan} sold={d?.totalCount ?? null} send={sendOnce} onClose={() => setCancel(false)}
           onDone={(done) => { setCancel(false); toast.show(done); }} />
@@ -217,10 +240,12 @@ function WhoIn({ id, door }: { id: string; door: DoorRead }) {
   );
 }
 
-function Tickets({ id }: { id: string }) {
+function Tickets({ id, orgId }: { id: string; orgId: string | undefined }) {
   const home = useP3Home();
   const org = organiserOfSeries(home.data, id)?.org;
-  const q = useSeriesTypes(org?.id, id, seesMoney(org?.role));
+  // Not in the home read: the event's own page, counts only.
+  const q = useSeriesTypes(org?.id ?? (home.data ? orgId : undefined), id, seesMoney(org?.role));
+  const homeFailed = !home.data && (home.isError || home.fetchStatus === 'paused');
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -245,8 +270,9 @@ function Tickets({ id }: { id: string }) {
   return (
     <div className="oa" data-testid="oa-tickets-list">
       <Head title="Tickets and prices" back="Event" to={P3_PATHS.event(id)} />
-      {q.isError && <LoadError onRetry={() => void q.refetch()} />}
-      {q.isPending && <KitLoading layout="list" onRetry={() => void q.refetch()} testId="oa-tickets-loading" />}
+      {homeFailed && <LoadError onRetry={() => void home.refetch()} />}
+      {q.isError && !homeFailed && <LoadError onRetry={() => void q.refetch()} />}
+      {q.isPending && !homeFailed && <KitLoading layout="list" onRetry={() => void q.refetch()} testId="oa-tickets-loading" />}
       {q.data && types.length === 0 && <p className="oa-note">No tickets yet. Add one to start selling.</p>}
       {types.map((t) => (
         <Li key={t.id} to={`${base}/${t.id}`} title={`${t.name}, ${formatPence(t.pricePence)}`} end={STATUS_LABEL[t.status]} />

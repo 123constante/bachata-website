@@ -1,4 +1,5 @@
-import { forwardRef, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { forwardRef, useContext, useEffect, useRef, useState, type ComponentType, type MouseEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { QueryClientContext, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +14,7 @@ import { fetchMyRoles, myRolesQueryKey } from '@/modules/areas/home/rolesApi';
 import { useAddArea } from '@/modules/areas/home/useAddArea';
 import { useDancerForAreas } from '@/modules/areas/home/useDancerForAreas';
 import { useDjName } from '@/modules/areas/home/useDjName';
-import { SwitchButton, SwitchSheet } from '@/modules/areas/shared/screens/SwitchSheet';
+import { SwitchButton, SwitchSheet, type SwitchSheetProps } from '@/modules/areas/shared/screens/SwitchSheet';
 import '@/modules/areas/shared/look/teacherArea.css';
 import { SideAvatar } from './SideAvatar';
 import { PersonAvatar } from './PersonAvatar';
@@ -22,6 +23,9 @@ import { SwitchHint } from './SwitchHint';
 import { useProfileSides } from './useProfileSides';
 import { useAnswersLeft } from './answersLeft';
 import { sheetCards, SWITCH_TITLE } from './switchR4Model';
+
+/** The organiser app draws the open sheet in its own page: `View` inside the element `at`. The page holds `open`, so its bell can close it. */
+export interface SwitchPanel { at: HTMLElement | null; View: ComponentType<SwitchSheetProps>; open: boolean; setOpen: (open: boolean) => void; /** Something of this page's own needs adding: the dot shows too. */ dot: boolean }
 
 type PillProps = { open: boolean; onOpen: () => void; side?: ProfileSide; hasDancer: boolean; withClient: boolean };
 /** Organiser pill gold dot: another role has required answers left. No query client = no dot. */
@@ -35,12 +39,12 @@ const PillWithDotInner = forwardRef<HTMLButtonElement, Omit<PillProps, 'withClie
   return <SwitchPill ref={ref} dot={dot} {...rest} />;
 });
 
-/** The organiser app's chip: the word Switch, orange with a dot when another role has answers left. */
-const SwitchChip = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; hasDancer: boolean }>(function SwitchChip({ open, onOpen, hasDancer }, ref) {
+/** The organiser app's chip: the word Switch, orange with a dot when the panel has something to finish. A tap opens and closes it. */
+const SwitchChip = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => void; hasDancer: boolean; own: boolean }>(function SwitchChip({ open, onOpen, hasDancer, own }, ref) {
   const left = useAnswersLeft(true, hasDancer);
-  const dot = (['dancer', 'teacher', 'dj'] as const).some((a) => (left[a] ?? 0) > 0);
+  const dot = own || (['dancer', 'teacher', 'dj'] as const).some((a) => (left[a] ?? 0) > 0);
   return (
-    <button ref={ref} type="button" aria-label={dot ? `${SWITCH_TITLE}, answers left` : SWITCH_TITLE} aria-haspopup="dialog" aria-expanded={open}
+    <button ref={ref} type="button" aria-label={dot ? `${SWITCH_TITLE}, something to finish` : SWITCH_TITLE} aria-expanded={open}
       data-testid="profile-switcher-button" onClick={onOpen} className={dot ? 'oa-chip oa-hot' : 'oa-chip'}>Switch{dot && <> &bull;</>}</button>
   );
 });
@@ -48,7 +52,7 @@ const SwitchChip = forwardRef<HTMLButtonElement, { open: boolean; onOpen: () => 
 const ROLE_WORD_FOR = { teacher: 'teacher', dj: 'dj' } as const;
 
 /** The open sheet: the person's own reads, handed to the drawn screen. Read only while it is open. */
-function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () => void; onAdd: (role: 'teacher' | 'dj') => void }) {
+function Sheet({ where, onClose, onAdd, View = SwitchSheet }: { where: SwitcherWhere; onClose: () => void; onAdd: (role: 'teacher' | 'dj') => void; View?: ComponentType<SwitchSheetProps> }) {
   const uid = useAuth().user?.id;
   const { state } = useProfileSides();
   const roles = useQuery({ queryKey: myRolesQueryKey(uid), queryFn: fetchMyRoles });
@@ -88,7 +92,7 @@ function Sheet({ where, onClose, onAdd }: { where: SwitcherWhere; onClose: () =>
   };
 
   return (
-    <SwitchSheet
+    <View
       state={retrying ? 'loading' : failed ? 'error' : waiting ? 'loading' : 'ready'}
       current={where.area}
       rows={rows}
@@ -120,9 +124,11 @@ const Button = forwardRef<HTMLButtonElement, TriggerProps & { dot: boolean }>(fu
 });
 
 /** "Switch": the drawn button and sheet (flag switchSheetV2). The organiser area keeps its own pill. */
-export function SwitchSheetV2({ where, pill: pillProp = false, chip = false }: { where: SwitcherWhere; pill?: boolean; chip?: boolean }) {
+export function SwitchSheetV2({ where, pill: pillProp = false, panel }: { where: SwitcherWhere; pill?: boolean; panel?: SwitchPanel }) {
   const { state } = useProfileSides();
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = panel ? panel.open : ownOpen;
+  const setOpen = panel ? panel.setOpen : setOwnOpen;
   const trigger = useRef<HTMLButtonElement>(null);
   const client = useContext(QueryClientContext);
   const drawn = where.area === 'dancer' || (pillProp && flags.switchPillAreas && (where.area === 'teacher' || where.area === 'dj'));
@@ -132,12 +138,12 @@ export function SwitchSheetV2({ where, pill: pillProp = false, chip = false }: {
   const organiser = state.status === 'ready' && state.sides.some((x) => x.kind === 'organiser');
   const onBar = (trigger: ReactNode) => (client ? <SwitchHint organiser={organiser}>{trigger}</SwitchHint> : trigger);
   // Focused first: a tap does not focus a button everywhere, and the sheet gives focus back to what had it.
-  const onOpen = () => { trigger.current?.focus(); setOpen(true); };
+  const onOpen = () => { trigger.current?.focus(); setOpen(panel ? !open : true); };
   const button = { ref: trigger, open, onOpen };
   return (
     <>
-      {chip && client ? (
-        <SwitchChip {...button} hasDancer={state.status === 'ready' && state.sides.some((s) => s.kind === 'dancer')} />
+      {panel && client ? (
+        <SwitchChip {...button} own={panel.dot} hasDancer={state.status === 'ready' && state.sides.some((s) => s.kind === 'dancer')} />
       ) : drawn ? (
         // On the dancer's cream bar the button brings its own wrapper (red outline); on the pale bar the frame has one.
         where.area === 'dancer' ? onBar(<span className="th th-onbar" data-role="dancer"><DrawnTrigger {...button} where={where} withClient={!!client} /></span>) : <DrawnTrigger {...button} where={where} withClient={!!client} />
@@ -157,17 +163,18 @@ export function SwitchSheetV2({ where, pill: pillProp = false, chip = false }: {
           {current?.side ? <SideAvatar side={current.side} size={32} /> : <PersonAvatar photoUrl={null} name={null} size={32} />}
         </button>
       )}
-      {client && <Host where={where} open={open} onClose={close} />}
+      {client && <Host where={where} open={open} onClose={close} panel={panel} />}
     </>
   );
 }
 
 /** Holds the sheet and the "Do you...?" step that Add opens after it closes. */
-function Host({ where, open, onClose }: { where: SwitcherWhere; open: boolean; onClose: () => void }) {
+function Host({ where, open, onClose, panel }: { where: SwitcherWhere; open: boolean; onClose: () => void; panel?: SwitchPanel }) {
   const { ask, sheet } = useAddArea();
+  const drawn = <Sheet where={where} onClose={onClose} onAdd={(role) => { onClose(); ask(ROLE_WORD_FOR[role]); }} View={panel?.View} />;
   return (
     <>
-      {open && <Sheet where={where} onClose={onClose} onAdd={(role) => { onClose(); ask(ROLE_WORD_FOR[role]); }} />}
+      {open && (panel ? panel.at && createPortal(drawn, panel.at) : drawn)}
       {sheet}
     </>
   );

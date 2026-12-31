@@ -22,6 +22,8 @@ import { useEventChoice } from '../r4/EventChoice';
 import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from '../r4/r4Notices';
 import { R4JobsProvider } from '../r4/R4HomeBell';
 import { R4_NO_JOBS, useR4JobsShared, type R4Job } from '../r4/useR4Jobs';
+import { useMissingDetails } from '../r4/DetailsRow';
+import { OrgSwitchPanel } from './OrgSwitchPanel';
 import { Li, LoadError, MORE } from './parts';
 import { askWords, useRefundAsks } from './useRefundAsks';
 
@@ -47,7 +49,11 @@ function Events() {
   const confirmation = confirmationOf(useLocation().state);
   const jobs = useR4JobsShared() ?? R4_NO_JOBS;
   const refLink = useP3RefLink(c.page?.id);
-  const [bell, setBell] = useState(false);
+  // One of the two panels under the title at a time, as drawn.
+  const [sheet, setSheet] = useState<'bell' | 'switch' | null>(null);
+  const bell = sheet === 'bell';
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const missing = useMissingDetails(c.page);
   const [said, setSaid] = useState<string | null>(null);
   const [showPast, setShowPast] = useState(false);
   const { rows, today, page } = c;
@@ -119,7 +125,8 @@ function Events() {
   );
   const drafts = rows.filter((r) => r.lifecycle === 'draft');
   // Every other live event keeps a row, so each is still one tap away.
-  const shownIds = new Set(heroes.map((h) => h.seriesId));
+  // The big card's own next date is not listed again (the day after, that card is yesterday's event).
+  const shownIds = new Set([...heroes.map((h) => h.seriesId), ...(yesterday ? [yesterday.seriesId] : [])]);
   const seen = new Set<string>();
   const coming = items.filter((i) => {
     if (heroes.includes(i)) return false;
@@ -144,16 +151,18 @@ function Events() {
       <div className="oa-h">
         <h1>Events</h1>
         <div className="oa-acts">
-          <button type="button" className={count > 0 ? 'oa-chip oa-hot' : 'oa-chip'} aria-expanded={bell} aria-label={count > 0 ? `Waiting for you, ${count}` : 'Waiting for you, nothing'} onClick={() => setBell((b) => !b)} data-testid="r4-bell">
+          <button type="button" className={count > 0 ? 'oa-chip oa-hot' : 'oa-chip'} aria-expanded={bell} aria-label={count > 0 ? `Waiting for you, ${count}` : 'Waiting for you, nothing'} onClick={() => setSheet(bell ? null : 'bell')} data-testid="r4-bell">
             <Bell aria-hidden="true" style={{ width: 15, height: 15 }} strokeWidth={2.6} />{count > 0 && <span>{count}</span>}
           </button>
           <ErrorBoundary fallback={<></>}>
             <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
-              <ProfileSwitcher where={{ area: 'organiser', organiserId: page?.id ?? null }} chip />
+              <ProfileSwitcher where={{ area: 'organiser', organiserId: page?.id ?? null }}
+                panel={{ at: slot, View: OrgSwitchPanel, open: sheet === 'switch', setOpen: (on) => setSheet(on ? 'switch' : null), dot: !!missing }} />
             </Suspense>
           </ErrorBoundary>
         </div>
       </div>
+      <div ref={setSlot} />
       <HomeNotices confirmation={confirmation} settings={false} />
       <RemovedToast />
       {bell && (

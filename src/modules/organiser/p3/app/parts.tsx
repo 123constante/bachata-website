@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './orgApp.css';
 
@@ -23,6 +23,17 @@ export function Head({ title, back, to }: { title: string; back: string; to: str
       <button type="button" className="oa-chip" onClick={go} data-testid="oa-back">&lsaquo; {back}</button>
     </div>
   );
+}
+
+/** The drawn dark strip above the bar, for a few seconds. The page says the same words, so a reader hears them once. */
+export function Strip({ text }: { text: string }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    setOn(true);
+    const t = window.setTimeout(() => setOn(false), 6000);
+    return () => window.clearTimeout(t);
+  }, [text]);
+  return on ? <p className="r4-toast" aria-hidden="true" data-testid="oa-strip">{text}</p> : null;
 }
 
 /** A read that failed: the drawn state, with the way out. */

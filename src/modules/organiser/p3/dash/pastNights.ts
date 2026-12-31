@@ -101,5 +101,8 @@ export function usePastNights(series: readonly { id: string; name: string }[], t
     })),
   });
   const loading = on && (reads.some((r) => r.isPending) || counts.some((c, i) => c.isPending && picked[i].night.chip !== 'cancelled'));
-  return { loading, nights: picked.map((p, i) => pastNightOf(p, today, counts[i]?.data)) };
+  // Does the event have a raffle: any night with it on, or with entries. undefined = not known (loading, refused, failed).
+  const known = reads.length > 0 && reads.every((r) => r.data?.kind === 'ok');
+  const raffle = known ? reads.some((r) => r.data?.kind === 'ok' && r.data.read.nights.some((n) => n.raffleOn || n.entries > 0)) : undefined;
+  return { loading, failed: reads.some((r) => r.isError), raffle, nights: picked.map((p, i) => pastNightOf(p, today, counts[i]?.data)) };
 }

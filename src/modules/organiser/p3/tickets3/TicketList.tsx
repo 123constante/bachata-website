@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'rea
 import { useLocation, useNavigate } from 'react-router-dom';
 import { eventLock } from '@/modules/organiser/shared/eventState';
 import { WorkspaceGate } from '@/modules/organiser/p3/screens/EventPage';
-import { useManagedTypes, useSeriesTypes, useSummary } from '@/modules/organiser/p3/tickets/data';
+import { useP3Home } from '@/modules/organiser/p3/data/useP3Data';
+import { organiserOfSeries, useManagedTypes, useSeriesTypes, useSummary } from '@/modules/organiser/p3/tickets/data';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { flags } from '@/lib/featureFlags';
 import { KitLoading, KitScreen, StateBlock } from '@/modules/organiser/ui/StateKit';
@@ -91,7 +92,7 @@ export function TicketListView({ seriesName, backTo, state, readOnly, onOpen, on
           )}
           {refunds}
           {!readOnly && !allCancelled && <button type="button" className="nb-add" onClick={onAdd} data-testid="tix3-add">+ Add a ticket</button>}
-          {readOnly && onSeeBuyers && (
+          {onSeeBuyers && (
             <div className="evs-foot"><div className="evs-btns wk-one"><button type="button" className="evs-btn evs-share" onClick={onSeeBuyers} data-testid="tix3-see-buyers">See who bought</button></div></div>
           )}
         </>
@@ -137,6 +138,7 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
   const types = useSeriesTypes(orgId, seriesId, false);
   const summary = useSummary(orgId, false);
   const managed = useManagedTypes(seriesId, flags.ticketEarlyBird);
+  const home = useP3Home();
   const base = `${P3_PATHS.event(seriesId)}/tickets`;
   // flag organiserRefundOnList: cancelled dates (lookback window) whose refund rows sit under the cards. Flag off = [] = no read.
   const [today] = useState(londonTodayKey);
@@ -166,7 +168,9 @@ function Loaded({ seriesId, name, orgId, ended, dates, lifecycle }: { lifecycle:
   const hint = !flags.organiserMatchEventPage ? undefined
     : ended ? (lifecycle === 'ended' ? 'This event is over, so its tickets cannot be changed.' : lockText ?? undefined)
     : cancelledAll ? 'Every date is cancelled, so these tickets are not on sale.' : undefined;
-  const canSee = (flags.organiserMatchEventPage || sellEnded) && lifecycle === 'ended';
+  // While the event is live: the owner only (the orders screen also shows money).
+  const owner = organiserOfSeries(home.data, seriesId)?.org.role === 'owner';
+  const canSee = lifecycle === 'ended' ? flags.organiserMatchEventPage || sellEnded : lifecycle === 'live' && owner;
   // P468 r2: the refunds block decides the invite line, since only it knows whether it drew any rows
   const empty = state.kind === 'ready' && state.rows.length === 0 && !ended && !cancelledAll
     ? <p className="tix3-empty" data-testid="tix3-empty">{EMPTY_COPY.open}</p> : undefined;

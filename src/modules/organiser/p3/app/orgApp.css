@@ -37,3 +37,7 @@ button.oa-li{cursor:pointer}
 button.oa-card{cursor:pointer}
 button.oa-card:disabled{color:#555a66;background:#e4e6eb;cursor:default}
 .oa-li.oa-picked{border:2px solid #23262e}
+/* The message strip: 10px above the 64px bar. */
+.p3-theme .oa .r4-toast,.p3-theme .oa .p3-toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:31;display:block;min-height:0;margin:0;border:0;border-radius:16px;background:#23262e;color:#fff;padding:10px 14px;font:600 14px system-ui,sans-serif;text-align:center}
+.p3-theme .oa .p3-toast{display:flex;align-items:center;justify-content:center}
+.p3-theme .oa .p3-toast .p3-toast-act{color:#fff;min-height:44px;margin:-10px 0}
