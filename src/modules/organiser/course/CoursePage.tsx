@@ -258,7 +258,7 @@ export default function CoursePage() {
     queryKey: ['course-everyone-venues', who], staleTime: 10 * 60_000, retry: 1,
     queryFn: () => (who ? loadVenueOptions() : fetchPublicVenuesList()) as Promise<VenueOption[]>,
   }), [who]);
-  const { busy, said, near: nearNow, barred, badMail, stuck, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
+  const { busy, said, near: nearNow, barred, badMail, stuck, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, seen: d, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
   useEffect(() => { publishing.current = lock; }, [lock]);
   // The pages somebody runs: whose drafts these are, and what a manager may not do.
   const onPages = !!who && ['check', 'drafts', 'events', 'pick'].includes(d.s) && (state.data?.pages ?? 0) > 0;

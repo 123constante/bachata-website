@@ -16,6 +16,8 @@ import { isPast, type View } from './step';
  */
 export interface PublishHost {
   now: MutableRefObject<View>;
+  /** The draft this render shows: the ref is for taps and late answers only. */
+  seen: View['d'];
   /** The same screen. */
   act: (a: string, val?: unknown) => void;
   /** A new screen: a step for the phone's Back. */
@@ -26,7 +28,7 @@ export interface PublishHost {
 /** What the screen says about the last try, and the screen it belongs to. */
 export interface Said { on: string; words: string }
 
-export function usePublish({ now: nowRef, act, go, photo, who }: PublishHost) {
+export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHost) {
   const client = useQueryClient();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -236,7 +238,7 @@ export function usePublish({ now: nowRef, act, go, photo, who }: PublishHost) {
     later.current = false;
     if (alive.current) setStuck(bad);
   }, [act, client, nowRef]);
-  const { live, s } = nowRef.current.d;
+  const { live, s } = seen;
   const left = live?.todo.length ?? 0;
   const course = live?.seriesId;
   useEffect(() => { if (who && left && course) void finish(); /* once per course: a retry is a tap */ }, [who, course]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -249,5 +251,5 @@ export function usePublish({ now: nowRef, act, go, photo, who }: PublishHost) {
     if (nowRef.current.d.pub.sending && ['check', 'pic', 'pick'].includes(nowRef.current.d.s)) void publish();
   }, [who, nowRef, publish]);
 
-  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck && left > 0 ? nowRef.current.d.live?.todo ?? [] : [], lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
+  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck && left > 0 ? live?.todo ?? [] : [], lock, publish, named, join, same, keep, finish, clearNear: () => setNear(null) };
 }
