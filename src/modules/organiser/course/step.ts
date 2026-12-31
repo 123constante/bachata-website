@@ -113,7 +113,13 @@ export function step(v: View, act: string, val?: unknown): View {
       const got = fillEmpty(b, { photo: true, ...(val as Partial<Answers>) });
       return put({ ...rest, a: { ...b, ...got }, filled: got, photoFrom: got.photo ? 'flyer' : rest.photoFrom });
     }
-    case 'begin': { const { to, from } = val as { to: 'read' | 'gate'; from: From }; return go(to, { from, stop: '' }); }
+    case 'begin': { const { to, from } = val as { to: 'read' | 'gate'; from: From }; 
+      if (from !== 'link') return go(to, { from, stop: '' });
+      // Another link: what the last read filled goes first. A flyer's photo stays: a link brings none.
+      const { s: _s, hist: _h, ...rest } = takeBack(d);
+      const photo = a.photo && d.photoFrom === 'flyer' ? { a: { ...rest.a, photo: true }, filled: { photo: true }, photoFrom: d.photoFrom } : {};
+      return go(to, { ...rest, ...photo, from, stop: '' });
+    }
     case 'authed': return put({ s: 'read', stop: '', hist: d.hist.filter((s) => s !== 'gate' && s !== 'gcode') }, { sheet: '' });
     case 'signin': return put({ s: 'gate', stop: '', sentTo: '' });
     case 'again': return put({ stop: '' });

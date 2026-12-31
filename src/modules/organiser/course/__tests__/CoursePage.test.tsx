@@ -171,9 +171,33 @@ describe('/add-course', () => {
     keep({ s: 'read', from: 'flyer', photoFrom: 'flyer' }, { photo: true });
     h.db.set('flyer', new Blob(['p'], { type: 'image/webp' }));
     render(page()); await on('read');
+    await screen.findByRole('button', { name: /try again/i });
     expect(h.invoke).not.toHaveBeenCalled();
     tap(/try again/i); await on('check');
     expect(h.invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('a tab that slept through another tab\'s read takes its answers, reads nothing and overwrites nothing', async () => {
+    keep({ s: 'gate', hist: ['type', 'start'], from: 'flyer' }, { photo: false });
+    const { rerender } = render(page()); await on('gate');
+    keep({ s: 'check', hist: ['type', 'start'], from: 'flyer' }, { name: 'From the other tab' }); // no storage event arrives
+    h.user = { id: 'u1' };
+    rerender(page()); await on('check');
+    expect(h.invoke).not.toHaveBeenCalled();
+    expect(loadDraft()?.a.name).toBe('From the other tab');
+  });
+
+  it('typed in another tab while this one reads: the typing stays', async () => {
+    h.user = { id: 'u1' };
+    let answer: (v: unknown) => void = () => {};
+    h.invoke.mockImplementation(() => new Promise((r) => { answer = r; }));
+    keep({ s: 'start' }, { url: 'example.com/x' });
+    render(page()); fireEvent.click(await screen.findByRole('button', { name: 'Read this link' })); await on('read');
+    await waitFor(() => expect(h.invoke).toHaveBeenCalled());
+    keep({ s: 'name' }, { name: 'Typed there' });
+    await act(async () => { answer({ data: { ok: true, parsed: { title: 'Late', format: 'course' } }, error: null }); });
+    await on('name');
+    expect(loadDraft()?.a.name).toBe('Typed there');
   });
 
   it.each([

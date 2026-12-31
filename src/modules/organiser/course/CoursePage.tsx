@@ -14,7 +14,7 @@ import { useOnline } from '../ui/StateKit';
 import type { Venue } from './answers';
 import './course.css';
 import { qrLink, shrinkAndKeep } from './photo';
-import { COURSE_DRAFT_KEY, dropPhotos, keptPhoto, loadDraft, readDraft, saveDraft, type Slot } from './phoneDraft';
+import { COURSE_DRAFT_KEY, dropPhotos, keptPhoto, loadDraft, readDraft, saveDraft, storedDraft, type Slot } from './phoneDraft';
 import { flyerResult, fullLink, linkResult, loadCourseState, postFlyer, postLink, type ReadResult } from './reads';
 import { SCREENS, Sheet, gaps, type Flags, type P } from './screens';
 import { isEmpty, isPast, newDraft, step, type CourseDraft, type From, type View } from './step';
@@ -49,19 +49,28 @@ export function nearVenue(venues: readonly VenueOption[], name: string, post: st
 
 /**
  * What opens: a reload opens the same screen; a new visit opens the first one, with "Carry on". Half way through the
- * email step (the emailed link opens a new tab) it goes on from there. A read cut off by a reload is not sent again by itself.
+ * email step (the emailed link opens a new tab) it goes on from there. A read stays a read: the page then finds out whether another tab is still at it.
  */
 function open(reload: boolean): CourseDraft {
   const d = loadDraft();
   if (!d) return newDraft();
-  if (d.s === 'read') return d.stop ? d : { ...d, stop: 'err' };
-  return reload || d.s === 'gate' || d.s === 'gcode' ? d : { ...d, s: 'type', hist: [], chain: false };
+  return reload || d.s === 'read' || d.s === 'gate' || d.s === 'gcode' ? d : { ...d, s: 'type', hist: [], chain: false };
+}
+
+const READ_LOCK = 'course-everyone-read';
+/** Until no tab is reading, and a moment more for its answer to be stored; never longer than a read can take. */
+async function othersDone(): Promise<void> {
+  const stop = new AbortController();
+  const t = setTimeout(() => stop.abort(), READ_TIMEOUT_MS + 5000);
+  await navigator.locks?.request(READ_LOCK, { signal: stop.signal }, () => undefined).catch(() => undefined);
+  clearTimeout(t);
+  await new Promise((r) => { setTimeout(r, 300); });
 }
 
 /** One read at a time on this phone, other tabs included. Answers null when another tab is reading. */
 async function alone<T>(work: () => Promise<T>): Promise<T | null> {
   if (!navigator.locks) return work();
-  return navigator.locks.request('course-everyone-read', { ifAvailable: true }, (lock) => (lock ? work() : null)) as Promise<T | null>;
+  return navigator.locks.request(READ_LOCK, { ifAvailable: true }, (lock) => (lock ? work() : null)) as Promise<T | null>;
 }
 
 /** A picture and its address for the screen. */
@@ -105,6 +114,8 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
   const flyerInput = useRef<HTMLInputElement>(null);
   const ownInput = useRef<HTMLInputElement>(null);
   const run = useRef<AbortController | null>(null);
+  /** The stored text this tab knows. Anything else there was written by another tab, later. */
+  const seen = useRef(storedDraft());
 
   // ---- the draft: every change goes to the phone at once, so nothing waits for a timer that a closed tab would skip
   const change = useCallback((next: View) => {
@@ -112,7 +123,7 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
     if (next === was) return;
     now.current = next;
     setV(next);
-    if (next.d !== was.d) setKept(saveDraft(next.d));
+    if (next.d !== was.d) { setKept(saveDraft(next.d)); seen.current = storedDraft(); }
   }, []);
   const act = useCallback((a: string, val?: unknown) => change(step(now.current, a, val)), [change]);
 
@@ -127,25 +138,49 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
   const slot = d.photoFrom;
   useEffect(() => {
     if (!slot || pics.current[slot]) return;
-    void keptPhoto(slot).then((photo) => {
+    void keptPhoto(slot).then(async (first) => {
+      const photo = first === undefined ? await keptPhoto(slot) : first;
       if (pics.current[slot]) return;
       if (photo) showPhoto(slot, photo);
+      else if (photo === undefined) setPhotoKept(false); // the phone will not say: the answer stays, and the screen warns
       else if (now.current.d.photoFrom === slot && now.current.d.a.photo) act('photo', false);
     });
   }, [slot, act, showPhoto]);
+
+  /** Takes over what another tab stored since this one last looked. */
+  const follow = useCallback(() => {
+    const text = storedDraft();
+    if (text === seen.current) return;
+    seen.current = text;
+    now.current = { d: readDraft(text) ?? newDraft(), sheet: '', one: '' };
+    setV(now.current);
+    if (now.current.d.s === 'read' && !now.current.d.stop && !run.current) void settleRef.current();
+  }, []);
+  /** On the reading screen with no read of its own: another tab's answer, or, with none coming, "Try again". Nothing is sent. */
+  const settle = useCallback(async () => {
+    await othersDone();
+    if (run.current) return;
+    follow();
+    const { s, stop } = now.current.d;
+    if (s === 'read' && !stop) act('stopped', { stop: 'err', fill: {}, oldDates: false });
+  }, [act, follow]);
+  const settleRef = useRef(settle);
 
   // Another tab (the emailed link) went further with this course: a tab that is only waiting follows it.
   useEffect(() => {
     const on = (e: StorageEvent) => {
       if (e.key !== COURSE_DRAFT_KEY || run.current) return;
       if (!document.hidden && !['gate', 'gcode', 'read'].includes(now.current.d.s)) return;
-      const other = readDraft(e.newValue) ?? newDraft();
-      now.current = { d: other, sheet: '', one: '' };
-      setV(now.current);
+      follow();
     };
+    // A sleeping tab misses the event: it looks again when it is back on screen.
+    const awake = () => { if (!document.hidden && !run.current) follow(); };
     window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
-  }, []);
+    window.addEventListener('pageshow', awake);
+    document.addEventListener('visibilitychange', awake);
+    if (now.current.d.s === 'read' && !now.current.d.stop) void settle();
+    return () => { window.removeEventListener('storage', on); window.removeEventListener('pageshow', awake); document.removeEventListener('visibilitychange', awake); };
+  }, [follow, settle]);
 
   // ---- Back: one screen for the phone's own Back and for the arrow
   const spot = useRef(depth ?? 0);
@@ -203,6 +238,8 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
 
   const read = useCallback(async () => {
     if (run.current) return; // one read at a time
+    follow();
+    if (now.current.d.s !== 'read') return; // another tab has read it already
     const ctl = new AbortController();
     run.current = ctl;
     act('again');
@@ -219,7 +256,7 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
         return linkResult(got, url, await known, today);
       }
       const photo = pics.current.flyer?.blob ?? (await keptPhoto('flyer'));
-      if (!photo) return { kind: 'stopped', stop: 'blurry', fill: {}, oldDates: false };
+      if (!photo) return { kind: 'stopped', stop: 'err', fill: {}, oldDates: false };
       if (!pics.current.flyer) showPhoto('flyer', photo); // after a reload
       const got = await postFlyer(photo, today, ctl.signal);
       return flyerResult(got, await known, today);
@@ -228,12 +265,13 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
     clearTimeout(stop);
     if (run.current !== ctl) return;
     run.current = null;
-    if (!out) return; // another tab is reading: this one follows it
+    if (!out) { void settle(); return; } // another tab is reading: this one follows it
+    follow(); // typed in another tab meanwhile: that stays, and this answer is dropped
     if (out.kind === 'found') act('found', out);
     else if (out.kind === 'stopped') act('stopped', out);
     else if (signedIn.current) act('stopped', { stop: 'err', fill: {}, oldDates: false }); // the session is being renewed
     else act('signin');
-  }, [act, client, showPhoto, today, venueQuery]);
+  }, [act, client, follow, settle, showPhoto, today, venueQuery]);
   /** Signed in: read. Signed out: the email first. */
   const begin = useCallback((from: Exclude<From, ''>) => {
     if (run.current) return;
@@ -241,16 +279,20 @@ export default function CoursePage({ onPublish }: CoursePageProps) {
     if (signedIn.current) void read();
   }, [go, read]);
   const proven = useCallback(() => {
+    follow();
     if (!['gate', 'gcode'].includes(now.current.d.s)) return;
     signedIn.current = true;
     act('authed');
     void read();
-  }, [act, read]);
+  }, [act, follow, read]);
   // Signed in some other way while the email step is open (the emailed link in another tab). The code box finishes by
   // itself, so it gets a moment first: it may still be moving the session to the person's main account.
   useEffect(() => {
     if (!who || (d.s !== 'gate' && d.s !== 'gcode')) return undefined;
-    const t = setTimeout(proven, d.s === 'gcode' ? 3000 : 0);
+    const t = setTimeout(() => {
+      if (now.current.d.sentTo) void acceptTerms(); // the emailed link agrees to the same line
+      proven();
+    }, d.s === 'gcode' ? 3000 : 0);
     return () => clearTimeout(t);
   }, [who, d.s, proven]);
 

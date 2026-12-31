@@ -48,7 +48,7 @@ const mondayFirst = (sundayFirst: number) => (sundayFirst + 6) % 7;
 const GAPS: Record<number, string> = { 7: 'Every week', 14: 'Every 2 weeks', 28: 'Every 4 weeks' };
 
 /** The days and dates of a read. A date that is over is left out, and so is a list that has begun: how many are left is not on the flyer. */
-export function whenOf(read: FlyerRead, today: string): { fill: Partial<Answers>; oldDates: boolean } {
+function whenOf(read: FlyerRead, today: string): { fill: Partial<Answers>; oldDates: boolean } {
   const dates = [...new Set(read.dates.map((d) => d.date_start).filter((d): d is string => !!d))].sort();
   const oldDates = dates.some((d) => d < today);
   const said = read.dates.map((d) => d.weekday_printed).filter((d): d is number => d !== null);
@@ -65,7 +65,7 @@ export function whenOf(read: FlyerRead, today: string): { fill: Partial<Answers>
 }
 
 /** What a read fills in. `link`: a page's own address or ticket link; a flyer's comes only from its QR code. */
-export function answersOf(read: FlyerRead, venues: readonly VenueOption[], today: string, link: string | null): Found & { stop: Stop } {
+function answersOf(read: FlyerRead, venues: readonly VenueOption[], today: string, link: string | null): Found & { stop: Stop } {
   const { draft, venueSaid } = flyerToDraft(read, venues, today);
   const { fill, oldDates } = whenOf(read, today);
   const row = draft.prices[0];

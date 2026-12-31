@@ -118,6 +118,13 @@ describe('steps', () => {
     v = step(step(v, 'redo'), 'flyer', {});
     expect(v.d.a).toMatchObject({ name: '', link: '', pay: [], amt: '50', t1s: '19:00', t1e: '20:00', photo: true });
   });
+  it('another link takes back what the last read filled; a flyer photo stays', () => {
+    let v = step(at({ s: 'start' }), 'flyer', { link: 'https://qr.example/b', pay: ['Booking link'] });
+    v = step(step(v, 'begin', { to: 'read', from: 'link' }), 'stopped', { stop: 'notcourse', fill: { name: 'Party', venue: 'Wrong', link: 'https://party.example/' }, oldDates: false });
+    v = step(step(v, 'go', 'start'), 'begin', { to: 'read', from: 'link' });
+    v = step(v, 'found', { fill: { name: 'Right', link: 'https://right.example/' }, oldDates: false });
+    expect(v.d).toMatchObject({ photoFrom: 'flyer', a: { name: 'Right', venue: '', link: 'https://right.example/', photo: true } });
+  });
   it('a flyer never replaces the photo the person picked', () => {
     const v = step(step(at({ s: 'start' }), 'photo', true), 'flyer', {});
     expect(v.d.photoFrom).toBe('own');
@@ -199,9 +206,11 @@ describe('kept on the phone', () => {
   it('a photo too big for the phone is kept smaller; when not even that fits, it says so', async () => {
     const file = new File(['x'], 'f.jpg', { type: 'image/jpeg' });
     const shrink = vi.fn(async (_f: Blob, _d?: unknown, l?: { maxEdge: number }) => ({ blob: new Blob([l ? 'small' : 'big picture']) }));
-    const fits = await shrinkAndKeep('flyer', file, { shrink: shrink as never, keep: async (_s, b) => b.size < 6 });
+    const drop = vi.fn(async () => {});
+    const fits = await shrinkAndKeep('flyer', file, { shrink: shrink as never, keep: async (_s, b) => b.size < 6, drop });
     expect(fits).toMatchObject({ kept: true });
-    expect(await shrinkAndKeep('flyer', file, { shrink: shrink as never, keep: async () => false })).toMatchObject({ kept: false, photo: expect.any(Blob) });
+    expect(await shrinkAndKeep('flyer', file, { shrink: shrink as never, keep: async () => false, drop })).toMatchObject({ kept: false, photo: expect.any(Blob) });
+    expect(drop).toHaveBeenCalledWith('flyer'); // the picture before it never comes back instead
     expect(await shrinkAndKeep('flyer', new File(['x'], 'f.pdf', { type: 'application/pdf' }))).toHaveProperty('problem');
   });
 });

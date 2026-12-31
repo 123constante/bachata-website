@@ -1,5 +1,5 @@
 import { FLYER_PROBLEM_COPY, FlyerError, browserReencodeDeps, checkFlyerFile, reencodeFlyer } from '../shared/flyerModel';
-import { keepPhoto, type Slot } from './phoneDraft';
+import { dropPhoto, keepPhoto, type Slot } from './phoneDraft';
 import { safeLink } from './reads';
 
 /** A picked picture: checked, shrunk, kept on the phone; and the QR code on it, read here before anything is sent. */
@@ -40,10 +40,10 @@ export async function qrLink(file: Blob, read: (f: Blob) => Promise<string> = re
 }
 
 export type Shrunk = { photo: Blob; kept: boolean } | { problem: string };
-export interface PhotoDeps { shrink: typeof reencodeFlyer; keep: typeof keepPhoto }
+export interface PhotoDeps { shrink: typeof reencodeFlyer; keep: typeof keepPhoto; drop: typeof dropPhoto }
 
 /** Too big for this phone: a smaller one is kept. `kept: false` = not even that, and the screen says so. */
-export async function shrinkAndKeep(slot: Slot, file: File, deps: PhotoDeps = { shrink: reencodeFlyer, keep: keepPhoto }): Promise<Shrunk> {
+export async function shrinkAndKeep(slot: Slot, file: File, deps: PhotoDeps = { shrink: reencodeFlyer, keep: keepPhoto, drop: dropPhoto }): Promise<Shrunk> {
   const bad = checkFlyerFile(file);
   if (bad) return { problem: FLYER_PROBLEM_COPY[bad] };
   let photo: Blob;
@@ -53,6 +53,7 @@ export async function shrinkAndKeep(slot: Slot, file: File, deps: PhotoDeps = { 
     return { problem: FLYER_PROBLEM_COPY[e instanceof FlyerError ? e.problem : 'not_image'] };
   }
   if (await deps.keep(slot, photo)) return { photo, kept: true };
+  await deps.drop(slot); // the last picture must not come back in this one's place
   const small = await deps.shrink(file, undefined, SMALL).then((x) => x.blob, () => null);
   return { photo, kept: !!small && (await deps.keep(slot, small)) };
 }

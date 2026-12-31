@@ -36,8 +36,11 @@ export function readDraft(text: string | null): CourseDraft | null {
   };
 }
 
+/** The stored text as it is now: another tab may have written it. */
+export const storedDraft = (): string | null => { try { return window.localStorage.getItem(COURSE_DRAFT_KEY); } catch { return null; } };
+
 export function loadDraft(): CourseDraft | null {
-  try { return readDraft(window.localStorage.getItem(COURSE_DRAFT_KEY)); } catch { return null; }
+  return readDraft(storedDraft());
 }
 
 /** True once it is on the phone. The sign-in code is never kept; an untouched start leaves nothing behind. */
@@ -77,9 +80,12 @@ export async function keepPhoto(slot: Slot, photo: Blob): Promise<boolean> {
   const bytes = await photo.arrayBuffer().catch(() => null);
   return !!bytes && !!(await job((s) => s.put({ type: photo.type, bytes } satisfies Kept, slot)));
 }
-export async function keptPhoto(slot: Slot): Promise<Blob | null> {
+/** null = there is none; undefined = the phone did not answer, so it may still be there. */
+export async function keptPhoto(slot: Slot): Promise<Blob | null | undefined> {
   const got = await job<unknown>((s) => s.get(slot));
-  const k = got?.value as Kept | undefined;
+  if (!got) return undefined;
+  const k = got.value as Kept | undefined;
   return k?.bytes ? new Blob([k.bytes], { type: k.type }) : null;
 }
+export const dropPhoto = async (slot: Slot): Promise<void> => { await job((s) => s.delete(slot)); };
 export const dropPhotos = async (): Promise<void> => { await job((s) => s.clear()); };

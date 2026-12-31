@@ -45,11 +45,11 @@ const WHEN = (a: Answers) => {
   if (a.often === 'Dates I pick') return t(a.t1s, a.t1e);
   return [...a.days.map((d) => `${DAYS[d]} ${t(a.t1s, a.t1e)}`), ...(a.own ? a.days2.map((d) => `${DAYS[d]} ${t(a.t2s, a.t2e)}`) : [])].join(' \u00b7 ');
 };
-export const day = (iso: string) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
+const day = (iso: string) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
 const DAY_MS = 864e5;
 const isoOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** The weeks of the course: the chosen days (and the second time's days) from the first class date on. A skipped week stays listed and its classes move to the end. */
-export const weeks = (a: Answers) => {
+const weeks = (a: Answers) => {
   const gap = a.often === 'Every 2 weeks' ? 2 : a.often === 'Every 4 weeks' ? 4 : 1;
   const cls = (date: string, week: number, second: boolean) => {
     const c = a.odd[date];
@@ -115,7 +115,7 @@ export const LINES = [
 type Line = (typeof LINES)[number];
 /** The line's words when its answer is good, else empty. */
 const filled = (l: Line, a: Answers) => (WHY[l.k](a) ? '' : l.val(a));
-export const linesFor = (a: Answers) => LINES.filter((l) => !(a.free && (l.k === 'pay' || l.k === 'link')) && !(l.k === 'link' && a.pay.length && !a.pay.includes('Booking link')));
+const linesFor = (a: Answers) => LINES.filter((l) => !(a.free && (l.k === 'pay' || l.k === 'link')) && !(l.k === 'link' && a.pay.length && !a.pay.includes('Booking link')));
 export const gaps = (a: Answers) => linesFor(a).filter((l) => WHY[l.k](a));
 /** The answers behind each line: what unticking it takes away. */
 export const KEYS: Record<Line['k'], (keyof Answers)[]> = {
