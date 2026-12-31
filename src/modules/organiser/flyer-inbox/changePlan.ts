@@ -86,15 +86,21 @@ export function planChanges({ scope, facts, words, ws, detail, series, venues }:
   const differs = flyerChanges({ ...facts, end: printedEnd }, { ...series, name: now.name, venue_name: nowVenue }, {
     occurrence_id: '', date: '', start: now.start, end: now.end, cancelled: false, venue_name: nowVenue, city: null, own_cover_url: null,
   });
+  // Nothing on the calendar where the flyer says something is a difference too.
+  const readable = every ? !!session : !!detail;
+  const noEnd = readable && !!now.start && !now.end && !!printedEnd;
+  // The server moves the end a date has and cannot give it a first one: it would say saved and keep none.
+  const endStays = noEnd && !every;
   const rows: ChangeRow[] = [];
-  if (differs.includes('time')) {
+  if (differs.includes('time') || noEnd || (readable && !now.start && !!facts.start)) {
     rows.push({
-      id: 'time', title: 'Time', now: span(now.start, now.end), flyer: span(start, end),
+      id: 'time', title: 'Time', now: span(now.start, now.end), flyer: span(start, endStays && start !== now.start ? null : end),
+      ...(endStays && start === now.start ? { why: 'This date has no end time yet. Add it on the event page.' } : null),
       ...(ws.series.format === 'festival' || ws.series.festival_id ? { why: 'Festival times are not changed here.' }
         : every && !session ? { why: 'This event has more than one session, or a date at its own time.' } : null),
     });
   }
-  if (differs.includes('venue') && venue?.id !== now.venueId) {
+  if ((differs.includes('venue') || (!!facts.venue && !nowVenue)) && (!venue || venue.id !== now.venueId)) {
     rows.push({ id: 'venue', title: 'Venue', now: nowVenue ?? 'Not set', flyer: venue?.name ?? facts.venue ?? '', ...(venue ? null : { why: 'We cannot tell which venue on the calendar this is.' }) });
   }
   if (flat(words) && flat(words) !== flat(now.words)) {
@@ -103,7 +109,7 @@ export function planChanges({ scope, facts, words, ws, detail, series, venues }:
   if (differs.includes('name')) {
     rows.push({ id: 'name', title: 'Name', now: now.name, flyer: facts.title ?? '', ...((facts.title ?? '').length > DATE_NAME_MAX ? { why: `The name is longer than ${DATE_NAME_MAX} letters.` } : null) });
   }
-  return { rows, venueId: venue?.id ?? null, start, end, cover: now.cover };
+  return { rows, venueId: venue?.id ?? null, start, end: endStays ? null : end, cover: now.cover };
 }
 
 export interface Ticked {

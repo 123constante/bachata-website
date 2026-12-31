@@ -27,7 +27,7 @@ export const fetchDates = (ids: string[]): Promise<DateDetail[]> => Promise.all(
 
 export interface Draft {
   series?: string;
-  /** Which event on a flyer that shows several. */
+  /** Which event on a flyer that shows several; -1 = ask again. */
   ev?: number;
   date?: string;
   scope?: Scope;
@@ -35,6 +35,8 @@ export interface Draft {
   all?: boolean;
   search?: string;
   k: Record<string, boolean>;
+  /** What the ticks were made for: they count for nothing else. */
+  for?: string;
   /** The picture already uploaded, and the event it was uploaded for. */
   cover?: { series: string; url: string };
 }
@@ -108,8 +110,8 @@ function wordsOf(raw: unknown, i: number): string | null {
   const d = (e as { description?: unknown } | null)?.description;
   return typeof d === 'string' && d.trim() ? d.trim() : null;
 }
-const pickedId = (card: InboxCard, draft: Draft): string | null =>
-  draft.series ?? (typeof card.picked?.series_id === 'string' ? card.picked.series_id : null);
+/** The event on a flyer with several that this card is about. */
+export const eventIndex = (card: InboxCard, draft: Draft): number => draft.ev ?? (typeof card.picked?.ev === 'number' ? card.picked.ev : -1);
 
 export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Draft, now: Date): Stage {
   if (card.status === 'done' || card.status === 'binned' || card.status === 'reading') return { s: card.status };
@@ -118,12 +120,15 @@ export function stageOf(card: InboxCard, all: readonly MatchSeries[], draft: Dra
   const today = londonDateKey(now);
   const read = parseRead(card.read);
   if (read && (isLater(read.kind) || read.events.some((e) => isLater(e.kind)))) return { s: 'later' };
-  const i = read && read.events.length > 1 ? draft.ev ?? -1 : 0;
+  const many = !!read && read.events.length > 1;
+  const i = many ? eventIndex(card, draft) : 0;
   if (read && !read.events[i]) return { s: 'several', names: read.events.map((e, n) => e.facts.title ?? `Event ${n + 1}`) };
   const ev = read?.events[i];
   const facts = ev?.facts ?? EMPTY;
 
-  const id = pickedId(card, draft);
+  // A pick made for another event on this flyer says nothing about this one.
+  const saved = typeof card.picked?.series_id === 'string' && (!many || card.picked.ev === i) ? card.picked.series_id : null;
+  const id = draft.series ?? saved;
   const match = matchFlyer(facts, all, today);
   const series = id ? all.find((s) => s.series_id === id) : match.kind === 'sure' ? match.series : undefined;
   if (!series) {
@@ -164,6 +169,6 @@ export function canOpen(card: InboxCard, all: readonly MatchSeries[] | null, now
 
 /** A row whose event was picked says so, instead of asking again. */
 export function withPicked(row: InboxRow, card: InboxCard, all: readonly MatchSeries[] | null): InboxRow {
-  const picked = row.tone === 'red' || row.kind === 'reading' || row.kind === 'stuck' ? undefined : all?.find((s) => s.series_id === card.picked?.series_id);
+  const picked = row.tone === 'red' || row.kind === 'reading' || row.kind === 'stuck' || (parseRead(card.read)?.events.length ?? 0) > 1 ? undefined : all?.find((s) => s.series_id === card.picked?.series_id);
   return picked ? { ...row, kind: 'event', name: picked.name, what: 'You picked the event', tone: '' } : row;
 }

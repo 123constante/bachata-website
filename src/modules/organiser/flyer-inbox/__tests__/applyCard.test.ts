@@ -76,7 +76,7 @@ async function server(fn: string, a: any): Promise<any> {
 }
 let where = '', go: (n: number) => void = () => undefined;
 function Spy() { const l = useLocation(); const n = useNavigate(); useEffect(() => { where = l.search; go = (x) => n(x); }); return null; }
-const show = (at = `?card=${C1}`) => render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } }) },
+const show = (at = `?card=${C1}`) => render(createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retryDelay: 0, staleTime: 60_000 } } }) },
   createElement(MemoryRouter, { initialEntries: [`/account/flyer-inbox${at}`] }, createElement(Spy), createElement(InboxPage))));
 const signal = (yes: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, value: yes });
 const btn = (name: RegExp | string) => screen.findByRole('button', { name });
@@ -216,6 +216,43 @@ describe('saving', () => {
   });
 });
 
+describe('while it saves, and after', () => {
+  it('nothing can be ticked while it saves, so the save is what is on screen', async () => {
+    let free: () => void = () => undefined;
+    hook = (fn) => (fn === 'flyer_inbox_apply_v1' ? new Promise((r) => { free = () => r({ data: null, error: { code: '', message: 'Failed to fetch' } }); }) : null);
+    show(); await tap(/^Time/); await tap(/^Save 1/);
+    await waitFor(() => expect(applies()).toHaveLength(1));
+    const picture = await btn(/^Picture/);
+    expect(picture.matches(':disabled')).toBe(true);
+    await act(async () => free());
+    await text(/Your ticks are kept/);
+    expect((await btn(/^Time/)).getAttribute('aria-pressed')).toBe('true');
+    expect((await btn(/^Picture/)).matches(':disabled')).toBe(false);
+  });
+  it('binned from the card, put back, opened again: the card, not the bin', async () => {
+    db.cards = [mk(C1)];
+    show(''); await tap(/^(?!Bin).*Friday Fusion.*8 Jan/); await tap('Bin');
+    await tap(/Undo/); await tap(/^(?!Bin).*Friday Fusion.*8 Jan/);
+    await text(/1 thing on the flyer differs/);
+  });
+  it('another phone picked another event: the ticks do not move over to it', async () => {
+    db.series = [FRIDAY, { ...OTHER, dates: [date('2027-01-08')] }];
+    show(); await tap(/^Time/);
+    Object.assign(db.cards[0], { version: 4, picked: { series_id: 's2' } });
+    await tap(/^Save 1/); await text(/changed on another phone/);
+    await screen.findByRole('link', { name: 'Sunday Social' });
+    expect((await btn(/^Time/)).getAttribute('aria-pressed')).toBe('false');
+    expect((await btn(/^Save/) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it('a price on the flyer is not shown and not sent', async () => {
+    db.cards = [mk(C1, {}, { price: { amount: 47, text: 'Tickets 47 pounds' } })];
+    show(); await tap(/^Time/);
+    expect(document.body.textContent).not.toMatch(/47/);
+    await tap(/^Save 1/); await waitFor(() => expect(db.writes).toHaveLength(1));
+    expect(JSON.stringify(db.writes)).not.toMatch(/47|pass|price/i);
+  });
+});
+
 describe('the venue', () => {
   beforeEach(() => { db.cards = [mk(C1, {}, { venue_name: 'Dance Loft', start_time: null, end_time: null })]; });
   it('people have a place: said before saving, and the server is told they were seen', async () => {
@@ -316,6 +353,7 @@ describe('which event', () => {
   it('several events on one flyer: one is picked first', async () => {
     db.cards = [mk(C1, { read: { events: [flyer(), flyer({ title: 'Sunday Social', dates: [{ date_start: '2027-01-10', year_printed: true }] })] } })];
     show(); await text(/Pick the one to save/);
+    await tap('Friday Fusion'); await tap(/^Time/); await tap('Choose another event from this flyer');
     await tap('Sunday Social'); await tap(/^Time/); await tap('Save 1 change to Sun 10 Jan');
     await waitFor(() => expect(db.writes[0][0].envelope.target_id).toBe('o-2027-01-10'));
   });

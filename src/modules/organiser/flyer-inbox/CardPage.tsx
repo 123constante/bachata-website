@@ -1,5 +1,5 @@
 // One card: its reads, its ticks, and the one save. /account/flyer-inbox?card=<id>
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { londonDateKey, londonTodayKey } from '@/lib/londonDate';
@@ -15,11 +15,11 @@ import { fetchDateDetailBatched } from '../shared/selfServeApi';
 import { saveCard, targetOf } from './applyCard';
 import Card, { type CardProps, type EventView } from './Card';
 import {
-  BINNED, canOpen, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, offline, stageOf, type Draft,
+  BINNED, canOpen, eventIndex, failed, fetchCard, fetchDates, keep, keepDraft, listStore, load, loadDraft, offline, stageOf, type Draft,
 } from './cardData';
 import { canEveryWeek, planChanges, type PlanInput, type Scope } from './changePlan';
 import { NoAccess } from './Inbox';
-import { fetchInbox, fetchMatchData, fetchPictures, isNoAccess, readAgain, saveStatus, toRow, type InboxCard, type InboxList } from './inboxApi';
+import { fetchInbox, fetchMatchData, fetchPictures, isNoAccess, parseRead, readAgain, saveStatus, toRow, type InboxCard, type InboxList } from './inboxApi';
 import type { MatchSeries } from './match';
 
 export default function CardPage({ userId, cardId }: { userId: string; cardId: string }) {
@@ -27,7 +27,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const navigate = useNavigate();
   const state = useLocation().state as { fromList?: boolean; said?: string } | null;
   const [now, setNow] = useState(() => new Date());
-  const [d, setD] = useState<Draft>(() => loadDraft(userId, cardId));
+  const [kept, setD] = useState<Draft>(() => loadDraft(userId, cardId));
   const [picking, setPicking] = useState(false);
   const [toast, setToast] = useState(state?.said ?? '');
   const [problem, setProblem] = useState('');
@@ -41,10 +41,9 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     const t = setInterval(() => setNow(new Date()), 20_000);
     return () => clearInterval(t);
   }, []);
-  const set = useCallback((next: Draft) => { setD(next); keepDraft(userId, cardId, next); setProblem(''); }, [userId, cardId]);
 
-  // networkMode always: with no signal a call fails and says so. No refetch on focus: the values being checked stay put.
-  const ask = { networkMode: 'always' as const, retry: (n: number, e: unknown) => !isNoAccess(e) && n < 1, refetchOnWindowFocus: false };
+  // networkMode always: with no signal a call fails and says so. No refetch on focus: the values being checked stay put. Always on opening: a card just put back must not read as binned.
+  const ask = { networkMode: 'always' as const, retry: (n: number, e: unknown) => !isNoAccess(e) && n < 1, refetchOnWindowFocus: false, refetchOnMount: 'always' as const };
   const cardKey = useMemo(() => ['flyer-inbox', userId, 'card', cardId], [userId, cardId]);
   const cardQ = useQuery({ queryKey: cardKey, queryFn: () => fetchCard(cardId), ...ask, refetchInterval: (q) => (q.state.data?.status === 'reading' ? 15_000 : false) });
   const calendar = useQuery({ queryKey: ['flyer-inbox', userId, 'calendar'], queryFn: fetchMatchData, ...ask });
@@ -52,22 +51,31 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const card = cardQ.data;
   const all = calendar.data;
   const paths = (card?.image_paths ?? []).filter((p) => typeof p === 'string' && p);
-  const pictures = useQuery({ queryKey: ['flyer-inbox', userId, 'pictures', paths], queryFn: () => fetchPictures(paths), enabled: paths.length > 0, ...ask, staleTime: 50 * 60_000, refetchInterval: 50 * 60_000 });
+  const pictures = useQuery({ queryKey: ['flyer-inbox', userId, 'pictures', paths], queryFn: () => fetchPictures(paths), enabled: paths.length > 0, ...ask, refetchOnMount: true, staleTime: 50 * 60_000, refetchInterval: 50 * 60_000 });
 
-  const stage = card && all ? stageOf(card, all, d, now) : null;
+  const stage = card && all ? stageOf(card, all, kept, now) : null;
   const about = stage?.s === 'event' ? stage.about : null;
   const seriesId = about?.series.series_id;
   const dateId = about?.date?.occurrence_id;
   const ws = useQuery({ queryKey: [...eventWorkspaceQueryKey(seriesId), 'flyer'], queryFn: () => fetchEventWorkspace(seriesId as string), enabled: !!seriesId, ...ask });
   const detail = useQuery({ queryKey: ['flyer-inbox', userId, 'date', dateId], queryFn: () => fetchDateDetailBatched(dateId as string), enabled: !!dateId, ...ask });
-  const venues = useQuery({ queryKey: venueOptionsQueryKey, queryFn: () => loadVenueOptions(), enabled: !!seriesId, ...ask, staleTime: 10 * 60_000 });
+  const venues = useQuery({ queryKey: venueOptionsQueryKey, queryFn: () => loadVenueOptions(), enabled: !!seriesId, ...ask, refetchOnMount: true, staleTime: 10 * 60_000 });
   const ownDates = about?.dates.filter((x) => x.own_cover_url).slice(0, 90) ?? [];
   const ownIds = ownDates.map((x) => x.occurrence_id);
-  const own = useQuery({ queryKey: ['flyer-inbox', userId, 'own', ownIds], queryFn: () => fetchDates(ownIds), enabled: ownIds.length > 0 && d.scope === 'every', ...ask });
+  const own = useQuery({ queryKey: ['flyer-inbox', userId, 'own', ownIds], queryFn: () => fetchDates(ownIds), enabled: ownIds.length > 0 && kept.scope === 'every', ...ask });
 
   const canEvery = !!ws.data && canEveryWeek(ws.data);
   // A flyer with its own printed date is about that date; one that says "every Friday" could mean either.
-  const scope: Scope | null = !canEvery ? 'one' : d.scope ?? (about && !about.pickDate && !about.recurring ? 'one' : null);
+  const scope: Scope | null = !canEvery ? 'one' : kept.scope ?? (about && !about.pickDate && !about.recurring ? 'one' : null);
+  // Ticks belong to the event and date they were made for. When either changes underneath, none are left on.
+  const sheet = `${card ? eventIndex(card, kept) : ''}|${seriesId ?? ''}|${scope === 'every' ? 'every' : dateId ?? ''}`;
+  const d: Draft = kept.for && kept.for !== sheet ? { ...kept, k: {} } : kept;
+  const set = (next: Draft) => {
+    const draft = { ...next, for: sheet };
+    setD(draft);
+    keepDraft(userId, cardId, draft);
+    setProblem('');
+  };
   const ready = !!about && !!ws.data && !!venues.data && (!dateId || !!detail.data) && (scope !== 'every' || !ownIds.length || !!own.data);
   const input = ready && about && ws.data && venues.data
     ? { scope: scope ?? 'one', facts: about.facts, words: about.words, ws: ws.data, detail: detail.data ?? null, series: about.series, venues: venues.data } satisfies PlanInput
@@ -127,13 +135,14 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
 
   const choose = (series: MatchSeries) => {
     if (!card || lock.current) return;
+    const ev = eventIndex(card, kept);
     // Kept on this phone first, so no signal or a reload never loses it.
     set({ ev: d.ev, search: d.search, series: series.series_id, k: {} });
     setPicking(false);
     window.scrollTo(0, 0);
     void once('other', async () => {
       try {
-        const out = await saveStatus({ ...card, picked: { ...card.picked, series_id: series.series_id } }, 'ready');
+        const out = await saveStatus({ ...card, picked: { ...card.picked, series_id: series.series_id, ...(ev >= 0 ? { ev } : null) } }, 'ready');
         adopt(out.card);
         if (out.ok) setToast(`Checked again against ${series.name}.`);
         else setProblem('This flyer changed on another phone. Here is the latest.');
@@ -217,6 +226,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
   const at = todo.findIndex((c) => c.id === cardId);
   const links = paths.map((p) => pictures.data?.[p]).filter((x): x is string => !!x);
   const shared = londonDateKey(new Date(card.created_at));
+  const several = (parseRead(card.read)?.events.length ?? 0) > 1;
   const props: CardProps = {
     stage, d, set, all, event, picking, toast, problem,
     title: shownRow.title, name: shownRow.name, shared: `Shared ${shortLabel(shared)}`,
@@ -224,7 +234,7 @@ export default function CardPage({ userId, cardId }: { userId: string; cardId: s
     people: !asksPeople ? { state: 'none' } : people.isError ? { state: 'failed' } : people.data && !people.isFetching ? { state: 'known', ...people.data } : { state: 'asking' },
     busy: !!busy, saving: busy === 'save', position: at < 0 ? '' : `${at + 1} of ${todo.length}`,
     onBack: toList, onBin: bin, onPicking: (on) => { setPicking(on); setToast(''); window.scrollTo(0, 0); },
-    onChoose: choose, onSave: save, onReadAgain: again, onRetryPeople: () => void people.refetch(),
+    onOther: several && stage.s !== 'several' ? () => set({ ev: -1, k: {} }) : undefined, onChoose: choose, onSave: save, onReadAgain: again, onRetryPeople: () => void people.refetch(),
   };
   return (
     <>

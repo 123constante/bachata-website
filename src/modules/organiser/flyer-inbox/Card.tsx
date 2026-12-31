@@ -51,6 +51,8 @@ export interface CardProps {
   onBin: () => void;
   onPicking: (on: boolean) => void;
   onChoose: (series: MatchSeries) => void;
+  /** Set when the flyer shows several events. */
+  onOther?: () => void;
   onSave: (scope: Scope, onlyPicture: boolean) => void;
   onReadAgain: () => void;
   onRetryPeople: () => void;
@@ -357,6 +359,9 @@ export default function Card(props: CardProps) {
           <Top onBack={props.onBack} middle={props.position} onBin={props.onBin} busy={props.busy} />
           <Toast msg={props.toast} />
           {!inBar && <Problem msg={props.problem} />}
+          {/* Nothing can be changed while it saves: what is on screen is what is saved. */}
+          <fieldset disabled={props.saving} style={{ display: 'contents' }}>
+          {props.onOther && <TextLink disabled={props.busy} onClick={props.onOther}>Choose another event from this flyer</TextLink>}
           {stage.s === 'event' && <EventCard kit={kit} about={stage.about} />}
           {stage.s === 'ask' && <AskCard kit={kit} why={stage.why} near={stage.near} />}
           {stage.s === 'several' && (
@@ -380,6 +385,7 @@ export default function Card(props: CardProps) {
               <p className="p3-warn">Flyers that say cancelled, moved or paused, or that list several dates, cannot be saved from here yet.</p>
             </>
           )}
+          </fieldset>
         </>
       )}
     </div>

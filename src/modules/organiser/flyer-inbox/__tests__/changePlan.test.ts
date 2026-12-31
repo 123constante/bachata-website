@@ -43,11 +43,23 @@ describe('what differs', () => {
     ['every week, one session', input('every', { start: '20:00' }), ['time']],
     ['every week, two sessions', input('every', { start: '20:00' }, { ws: ws({}, program(session('i1', '19:00', '20:00'), session('i2', '20:00', '23:00'))) }), ['time!']],
     ['every week, one date at its own time', input('every', { start: '20:00' }, { series: series({ dates: [on('2027-01-08'), on('2027-01-15', { start: '18:00' })] }) }), ['time!']],
+    ['no end on the date: it cannot be given one here', input('one', {}, { detail: detail({ end: null }) }), ['time!']],
+    ['no time at all on the date', input('one', {}, { detail: detail({ start: null, end: null }) }), ['time']],
+    ['no venue on the calendar', input('one', {}, { ws: ws({ default_venue_id: null }), detail: detail({ venueId: null }), series: series({ venue_name: null, dates: [on('2027-01-08', { venue_name: null })] }) }), ['venue']],
     ['the date has its own name and words', input('one', { title: 'Special' }, { words: 'Own', detail: detail({ titleOverride: 'Special', descriptionOverride: 'Own' }) }), []],
   ])('%s', (_n, i, want) => expect(ids(i)).toEqual(want));
 
   it('shows the old value beside the new one, and an end that keeps the length', () => {
     expect(planChanges(input('one', { start: '20:30', end: null })).rows).toEqual([{ id: 'time', title: 'Time', now: '19:00 to 23:00', flyer: '20:30 to 00:30' }]);
+  });
+  it('a new start on a date with no end does not promise the end', () => {
+    const i = input('one', { start: '20:00' }, { detail: detail({ end: null }) });
+    expect(planChanges(i).rows[0]).toMatchObject({ now: '19:00', flyer: '20:00' });
+    expect(send(i)[0].command.payload).toEqual({ new_local_start: '20:00', new_local_end: null });
+  });
+  it('a pick made for one event on the flyer is not used for another', () => {
+    const c = card([flyer(), flyer({ title: 'Mystery', dates: [] })], { picked: { series_id: 's1', ev: 0 } });
+    expect([undefined, 0, 1, -1].map((ev) => stageOf(c, [series()], { k: {}, ev }, NOW).s)).toEqual(['event', 'event', 'ask', 'several']);
   });
   it('an exact venue name wins over a longer one', () => {
     expect(venueOnList('Dance Loft', [...venues, { id: 'v9', name: 'Dance Loft Annex' } as (typeof venues)[number]])?.id).toBe('v2');
