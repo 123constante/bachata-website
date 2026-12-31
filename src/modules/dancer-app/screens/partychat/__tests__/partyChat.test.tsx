@@ -113,14 +113,12 @@ describe('party chat screen', () => {
     await waitFor(() => expect(screen.getAllByTestId('party-chat-msg')).toHaveLength(3));
     expect(h.calls.some((c) => c.fn === 'get_party_chat_v1')).toBe(false);
   });
-  it('leave: sheet, Leave calls RPC and goes to Nights', async () => {
+  it('the menu has no way to leave the chat', async () => {
     open();
     fireEvent.click(await screen.findByTestId('party-chat-menu'));
-    fireEvent.click(screen.getByTestId('party-chat-leave'));
-    expect(screen.getByText('You can\u2019t rejoin once you leave.')).toBeTruthy();
-    fireEvent.click(screen.getByTestId('party-chat-leave-confirm'));
-    await screen.findByText('NIGHTS');
-    expect(h.calls.some((c) => c.fn === 'leave_party_chat_v1')).toBe(true);
+    expect(screen.getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['Notifications', 'Report a message']);
+    expect(screen.queryByText(/leave/i)).toBeNull();
+    expect(h.calls.some((c) => c.fn === 'leave_party_chat_v1')).toBe(false);
   });
   it('report: only other people\u2019s messages, reason sent, toast', async () => {
     open();

@@ -1,0 +1,86 @@
+/* The owner-approved join card (plans/party-meetup-mockups/join-card.html, 2026-12-31). px on purpose. */
+.pmu{font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.3;font-size:15px;color:#151311;text-align:left}
+.pmu *,.pmu *::before,.pmu *::after{box-sizing:border-box}
+.pmu button{font-family:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:inherit;cursor:pointer}
+.pmu button:focus-visible,.pmu input:focus-visible{outline:3px solid #e23a24;outline-offset:2px}
+.pmu .ph{background:#f2eadb;border:2px solid #151311;border-radius:22px;overflow:hidden;min-width:0}
+.pmu .band{background:#151311;color:#f2eadb;padding:12px 14px}
+.pmu .band b{display:block;font-size:24px;font-weight:800;text-transform:uppercase;letter-spacing:-.01em;line-height:1}
+.pmu .band span{display:block;margin-top:4px;font-size:13px;color:#a79e90;overflow-wrap:anywhere}
+.pmu .band.red{background:#e23a24;color:#fffaf0}
+.pmu .band.red span{color:#fffaf0}
+.pmu .prog{padding:12px 14px 10px;border-bottom:2px solid #151311}
+.pmu .prog .bl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.pmu .prog .bl u{display:block;height:12px;border:2px solid #151311;border-radius:4px;background:#fffaf0}
+.pmu .prog .bl u.y{background:#e23a24}
+.pmu .prog p{margin:7px 0 0;font-size:14px;font-weight:700}
+.pmu .prog small{display:block;margin-top:2px;font-size:12px;font-weight:400;color:#6b6257}
+.pmu .when{margin:0;padding:6px 14px;background:#e7dcc7;border-bottom:2px solid #151311;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6b6257}
+.pmu .card{padding:14px 12px 12px}
+.pmu .card h3{margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.15;color:#151311}
+.pmu .card .sub{margin:3px 0 4px;font-size:13px;color:#6b6257}
+.pmu .opt{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;border:2px solid #151311;border-radius:12px;padding:8px 10px 8px 12px;margin-top:8px;background:#fffaf0;font-size:16px;font-weight:800;line-height:1.2}
+.pmu .opt .nm{min-width:0;flex:1;overflow-wrap:anywhere}
+.pmu .opt .nm small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:#6b6257}
+.pmu .opt .ct{flex:0 0 auto;display:grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:999px;background:#151311;color:#f2eadb;font-size:14px}
+.pmu .opt .pl{flex:0 0 auto;font-size:22px;line-height:1;color:#e23a24}
+.pmu .opt.on{background:#151311;color:#f2eadb;cursor:default}
+.pmu .opt.on .ct{background:#e23a24;color:#fffaf0}
+.pmu .opt:disabled{cursor:default}
+.pmu .opt[aria-busy="true"]{opacity:.55}
+.pmu .pic{display:block;width:36px;height:36px;border-radius:50%;border:2px solid #151311;overflow:hidden;background:#d9cdb6}
+.pmu .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.pmu .pic i{display:grid;place-items:center;width:100%;height:100%;font-style:normal;font-size:15px;font-weight:800;color:#151311}
+.pmu .veil{display:flex;flex:0 0 auto;padding-left:9px}
+.pmu .veil .pic{width:34px;height:34px;margin-left:-9px}
+.pmu .veil .pic img{filter:blur(4px);transform:scale(1.15)}
+.pmu .veil .pic i{filter:blur(3px)}
+.pmu .faces{display:flex;gap:10px;flex-wrap:wrap;padding:8px 4px 2px 6px}
+.pmu .faces .p{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:700;min-width:44px;max-width:64px;overflow-wrap:anywhere;text-align:center}
+.pmu .faces .more{align-self:center;font-size:13px;font-weight:700;color:#6b6257}
+.pmu .own{display:flex;gap:6px;margin-top:8px}
+.pmu .own input{flex:1;min-width:0;height:48px;border:2px solid #151311;border-radius:12px;background:#fffaf0;padding:0 12px;font-family:inherit;font-size:16px;color:#151311}
+.pmu .own button{flex:0 0 auto;min-width:64px;height:48px;border-radius:12px;background:#e23a24;color:#fffaf0;font-weight:800;font-size:15px;text-align:center}
+.pmu .own button:disabled{background:#d9cdb6;color:#6b6257;cursor:default}
+.pmu .cnt{margin:4px 4px 0;font-size:12px;font-weight:700;color:#6b6257;text-align:right}
+.pmu.pin{flex:0 0 auto;padding:6px 10px;background:#f2eadb;border-bottom:2px solid #151311}
+.pmu.pin button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border:2px solid #151311;border-radius:12px;background:#e23a24;color:#fffaf0}
+.pmu.pin span{flex:1;min-width:0}
+.pmu.pin b{display:block;font-size:16px;font-weight:800;line-height:1.15}
+.pmu.pin small{display:block;font-size:12px;overflow-wrap:anywhere}
+.pmu.pin i{flex:0 0 auto;font-style:normal;font-size:20px;font-weight:800;line-height:1}
+.pmu .line{margin:12px 2px 0;font-size:13px;font-weight:700;text-align:center}
+.pmu .skip{display:block;width:100%;min-height:44px;margin-top:6px;text-align:center;font-size:14px;font-weight:700;color:#6b6257;text-decoration:underline}
+.pmu .skip.go{margin-top:10px;background:#e23a24;color:#fffaf0;border-radius:12px;text-decoration:none;font-weight:800;font-size:16px;min-height:48px}
+.pmu .after{padding:22px 14px 24px;text-align:center}
+.pmu .after b{display:block;font-size:19px;font-weight:800}
+.pmu .after span{display:block;margin-top:4px;font-size:14px;color:#6b6257}
+/* Inside the chat's list and under Tonight's boxes. */
+.pmu{flex:0 0 auto}
+.tn .pmu{margin:12px 0}
+.pmu .wait{display:grid;gap:8px;margin-top:8px}
+.pmu .wait i{display:block;height:52px;border:2px solid #d9cdb6;border-radius:12px;background:#e7dcc7}
+/* Added for this drawing, in the same look. */
+.pmu .rep{display:block;min-height:44px;padding:0 6px;font-size:13px;font-weight:700;color:#6b6257;text-decoration:underline}
+.pmu .said{margin:6px 6px 0;font-size:13px;font-weight:700;color:#6b6257}
+.pmu .note{margin:8px 0 0;padding:8px 10px;border:2px dashed #151311;border-radius:12px;font-size:14px;font-weight:700}
+.pmu .err{margin:6px 2px 0;font-size:13px;font-weight:700;color:#b3261e}
+.pmu .lockd{margin:10px 2px 0;font-size:13px;font-weight:700;color:#6b6257;text-align:center}
+.pmu .plc{margin-top:8px;border:2px solid #151311;border-radius:12px;background:#fffaf0;padding:8px 10px 8px 12px}
+.pmu .plc .top{display:flex;align-items:center;gap:8px}
+.pmu .plc .nm{min-width:0;flex:1;font-size:16px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.pmu .plc .nm small{display:block;margin-top:2px;font-size:13px;font-weight:400;color:#6b6257}
+.pmu .plc .ct{flex:0 0 auto;display:grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:999px;background:#151311;color:#f2eadb;font-size:14px;font-weight:800}
+.pmu .plc .faces{padding:8px 0 2px}
+.pmu .plc .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.pmu .plc .agree{min-width:96px;min-height:44px;padding:0 14px;border-radius:12px;background:#e23a24;color:#fffaf0;font-size:15px;font-weight:800;text-align:center}
+.pmu .plc .ok{margin:0;min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800}
+.pmu .plc.set{background:#151311;color:#f2eadb}
+.pmu .plc.set .nm small{color:#a79e90}
+.pmu .plc.set .ct{background:#e23a24;color:#fffaf0}
+.pmu .plc.set .pic{border-color:#f2eadb}
+.pmu .kick{margin:0 0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6b6257}
+.pmu .others{margin:14px 2px 0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#6b6257}
+/* The card as a whole screen, right after joining. */
+.pmu-sheet{outline:none;position:fixed;inset:0;z-index:60;overflow-y:auto;overflow-x:hidden;background:#e7dcc7;padding:12px}
+.pmu-sheet .ph{max-width:420px;margin:0 auto}

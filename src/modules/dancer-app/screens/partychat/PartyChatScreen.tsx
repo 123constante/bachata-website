@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { PARTY_CHAT_ENABLED } from '../nights/partyChatFlag';
 import { UNREAD_KEY, fetchPartyUnread, setPartyMuted } from '../nights/partyChatApi';
 import { PartyChatPeopleSheet, PartyChatStrip } from './PartyChatPeople';
 import { usePartyChatPeople, type ChatMember } from './usePartyChatPeople';
+import { MeetInChat, type MeetPost } from '../meetup/meetHosts';
 import { fetchChat, usePartyChatSync, type ChatInfo, type ChatMsg, type Fetched, type SyncUpdate } from './partyChatSync';
 
 const NIGHTS = '/app/nights';
@@ -74,7 +75,11 @@ const PAUSED_LINE = 'Party chat is paused for a little while. It will be back so
 
 const Avatar = ({ m }: { m: ChatMsg }) => <PersonAvatar photoUrl={m.avatar_url} name={m.display_name} size={28} />;
 
-const PartyChatScreen = () => {
+const NO_POSTS: MeetPost[] = [];
+/** The meet-up parts (../meetup/meetHosts.tsx). posts: each takes the place of the app message it belongs to. onSynced: after each answer of the poll. */
+type MeetProps = { top?: ReactNode; pinned?: ReactNode; posts?: MeetPost[]; draft?: string; onDraft?: (text: string) => void; onSynced?: () => void };
+
+const PartyChatScreen = ({ top = null, pinned = null, posts = NO_POSTS, draft = '', onDraft, onSynced }: MeetProps) => {
   const uid = useAuth().user?.id;
   const { chatId = '' } = useParams();
   const nav = useNavigate();
@@ -83,14 +88,15 @@ const PartyChatScreen = () => {
   const [hasMore, setHasMore] = useState(false);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'not_member' | 'error'>('loading');
   const [paused, setPaused] = useState(false);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(draft);
+  // Half-typed words go back to the caller on every change, so Back and reopen bring them back.
+  useEffect(() => { onDraft?.(text); }, [text, onDraft]);
   const [sendErr, setSendErr] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [menu, setMenu] = useState(false);
   const [reportMode, setReportMode] = useState(false);
   const [reportId, setReportId] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
-  const [leaving, setLeaving] = useState(false);
   const qc = useQueryClient();
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifErr, setNotifErr] = useState(false);
@@ -160,7 +166,7 @@ const PartyChatScreen = () => {
   }, [markRead]);
 
   const sync = usePartyChatSync(chatId, {
-    onUpdate: apply,
+    onUpdate: (u) => { apply(u); onSynced?.(); },
     onNotMember: () => setPhase('not_member'),
     onPaused: setPaused,
     onError: () => setPhase((p) => (p === 'loading' ? 'error' : p)),
@@ -170,6 +176,11 @@ const PartyChatScreen = () => {
     const el = scroller.current;
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [msgs, phase, kb.inset]);
+  // The card and the posts grow after their own reads: a reader at the newest message stays there.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && atBottom.current) el.scrollTop = el.scrollHeight;
+  }, [top, posts]);
 
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 3500); return () => window.clearTimeout(t); }, [toast]);
 
@@ -197,15 +208,6 @@ const PartyChatScreen = () => {
     else setSendErr(SEND_ERRORS[err] ?? 'Couldn\u2019t send. Try again.');
   };
 
-  const leave = async () => {
-    setBusy(true);
-    const err = await command('leave_party_chat_v1', { p_chat_id: chatId });
-    setBusy(false);
-    if (!err || err === 'not_member') { nav(NIGHTS, { replace: true }); return; }
-    setLeaving(false);
-    setToast('Couldn\u2019t leave. Try again.');
-  };
-
   const report = async () => {
     if (!reportId) return;
     setBusy(true);
@@ -228,7 +230,8 @@ const PartyChatScreen = () => {
     // Join lines sit among the messages by joined_at; the viewer's own and joins before the first loaded message are skipped.
     const first = msgs[0]?.created_at;
     const joins = first ? people.members.filter((p) => p.joined_at >= first && p.profile_id !== people.selfId && p.first_name) : [];
-    const items: { at: string; m?: ChatMsg; j?: ChatMember }[] = [...msgs.map((m) => ({ at: m.created_at, m })), ...joins.map((j) => ({ at: j.joined_at, j }))];
+    const postOn = (id: string) => posts.find((x) => x.messageId === id);
+    const items: { at: string; m?: ChatMsg; j?: ChatMember; x?: MeetPost }[] = [...msgs.map((m) => ({ at: m.created_at, m, x: postOn(m.id) })), ...joins.map((j) => ({ at: j.joined_at, j }))];
     items.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.m ? 1 : -1));
     let last = '';
     return items.map((it) => {
@@ -237,7 +240,9 @@ const PartyChatScreen = () => {
       last = label;
       return { ...it, divider };
     });
-  }, [msgs, people.members, people.selfId]);
+  }, [msgs, people.members, people.selfId, posts]);
+  // A post whose message is on an earlier page shows above the loaded messages, so it can always be answered.
+  const early = hasMore ? posts.filter((x) => !msgs.some((m) => m.id === x.messageId)) : NO_POSTS;
 
   if (phase === 'not_member') {
     return (
@@ -278,7 +283,6 @@ const PartyChatScreen = () => {
         {menu && (
           <div role="menu" className="absolute right-[8px] top-[52px] z-20 w-[200px] overflow-hidden rounded-[12px] border border-[var(--line)] bg-[var(--card)] shadow-lg">
             <button type="button" role="menuitem" data-testid="party-chat-notifications" className={item} onClick={() => { setMenu(false); setNotifErr(false); setNotifOpen(true); }}>Notifications</button>
-            <button type="button" role="menuitem" data-testid="party-chat-leave" className={item} onClick={() => { setMenu(false); setLeaving(true); }}>Leave chat</button>
             <button type="button" role="menuitem" data-testid="party-chat-report" className={item} onClick={() => { setMenu(false); setReportMode(true); }}>Report a message</button>
           </div>
         )}
@@ -291,10 +295,21 @@ const PartyChatScreen = () => {
           <button type="button" data-testid="party-chat-report-cancel" onClick={() => setReportMode(false)} className="min-h-[44px] px-[8px] underline">Cancel</button>
         </div>
       )}
+      {pinned}
       <div ref={scroller} data-testid="party-chat-list" onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }} className="flex flex-1 flex-col gap-[6px] overflow-y-auto overflow-x-hidden px-[10px] py-[10px]">
+        {top}
         {hasMore && <button type="button" data-testid="party-chat-older" onClick={() => void older()} className="min-h-[44px] self-center px-[12px] text-[14px] font-bold underline">Show earlier messages</button>}
+        {early.map((x) => <div key={`post-${x.key}`} data-testid={`meet-post-${x.key}`}>{x.node(null)}</div>)}
         {phase === 'ready' && msgs.length === 0 && <p className="m-auto text-[14px] text-[var(--mut)]">No messages yet. Say hi.</p>}
-        {rows.map(({ m, j, divider }) => {
+        {rows.map(({ m, j, x, divider }) => {
+          if (x) {
+            return (
+              <div key={`post-${x.key}`} data-testid={`meet-post-${x.key}`} className="grid gap-[6px]">
+                {divider && <div data-testid="party-chat-day" className="self-center justify-self-center rounded-full bg-[var(--card)] px-[10px] py-[2px] text-[12px] text-[var(--mut)]">{divider}</div>}
+                {x.node(m?.body ?? null)}
+              </div>
+            );
+          }
           if (!m) {
             return (
               <div key={`join-${j!.profile_id}`} className="grid gap-[6px]">
@@ -360,15 +375,6 @@ const PartyChatScreen = () => {
           {notifErr && <p role="alert" data-testid="party-chat-notif-error" className="m-0 mt-[8px] text-[14px]">Couldn&rsquo;t save. Try again.</p>}
         </SheetView>
       )}
-      {leaving && (
-        <SheetView open onOpenChange={(o) => { if (!o && !busy) setLeaving(false); }} title="Leave this chat?" testId="party-chat-leave-sheet" closeLabel="Dismiss">
-          <p className="m-0 mb-[12px] text-[15px]">You can&rsquo;t rejoin once you leave.</p>
-          <div className="grid gap-[8px]">
-            <button type="button" data-testid="party-chat-leave-confirm" disabled={busy} onClick={() => void leave()} className={`${BTN} bg-[#c62828] text-white disabled:opacity-60`}>Leave</button>
-            <button type="button" data-testid="party-chat-leave-stay" disabled={busy} onClick={() => setLeaving(false)} className={`${BTN} border border-[var(--line)]`}>Stay</button>
-          </div>
-        </SheetView>
-      )}
       {reportId && (
         <SheetView open onOpenChange={(o) => { if (!o && !busy) { setReportId(null); setReason(null); } }} title="Report this message" testId="party-chat-report-sheet" closeLabel="Dismiss">
           <div className="mb-[12px] flex flex-wrap gap-[8px]">
@@ -383,6 +389,11 @@ const PartyChatScreen = () => {
   );
 };
 
+const PartyChatWithMeet = () => {
+  const { chatId = '' } = useParams();
+  return <MeetInChat key={chatId} chatId={chatId}>{(meet) => <PartyChatScreen {...meet} />}</MeetInChat>;
+};
+
 /** The route element (AnimatedRoutes): flag off = back to /account with zero RPC calls; signed out = the normal auth redirect. */
-export const PartyChatRoute = () => (PARTY_CHAT_ENABLED() ? <AuthGuard><PartyChatScreen /></AuthGuard> : <Navigate to="/account" replace />);
+export const PartyChatRoute = () => (PARTY_CHAT_ENABLED() ? <AuthGuard><PartyChatWithMeet /></AuthGuard> : <Navigate to="/account" replace />);
 export default PartyChatScreen;

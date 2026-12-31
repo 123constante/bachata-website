@@ -4,29 +4,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { finishProfileHref } from '@/lib/profileCompletion';
 import { OFFLINE_LINE, openFinishProfile } from '@/lib/finishProfileChunk';
-import { joinPartyDate, leavePartyDate } from './dancerAppSeam';
+import { openJoined } from '@/modules/dancer-app/screens/meetup/meetUpApi';
+import { joinPartyDate } from './dancerAppSeam';
 import { fetchMeetCity, fetchTonightMeet, type TonightMeet } from './meetApi';
 import { clearTonightTap, readTonightTap, writeTonightTap, type TonightTap } from './tonightTap';
 
 export const FULL_WORDS = 'This chat is full right now.';
 export const PAUSED_WORDS = 'Party chat is paused for a little while. Try again later.';
 const JOIN_FAILED = "Couldn't join. Try again.";
-const LEAVE_FAILED = "Couldn't leave. Try again.";
 const SAID_BY_BOX = ['full', 'paused'];
 
-// One join or leave at a time on this tab, whatever is mounted: a double tap and a remembered tap send one.
+// One join at a time on this tab, whatever is mounted: a double tap and a remembered tap send one.
 let sending = false;
 
-/** The city, tonight's chat and partner counts, and the join / leave / remembered-tap actions. `hold`: the sign-in box
- *  is still open and finishes first (it leaves the page itself). */
-export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: string, onSignIn: (why: 'meet' | 'partner') => void, onPartnerReturn: () => void, hold: boolean) => {
+/** The city, and tonight's chat for this person: shared by the boxes and the meet-up card under them. */
+export const useTonightRead = (citySlug: string, todayKey: string) => {
   const { user, isLoading: authLoading } = useAuth();
   const userId = user && !user.is_anonymous ? user.id : null;
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState<'join' | 'leave' | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
   const city = useQuery({ queryKey: ['tonight-meet-city', citySlug], queryFn: () => fetchMeetCity(citySlug), staleTime: 60 * 60_000 });
   const cityId = city.data?.id ?? null;
   const meet = useQuery({
@@ -35,6 +29,18 @@ export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: str
     enabled: cityId !== null && !authLoading,
     staleTime: 30_000,
   });
+  return { userId, city, cityId, meet };
+};
+
+/** The city, tonight's chat and partner counts, and the join / remembered-tap actions. `hold`: the sign-in box
+ *  is still open and finishes first (it leaves the page itself). */
+export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: string, onSignIn: (why: 'meet' | 'partner') => void, onPartnerReturn: () => void, hold: boolean) => {
+  const { userId, city, cityId, meet } = useTonightRead(citySlug, todayKey);
+  const cityName = city.data?.name ?? '';
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState<'join' | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const data = meet.data;
   const { refetch } = meet;
 
@@ -70,34 +76,20 @@ export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: str
         return;
       }
       const mine = fresh.data?.mine;
+      // The meet-up card, once, right after joining. Without it (not in the database yet): straight on to an open chat, as before.
+      if (r.ok && fresh.data && mine && !mine.otherCity && (mine.state === 'joined' || mine.state === 'open') && fresh.data.date === tap.date && tap.cityId === cityId
+        && await openJoined(qc, { cityId: tap.cityId, cityName, date: tap.date, uid: userId, joined: fresh.data.joined, chatId: mine.state === 'open' ? mine.chatId : null })) return;
       if (r.ok && wasOpen && mine?.state === 'open' && mine.chatId && !mine.otherCity) navigate(`/app/party-chat/${mine.chatId}`);
     } finally {
       sending = false;
       setBusy(null);
     }
-  }, [userId, finishProfile, onSignIn, refetch, navigate, qc]);
+  }, [userId, cityId, cityName, finishProfile, onSignIn, refetch, navigate, qc]);
 
   const join = () => {
     if (!data || !cityId) return;
     if (!userId) return onSignIn('meet');
     void send({ cityId, date: data.date }, data.chatOpen, false);
-  };
-
-  const leave = async () => {
-    if (sending || !data) return;
-    sending = true;
-    setBusy('leave');
-    setError(null);
-    clearTonightTap();
-    try {
-      const r = await leavePartyDate(data.date);
-      // chat_open: the 7th dancer joined meanwhile; the fresh read shows the open chat.
-      if (!r.ok && r.error !== 'chat_open') setError(LEAVE_FAILED);
-      if (r.error !== 'call_failed') await refetch();
-    } finally {
-      sending = false;
-      setBusy(null);
-    }
   };
 
   // The remembered tap runs once per visit, after the server has said where this person stands.
@@ -120,6 +112,7 @@ export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: str
     offline: city.fetchStatus === 'paused' || meet.fetchStatus === 'paused',
     retry: () => void (cityId ? refetch() : city.refetch()),
     refresh: () => qc.invalidateQueries({ queryKey: ['tonight-meet'] }),
-    join, leave: () => void leave(), finishProfile,
+    // Nobody can leave any more; MeetBoxes still hands this to JoinBox (take both out together).
+    join, leave: undefined, finishProfile,
   };
 };

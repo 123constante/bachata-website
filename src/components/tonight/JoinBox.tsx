@@ -4,7 +4,7 @@ import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import type { TonightMeet } from './meetApi';
 import { FULL_WORDS, PAUSED_WORDS } from './useTonightMeet';
 
-const OPENS_AT = 7;
+const OPENS_AT = 5;
 const SIGNATURES = [
   'M2 14c6-12 9-12 10-2s5-12 9-6 3 8 8 2 6-6 10-2 6 2 12-1',
   'M2 10c4 6 8-10 12-2s3 8 7 0 6-6 9 2 8 2 12-4 6 2 10 2',
@@ -18,10 +18,11 @@ type Props = {
   meet: TonightMeet | null;
   failed: boolean;
   offline: boolean;
-  busy: 'join' | 'leave' | null;
+  busy: 'join' | null;
   error: string | null;
   onJoin: () => void;
-  onLeave: () => void;
+  /** Nobody can leave any more. MeetBoxes still passes this; take both out together. */
+  onLeave?: undefined;
   onRetry: () => void;
 };
 
@@ -40,7 +41,7 @@ const countWords = (m: TonightMeet): string => {
   return m.joined === 0 ? `${OPENS_AT} people open the chat` : `${OPENS_AT - m.joined} more and the chat opens`;
 };
 
-const Body = ({ meet: m, busy, error, onJoin, onLeave }: Props & { meet: TonightMeet }) => {
+const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) => {
   const { state, chatId, otherCity, lastNightChatId } = m.mine;
   const blocked = blockedWords(m);
   const inHere = !otherCity && (state === 'joined' || state === 'open');
@@ -76,8 +77,7 @@ const Body = ({ meet: m, busy, error, onJoin, onLeave }: Props & { meet: Tonight
         {state === 'open' && <> Mute or report anytime.</>}
         {state === 'joined' && (
           <>
-            {' '}We&rsquo;ll email you when it opens.
-            <button type="button" className="lnk" disabled={busy !== null} onClick={onLeave} data-testid="tonight-leave">{busy === 'leave' ? <>Leaving&hellip;</> : 'Leave'}</button>
+            {' '}We&rsquo;ll tell you when it opens.
           </>
         )}
       </div>
@@ -85,7 +85,7 @@ const Body = ({ meet: m, busy, error, onJoin, onLeave }: Props & { meet: Tonight
   );
 };
 
-/** Tonight's group chat: seven numbered lines, the next free one is the button. */
+/** Tonight's group chat: five numbered lines, the next free one is the button. */
 const JoinBox = (p: Props) => (
   <section className="cb" data-testid="tonight-join-box" aria-label="Tonight&rsquo;s meet-up">
     <p className="eb">Tonight&rsquo;s meet-up</p>

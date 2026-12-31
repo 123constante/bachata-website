@@ -1,4 +1,4 @@
-﻿import { forwardRef, useEffect, useMemo, useState } from 'react';
+﻿import { Suspense, forwardRef, useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getCalendarEvents } from '@/integrations/supabase/eventRpcs';
 import { useCity } from '@/contexts/CityContext';
@@ -11,6 +11,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useListImpressions } from '@/lib/listImpressions';
 import { eventHref } from '@/lib/seo/eventHref';
 import MeetBoxes from '@/components/tonight/MeetBoxes';
+import { useTonightRead } from '@/components/tonight/useTonightMeet';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import '@/components/tonight/tonight.css';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
@@ -23,6 +25,17 @@ import { wallClockTimeKey } from '@/lib/time/wallClock';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import RowLines from '@/components/course/RowLines';
 import { metaCourse } from '@/lib/courseRowLabel';
+
+const MeetUnder = lazyWithRetry(() => import('@/modules/dancer-app/screens/meetup/meetHosts').then((m) => ({ default: m.MeetUnder })));
+
+/** Signed in: the meet-up card under the boxes once in for tonight, and the sheet right after joining. */
+const TonightMeetUp = ({ citySlug, todayKey }: { citySlug: string; todayKey: string }) => {
+  const { userId, city, meet } = useTonightRead(citySlug, todayKey);
+  if (!userId) return null;
+  const m = meet.data;
+  const night = city.data && m?.mine.state === 'joined' && !m.mine.otherCity ? { cityId: city.data.id, cityName: city.data.name, date: m.date } : null;
+  return <Suspense fallback={null}><MeetUnder night={night} /></Suspense>;
+};
 
 type TonightEvent = NightRow & {
   name: string;
@@ -287,6 +300,7 @@ const Tonight = ({ serverTodayKey }: { serverTodayKey?: string }) => {
         </div>
         <div className="wrap">
           <MeetBoxes key={city.querySlug} citySlug={city.querySlug} todayKey={todayKey} />
+          <TonightMeetUp key={`meet-${city.querySlug}`} citySlug={city.querySlug} todayKey={todayKey} />
 
           {!empty && (
             <section aria-labelledby="tonight-line-up">

@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   week: null as unknown,
   join: [] as unknown[],
   leave: { ok: true } as unknown,
+  card: null as unknown,
   rpc: vi.fn(),
   finish: vi.fn(),
   view: vi.fn(),
@@ -84,19 +85,22 @@ const show = (at?: string) => {
 const Query = () => <div data-testid="query">{useLocation().search}</div>;
 const query = () => screen.getByTestId('query').textContent;
 const where = () => screen.getByTestId('where').textContent;
+/** In for tonight and the button is gone. */
+const joinedLine = () => screen.findByText(/You\u2019re in\./);
 const box = () => screen.findByTestId('tonight-count');
 const joinBtn = () => screen.queryByTestId('tonight-join');
 const tap = (id: string) => fireEvent.click(screen.getByTestId(id));
 
 beforeEach(() => {
   localStorage.clear();
-  Object.assign(h, { user: null, status: 'complete', meet: meet(), seekers: { allowed: false, rows: [] }, week: null, join: [{ ok: true }], leave: { ok: true }, popup: false });
+  Object.assign(h, { user: null, status: 'complete', meet: meet(), seekers: { allowed: false, rows: [] }, week: null, join: [{ ok: true }], leave: { ok: true }, popup: false, card: { data: null, error: { message: 'no function', code: 'PGRST202' } } });
   h.finish.mockReset().mockResolvedValue(true);
   h.view.mockReset();
   h.rpc.mockReset().mockImplementation(async (fn: string) => {
     if (fn === 'get_tonight_meet_v1') return h.meet ? { data: h.meet, error: null } : { data: null, error: { message: 'boom' } };
     if (fn === 'get_partner_seekers_v1') return { data: h.seekers, error: null };
     if (fn === 'get_party_week_v1') return { data: h.week, error: null };
+    if (fn === 'get_party_meetup_v1') return h.card;
     const r = fn === JOIN ? (h.join.length > 1 ? h.join.shift() : h.join[0]) : h.leave;
     if (r === 'down') return { data: null, error: { message: 'down' } };
     if ((r as { ok?: boolean }).ok) h.meet = meet({ joined_count: 5, mine: fn === JOIN ? mine('joined') : mine('none') });
@@ -111,24 +115,26 @@ afterEach(() => {
 
 describe('join box: each state says what is true and offers only what works', () => {
   it.each([
-    ['none', meet(), { join: true, says: '3 more and the chat opens' }],
-    ['first', meet({ joined_count: 0 }), { join: true, says: '7 people open the chat' }],
+    ['none', meet(), { join: true, says: '1 more and the chat opens' }],
+    ['first', meet({ joined_count: 0 }), { join: true, says: '5 people open the chat' }],
     ['open, not in it', meet({ joined_count: 9, chat_open: true }), { join: true, says: 'The chat is open' }],
-    ['joined', meet({ mine: mine('joined') }), { leave: true, says: 'You\u2019re in. 3 more' }],
-    ['joined, then paused', meet({ paused: true, mine: mine('joined') }), { leave: true, says: 'Party chat is paused' }],
+    ['joined', meet({ mine: mine('joined') }), { says: 'You\u2019re in. 1 more' }],
+    ['joined, then paused', meet({ paused: true, mine: mine('joined') }), { says: 'Party chat is paused' }],
     ['left', meet({ joined_count: 8, chat_open: true, mine: mine('left') }), { says: 'You left tonight\u2019s chat.' }],
     ['banned', meet({ mine: mine('banned') }), { says: 'You can\u2019t use party chats at the moment.' }],
     ['paused', meet({ paused: true }), { says: 'Party chat is paused for a little while. Try again later.' }],
     ['full', meet({ joined_count: 200, chat_open: true, full: true }), { says: 'This chat is full right now.' }],
-    ['other city', meet({ mine: mine('joined', { other_city: true }) }), { leave: true, says: 'You\u2019re already in another city\u2019s chat tonight.' }],
-  ] as [string, unknown, { join?: boolean; leave?: boolean; says: string }][])('%s', async (_n, reply, want) => {
+    ['other city', meet({ mine: mine('joined', { other_city: true }) }), { says: 'You\u2019re already in another city\u2019s chat tonight.' }],
+  ] as [string, unknown, { join?: boolean; says: string }][])('%s', async (_n, reply, want) => {
     h.user = me;
     h.meet = reply as Record<string, unknown>;
     show();
     await box();
     expect(screen.getByTestId('tonight-join-box').textContent).toContain(want.says);
     expect(Boolean(joinBtn())).toBe(Boolean(want.join));
-    expect(Boolean(screen.queryByTestId('tonight-leave'))).toBe(Boolean(want.leave));
+    // Joining is for good now: no state offers Leave.
+    expect(screen.queryByTestId('tonight-leave')).toBeNull();
+    expect(screen.queryByRole('button', { name: /leave/i })).toBeNull();
     expect(screen.queryByTestId('tonight-open-chat')).toBeNull();
   });
 
@@ -171,17 +177,15 @@ describe('join box: each state says what is true and offers only what works', ()
   });
 });
 
-describe('join and leave', () => {
+describe('join', () => {
   it('a double tap sends one join, for the date the server gave', async () => {
     h.user = me;
     show();
     await box();
     act(() => { joinBtn()!.click(); joinBtn()!.click(); });
-    await screen.findByTestId('tonight-leave');
+    await joinedLine();
     expect(calls(JOIN)).toEqual([[JOIN, { p_city_id: 'c-lon', p_party_date: DAY }]]);
-    act(() => { screen.getByTestId('tonight-leave').click(); screen.getByTestId('tonight-leave').click(); });
-    await waitFor(() => expect(joinBtn()).toBeTruthy());
-    expect(calls('leave_party_date_v1')).toHaveLength(1);
+    expect(joinBtn()).toBeNull();
   });
 
   it.each([
@@ -197,7 +201,7 @@ describe('join and leave', () => {
     expect((await screen.findByTestId('tonight-join-error')).textContent).toBe(words);
     await waitFor(() => expect((joinBtn() as HTMLButtonElement).disabled).toBe(false));
     tap('tonight-join');
-    await screen.findByTestId('tonight-leave');
+    await joinedLine();
     expect(screen.queryByTestId('tonight-join-error')).toBeNull();
   });
 
@@ -212,7 +216,7 @@ describe('join and leave', () => {
       return out;
     });
     tap('tonight-join');
-    await screen.findByTestId('tonight-leave');
+    await joinedLine();
     expect(joinBtn()).toBeNull();
   });
 
@@ -222,22 +226,22 @@ describe('join and leave', () => {
     await expect(fetchTonightMeet('c-lon')).rejects.toThrow('week read failed');
   });
 
-  it('a failed leave says so', async () => {
+  it('once in there is no way to leave, and nothing asks the server to', async () => {
     h.user = me;
     h.meet = meet({ mine: mine('joined') });
-    h.leave = 'down';
     show();
     await box();
-    tap('tonight-leave');
-    expect((await screen.findByTestId('tonight-join-error')).textContent).toBe("Couldn't leave. Try again.");
+    expect(screen.queryByText(/leave/i)).toBeNull();
+    expect(calls('leave_party_date_v1')).toHaveLength(0);
   });
 
-  it('joining a chat that is already open goes into it', async () => {
+  it('joining a chat that is already open goes into it (no meet-up in the database yet)', async () => {
     h.user = me;
     h.meet = meet({ joined_count: 8, chat_open: true });
     h.week = weekWith('open', { chat_id: 'chat-9' });
     h.rpc.mockImplementation(async (fn: string) => {
       if (fn === JOIN) h.meet = meet({ joined_count: 9, chat_open: true, mine: mine('open', { chat_id: 'chat-9' }) });
+      if (fn === 'get_party_meetup_v1') return { data: null, error: { message: 'no function', code: 'PGRST202' } };
       return { data: fn === JOIN ? { ok: true } : fn === 'get_party_week_v1' ? h.week : h.meet, error: null };
     });
     show();
@@ -268,12 +272,12 @@ describe('the remembered tap', () => {
     cleanup();
     h.user = me;
     show();
-    await screen.findByTestId('tonight-leave');
+    await joinedLine();
     expect(calls(JOIN)).toHaveLength(1);
     expect(localStorage.getItem(TAP)).toBeNull();
     cleanup();
     show();
-    await screen.findByTestId('tonight-leave');
+    await joinedLine();
     expect(calls(JOIN)).toHaveLength(1);
   });
 
