@@ -112,7 +112,6 @@ export const useTonightMeet = (citySlug: string, todayKey: string, returnTo: str
     offline: city.fetchStatus === 'paused' || meet.fetchStatus === 'paused',
     retry: () => void (cityId ? refetch() : city.refetch()),
     refresh: () => qc.invalidateQueries({ queryKey: ['tonight-meet'] }),
-    // Nobody can leave any more; MeetBoxes still hands this to JoinBox (take both out together).
-    join, leave: undefined, finishProfile,
+    join, finishProfile,
   };
 };

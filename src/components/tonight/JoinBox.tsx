@@ -21,8 +21,6 @@ type Props = {
   busy: 'join' | null;
   error: string | null;
   onJoin: () => void;
-  /** Nobody can leave any more. MeetBoxes still passes this; take both out together. */
-  onLeave?: undefined;
   onRetry: () => void;
 };
 

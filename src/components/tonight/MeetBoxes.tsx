@@ -69,7 +69,7 @@ const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string 
   return (
     <>
       <div className="duo">
-        <JoinBox meet={meet} failed={m.failed} offline={m.offline} busy={m.busy} error={m.error} onJoin={m.join} onLeave={m.leave} onRetry={m.retry} />
+        <JoinBox meet={meet} failed={m.failed} offline={m.offline} busy={m.busy} error={m.error} onJoin={m.join} onRetry={m.retry} />
         {city && meet && <PartnerBox partner={meet.partner} city={city.name} onSeeWho={() => void partner('ask')} onSayLooking={() => void partner('step')} />}
       </div>
       <Suspense fallback={null}>

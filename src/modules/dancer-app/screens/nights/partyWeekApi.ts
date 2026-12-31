@@ -71,15 +71,6 @@ export const joinPartyDate = async (cityId: string, date: string): Promise<Party
   }
 };
 
-export const leavePartyDate = async (date: string): Promise<PartyAction> => {
-  try {
-    const { data, error } = await rpcLoose('leave_party_date_v1', { p_party_date: date });
-    return error ? { ok: false, error: 'call_failed' } : readAction(data);
-  } catch {
-    return { ok: false, error: 'call_failed' };
-  }
-};
-
 /** not_today / date_out_of_range: the week moved under the dancer. */
 export const weekMoved = (error: string | null): boolean => error === 'not_today' || error === 'date_out_of_range';
 
