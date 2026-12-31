@@ -1,4 +1,6 @@
+import type { QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { invalidatePublicEventCaches } from '../shared/publicCache';
 import { uploadPicture } from '../doors/doorApi';
 import { isSessionEndedError } from '../p3/data/sessionEnded';
 import { setRaffleSeries } from '../p3/events/raffle/raffleApi';
@@ -80,6 +82,6 @@ const JOBS: Record<Todo, (l: Live) => Promise<void>> = {
   raffle: async (l) => { if (!(await setRaffleSeries(l.seriesId, true))) throw new Error('raffle_refused'); },
 };
 /** Does one leftover of a live course. Safe to do again. */
-export async function finishOne(todo: Todo, live: Live): Promise<boolean> {
-  try { await withTimeout(JOBS[todo](live), SAVE_TIMEOUT_MS * 2); return true; } catch { return false; }
+export async function finishOne(todo: Todo, live: Live, client: QueryClient): Promise<boolean> {
+  try { await withTimeout(JOBS[todo](live), SAVE_TIMEOUT_MS * 2); return true; } catch { return false; } finally { invalidatePublicEventCaches(client); }
 }

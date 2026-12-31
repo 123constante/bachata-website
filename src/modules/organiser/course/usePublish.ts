@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { invalidatePublicEventCaches } from '../shared/publicCache';
 import type { Answers, Venue } from './answers';
 import { keptPhoto } from './phoneDraft';
 import { askToJoin, findPlace, findTown, finishOne, me, saveCourse, upload } from './publishApi';
@@ -153,6 +154,7 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     const live: Live = { owner: id, seriesId: String(b.series_id ?? ''), eventId: String(b.event_id ?? b.series_id ?? ''), organiserId: String(b.organiser_id ?? ''), a, pic: now1.pub.pic, cover: now1.pub.cover, todo };
     act('golive', live);
     say(old ? SAY.earlier : '');
+    invalidatePublicEventCaches(client);
     void client.invalidateQueries({ queryKey: ['course-everyone-state'] });
     void client.invalidateQueries({ queryKey: ['organiser-home'] });
   }, [act, client, move, now, picture, pub, refuse, say, show, town]);
@@ -223,13 +225,13 @@ export function usePublish({ now, act, go, photo, who }: PublishHost) {
     setStuck(false);
     let bad = false;
     for (const t of first.todo) {
-      const ok = await finishOne(t, first);
+      const ok = await finishOne(t, first, client);
       if (!ok) bad = true;
       else if (alive.current && now.current.d.live?.seriesId === first.seriesId) act('did', t);
     }
     later.current = false;
     if (alive.current) setStuck(bad);
-  }, [act, now]);
+  }, [act, client, now]);
   const { live, s } = now.current.d;
   const left = live?.todo.length ?? 0;
   const course = live?.seriesId;

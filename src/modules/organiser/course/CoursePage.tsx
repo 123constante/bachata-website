@@ -12,6 +12,7 @@ import { P3_PATHS } from '../p3/shell/paths';
 import { deleteDraft } from '../p3/data/deleteDraft';
 import { captionOf, nightLinkOf, whatsappHref } from '../p3/dash/shareLinks';
 import { FLYER_ACCEPT } from '../shared/flyerModel';
+import { invalidatePublicEventCaches } from '../shared/publicCache';
 import { fetchOrganiserHome, organiserHomeQueryKey } from '../shared/selfServeApi';
 import { loadVenueOptions, type VenueOption } from '../shared/publicVenues';
 import { useOnline } from '../ui/StateKit';
@@ -389,6 +390,7 @@ export default function CoursePage() {
     setSaving(false);
     if (now.current.d.live?.seriesId !== key) return;
     if (r.ok) {
+      invalidatePublicEventCaches(client);
       act('saved', on === 'level' ? { level } : { teachers });
       if (now.current.d.s === on) back();
     } else if (now.current.d.s !== on) return;
