@@ -80,6 +80,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   // Per-request CSP nonce (server); undefined on the client (see app/nonce.ts).
   const nonce = useNonce();
   const skewScript = useSkewCookieScript();
+  const { pathname } = useLocation();
   // Boot watchdog (app/bootWatchdog.ts, rides in skewScript): hydration
   // reached, so cancel its reload and clear its once-per-tab key.
   useEffect(() => {
@@ -150,7 +151,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/site.webmanifest" />
+        {/* The admin flyer inbox installs as its own app, to be a share target; every other page keeps the site's. */}
+        <link rel="manifest" href={/^\/account\/flyer-inbox(?:\/|$)/.test(pathname) ? "/flyer-inbox.webmanifest" : "/site.webmanifest"} />
         <meta name="theme-color" content="#141519" />
         <meta property="og:locale" content="en_GB" />
         <meta property="fb:app_id" content="940936962157954" />
