@@ -40,12 +40,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("city check", () => {
-  it("normal server answer: no browser check, the city is still remembered", async () => {
+  it("normal server answer: no browser check; the visit is viewed, not saved", async () => {
     const data = await load("aaa-gb");
     expect(data.checkedCitySlug).toBe("aaa-gb");
     await visit("aaa-gb", data);
-    await waitFor(() => expect(localStorage.getItem("activeCitySlug")).toBe("aaa-gb"));
-    expect(screen.getByTestId("city").textContent).toBe("aaa-gb");
+    await waitFor(() => expect(screen.getByTestId("city").textContent).toBe("aaa-gb"));
+    expect(localStorage.getItem("activeCitySlug")).toBeNull();
     expect(h.rpc).not.toHaveBeenCalled();
   });
   it("degraded server answer: the browser checks as before", async () => {

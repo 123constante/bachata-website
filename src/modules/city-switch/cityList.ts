@@ -63,7 +63,8 @@ export function resetCityList() {
 
 /** The city a new visit to "/" opens: the saved pick while it still exists, else London. */
 export async function savedCityOrLondon(): Promise<string> {
-  const saved = typeof window === 'undefined' ? null : localStorage.getItem(SAVED_CITY_KEY);
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(SAVED_CITY_KEY); } catch { /* no storage (server, private mode): London */ }
   if (!saved || saved === LONDON) return LONDON;
   try {
     const cities = await fetchCityList();

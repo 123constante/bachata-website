@@ -29,10 +29,12 @@ export function CityZoom({ open, onClose, cities, current, state, onPick, onRetr
   // The results stay above the phone keyboard.
   const { inset } = useKeyboardInset(open);
   const pick = useRef(onPick);
+  // eslint-disable-next-line react-hooks/refs -- the map's handlers call the latest one
   pick.current = onPick;
 
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new opening starts with an empty search
     setQuery('');
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);

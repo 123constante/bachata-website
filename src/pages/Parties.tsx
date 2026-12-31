@@ -7,7 +7,7 @@ import { useSeo, buildSeoForRoute } from '@/lib/seo';
 import { EventCalendar } from '@/components/EventCalendar';
 import ListingIntro from '@/components/listing/ListingIntro';
 import { resolvePageCity } from '@/lib/pageCity';
-import { useChosenCity } from '@/contexts/CityContext';
+import { useChosenCity } from '@/modules/city-switch/useChosenCity';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import { buildCityPath } from '@/lib/cityPath';
 

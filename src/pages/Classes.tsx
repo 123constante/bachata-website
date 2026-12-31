@@ -12,7 +12,7 @@ import RowLines from '@/components/course/RowLines';
 import { courseRowLabel } from '@/lib/courseRowLabel';
 import { useLondonToday } from '@/hooks/useLondonToday';
 import { resolvePageCity } from '@/lib/pageCity';
-import { useChosenCity } from '@/contexts/CityContext';
+import { useChosenCity } from '@/modules/city-switch/useChosenCity';
 import LiveEventsSection from '@/components/seo/LiveEventsSection';
 import ClassesTwoDoors from '@/components/seo/classes/ClassesTwoDoors';
 import { flags } from '@/lib/featureFlags';

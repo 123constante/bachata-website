@@ -145,14 +145,3 @@ export const useCity = () => {
   }
   return context;
 };
-
-/**
- * The saved city, for pages whose server HTML cannot know it (bare /parties): null on the first
- * render so hydration matches, then the pick. null without a provider.
- */
-export const useChosenCity = (): string | null => {
-  const saved = useContext(CityContext)?.savedCitySlug ?? null;
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  return mounted ? saved : null;
-};

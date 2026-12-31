@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({ rows: [] as unknown[], fail: false, real: true }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({
@@ -13,6 +14,8 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
     rpc: () => ({ range: async (a: number, b: number) => (h.fail ? { data: null, error: { message: 'missing' } } : { data: h.rows.slice(a, b + 1), error: null }) }),
   }),
 }));
+vi.mock('@/hooks/useMapEvents', () => ({ useMapEvents: () => ({ data: undefined, isError: false, fetchStatus: 'fetching', refetch: () => {} }) }));
+vi.mock('@/components/layout/GlobalLayout', () => ({ default: (p: { children: unknown }) => <>{p.children as never}</> }));
 vi.mock('@/modules/city-switch/CityZoom', () => ({
   CityZoom: (p: { current: string; onPick: (s: string) => void }) => (
     <div role="dialog">
@@ -22,12 +25,15 @@ vi.mock('@/modules/city-switch/CityZoom', () => ({
   ),
 }));
 
-import { CityProvider, useCity, useChosenCity } from '@/contexts/CityContext';
+import { CityProvider, useCity } from '@/contexts/CityContext';
+import { useChosenCity } from '../useChosenCity';
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
 import { resolvePageCity } from '@/lib/pageCity';
 import { cityPlace, fetchCityList, resetCityList, savedCityOrLondon } from '../cityList';
 import { matchCities } from '../matchCities';
 import { CityButton } from '../CityButton';
+import { OpenSavedCity } from '../openSavedCity';
+import CityMap from '@/pages/CityMap';
 
 const row = (slug: string, name: string, extra: Record<string, unknown> = {}) => ({
   slug, name, country_name: 'United Kingdom', country_code: 'gb', lat: 51, lng: -2, events_next_7d: 0, aliases: [], ...extra,
@@ -130,4 +136,29 @@ describe('button', () => {
     expect(router.state.location.pathname).toBe('/city/london-gb');
     expect(localStorage.getItem('activeCitySlug')).toBe('london-gb');
   });
+});
+
+describe('a new visit to /', () => {
+  const visit = () => { const go = vi.fn(); render(<OpenSavedCity go={go} />); return go; };
+  afterEach(() => document.documentElement.removeAttribute('data-city-wait'));
+  it('leaves for the saved city, the page still hidden', async () => {
+    localStorage.setItem('activeCitySlug', 'bristol-gb');
+    document.documentElement.setAttribute('data-city-wait', '');
+    const go = visit();
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/city/bristol-gb'));
+    expect(document.documentElement.hasAttribute('data-city-wait')).toBe(true);
+  });
+  it('shows London when the saved city is gone', async () => {
+    localStorage.setItem('activeCitySlug', 'gone-gb');
+    document.documentElement.setAttribute('data-city-wait', '');
+    const go = visit();
+    await waitFor(() => expect(document.documentElement.hasAttribute('data-city-wait')).toBe(false));
+    expect(go).not.toHaveBeenCalled();
+  });
+});
+
+it('the map page keeps the city button while loading', () => {
+  const router = createMemoryRouter([{ path: '/city/:slug/map', element: <QueryClientProvider client={new QueryClient()}><CityProvider><CityMap /></CityProvider></QueryClientProvider> }], { initialEntries: ['/city/bristol-gb/map'] });
+  render(<RouterProvider router={router} />);
+  expect(screen.getByTestId('city-chip').textContent).toContain('Bristol');
 });

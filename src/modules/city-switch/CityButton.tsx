@@ -1,5 +1,5 @@
 // The city name and "Change city" are one button, on the home map card and the map page.
-import { Suspense, useCallback, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCity } from '@/contexts/CityContext';
 import { cityDisplayFromSlug } from '@/lib/cityDisplayName';
@@ -21,9 +21,11 @@ export function CityButton({ slug, onMap }: { slug: string; onMap?: boolean }) {
   // Open is a history entry, so the phone's Back closes the picker and not the page.
   const open = !!(location.state as { cityPicker?: boolean } | null)?.cityPicker;
   const closing = useRef(false);
-  if (open === false) closing.current = false;
   const nav = useRef(navigate);
-  nav.current = navigate;
+  useEffect(() => {
+    nav.current = navigate;
+    if (!open) closing.current = false;
+  });
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
