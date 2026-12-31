@@ -2,7 +2,7 @@
 import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -54,6 +54,16 @@ const ui = (reload = true) => (
       <Routes><Route path="/add-course" element={<CoursePage />} /><Route path="*" element={<p>elsewhere</p>} /></Routes>
     </MemoryRouter>
   </QueryClientProvider></StrictMode>
+);
+let phone: (n: number) => void;
+function Phone() { phone = useNavigate(); return null; }
+/** The page as the second step of a visit, so the phone's own Back can be pressed; or as opened by "Carry on". */
+const visit = (state: object) => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[{ pathname: '/add-course', state: { ce: 0 } }, { pathname: '/add-course', state }]} initialIndex={1}>
+      <Phone /><Routes><Route path="/add-course" element={<CoursePage />} /></Routes>
+    </MemoryRouter>
+  </QueryClientProvider>,
 );
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 const on = (id: string) => waitFor(() => expect(document.querySelector('[data-screen]')?.getAttribute('data-screen')).toBe(id));
@@ -228,6 +238,23 @@ describe('publish', () => {
     expect(saves().at(-2)?.p_draft?.venue).toMatchObject(venue);
   });
 
+  it('phone Back on "same place?" drops the question: the next venue does not publish by itself', async () => {
+    keep({ hist: ['type', 'addvenue'] }, { venue: 'My Hall', venueId: '', vname: 'My Hall', vpost: 'E1 6AN' });
+    onSave = (a) => (a.p_publish ? { ok: false, reason: 'venue_nearby', venues: [{ id: 'near1', name: 'Near Hall' }] } : { ok: true, status: 'draft' });
+    visit({ ce: 1 }); await on('check'); tap('Publish');
+    await screen.findByRole('button', { name: 'No, add mine' });
+    act(() => phone(-1)); await on('addvenue');
+    tap('Use this venue'); await on('check');
+    expect(goes()).toHaveLength(1);
+  });
+
+  it('"Carry on" after leaving mid-publish shows the check page and sends nothing', async () => {
+    keep({}, {}, { sending: true, owner: 'u1' });
+    visit({ carry: true }); await on('check');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(goes()).toHaveLength(0);
+  });
+
   it('a typed venue nobody can find goes to its screen with words', async () => {
     keep({}, { venue: 'My Hall', venueId: '', vname: 'My Hall', vpost: 'E1 6AN' });
     h.postcode.mockResolvedValue({ ok: false, reason: 'not_found', value: {} });
@@ -244,6 +271,16 @@ describe('publish', () => {
 });
 
 describe('after it is live', () => {
+  it('try again under another account says why, and does not fail in silence', async () => {
+    keep({}, { odd: { '2099-01-20': { date: '2099-01-20', s: '18:00', e: '19:00' } } });
+    onExtras = () => ({ ok: false, reason: 'times_refused' });
+    render(ui()); await on('check'); tap('Publish'); await on('live');
+    await says(/It was not accepted: try again later/);
+    h.user = { id: 'u2' };
+    tap('Try again'); await says(/You are signed out/);
+    expect(extrasSent()).toHaveLength(1);
+  });
+
   const live = async () => { keep(); render(ui()); await on('check'); tap('Publish'); await on('live'); };
   it('level: saved once; Back without Save puts the old one back; nothing changed sends nothing', async () => {
     await live(); tap(/^Level/); await on('level'); tap('Improver'); tap('Back'); await on('live');
@@ -270,7 +307,7 @@ describe('after it is live', () => {
     keep({}, { odd: { '2099-01-20': { date: '2099-01-20', s: '18:00', e: '19:00' } } });
     onExtras = () => ({ ok: false, reason: 'times_refused', date: '2099-01-20' });
     render(ui()); await on('check'); tap('Publish'); await on('live');
-    await says(/this did not save: the changed class times\. Too many changes today/);
+    await says(/this did not save: the changed class times\. It was not accepted: try again later/);
     onExtras = () => ({ ok: true, changed: true });
     tap('Try again');
     await waitFor(() => expect(loadDraft()?.live?.todo).toEqual([]));
