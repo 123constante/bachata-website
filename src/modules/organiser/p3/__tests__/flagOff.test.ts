@@ -57,7 +57,7 @@ describe('flag off: old routes unchanged', () => {
     expect(p3Imports).toEqual([
       '@/modules/organiser/p3/door/join/DoorJoinPage',
       '@/modules/organiser/p3/door/join/SeatDoorPage',
-      '@/modules/organiser/p3/r4/R4Home',
+      '@/modules/organiser/p3/app/OrgEventsScreen',
       '@/modules/organiser/p3/r4/R4Shell',
       '@/modules/organiser/p3/shell/P3Routes',
     ]);

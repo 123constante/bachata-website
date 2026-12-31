@@ -5,15 +5,17 @@ import { R4Home, R4Shell } from '@/lib/homeChunks';
 import { AuthGuard } from '@/components/auth/AuthGuard';
 import { useNoindexMeta } from '@/hooks/useNoindexMeta';
 import { flags } from '@/lib/featureFlags';
+import { cameBackForKept } from '../onboarding/keptDraft';
 import { TimedProfileLoading } from '@/components/profile-loading/ProfileLoading';
 import '../theme';
 import { P3PushedSurface, P3YouSurface } from '../you/surface';
 import { youGetPaidRoute } from './youTickets';
-import { P3_BASE, P3_PATHS } from './paths';
+import { P3_BASE, P3_PATHS, isEditorSearch } from './paths';
 import { P3RouteBoundary, type P3RouteBack, type P3RouteFrame } from './P3RouteBoundary';
 
 // Organiser Round 4 is the only organiser UI: white + orange shell and screens, lazy so none lands in the app's first load.
-const R4Events = lazyWithRetry(() => import('../r4/R4Events').then((m) => ({ default: m.R4Events })));
+const OrgEventScreen = lazyWithRetry(() => import('../app/OrgEventScreen').then((m) => ({ default: m.OrgEventScreen })));
+const OrgDraftScreen = lazyWithRetry(() => import('../app/OrgDraftScreen').then((m) => ({ default: m.OrgDraftScreen })));
 const R4Night = lazyWithRetry(() => import('../r4/R4Night').then((m) => ({ default: m.R4Night })));
 const R4EditNight = lazyWithRetry(() => import('../r4/R4EditNight').then((m) => ({ default: m.R4EditNight })));
 const R4Raffle = lazyWithRetry(() => import('../r4/R4Raffle').then((m) => ({ default: m.R4Raffle })));
@@ -94,8 +96,24 @@ export function ToEditor() {
   const { seriesId, occurrenceId } = useParams();
   const [params] = useSearchParams();
   const keepOpen = flags.organiserHomeClassesWeek && !!occurrenceId && params.get('open') === 'when';
-  const q = occurrenceId ? `?night=${encodeURIComponent(occurrenceId)}${keepOpen ? '&open=when' : ''}` : '';
+  const q = occurrenceId ? `?night=${encodeURIComponent(occurrenceId)}${keepOpen ? '&open=when' : ''}` : '?edit=1';
   return <Navigate to={`${P3_PATHS.event(seriesId ?? '')}${q}`} replace />;
+}
+/** Old addresses keep working: the Events tab moved to the area's front page (words in router state ride along). */
+function ToEvents() {
+  const { search, state } = useLocation();
+  return <Navigate to={`${P3_PATHS.home}${search}`} state={state} replace />;
+}
+
+/**
+ * events/:seriesId is the event screen. With ?edit / ?night / ?open / ?fix it is today's editor
+ * (flag organiserEditorV2). A draft, and an event just saved or removed, stay with the editor too.
+ */
+function EventRoute() {
+  const { search, state } = useLocation();
+  const today = flags.organiserEditorV2 ? <R4EditorGate fallback={<R4Night />} /> : <R4Night />;
+  // Back from the go-live checklist with a kept edit: the editor restores it.
+  return isEditorSearch(search) || cameBackForKept(state) ? today : <OrgEventScreen draft={today} />;
 }
 function lazyScreen(el: ReactNode, frame: P3RouteFrame, back: (p: Readonly<Params>) => P3RouteBack) {
   return <P3RouteBoundary frame={frame} back={back}><Suspense fallback={null}>{el}</Suspense></P3RouteBoundary>;
@@ -133,9 +151,10 @@ export default function P3Routes() {
         {flags.organiserTicketing && <Route path="events/:seriesId/door" element={lazyScreen(<DoorScreen r4 />, 'own', toEvent)} />}
         <Route element={<P3Shell />}>
           <Route index element={<Suspense fallback={HOME_LOADING}><R4Home /></Suspense>} />
-          <Route path="events" element={inSuspense(<R4Events />)} />
+          <Route path="events" element={<ToEvents />} />
           <Route path="tickets" element={inSuspense(<R4Tickets />)} />
-          <Route path="events/:seriesId" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate fallback={<R4Night />} />, 'tab', toEvent) : inSuspense(<R4Night />)} />
+          <Route path="events/:seriesId" element={lazyScreen(<EventRoute />, 'tab', toEvents)} />
+          <Route path="events/:seriesId/draft" element={lazyScreen(<OrgDraftScreen />, 'tab', toEvents)} />
           <Route path="events/:seriesId/all" element={lazyScreen(<EventPage />, 'tab', toEvent)} />
           <Route path="events/:seriesId/edit" element={flags.organiserEditorV2 ? lazyScreen(<R4EditorGate editor={<ToEditor />} fallback={<R4EditNight />} />, 'tab', toEvent) : lazyScreen(<R4EditNight />, 'tab', toEvent)} />
           <Route path="events/:seriesId/tickets" element={lazyScreen(<TicketList />, 'tab', toEvent)} />

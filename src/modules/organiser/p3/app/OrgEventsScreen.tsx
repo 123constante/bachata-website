@@ -1,0 +1,260 @@
+import { Suspense, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useQueries } from '@tanstack/react-query';
+import { Bell } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { flags } from '@/lib/featureFlags';
+import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { londonDaysBetweenKeys } from '@/lib/londonDate';
+import { KitLoading, StateBlock } from '../../ui/StateKit';
+import { orgDay, orgNightsOf, onDayOf, type OrgNight, type P3Row } from '../data/home';
+import { useP3Home } from '../data/useP3Data';
+import { useP3RefLink } from '../data/useP3RefLink';
+import { useDateProgramme, draftsOf as sessionsOf } from '../data/sessions';
+import { fetchDoorNight, usePastNights } from '../dash/pastNights';
+import { captionOf, nightLinkOf, shareText } from '../dash/shareLinks';
+import { fetchNightRefundSummaryBatched, refundKeys } from '../door/refundData';
+import { fetchRefundRequests } from '../tickets/requestsApi';
+import { organiserOfSeries } from '../tickets/data';
+import { P3_PATHS } from '../shell/paths';
+import { useNewEventPath } from '../shell/useNewEventPath';
+import { useEventChoice } from '../r4/EventChoice';
+import { confirmationOf, HomeNotices, RemovedToast, useNoPageRedirect } from '../r4/r4Notices';
+import { R4BellPanel } from '../r4/R4HomeBell';
+import { R4_NO_JOBS, useR4JobsShared, type R4Job } from '../r4/useR4Jobs';
+import { Li, MORE } from './parts';
+
+const ProfileSwitcher = lazyWithRetry(() => import('@/components/account/profiles/ProfileSwitcher'));
+
+interface Item extends OrgNight { row: P3Row }
+const timeOf = (i: Item) => (i.row.next?.date === i.date ? i.row.nextStart : null);
+const byDateTime = (a: Item, b: Item) => a.date.localeCompare(b.date) || (timeOf(a) ?? '99').localeCompare(timeOf(b) ?? '99') || a.row.name.localeCompare(b.row.name);
+
+/** The Events tab: tonight or the next night big, then what is coming, drafts and the past. */
+export function OrgEventsScreen() {
+  const redirect = useNoPageRedirect();
+  const c = useEventChoice();
+  const home = useP3Home();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const newEventPath = useNewEventPath();
+  const confirmation = confirmationOf(useLocation().state);
+  const jobs = useR4JobsShared() ?? R4_NO_JOBS;
+  const refLink = useP3RefLink(c.page?.id);
+  const [bell, setBell] = useState(false);
+  const [said, setSaid] = useState<string | null>(null);
+  const [showPast, setShowPast] = useState(false);
+  const { rows, today, page } = c;
+  const role = page?.role ?? null;
+  const owner = role === 'owner';
+  const editor = owner || role === 'manager';
+
+  const live = rows.filter((r) => r.lifecycle === 'live');
+  const items: Item[] = live.flatMap((row) => {
+    const s = organiserOfSeries(home.data, row.id)?.series;
+    return s && today ? orgNightsOf(s, today).map((n) => ({ ...n, row })) : [];
+  }).sort(byDateTime);
+  const scheduled = items.filter((i) => !i.cancelled);
+  const tonight = scheduled.filter((i) => i.on);
+  const series = rows.filter((r) => r.lifecycle !== 'draft').map((r) => ({ id: r.id, name: r.name }));
+  const past = usePastNights(series, today, 8, !!today && series.length > 0);
+  const yesterday = tonight.length === 0
+    ? past.nights.find((n) => !n.cancelled && londonDaysBetweenKeys(n.date, today) === 1) ?? null : null;
+  // The big card(s): every night on today; else yesterday's result; else the next night.
+  const next = tonight.length === 0 && !yesterday ? scheduled[0] ?? null : null;
+  const heroes = tonight.length > 0 ? tonight : next ? [next] : [];
+
+  const doorReads = useQueries({
+    queries: heroes.map((i) => ({
+      queryKey: ['r4-door', i.seriesId, i.occurrenceId ?? i.date],
+      queryFn: () => fetchDoorNight(i.seriesId, i.occurrenceId),
+      enabled: flags.organiserTicketing,
+      retry: false,
+    })),
+  });
+  const doorOf = (i: number) => { const d = doorReads[i]?.data; return d?.result === 'ok' ? d : null; };
+
+  const cancelled = items.filter((i) => i.cancelled);
+  const refundReads = useQueries({
+    queries: cancelled.map((i) => ({
+      queryKey: refundKeys.night(user?.id, i.seriesId, i.occurrenceId ?? ''),
+      queryFn: () => fetchNightRefundSummaryBatched(i.seriesId, i.occurrenceId as string),
+      enabled: flags.organiserTicketing && owner && !!user?.id && !!i.occurrenceId,
+      retry: 1,
+    })),
+  });
+  // Refund asks (owner only): coming nights and the last 14 days' nights that sold.
+  const askNights = [
+    ...scheduled.map((i) => ({ seriesId: i.seriesId, occ: i.occurrenceId })),
+    ...past.nights.filter((n) => (n.ticketsSold ?? 0) > 0 && londonDaysBetweenKeys(n.date, today) <= 14).map((n) => ({ seriesId: n.seriesId, occ: n.occurrenceId ?? null })),
+  ].filter((n): n is { seriesId: string; occ: string } => !!n.occ);
+  const askReads = useQueries({
+    queries: askNights.map((n) => ({
+      queryKey: ['oa-refund-asks', user?.id ?? null, n.occ],
+      queryFn: () => fetchRefundRequests(n.occ),
+      enabled: flags.organiserTicketing && owner && !!user?.id,
+      retry: 1,
+    })),
+  });
+  const asks = askReads.reduce((t, q) => t + (q.data?.length ?? 0), 0);
+  const askSeries = askNights[askReads.findIndex((q) => (q.data?.length ?? 0) > 0)]?.seriesId ?? null;
+  const asksFailed = askReads.some((q) => q.isError);
+
+  const hero = heroes[0] ?? null;
+  const prog = useDateProgramme(tonight.length === 1 ? hero?.occurrenceId ?? null : null);
+  const classes = tonight.length === 1 && prog.data && hero
+    ? onDayOf(sessionsOf(prog.data).filter((s) => !s.removed), londonDaysBetweenKeys(hero.date, today)).sort((a, b) => a.start.localeCompare(b.start))
+    : [];
+
+  if (redirect.to) return <Navigate to={redirect.to} replace />;
+  if (redirect.loading || c.loading) return <div className="oa"><KitLoading layout="form" onRetry={c.retry} testId="oa-events-loading" /></div>;
+  if (c.error && rows.length === 0) {
+    return <div className="oa" data-testid="oa-events"><div className="oa-h"><h1>Events</h1></div><StateBlock kind="error" onRetry={c.retry} /></div>;
+  }
+
+  const shareOf = (row: P3Row) => { const l = nightLinkOf(window.location.origin, row.publicEventRef); return l ? refLink(l) : null; };
+  const share = async (i: Item) => {
+    const link = shareOf(i.row);
+    if (!link) return;
+    setSaid(null);
+    const out = await shareText(i.row.name, captionOf(i.row.name, orgDay(i.date), link), link);
+    setSaid(out === 'copied' ? 'Link copied. Paste it wherever your group chats.' : null);
+  };
+  const shareButton = (i: Item, words: string) => (
+    <button type="button" className="oa-pill" disabled={!shareOf(i.row)} onClick={() => void share(i)} data-testid="oa-share">{words}</button>
+  );
+  const drafts = rows.filter((r) => r.lifecycle === 'draft');
+  // Every other live event keeps a row, so each is still one tap away.
+  const shownIds = new Set(heroes.map((h) => h.seriesId));
+  const seen = new Set<string>();
+  const coming = items.filter((i) => {
+    if (heroes.includes(i)) return false;
+    if (i.cancelled) return true;
+    if (seen.has(i.seriesId) || shownIds.has(i.seriesId)) return false;
+    seen.add(i.seriesId);
+    return true;
+  });
+  const listed = new Set([...items.map((i) => i.seriesId)]);
+  const other = rows.filter((r) => r.lifecycle !== 'draft' && !listed.has(r.id) && !r.status.past);
+  const finished = rows.filter((r) => r.lifecycle !== 'draft' && !listed.has(r.id) && r.status.past);
+  const goJob = (it: R4Job) => {
+    if (it.go === 'resend') { jobs.resend.run(it.id); return; }
+    const to = jobs.pathOf(it);
+    if (to) navigate(to);
+  };
+  const count = jobs.count + (asks > 0 ? 1 : 0);
+  const newButton = <Link to={newEventPath(page?.id)} className="oa-pill" data-testid="oa-new">+ New event</Link>;
+
+  return (
+    <div className="oa" data-testid="oa-events">
+      <div className="oa-h">
+        <h1>Events</h1>
+        <div className="oa-acts">
+          <button type="button" className={count > 0 ? 'oa-chip oa-hot' : 'oa-chip'} aria-expanded={bell} aria-label={count > 0 ? `Waiting for you, ${count}` : 'Waiting for you, nothing'} onClick={() => setBell((b) => !b)} data-testid="r4-bell">
+            <Bell aria-hidden="true" style={{ width: 15, height: 15 }} strokeWidth={2.6} />{count > 0 && <span>{count}</span>}
+          </button>
+          <ErrorBoundary fallback={<></>}>
+            <Suspense fallback={<span style={{ height: 44, width: 44 }} aria-hidden="true" />}>
+              <ProfileSwitcher where={{ area: 'organiser', organiserId: page?.id ?? null }} pill />
+            </Suspense>
+          </ErrorBoundary>
+        </div>
+      </div>
+      <HomeNotices confirmation={confirmation} />
+      <RemovedToast />
+      {bell && (
+        <div className="oa-sheet" data-testid="oa-bell">
+          <small className="oa-lab">WAITING FOR YOU</small>
+          {asks > 0 && askSeries && <Li hot to={`${P3_PATHS.event(askSeries)}/tickets`} title={asks === 1 ? '1 person wants money back' : `${asks} people want money back`} end="Answer" testId="oa-asks" />}
+          {asksFailed && <p className="oa-note" role="alert">Could not check for refund requests. <button type="button" className="oa-chip" onClick={() => askReads.forEach((q) => { if (q.isError) void q.refetch(); })}>Try again</button></p>}
+          {(asks === 0 || jobs.shown.length > 0 || jobs.failed) && <R4BellPanel jobs={jobs} onGo={goJob} />}
+        </div>
+      )}
+      {c.error && <p className="oa-note" role="alert">We could not load your events. <button type="button" className="oa-chip" onClick={c.retry}>Try again</button></p>}
+
+      {!editor && rows.length === 0 && (
+        <div className="oa-card" data-testid="oa-ask-owner"><b className="oa-big">No events to show</b><span>Ask the owner of this page to add you as a manager.</span></div>
+      )}
+      {editor && rows.length === 0 && (
+        <>
+          <div className="oa-card" data-testid="oa-first"><b className="oa-big">Add your first event</b><span>Dancers see it once you put it live.</span></div>
+          <Link to={newEventPath(page?.id)} className="oa-go" data-testid="oa-new">+ New event</Link>
+        </>
+      )}
+
+      {tonight.map((i, n) => {
+        const door = doorOf(n);
+        const two = tonight.length > 1;
+        const at = timeOf(i);
+        return (
+          <div key={i.seriesId + i.date}>
+            <Link to={P3_PATHS.event(i.seriesId)} className="oa-card" data-testid="oa-hero">
+              <small className="oa-lab oa-hot">{two && at ? `TODAY, ${at}` : 'TODAY'}</small>
+              <b className="oa-big">{i.row.name}</b>
+              {door && typeof door.inCount === 'number' && <span>{door.inCount} are in, {door.totalCount} expected.</span>}
+            </Link>
+            {flags.organiserTicketing && <Link to={P3_PATHS.eventDoor(i.seriesId)} className={n === 0 ? 'oa-go' : 'oa-pill'} data-testid="oa-door">{two ? `Check people in: ${i.row.name}` : 'Check people in'}</Link>}
+            {!two && shareButton(i, 'Share this event')}
+          </div>
+        );
+      })}
+      {classes.length > 0 && hero && (
+        <div data-testid="oa-classes">
+          <small className="oa-lab">TODAY&rsquo;S CLASSES</small>
+          {classes.map((s) => (
+            <Li key={s.key} to={P3_PATHS.event(hero.seriesId)} title={<>{s.start} &nbsp;{s.title || s.type}</>}
+              sub={[s.end ? `to ${s.end}` : '', (s.people ?? []).map((p) => p.name).join(', ')].filter(Boolean).join(' \u00b7 ')} end={MORE} />
+          ))}
+        </div>
+      )}
+      {yesterday && (
+        <>
+          <Link to={P3_PATHS.event(yesterday.seriesId)} className="oa-card" data-testid="oa-hero">
+            <small className="oa-lab">{yesterday.name.toUpperCase()}, YESTERDAY</small>
+            <b className="oa-big">{yesterday.cameIn != null ? `${yesterday.cameIn} came in` : 'Done'}</b>
+            <span>Send the next one to your group chats.</span>
+          </Link>
+          {scheduled[0] && shareButton(scheduled[0], 'Share your next event')}
+        </>
+      )}
+      {next && (
+        <>
+          <Link to={P3_PATHS.event(next.seriesId)} className="oa-card" data-testid="oa-hero">
+            <small className="oa-lab">NEXT EVENT, {orgDay(next.date).toUpperCase()}</small>
+            <b className="oa-big">{next.row.name}</b>
+            {doorOf(0) && <span>{doorOf(0)!.totalCount} coming</span>}
+          </Link>
+          {shareButton(next, 'Share this event')}
+        </>
+      )}
+      {said && <p className="oa-note" role="status">{said}</p>}
+
+      {drafts.length > 0 && (
+        <>
+          <small className="oa-lab">NOT LIVE YET</small>
+          {drafts.map((d) => <Li key={d.id} hot to={P3_PATHS.eventDraft(d.id)} title={d.name} sub="Draft. Dancers cannot see it." end={<>Finish it &rsaquo;</>} testId="oa-draft" />)}
+        </>
+      )}
+      {(coming.length > 0 || other.length > 0) && <small className="oa-lab">COMING UP</small>}
+      {coming.map((i) => {
+        const k = cancelled.indexOf(i);
+        const sum = k >= 0 ? refundReads[k]?.data : undefined;
+        const toRefund = sum?.kind === 'ok' ? sum.ordersToRefund : 0;
+        return (
+          <Li key={i.seriesId + i.date} to={P3_PATHS.event(i.seriesId)} title={i.row.name} testId="oa-coming"
+            sub={<>{orgDay(i.date)}{toRefund > 0 && <><br /><span className="oa-hot">{toRefund === 1 ? '1 order to refund' : `${toRefund} orders to refund`}</span></>}</>}
+            end={i.cancelled ? <><b className="oa-del" style={{ display: 'inline' }}>Cancelled</b> &rsaquo;</> : MORE} />
+        );
+      })}
+      {other.map((r) => <Li key={r.id} to={P3_PATHS.event(r.id)} title={r.name} sub={r.status.label} end={MORE} testId="oa-coming" />)}
+      {finished.length > 0 && (
+        <>
+          <Li onClick={() => setShowPast((v) => !v)} title="Past" end={showPast ? <>&and;</> : MORE} testId="oa-past-toggle" />
+          {showPast && finished.map((r) => <Li key={r.id} to={P3_PATHS.event(r.id)} title={r.name} sub={r.status.label} end={MORE} />)}
+        </>
+      )}
+      {editor && rows.length > 0 && newButton}
+    </div>
+  );
+}

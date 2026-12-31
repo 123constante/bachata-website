@@ -31,6 +31,10 @@ export const P3_PATHS = {
   event: (seriesId: string) => `${P3_BASE}/events/${encodeURIComponent(seriesId)}`,
   /** One event's full settings page (the P3 EventPage) while R4 shows its own one-night screen at event(). */
   eventAll: (seriesId: string) => `${P3_BASE}/events/${encodeURIComponent(seriesId)}/all`,
+  /** Organiser app: the draft screen (what is left, Put it live, Delete draft). */
+  eventDraft: (seriesId: string) => `${P3_BASE}/events/${encodeURIComponent(seriesId)}/draft`,
+  /** Organiser app: today's editor for this event (event() is the event screen). */
+  eventEditor: (seriesId: string) => `${P3_BASE}/events/${encodeURIComponent(seriesId)}?edit=1`,
   /** R4: the one-form Edit night and the Raffle page of the next night. */
   eventEdit: (seriesId: string) => `${P3_BASE}/events/${encodeURIComponent(seriesId)}/edit`,
   /** Editor v2 (flag organiserEditorV2): one night's own changes. */
@@ -94,6 +98,12 @@ export const P3_PATHS = {
   youAccount: `${P3_BASE}/you/account`,
   youHelp: `${P3_BASE}/you/help`,
 } as const;
+
+/** An event address that asks for the editor (Edit, one night, a go-live fix), not the event screen. */
+export const isEditorSearch = (search: string): boolean => {
+  const q = new URLSearchParams(search);
+  return ['edit', 'night', 'open', 'fix'].some((k) => q.has(k));
+};
 
 /** Onboarding's Review for a page (where Home's Continue and the editor's "To finish" line go). */
 export const p3StartReview = (organiserId: string | null): string =>
