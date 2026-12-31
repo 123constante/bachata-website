@@ -28,3 +28,13 @@ Only `match.ts` and its test (plus the PR body file). Run the inbox tests and `t
 Size: 3 files, 80 lines
 
 Six situations: none (pure matching function and its tests; no screen and no save)
+
+Brief-version: 2
+
+## What main lacks
+The number rule in the flyer inbox matcher (branch only, not on main).
+
+## Files
+- src/modules/organiser/flyer-inbox/match.ts
+- src/modules/organiser/flyer-inbox/__tests__/inboxModel.test.ts
+- docs/handover/flyer-inbox-pr-body.md
