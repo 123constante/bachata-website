@@ -83,6 +83,12 @@ describe('every server code has words and a screen (findings 5)', () => {
     expect(eventBlockers(check([['cover', 'cover'], ['no_flyer', 'cover']]).eventMissing).map((i) => i.code)).toEqual(['cover']);
     expect(eventBlockers(check([['no_flyer', 'cover']]).eventMissing).map((i) => i.code)).toEqual(['no_flyer']);
   });
+
+  it('twins show once: no_session_first_date is the same fact as session', () => {
+    const both = check([['session', 'programme'], ['no_session_first_date', 'programme']]).eventMissing;
+    expect(eventBlockers(both).map((i) => i.code)).toEqual(['session']);
+    expect(eventBlockers(check([['no_session_first_date', 'programme']]).eventMissing).map((i) => i.code)).toEqual(['no_session_first_date']);
+  });
 });
 
 describe.each(SHAPES)('Go live list x %s (findings 4, 5)', (_name, c) => {
