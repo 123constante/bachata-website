@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import type { EventWorkspace } from '../../events/eventModel';
 import { eventBlockers, goLiveLabel } from '../../shared/goLiveKeys';
 import { goLiveFixHref, useGoLiveCheck } from '../../shared/goLiveCheck';
+import { goLiveList } from '../../events/lifecycleModel';
 import { lifecycleCommand } from '../../shared/seriesCommands';
 import { commandErrorMessage } from '../../shared/selfServeErrors';
 import { useV2Save } from '../v2/SaveBar';
@@ -35,11 +36,14 @@ function Draft({ ws }: { ws: EventWorkspace }) {
   const left = eventBlockers(check.data?.eventMissing ?? []);
   const ready = check.data?.ready === true;
   const fixOf = (i: (typeof left)[number]) => goLiveFixHref(i.section, id, i.code) ?? P3_PATHS.eventEditor(id);
-  const things = left.length === 1 ? '1 thing' : `${left.length} things`;
+  // An unfinished organiser page blocks going live too: it is one more thing to do, never a silent "Not ready".
+  const profile = check.data ? goLiveList(check.data, id).profile : null;
+  const count = left.length + (profile ? 1 : 0);
+  const things = count === 1 ? '1 thing' : `${count} things`;
 
   const putLive = async () => {
     // Not ready (something the check names, or the profile): the screen that fixes it.
-    if (!ready) { navigate(left[0] ? fixOf(left[0]) : P3_PATHS.eventEditor(id)); return; }
+    if (!ready) { navigate(left[0] ? fixOf(left[0]) : profile?.href ?? P3_PATHS.eventEditor(id)); return; }
     if (sending.current) return;
     sending.current = true;
     setBusy(true); setError(null);
@@ -61,15 +65,16 @@ function Draft({ ws }: { ws: EventWorkspace }) {
       <Head title={ws.series.name} back="Events" to={P3_PATHS.home} />
       <div className="oa-card">
         <small className="oa-hot">DRAFT</small>
-        <b className="oa-big">{check.isError ? 'Could not check' : !check.data ? 'Checking\u2026' : ready ? 'Ready to go live' : left.length ? `${things} left` : 'Not ready yet'}</b>
+        <b className="oa-big">{check.isError ? 'Could not check' : !check.data ? 'Checking\u2026' : ready ? 'Ready to go live' : count ? `${things} left` : 'Not ready yet'}</b>
         <span>Not live yet. Dancers cannot see this event.</span>
       </div>
-      {left.length > 0 && <small className="oa-lab">LEFT TO DO</small>}
+      {count > 0 && <small className="oa-lab">LEFT TO DO</small>}
       {left.map((i) => <Li key={i.code} hot to={fixOf(i)} title={LEFT[i.code]?.title ?? goLiveLabel(i.code)} sub={LEFT[i.code]?.sub} end="Add" testId="oa-left" />)}
+      {profile && <Li hot to={profile.href} title={profile.label} end="Add" testId="oa-left" />}
       {check.isError
         ? <button type="button" className="oa-go" onClick={() => void check.refetch()}>Try again</button>
         : <button type="button" className={ready ? 'oa-go' : 'oa-pill oa-off'} disabled={!check.data || busy} onClick={() => void putLive()} data-testid="oa-live">{busy ? 'Publishing\u2026' : 'Put it live'}</button>}
-      {!ready && left.length > 0 && <p className="oa-note">Do the {things} above first.</p>}
+      {!ready && count > 0 && <p className="oa-note">Do the {things} above first.</p>}
       {error && <p className="oa-note oa-del" role="alert">{error}</p>}
       <Li to={P3_PATHS.eventEditor(id)} title="Name and details" end={MORE} />
       {owner

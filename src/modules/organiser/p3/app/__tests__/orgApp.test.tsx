@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const TODAY = '2027-01-08';
 const h = vi.hoisted(() => ({
   series: [] as Record<string, unknown>[], role: 'owner', error: false,
-  past: [] as Record<string, unknown>[], ready: false, missing: [] as { code: string; section: string }[],
+  past: [] as Record<string, unknown>[], ready: false, missing: [] as { code: string; section: string }[], profile: [] as { area: string; organiserId: string; fields: string[] }[],
   run: vi.fn(),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
@@ -29,7 +29,7 @@ vi.mock('../../data/sessions', () => ({ useDateProgramme: () => ({ data: undefin
 vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () => null }));
 vi.mock('../../screens/EventPage', () => ({ WorkspaceGate: ({ children }: { children: (ws: unknown, place: null) => ReactNode }) => <>{children({ series: { id: 's1', name: 'Summer Party', version: 3, lifecycle_status: 'draft' }, dates: [] }, null)}</> }));
 vi.mock('../../r4/useRowOnAnyPage', () => ({ useRowOnAnyPage: () => ({ page: page() }) }));
-vi.mock('../../../shared/goLiveCheck', () => ({ useGoLiveCheck: () => ({ data: { ready: h.ready, eventMissing: h.missing }, isError: false, refetch: () => {} }), goLiveFixHref: () => '/fix' }));
+vi.mock('../../../shared/goLiveCheck', async (orig) => ({ ...(await orig<object>()), useGoLiveCheck: () => ({ data: { ready: h.ready, eventMissing: h.missing, recommended: [], profileRuleApplies: true, profileMissing: h.profile }, isError: false, refetch: () => {} }), goLiveFixHref: () => '/fix' }));
 vi.mock('../../v2/SaveBar', () => ({ useV2Save: () => ({ run: h.run, thrown: { current: new Error('refused') } }) }));
 vi.mock('../../onboarding/gate', () => ({ useGatedCopy: () => () => 'That did not work.' }));
 
@@ -48,7 +48,7 @@ const mount = (el: ReactNode) => render(
 );
 const text = () => screen.getByTestId('oa-events').textContent ?? '';
 
-beforeEach(() => { h.series = []; h.role = 'owner'; h.error = false; h.past = []; h.ready = false; h.missing = []; h.run.mockReset(); });
+beforeEach(() => { h.series = []; h.role = 'owner'; h.error = false; h.past = []; h.ready = false; h.missing = []; h.profile = []; h.run.mockReset(); });
 afterEach(cleanup);
 
 describe('which nights an event still has', () => {
@@ -140,6 +140,14 @@ describe('draft screen', () => {
     mount(<OrgDraftScreen />);
     fireEvent.click(screen.getByTestId('oa-live'));
     expect(screen.getByTestId('where').textContent).toBe('/fix');
+    expect(h.run).not.toHaveBeenCalled();
+  });
+  it('only the organiser page is unfinished: it is listed, and Put it live opens it', () => {
+    h.profile = [{ area: 'organiser', organiserId: 'o1', fields: ['photo', 'city'] }];
+    mount(<OrgDraftScreen />);
+    expect(screen.getByTestId('oa-left').textContent).toContain('Finish your profile');
+    fireEvent.click(screen.getByTestId('oa-live'));
+    expect(screen.getByTestId('where').textContent).not.toContain('/events/s1');
     expect(h.run).not.toHaveBeenCalled();
   });
   it('ready: a second tap while sending sends nothing more', async () => {
