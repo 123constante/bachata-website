@@ -25,6 +25,8 @@ import type { Route } from "./+types/venue-entity";
 // own shorter deadline, kept inside what is left of the loader's 8 s.
 const EVENTS_READ_MS = 3_000;
 const LOADER_SPEND_MS = 7_500;
+// Event writes do not purge venue tags, so cap how long a cancelled night stays linked.
+const EDGE_BOUND_S = 3_600;
 
 export const loader = withSsrLoaderTimeout("venue-loader", async function loaderImpl({
   params,
@@ -47,8 +49,10 @@ export const loader = withSsrLoaderTimeout("venue-loader", async function loader
   // Same key and shape as VenueEntity's query with no ?from= / ?occ= (both null).
   // prefetchQuery never throws: a failed or slow read is left out of the dehydrated
   // state and the browser fetches as before.
+  // With ?from= / ?occ= the page reads under another key, so the read would be wasted.
+  const search = new URL(request.url).searchParams;
   const eventsMs = Math.min(EVENTS_READ_MS, LOADER_SPEND_MS - (Date.now() - startedAt));
-  if (eventsMs > 0) {
+  if (eventsMs > 0 && !search.has("from") && !search.has("occ")) {
     await qc.prefetchQuery({
       queryKey: ["venue-upcoming-events", ref.id, null, null],
       queryFn: withSsrLoaderTimeout(
@@ -81,6 +85,7 @@ export const loader = withSsrLoaderTimeout("venue-loader", async function loader
     // NOTE: ref.id = venues.id (this route resolves by PK). The Phase-2 DB emit
     // must match this id (see the plan's venue entity_id-vs-id open item).
     stampVenue(ref.id),
+    { edgeTtlBoundSeconds: EDGE_BOUND_S },
   );
 });
 

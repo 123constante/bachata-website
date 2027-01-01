@@ -75,6 +75,12 @@ describe('venue loader: events for the server HTML', () => {
     expect(held(await run())).toBeUndefined();
   });
 
+  it('skips the events read when the page will read under a ?from= key', async () => {
+    events = async () => ({ data: [ROW], error: null });
+    await loader({ params: { id: 'salle' }, request: new Request('https://www.bachatacalendar.co.uk/venue-entity/salle?from=event:e1&occ=o1') } as never);
+    expect(rpc.mock.calls.map((c) => c[0])).not.toContain('calendar_events_dto');
+  });
+
   it('a hung events read is dropped after 3 s, page still renders', async () => {
     vi.useFakeTimers();
     events = () => new Promise(() => {});
