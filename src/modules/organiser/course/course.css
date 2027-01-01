@@ -42,6 +42,11 @@
 .ce-or { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 14px; }
 .ce-or::before, .ce-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .ce-frame .p3-ob-btn[aria-disabled="true"] { opacity: .45; }
+.ce-frame .p3-ob-btn[aria-disabled="true"]:not(.ce-line) { background: var(--btn); color: var(--btnfg); }
+.ce-frame [data-testid="auth-consent"] { color: var(--mut); }
+.ce-card > .ce-photo.got:first-child { margin: -16px -16px 4px; border-radius: 0; }
+.ce-card > .ce-photo.got[style]:first-child { width: calc(100% + 32px); }
+.ce-cost { font-size: 17px; }
 .ce-pick { display: block; position: relative; }
 .ce-pick > span { position: absolute; left: 14px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--mut); font-size: 16px; font-weight: 400; pointer-events: none; }
 .ce-pick[data-empty] input:not(:focus), .ce-pick[data-empty] input:not(:focus)::-webkit-datetime-edit { color: transparent; }
@@ -55,7 +60,7 @@
 .ce-page small { font-size: 12px; color: var(--mut); }
 .ce-web { width: 124px; height: 168px; flex: none; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); padding: 8px; font-size: 9px; overflow: hidden; overflow-wrap: anywhere; }
 .ce-fly.scan::after { content: ""; position: absolute; left: 0; right: 0; top: 40%; height: 30%; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.55)); border-bottom: 2px solid #fff; }
-.ce-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--card2); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.ce-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
 .ce-f:last-child { border-bottom: 0; }
 .ce-f.out { opacity: .6; cursor: default; }
 .ce-f:has(> .ce-tg) { padding-left: 4px; gap: 2px; }
