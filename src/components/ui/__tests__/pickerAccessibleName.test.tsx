@@ -176,7 +176,7 @@ const ROWS: Row[] = [
   // raffle-win profile steps: each names its combobox with aria-label (CityStep, NationalityStep).
   { file: 'src/modules/raffle-win/profile/CityStep.tsx', picker: 'CityPicker', ariaLabel: 'Based city' },
   // teacher and DJ details form: names its combobox with aria-label.
-  { file: 'src/modules/areas/shared/RoleProfilePage.tsx', picker: 'CityPicker', ariaLabel: 'Your city' },
+  { file: 'src/modules/areas/shared/screens/CityRow.tsx', picker: 'CityPicker', ariaLabel: 'Your city' },
   { file: 'src/modules/areas/teacherProfileCheck/TeacherProfileCheck.tsx', picker: 'CityPicker', ariaLabel: 'City' },
   { file: 'src/modules/raffle-win/profile/NationalityStep.tsx', picker: 'NationalityPicker', ariaLabel: 'Where are your roots?' },
 ];
