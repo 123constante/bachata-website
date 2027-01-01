@@ -38,7 +38,7 @@ export interface P {
   /** What the last try to publish or save said, on the screen it belongs to; `again` = it can be tried from there. */
   said?: string; again?: string;
   /** The live course's own picture, the page photo, and what "I teach it" is called on this phone. */
-  pagePhotoUrl?: string; meName?: string;
+  pagePhotoUrl?: string; meName?: string; pageName?: string;
   /** Only "I teach it" can be set here: another teacher is added in Edit. */
   soloTeach?: boolean;
   /** The real email code step; without it the drawn one shows. */
@@ -49,10 +49,19 @@ export interface P {
   tapToFind?: boolean;
 }
 
+const LONG_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** "19:30" reads as "7:30pm". */
+const clock = (x: string) => {
+  const [h, m] = x.split(':');
+  return m ? `${+h % 12 || 12}:${m}${+h < 12 ? 'am' : 'pm'}` : x;
+};
+const span = (s: string, e: string) => (s ? (e ? `${clock(s)} to ${clock(e)}` : clock(s)) : '');
+/** One class day reads "Tuesdays 7:30pm to 8:30pm"; more days give each day its start. */
 const WHEN = (a: Answers) => {
-  const t = (s: string, e: string) => (s ? (e ? `${s} to ${e}` : s) : '');
-  if (a.often === 'Dates I pick') return t(a.t1s, a.t1e);
-  return [...a.days.map((d) => `${DAYS[d]} ${t(a.t1s, a.t1e)}`), ...(a.own ? a.days2.map((d) => `${DAYS[d]} ${t(a.t2s, a.t2e)}`) : [])].join(' \u00b7 ');
+  if (a.often === 'Dates I pick') return span(a.t1s, a.t1e);
+  const all = [...a.days.map((d) => ({ d, s: a.t1s, e: a.t1e })), ...(a.own ? a.days2.map((d) => ({ d, s: a.t2s, e: a.t2e })) : [])];
+  if (all.length === 1) return `${LONG_DAYS[all[0].d]}s ${span(all[0].s, all[0].e)}`.trim();
+  return all.map((x) => `${DAYS[x.d]} ${x.s ? clock(x.s) : ''}`.trim()).join(' \u00b7 ');
 };
 const day = (iso: string) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '');
 const DAY_MS = 864e5;
@@ -143,6 +152,10 @@ const T = ({ children }: { children: ReactNode }) => <h1 className="p3-ob-t" tab
 const M = ({ children }: { children: ReactNode }) => <p className="p3-ob-m">{children}</p>;
 const Err = ({ children }: { children: ReactNode }) => <p className="p3-ob-err" role="alert">{children}</p>;
 const H = ({ children }: { children: ReactNode }) => <h3 className="ce-h">{children}</h3>;
+/** An empty date or time box is blank on iPhone, so it says what to do. */
+const Hint = ({ empty, words, children }: { empty: boolean; words: string; children: ReactNode }) => (
+  <span className="ce-pick" data-empty={empty || undefined}>{children}{empty && <span aria-hidden="true">{words}</span>}</span>
+);
 function Box({ k, label, ph, p, type = 'text', mode }: { k: keyof Answers; label: string; ph?: string; p: P; type?: string; mode?: 'numeric' | 'decimal' | 'url' | 'email' }) {
   return <input className="p3-ob-inp" type={type} inputMode={mode} aria-label={label} placeholder={ph ?? label} maxLength={k === 'link' || k === 'url' ? 200 : 80} value={String(p.a[k])} onChange={(e) => p.send(`set:${k}`, e.target.value)} />;
 }
@@ -162,7 +175,7 @@ const Flyer = ({ scan, url }: { scan?: boolean; url?: string }) => (url
 /** Card tickets for courses are paused (P946), so the live screen offers no Stripe box. */
 const COURSE_CARD_SELLING: boolean = false;
 
-function CourseCard({ a, full, url }: { a: Answers; full?: boolean; url?: string }) {
+function CourseCard({ a, full, url, page }: { a: Answers; full?: boolean; url?: string; page?: string }) {
   return (
     <Card variant="padded" className="ce-card">
       <div className="ce-photo got" style={url ? { backgroundImage: `url("${url}")` } : undefined}>{url ? '' : a.photo ? 'Your photo' : 'No photo yet'}</div>
@@ -174,6 +187,7 @@ function CourseCard({ a, full, url }: { a: Answers; full?: boolean; url?: string
       {a.teachers.length > 0 && <span>With {a.teachers.join(' and ')}</span>}
       <b>{COST(a)}</b>
       {full && !a.free && a.pay.length > 0 && <span>{a.pay.join() === 'Pay at the door' ? '' : 'Pay: '}{a.pay.join(', ')}{a.link && a.pay.includes('Booking link') ? ` \u00b7 ${a.link}` : ''}</span>}
+      {page && <span>Page: {page}</span>}
     </Card>
   );
 }
@@ -189,7 +203,10 @@ function Frame({ id, p, title, foot, children, noBack, top }: { id: string; p: P
         <div className="p3-ob-top">
           <button type="button" className="p3-ob-back" aria-label="Back" onClick={() => p.send('back')}><ChevronLeft aria-hidden="true" /></button>
           <div className="p3-ob-prog">{chain && <div className="p3-ob-bar" role="progressbar" aria-label="Progress" aria-valuenow={PCT[id]}><i style={{ width: `${PCT[id]}%` }} /></div>}</div>
-          {top ?? (chain && left > 0 ? <span className="p3-ob-m">{left} left to add</span> : null)}
+          {top ?? <>
+            {chain && left > 0 && <span className="p3-ob-m">{left} left to add</span>}
+            {PCT[id] < 95 && !p.live && <Lnk act="go" v="check" send={p.send}>See it all</Lnk>}
+          </>}
         </div>
       )}
       <div className="p3-ob-main">
@@ -224,6 +241,8 @@ function Ask({ id, p, title, why, below, children }: { id: string; p: P; title: 
     </Frame>
   );
 }
+
+const NEED_EMAIL = 'Type your email, like name@example.com.';
 
 // ---- the screens ----
 export const SCREENS: Record<string, (p: P) => JSX.Element> = {
@@ -266,7 +285,10 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     );
   },
   gate: (p) => (
-    <Frame id="gate" p={p} title="First, your email" foot={<Btn act="go" v="gcode" send={p.send} off={p.f.off || !p.a.me.includes('@')}>Email me a code</Btn>}>
+    <Frame id="gate" p={p} title="First, your email" foot={<>
+      <Btn act="go" v="gcode" send={p.send} off={p.f.off || !p.a.me.includes('@')}>Email me a code</Btn>
+      {!p.a.me.includes('@') && <p className="ce-why">{NEED_EMAIL}</p>}
+    </>}>
       <M>So we can read your {p.f.from || 'flyer'}. Or go back and type it in.</M>
       <Box k="me" label="Your email" p={p} type="email" />
       <M>We email you a code. No password.</M>
@@ -321,7 +343,11 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
           {p.f.past && <Err>The first class date is over. Pick a new one.</Err>}
           <Card>
             {linesFor(p.a).map((l) => {
-              const val = p.f.past && l.k === 'many' ? '' : filled(l, p.a);
+              // A good booking link reads on the "How dancers pay" line, not on a row of its own.
+              const booked = p.a.pay.includes('Booking link') && !WHY.link(p.a);
+              if (l.k === 'link' && booked) return null;
+              const own = p.f.past && l.k === 'many' ? '' : filled(l, p.a);
+              const val = own && l.k === 'pay' && booked ? `${own} \u00b7 ${p.a.link}` : own;
               const edit = () => p.send('edit', l.k === 'link' ? 'pay' : l.k);
               const out = p.a.out[l.k];
               const part = l.k === 'first' && !!p.a.t1s && !p.a.t1e && (p.a.days.length > 0 || p.a.often === 'Dates I pick');
@@ -341,7 +367,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
               return (
                 <div key={l.k} className="ce-f" data-line={l.k}>
                   <button type="button" className="ce-tg" data-act="tg" aria-label={`Leave out ${l.label}`} onClick={() => p.send('tg', l.k)}><span className="ce-ok" aria-hidden="true"><Check size={16} /></span></button>
-                  <button type="button" className="ce-go" onClick={edit}><span className="tx"><small>{l.label}</small><b>{val}</b></span><ChevronRight aria-hidden="true" size={18} /></button>
+                  <button type="button" className="ce-go" onClick={edit}><span className="tx"><small>{l.label}</small><b>{val}</b></span><span className="ce-chg">Change</span></button>
                 </div>
               );
             })}
@@ -366,10 +392,11 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     const card = (c: 1 | 2) => (
       <Card variant="padded" className="ce-card">
         <div className="ce-two">
-          <label><H>Starts</H><Box k={c === 1 ? 't1s' : 't2s'} label="Start time" type="time" p={p} /></label>
-          <label><H>Ends</H><Box k={c === 1 ? 't1e' : 't2e'} label="End time" type="time" p={p} /></label>
+          <label><H>Starts</H><Hint empty={!(c === 1 ? p.a.t1s : p.a.t2s)} words="Tap"><Box k={c === 1 ? 't1s' : 't2s'} label="Start time" type="time" p={p} /></Hint></label>
+          <label><H>Ends</H><Hint empty={!(c === 1 ? p.a.t1e : p.a.t2e)} words="Tap"><Box k={c === 1 ? 't1e' : 't2e'} label="End time" type="time" p={p} /></Hint></label>
         </div>
         {!picks && <div className="ce-days">{DAYS.map((d, i) => <button key={d} type="button" aria-pressed={(c === 1 ? p.a.days : p.a.days2).includes(i)} onClick={() => p.send(`day${c}`, i)}>{d}</button>)}</div>}
+        {!picks && <M><b>{(c === 1 ? p.a.days : p.a.days2).map((d) => DAYS[d]).join(', ') || 'No day yet'}</b> at this time</M>}
         {c === 2 && <Lnk act="same" send={p.send}>Remove this time</Lnk>}
       </Card>
     );
@@ -391,7 +418,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
           <Chips list={['4', '6', '8', '12']} on={[String(p.a.n)]} act="num" send={p.send} />
           <M>From 2 to 16.</M>
           <H>First class</H>
-          <input className="p3-ob-inp" type="date" aria-label="First class" value={p.a.start} min={p.today} onChange={(e) => p.send('set:start', e.target.value)} />
+          <Hint empty={!p.a.start} words="Pick the date"><input className="p3-ob-inp" type="date" aria-label="First class" value={p.a.start} min={p.today} onChange={(e) => p.send('set:start', e.target.value)} /></Hint>
         </>}
         <H>How often?</H>
         <Chips list={OFTEN} on={[p.a.often]} act="often" send={p.send} />
@@ -406,7 +433,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
           {weeks(p.a).map((w) => (
             <div key={w.week} className="ce-week">
               <div className="ce-wk"><b>Week {w.week + 1} &middot; from {day(w.from)}</b><Lnk act="skipw" v={w.week} send={p.send}>{w.skip ? 'Put back' : 'Skip this week'}</Lnk></div>
-              {w.skip ? <M>No classes this week.</M> : w.items.map((c) => <Row key={c.date} label={`Class ${list.findIndex((x) => x.date === c.date) + 1} \u00b7 ${day(c.at)}`} sub={`${c.changed ? 'Changed: ' : ''}${c.s} to ${c.e}`} value="Change" act="one" v={c.date} send={p.send} />)}
+              {w.skip ? <M>No classes this week.</M> : w.items.map((c) => <Row key={c.date} label={`Class ${list.findIndex((x) => x.date === c.date) + 1} \u00b7 ${day(c.at)}`} sub={`${c.changed ? 'Changed: ' : ''}${span(c.s, c.e)}`} value="Change" act="one" v={c.date} send={p.send} />)}
             </div>
           ))}
         </>}
@@ -489,7 +516,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     );
   },
   email: (p) => (
-    <Frame id="email" p={p} title={'What\u2019s your email?'} foot={<><Btn act="go" v="code" send={p.send} off={p.f.off || p.f.noAccess || !p.a.me.includes('@')} busy={p.f.load}>{p.f.load ? <>Sending&hellip;</> : 'Email me a code'}</Btn>{p.f.off && <p className="ce-why">No signal. This needs internet. Your course is kept.</p>}</>}>
+    <Frame id="email" p={p} title={'What\u2019s your email?'} foot={<><Btn act="go" v="code" send={p.send} off={p.f.off || p.f.noAccess || !p.a.me.includes('@')} busy={p.f.load}>{p.f.load ? <>Sending&hellip;</> : 'Email me a code'}</Btn>{p.f.off && <p className="ce-why">No signal. This needs internet. Your course is kept.</p>}{!p.a.me.includes('@') && <p className="ce-why">{NEED_EMAIL}</p>}</>}>
       {p.f.err ? <State p={p} /> : <>
         <M>We send you a code. No password. Your course is kept.</M>
         <Box k="me" label="Your email" p={p} type="email" />
@@ -526,17 +553,21 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   pick: (p) => (
-    <Frame id="pick" p={p} title="Which page is this for?" foot={<Btn act="golive" send={p.send} off={p.f.off || !p.a.page} busy={p.f.busy}>Publish my course</Btn>}>
+    <Frame id="pick" p={p} title="Which page is this for?" foot={<>
+      <Btn act="golive" send={p.send} off={p.f.off || !p.a.page} busy={p.f.busy}>Publish my course</Btn>
+      {!p.a.page && <p className="ce-why">Choose a page.</p>}
+    </>}>
       {p.lists.pages.map((x) => <Row key={x.id ?? x.name} label={x.name} sub={x.kind} act="set:page" v={x.id ?? x.name} on={p.a.page === (x.id ?? x.name)} send={p.send} />)}
     </Frame>
   ),
   live: (p) => (
-    <Frame id="live" p={p} noBack foot={<Btn act="sheet" v="share" send={p.send}>Share it</Btn>}>
+    <Frame id="live" p={p} noBack>
       <Lnk act="home" send={p.send}>&lsaquo; Home</Lnk>
       {waiting(p) ? <State p={p} layout="hero" /> : <>
-        <T>Your course is live</T>
-        <CourseCard a={p.a} full url={p.photoUrl} />
-        <div className="ce-links"><Lnk act="go" v="seepage" send={p.send}>See page</Lnk><Lnk act="go" v="edit" send={p.send}>Edit</Lnk><Lnk act="go" v="events" send={p.send}>My events</Lnk></div>
+        <div className="ce-cheer"><span aria-hidden="true">&#127881;</span><T>Your course is live</T></div>
+        <CourseCard a={p.a} full url={p.photoUrl} page={p.pageName ?? p.lists.pages.find((x) => (x.id ?? x.name) === p.a.page)?.name ?? p.a.pname} />
+        <Btn act="sheet" v="share" send={p.send}>Share it</Btn>
+        <div className="ce-links"><Lnk act="go" v="seepage" send={p.send}>See the page</Lnk><Lnk act="go" v="edit" send={p.send}>Edit</Lnk><Lnk act="go" v="events" send={p.send}>My events</Lnk></div>
         <H>Two quick extras</H>
         <Row label="Level" sub={p.a.level || 'Helps dancers pick'} value={p.a.level ? 'Change' : 'Add'} act="go" v="level" send={p.send} />
         <Row label="Who teaches" sub={p.a.teachers.join(' and ') || 'Show the teacher'} value={p.a.teachers.length ? 'Change' : 'Add'} act="go" v="teacher" send={p.send} />

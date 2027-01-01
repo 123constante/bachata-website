@@ -39,7 +39,16 @@
 .ce-mini u { height: 38px; border-radius: 7px; background: linear-gradient(160deg, #2a0a2b, #a12a4b 55%, #f0703a); }
 .ce-mini i, .ce-page i { display: block; height: 9px; border-radius: 9px; background: #d9cdc1; }
 .ce-mini em { font-style: normal; font-size: 10px; color: var(--mut); margin-top: auto; }
-.ce-or { text-align: center; color: var(--mut); font-size: 14px; }
+.ce-or { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 14px; }
+.ce-or::before, .ce-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ce-frame .p3-ob-btn[aria-disabled="true"] { opacity: .45; }
+.ce-pick { display: block; position: relative; }
+.ce-pick > span { position: absolute; left: 14px; top: 0; bottom: 0; display: flex; align-items: center; color: var(--mut); font-size: 16px; font-weight: 400; pointer-events: none; }
+.ce-pick[data-empty] input:not(:focus), .ce-pick[data-empty] input:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.ce-pick:focus-within > span { display: none; }
+.ce-chg { flex: none; color: var(--gold-fg); font-size: 14px; font-weight: 600; text-decoration: underline; }
+.ce-cheer { text-align: center; }
+.ce-cheer > span { font-size: 44px; }
 .ce-build { display: flex; gap: 12px; align-items: center; border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 0; cursor: pointer; }
 .ce-page { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 7px; }
 .ce-page em { font-style: normal; font-size: 12px; color: var(--gold-fg); font-weight: 600; }
