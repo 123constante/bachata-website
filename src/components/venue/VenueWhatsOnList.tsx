@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
@@ -31,6 +31,8 @@ const POSTER_FALLBACKS = [
   'linear-gradient(135deg,#2e73b8,#1f3a6a)',
   'linear-gradient(135deg,#1f8a6b,#0e5e47)',
 ];
+
+const noSubscribe = () => () => {};
 
 function buildHref(ev: VenueWhatsOnEvent): string {
   const base = `/event/${ev.slug || ev.event_id}`;
@@ -73,9 +75,8 @@ export default function VenueWhatsOnList({
   const track = useListImpressions('venue');
   const [showAll, setShowAll] = useState(false);
   const todayKey = useLondonToday();
-  // Server HTML can be a day old: words that depend on today wait for mount.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // Server HTML can be a day old: words that depend on today wait until hydration is done.
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
   if (events.length === 0) return null;
 
   return (

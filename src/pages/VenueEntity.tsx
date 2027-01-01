@@ -234,6 +234,9 @@ export function buildVenueImageModel(
   };
 }
 
+/** The read's own rule: ended rows go, still running ones stay. */
+const stillOn = (e: VenueWhatsOnEvent) => !e.instance_end || Date.parse(e.instance_end) > Date.now();
+
 // ============================================================
 // Inline lightbox - fullscreen photo viewer
 // ============================================================
@@ -400,8 +403,7 @@ const VenueEntity = () => {
   // rule: still running counts). Matters until the re-read lands, or if it fails.
   const shownData = useMemo(() => {
     if (!mounted || !eventsData) return eventsData;
-    const live = (e: VenueWhatsOnEvent) => !e.instance_end || Date.parse(e.instance_end) > Date.now();
-    return { all: eventsData.all.filter(live), list: eventsData.list.filter(live) };
+    return { all: eventsData.all.filter(stillOn), list: eventsData.list.filter(stillOn) };
   }, [eventsData, mounted]);
 
   const events = shownData?.list;
