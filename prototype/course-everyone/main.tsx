@@ -13,11 +13,13 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppChrome } from '@/components/AppChrome';
 import { CityProvider } from '@/contexts/CityContext';
 import { SearchProvider } from '@/components/search/SearchProvider';
-import { BLANK, type Answers, type Changed, type Venue } from '@/modules/organiser/course/answers';
-import { KEYS, LINES, SCREENS, WHY, Sheet, gaps, type Flags, type P } from '@/modules/organiser/course/screens';
+import { BLANK as LIVE_BLANK, type Answers, type Changed, type Venue } from '@/modules/organiser/course/answers';
+import { KEYS, LINES, SCREENS, WHY, Sheet, gaps, type Flags, type P } from './screens';
 import { DRAFTS, FULL, LINK, MANY_DRAFTS, MANY_PEOPLE, MANY_VENUES, PAGES, PAST_START, PEOPLE, READS, VENUES } from './data';
 import cases from './cases.json';
 
+// Nothing is picked for "book first" until the organiser taps one.
+const BLANK: Answers = { ...LIVE_BLANK, book: '' };
 // `a` is what the screen shows. Once a course is live there are two sets of answers: that course and the one being made;
 // `other` holds whichever is not on screen.
 interface State { s: string; a: Answers; other: Answers; published: boolean; live: boolean; f: Flags; hist: string[]; sheet: string; chain: boolean; one: string; note: string }
@@ -98,6 +100,7 @@ function step(was: State, act: string, val?: unknown): State {
       const g = gaps(v.a)[0]?.k;
       if (v.f.past) return go('many', { chain: false });
       if (g) return go(SCREEN_OF[g] ?? g, { chain: true });
+      if (!v.a.book) return { ...v, sheet: 'book' };
       return after(v.f) === 'live' ? golive(v) : go(after(v.f));
     }
     case 'authed': {
@@ -129,7 +132,7 @@ function step(was: State, act: string, val?: unknown): State {
     case 'resend': return { ...v, f: { ...v.f, resent: true, expired: false, err: false } };
     case 'pagenext': return v.a.pname.trim() === 'Maria' && !v.f.taken ? go('match') : v.a.pname.trim() === 'Sam' ? go('page', { f: { ...v.f, surname: true } }) : go('pic');
     case 'rename': return { ...v, s: 'page', hist: v.hist.filter((s) => s !== 'page'), f: { ...v.f, taken: true, surname: true } };
-    case 'golive': return gaps(v.a).length ? go('check') : golive(v);
+    case 'golive': return gaps(v.a).length || !v.a.book ? go('check') : golive(v);
     case 'own': return set({ own: true, days2: [] });
     case 'same': return set({ own: false, days: [...v.a.days, ...v.a.days2].sort(), days2: [], t2s: '', t2e: '' });
     case 'day1': return set({ days: toggle(v.a.days, val as number).sort(), days2: v.a.days2.filter((d) => d !== val), odd: {} });
