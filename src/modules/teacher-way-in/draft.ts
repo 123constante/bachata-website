@@ -108,6 +108,33 @@ export const cityDraft = {
   },
 };
 
+/** The invite or claim link whose button was tapped signed out: coming back signed in, the claim runs without a second tap. */
+const INVITE_TAP_KEY = 'teach.tap';
+export const inviteTap = {
+  read(): string | null { try { return sessionStorage.getItem(INVITE_TAP_KEY); } catch { return null; } },
+  write(link: string): void { try { sessionStorage.setItem(INVITE_TAP_KEY, link); } catch { /* blocked storage: one more tap */ } },
+  clear(): void { try { sessionStorage.removeItem(INVITE_TAP_KEY); } catch { /* nothing kept */ } },
+};
+
+/** The last step of a class invite, for this account and this invite only. */
+const CLASS_DRAFT_KEY = 'teach.class';
+type ClassDraft = { first: string; surname: string; levels: string[] };
+export const classDraft = {
+  read(uid: string, link: string): ClassDraft | null {
+    try {
+      const k = JSON.parse(sessionStorage.getItem(CLASS_DRAFT_KEY) ?? 'null') as (ClassDraft & { uid: string; link: string }) | null;
+      if (!k || k.uid !== uid || k.link !== link || typeof k.first !== 'string' || typeof k.surname !== 'string' || !Array.isArray(k.levels)) return null;
+      return { first: k.first, surname: k.surname, levels: k.levels.filter((l) => typeof l === 'string') };
+    } catch {
+      return null;
+    }
+  },
+  write(uid: string, link: string, draft: ClassDraft): void {
+    try { sessionStorage.setItem(CLASS_DRAFT_KEY, JSON.stringify({ uid, link, ...draft })); } catch { /* blocked storage: kept on the screen only */ }
+  },
+  clear(): void { try { sessionStorage.removeItem(CLASS_DRAFT_KEY); } catch { /* nothing kept */ } },
+};
+
 /** Cleared at sign-out: lib/personScopedStorage holds the same words. */
 export const TEACH_DRAFT_KEY = 'teach.draft';
 export const TEACH_QUESTIONS_PATH = '/teach/questions';
