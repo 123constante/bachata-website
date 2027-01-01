@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({ on: true, rpc: vi.fn(), invoke: vi.fn(), session: vi.fn(), row: vi.fn(), wider: vi.fn(), upload: vi.fn(), move: null as null | ((a: number, b: number) => void) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
-  rpc: h.rpc, functions: { invoke: h.invoke }, auth: { getSession: h.session }, from: () => ({ select: () => ({ eq: () => ({ maybeSingle: h.row }) }) }),
+  rpc: (fn: string, args: unknown) => (fn === 'venue_own_v1' ? h.row() : h.rpc(fn, args)), functions: { invoke: h.invoke }, auth: { getSession: h.session },
 } }));
 vi.mock('@/lib/featureFlags', () => ({ flags: { get organiserMatchEventPage() { return h.on; }, organiserLookNight: false } }));
 vi.mock('../../../shared/publicVenues', () => ({ useVenueOptions: () => ({ isLoading: false, data: [{ id: 'v1', name: 'Copper Room', neighbourhood: null, city_name: 'London', address: null, postcode: null }] }), venueOptionsQueryKey: ['v'] }));

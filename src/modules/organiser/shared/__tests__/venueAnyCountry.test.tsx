@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn(), row: null as unknown }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {
-  rpc: h.rpc, functions: { invoke: h.invoke }, auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) },
-  from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: h.row, error: null }) }) }) }),
+  rpc: async (fn: string, args: unknown) => (fn === 'venue_own_v1' ? { data: h.row, error: null } : h.rpc(fn, args)),
+  functions: { invoke: h.invoke }, auth: { getSession: async () => ({ data: { session: { user: { id: 'u1' } } } }) },
 } }));
 vi.mock('../VenueMiniMap', () => ({ default: () => <div /> }));
 

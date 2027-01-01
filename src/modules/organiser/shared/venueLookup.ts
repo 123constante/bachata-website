@@ -135,14 +135,13 @@ export const withAround = (c: VenueCard, a: AroundAnswer): VenueCard => ({ ...c,
 
 // ---- a saved venue, read by the person who created it ----
 export interface OwnVenue { id: string; version: number; card: VenueCard; raw: { transport: Obj | null; photos: string[] } }
-const OWN_COLUMNS = 'id,user_id,version,name,address,postcode,lat,lng,website,phone,wheelchair,parking_json,transport_json,photo_url,country';
 export const ownVenueKey = (id: string | null) => ['organiser-own-venue', id] as const;
 /** null = signed out, or somebody else created it: no "Fix venue details". Throws when it could not be read. */
 export async function fetchOwnVenue(id: string, city: string): Promise<OwnVenue | null> {
   const { data: auth } = await supabase.auth.getSession();
   const uid = auth.session?.user.id;
   if (!uid) return null;
-  const { data, error } = await supabase.from('venues').select(OWN_COLUMNS as '*').eq('id', id).maybeSingle();
+  const { data, error } = await supabase.rpc('venue_own_v1', { p_venue_id: id });
   if (error) throw error;
   const r = data as unknown as Obj | null;
   const version = num(r?.version);
