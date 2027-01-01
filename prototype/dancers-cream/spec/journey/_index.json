@@ -1,0 +1,70 @@
+[
+ {
+  "case": "starts-at-the-first-question",
+  "elements": 17
+ },
+ {
+  "case": "photo-screen-via-come-back-later",
+  "elements": 17
+ },
+ {
+  "case": "photo-taken",
+  "elements": 17
+ },
+ {
+  "case": "me-badge-keeps-asking-settings-one-row",
+  "elements": 36
+ },
+ {
+  "case": "settings-page-with-back",
+  "elements": 35
+ },
+ {
+  "case": "hidden-profile",
+  "elements": 39
+ },
+ {
+  "case": "old-photo-ask-has-not-now",
+  "elements": 6
+ },
+ {
+  "case": "standard-load-failure",
+  "elements": 6
+ },
+ {
+  "case": "back-during-photo-removal-does-not-stick",
+  "elements": 17
+ },
+ {
+  "case": "extras-say-skip-failed-save-skip",
+  "elements": 203
+ },
+ {
+  "case": "partner-ideal-has-back",
+  "elements": 37
+ },
+ {
+  "case": "me-opens-the-missing-year-question",
+  "elements": 31
+ },
+ {
+  "case": "country-left-behind-is-asked-again",
+  "elements": 781
+ },
+ {
+  "case": "countries-have-flags",
+  "elements": 781
+ },
+ {
+  "case": "all-languages-with-search",
+  "elements": 203
+ },
+ {
+  "case": "no-photo-required-at-next-sign-in",
+  "elements": 6
+ },
+ {
+  "case": "no-tries-left-can-carry-on",
+  "elements": 6
+ }
+]
