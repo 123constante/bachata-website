@@ -37,3 +37,5 @@
 .dancer-app[data-look="poster"] .ph .row .ar{width:20px;height:20px}
 .dancer-app[data-look="poster"] .ph .alerts{display:grid;gap:12px;padding:12px 16px 0}
 .dancer-app[data-look="poster"] .ph .alerts:empty{display:none}
+/* Things-left box: a clear gap under the ticket above it. */
+.dancer-app[data-look="poster"] .ph .dt-join{margin-top:16px}

@@ -66,3 +66,5 @@
 .dancer-app[data-look="poster"] .pp .ratebox:empty,.dancer-app[data-look="poster"] .pp .last .rt:empty{display:none}
 .dancer-app[data-look="poster"] .pp .shared-note{margin:6px 0 0;font-size:13px;color:var(--b-mute)}
 .dancer-app[data-look="poster"] .pp .shared-field{display:block;box-sizing:border-box;width:100%;min-height:44px;margin:6px 0 0;padding:0 10px;font-size:14px;border:2px solid var(--b-ink);background:var(--b-stub);color:var(--b-ink)}
+/* Things-left box: a clear gap under the ticket above it. */
+.dancer-app[data-look="poster"] .pp .dt-join{margin-top:16px}
