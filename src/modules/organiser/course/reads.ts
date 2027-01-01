@@ -56,7 +56,9 @@ function whenOf(read: FlyerRead, today: string): { fill: Partial<Answers>; oldDa
   const text = read.dates.map((d) => d.recurrence_text ?? '').join(' ').toLowerCase();
   const often = /fortnight|(every|each) (2|two|other|second) ?weeks?|every other/.test(text) ? 'Every 2 weeks' : /(every|each) (4|four) ?weeks/.test(text) ? 'Every 4 weeks' : 'Every week';
   const days = [...new Set((said.length ? said : dates.map(weekdayOfKey)).map(mondayFirst))].sort();
-  const base = { days, often };
+  // the count the read gives holds even when the course has begun
+  const n = read.class_count;
+  const base = { days, often, ...(n && n >= 2 && n <= 16 ? { n } : {}) };
   if (oldDates || !dates.length) return { fill: base, oldDates };
   if (dates.length === 1) return { fill: { ...base, start: dates[0], days: [...new Set([...days, mondayFirst(weekdayOfKey(dates[0]))])].sort() }, oldDates };
   const step = [7, 14, 28].find((n) => dates.every((d, i) => i === 0 || d === addDaysToKey(dates[i - 1], n)));
@@ -105,8 +107,6 @@ export function linkResult(got: Answer, url: string, venues: readonly VenueOptio
   const read = asFlyerRead(parsed, known?.name ?? (said || null));
   const ticket = safeLink(read.ticket_url_visible ?? '');
   const out = answersOf(read, known ? [known] : venues, today, ticket || safeLink(url));
-  const n = isObj(parsed.recurrence) ? parsed.recurrence.session_count : null;
-  if (!out.oldDates && !out.fill.n && !out.fill.picked && typeof n === 'number' && Number.isInteger(n) && n >= 2 && n <= 16) out.fill.n = n;
   const desc = typeof parsed.description === 'string' ? parsed.description.replace(/<[^>]*>/g, ' ').trim().slice(0, 600) : '';
   if (desc) out.fill.desc = desc;
   return done(out);

@@ -39,6 +39,8 @@ export interface FlyerRead {
   ticket_url_visible: string | null;
   doubtful_fields: string[];
   notes: string | null;
+  /** How many classes a course says it has; null when it does not say. */
+  class_count: number | null;
 }
 
 const KINDS: readonly string[] = ['one_off', 'weekly', 'monthly', 'course', 'festival', 'multi_event', 'not_enough'];
@@ -97,6 +99,7 @@ export function parseFlyerRead(raw: unknown): FlyerRead | null {
       kind: raw.kind as FlyerKind, event_count_on_flyer: count, title, organiser_text: org, dates, start_time: st, end_time: et,
       ends_after_midnight: raw.ends_after_midnight === true, venue_name: vn, venue_address: va, sessions, price,
       ticket_url_visible: url, doubtful_fields: dbl as string[], notes,
+      class_count: typeof raw.class_count === 'number' && Number.isInteger(raw.class_count) ? raw.class_count : null,
     };
   } catch {
     return null;

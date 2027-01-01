@@ -22,7 +22,7 @@ const HALL = venue('v1', 'Example Hall', 'E1 6AN');
 const FLYER = {
   kind: 'course', event_count_on_flyer: 1, title: 'Bachata for Beginners', organiser_text: null, start_time: '19:30', end_time: null, ends_after_midnight: false,
   dates: [{ date_start: '2027-01-12', date_end: null, year_printed: true, weekday_printed: 'Tuesday', recurrence_text: 'every week' }],
-  venue_name: 'Example Hall', venue_address: null, sessions: [], price: { amount_pence: 6000, currency: 'GBP' }, ticket_url_visible: 'https://example.com/printed', doubtful_fields: [], notes: null,
+  venue_name: 'Example Hall', venue_address: null, sessions: [], price: { amount_pence: 6000, currency: 'GBP' }, ticket_url_visible: 'https://example.com/printed', doubtful_fields: [], notes: null, class_count: null,
 };
 const flyer = (patch: object = {}, venues = [HALL]) => flyerResult({ status: 200, body: { ok: true, read: { ...FLYER, ...patch } } }, venues, TODAY);
 const dates = (...keys: string[]) => keys.map((k) => ({ ...FLYER.dates[0], date_start: k, weekday_printed: null, recurrence_text: null }));
