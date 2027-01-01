@@ -9,6 +9,7 @@ import { R4_TAB_WORD, r4TabsFor } from '@/modules/organiser/p3/r4/r4Model';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import '@/modules/organiser/p3/r4/r4.css';
 import { DAYS, LEVELS, OFTEN, PAY, type Answers, type Page, type Venue } from './answers';
+import { LIMITS, sessionMinutes } from '../shared/programmeModel';
 
 export interface Flags {
   signed?: boolean; pages?: 0 | 1 | 2; manager?: boolean; load?: boolean; slow?: boolean; err?: boolean; off?: boolean;
@@ -107,10 +108,14 @@ const letters = (s: string, n: number) => (s.match(/\p{L}/gu) ?? []).length >= n
 const money = (s: string) => /^\d{1,4}(\.\d{1,2})?$/.test(s.trim()) && +s >= 1 && +s <= 1000;
 export const web = (s: string) => /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(s.trim());
 const picks = (a: Answers) => a.often === 'Dates I pick';
+/** Same start and end, or an end before the start that is not a class running past midnight (the organiser app's rule). */
+const badTimes = (s: string, e: string) => !!s && !!e && (s === e || (e < s && sessionMinutes(s, e) > LIMITS.sessionMaxMinutes));
+const ENDS_BEFORE = 'Ends before it starts. Check the end time.';
+const endsBefore = (a: Answers) => badTimes(a.t1s, a.t1e) || (a.own && !picks(a) && badTimes(a.t2s, a.t2e));
 export const WHY = {
   name: (a: Answers) => (letters(a.name, 3) ? '' : 'Type a name, at least 3 letters.'),
   first: (a: Answers) => (!picks(a) && !a.days.length ? 'Tap at least one day.' : !a.t1s ? 'Add the start time.' : !a.t1e ? 'Add the end time.'
-    : a.own && !picks(a) && !a.days2.length ? 'Tap a day for the second time, or remove it.' : a.own && !picks(a) && (!a.t2s || !a.t2e) ? 'Add both times in the second box.' : ''),
+    : a.own && !picks(a) && !a.days2.length ? 'Tap a day for the second time, or remove it.' : a.own && !picks(a) && (!a.t2s || !a.t2e) ? 'Add both times in the second box.' : endsBefore(a) ? ENDS_BEFORE : ''),
   many: (a: Answers) => (picks(a) ? (a.picked.length < 2 ? 'Add at least 2 dates.' : '') : !a.n ? 'Say how many classes.' : !a.start ? 'Pick the first class date.' : !classes(a).length ? 'Pick the class days first.' : ''),
   venue: (a: Answers) => (a.venue ? '' : 'Choose a venue.'),
   price: (a: Answers) => (a.free ? '' : !a.amt ? 'Type the amount, or tap Free.' : !money(a.amt) ? 'Numbers only, from 1 to 1000.' : a.one && !(money(a.amt1) && +a.amt1 <= +a.amt) ? 'One class must be a number, no more than the whole course.' : ''),
@@ -362,7 +367,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
               if (!val) return (
                 <button key={l.k} type="button" className="ce-f gap" data-line={l.k} onClick={edit}>
                   <span className="ce-tg"><span className="ce-add" aria-hidden="true"><Plus size={16} /></span></span>
-                  <span className="tx"><small>{l.label}{part ? ` \u00b7 ${WHEN(p.a)}` : ''}</small><b>{part ? 'Add the end time' : l.need}</b></span>
+                  <span className="tx"><small>{l.label}{part ? ` \u00b7 ${WHEN(p.a)}` : ''}</small><b>{part ? 'Add the end time' : l.k === 'first' && endsBefore(p.a) ? 'Check the end time' : l.need}</b></span>
                   <ChevronRight aria-hidden="true" size={18} />
                 </button>
               );
@@ -649,7 +654,8 @@ function OneClass({ p }: { p: P }) {
       <H>Day</H>
       {box('date', 'date', 'This class day')}
       <div className="ce-two"><label><H>Starts</H>{box('s', 'time', 'This class starts')}</label><label><H>Ends</H>{box('e', 'time', 'This class ends')}</label></div>
-      <Btn act="saveone" v={{ key: c.date, to: v, usual: c.usual }} off={!v.date || v.date < p.today || !v.s || !v.e} send={p.send}>Save this class</Btn>
+      <Btn act="saveone" v={{ key: c.date, to: v, usual: c.usual }} off={!v.date || v.date < p.today || !v.s || !v.e || badTimes(v.s, v.e)} send={p.send}>Save this class</Btn>
+      {badTimes(v.s, v.e) && <M>{ENDS_BEFORE}</M>}
       {c.changed && <Lnk act="unodd" v={c.date} send={p.send}>Put it back</Lnk>}
       {p.a.often !== 'Dates I pick' && <><Lnk act="skipw" v={c.week} send={p.send}>Skip this whole week</Lnk><M>Missed classes are added at the end.</M></>}
     </>
