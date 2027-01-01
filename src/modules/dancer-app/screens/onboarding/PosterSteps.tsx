@@ -81,7 +81,8 @@ const asRadio = (el: Element) => {
 };
 
 /** One cream screen. tags: names the drawing's elements do not carry. radios: the single-answer list on it. */
-export const CreamPage = ({ note, tags, hide = [], radios, onNotNow, onEnter, children }: { note?: ReactNode; tags?: Tags; hide?: readonly (Hide | false)[]; radios?: '.rows' | '.chips'; onNotNow?: () => void; onEnter?: () => void; children: ReactNode }) => {
+/* '' is what `cond && 'line'` infers here (strictNullChecks is off). */
+export const CreamPage = ({ note, tags, hide = [], radios, onNotNow, onEnter, children }: { note?: ReactNode; tags?: Tags; hide?: readonly (Hide | false | '')[]; radios?: '.rows' | '.chips'; onNotNow?: () => void; onEnter?: () => void; children: ReactNode }) => {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const page = box.current;

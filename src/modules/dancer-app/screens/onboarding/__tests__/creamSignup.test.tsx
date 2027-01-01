@@ -54,7 +54,7 @@ const held = () => {
   return { reply, release: (r: Reply) => act(async () => { release(r); }) };
 };
 
-beforeEach(() => Object.assign(h, { missing: [], values: FULL, saves: [], save: null, city: null }));
+beforeEach(() => { Object.assign(h, { missing: [], values: FULL, saves: [], save: null, city: null }); });
 afterEach(() => {
   cleanup();
   resetShell();
