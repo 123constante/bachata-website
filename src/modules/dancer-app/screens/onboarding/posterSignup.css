@@ -170,6 +170,7 @@
 /* Its main button stays on screen on a short phone, as before the cream look (P772). */
 .cream-signup:has(> .cream-face) > .foot { position: sticky; bottom: 0; z-index: 4; margin: auto -18px -18px; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); background: #f2eadb; }
 .cream-signup .cream-actions { display: grid; gap: 10px; }
-/* The drawn photo step has no rule line and no example pictures (frozen mockup, 2027-01-01). */
-.cream-signup .cream-face > [data-stage="idle"] [data-testid="face-rule"], .cream-signup .cream-face > [data-stage="idle"] [data-testid="face-examples"] { display: none !important; }
-.cream-signup .cream-face > [data-stage="idle"] > div:has(> div > [data-testid="face-live"]), .cream-signup .cream-face > [data-stage="idle"] > div:has(> div > [data-testid="face-empty"]) { display: none !important; }
+/* Move the photo and Choose another photo share a row, as drawn. */
+.cream-signup .cream-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.cream-signup .cream-actions > * { grid-column: 1 / -1; }
+.cream-signup .cream-actions > [data-testid="face-move"]:has(+ [data-testid="face-another"]), .cream-signup .cream-actions > [data-testid="face-move"] + [data-testid="face-another"] { grid-column: auto; font-size: 15px; padding: 13px 8px; }

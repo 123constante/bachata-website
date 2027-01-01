@@ -9,7 +9,8 @@ import { backPathFor, returnPathFor } from './photoScreenDeps';
 import { useFaceSend } from './useFaceSend';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { GhostButton } from '@/modules/organiser/ui';
-import { CUT_FAILED, CUT_FAILED_WHY, FaceUploader, MOVE_HINT, PREVIEW, type FaceStep } from '@/components/profile/FaceUploader';
+import { FaceUploader, type FaceStep } from '@/components/profile/FaceUploader';
+import { PHOTO_BADGE, PHOTO_WORDS } from '../cream/photoWords';
 import { countPhoto } from './photoCount';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { ScreenTitle, StickyActions } from '../blocks';
@@ -32,20 +33,7 @@ const SKIN = { primary: { className: 'min-h-[48px] photo-btn photo-btn-red' }, s
 const SIGNUP_PAGE = { minHeight: 'calc(100dvh - 28px)' } as const;
 /** While sign-up is unfinished the tabs are hidden but the buttons still pin above their place: room to scroll the page clear of them. */
 const NO_TABS_PAGE = { paddingBottom: 80 } as const;
-const REQUIRED = 'A photo is required. Partners and organisers need to know who you are.';
 const WHY = 'Add a photo to continue.';
-/** The title and the words under it, by step (the drawn ones: start, move, ready, failed). */
-const WORDS: Record<FaceStep, [title: string, sub?: string]> = {
-  start: ['Show us your face', REQUIRED],
-  move: ['Move the photo', MOVE_HINT],
-  refused: ['Your photo'],
-  tomorrow: ['Your photo'],
-  zoom: ['Your photo'],
-  cutting: ['Your photo'],
-  ready: ['Your photo', PREVIEW],
-  failed: [CUT_FAILED, CUT_FAILED_WHY],
-};
-const WITH_BADGE: FaceStep[] = ['start', 'cutting', 'ready', 'failed'];
 const Ghost = () => (
   <svg viewBox="0 0 100 120" width="78" height="108" fill="none" stroke="#a39a8c" strokeWidth="3" strokeDasharray="6 5" aria-hidden="true">
     <path d="M8 120c0-24 19-36 42-36s42 12 42 36" /><ellipse cx="50" cy="48" rx="20" ry="25" />
@@ -89,8 +77,8 @@ const PhotoScreen = () => {
 
   // The badge with the photo on it, then the title and its words (the uploader leaves its own out).
   const head = (step: FaceStep, photo: ReactNode) => {
-    const [title, sub] = WORDS[step];
-    const badge = WITH_BADGE.includes(step);
+    const [title, sub] = PHOTO_WORDS[step];
+    const badge = PHOTO_BADGE.includes(step);
     return (
       <div className={badge ? 'photo-head' : 'photo-head photo-head-plain'}>
         {badge && (

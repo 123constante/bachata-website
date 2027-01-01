@@ -544,8 +544,7 @@ export function FaceUploader({
         {/* While the check runs its panel takes the place of the rule and the hint, above the photo. */}
         {checking ? <FaceChecking couple={couple} tone={tone} /> : (
           <>
-            <FaceRule />
-            {!head && <p style={quiet}>{MOVE_HINT}</p>}
+            {!head && <><FaceRule /><p style={quiet}>{MOVE_HINT}</p></>}
           </>
         )}
         <div
@@ -585,8 +584,9 @@ export function FaceUploader({
     );
     actions = (
       <>
-        <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : 'Next'}</FaceButton>
-        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
+        <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : head ? 'Use this photo' : 'Next'}</FaceButton>
+        {/* A page with its own head has the drawn single button; the second one comes back when the photo is turned away. */}
+        {(!head || wrong) && <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>}
       </>
     );
   } else if (phase === 'refused' && refused.refusal) {

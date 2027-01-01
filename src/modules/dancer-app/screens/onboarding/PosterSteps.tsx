@@ -1,5 +1,6 @@
 import { cloneElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader';
+import { FaceUploader, type FaceStage, type FaceStep } from '@/components/profile/FaceUploader';
+import { PHOTO_BADGE, PHOTO_WORDS } from '../cream/photoWords';
 import './photoStep.css';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { flags } from '@/lib/featureFlags';
@@ -550,6 +551,22 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
   if (frame) {
     const save = { busy, error: kept ? error : null, plain };
     const why = !photoUrl && (idle || stage === 'refused') ? 'Add a photo to continue.' : '';
+    // The badge, the title and its words follow the uploader's own step, so they stay while a picked photo opens.
+    const head = (step: FaceStep, photo: ReactNode) => {
+      const keeping = step === 'start' && Boolean(photoUrl);
+      const [title, sub] = keeping ? ['Your photo', PHOTO_WORDS.ready[1]] : PHOTO_WORDS[step];
+      const badge = PHOTO_BADGE.includes(step);
+      // A failed cut-out shows the empty badge, as drawn.
+      const card = { ...frame.card, photo: step === 'start' ? photoUrl ?? undefined : undefined };
+      return (
+        <div>
+          {badge ? <><div className="strap" /><div className="clip" /><div className="badge pbadge"><Face card={card} empty node={photo} /><Who card={card} /></div></> : null}
+          <h1 className={badge ? (step === 'cutting' ? 'sr-only' : undefined) : 'cream-clear'}>{title}</h1>
+          {sub ? <p className="sub" role={step === 'failed' ? 'alert' : undefined}>{sub}</p> : null}
+          {top}
+        </div>
+      );
+    };
     return (
       <CreamPage onNotNow={frame.onNotNow} hide={[hideFor(save)]} note={<SaveNote {...save} />}>
         <FaceUploader
@@ -560,6 +577,7 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
           onStage={(next) => { setStage(next); onStage(next); }}
           onSignIn={onSignIn}
           skin={CREAM_SKIN}
+          head={head}
           frame={(content, actions) => (
             <Frame
               onBack={frame.onBack}
@@ -575,10 +593,6 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
                 <p className="reason">{why}</p>
               </>}
             >
-              {idle ? <><div className="strap" /><div className="clip" /><div className="badge pbadge"><Face card={{ ...frame.card, photo: photoUrl ?? undefined }} empty={!photoUrl} /><Who card={frame.card} /></div></> : null}
-              <h1 className={idle ? undefined : 'cream-clear'}>{kept || !idle ? 'Your photo' : 'Show us your face'}</h1>
-              <p className="sub">{kept ? 'This is how people will see you.' : idle ? 'A photo is required. Partners and organisers need to know who you are.' : null}</p>
-              {top}
               <div className="cream-face" data-kept={kept || undefined}>{content}</div>
             </Frame>
           )}

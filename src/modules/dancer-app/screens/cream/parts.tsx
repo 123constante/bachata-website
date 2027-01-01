@@ -13,9 +13,9 @@ export const Btn = ({ cls = 'red', off, onClick, children }: { cls?: string; off
   <button type="button" className={`btn ${cls}`} disabled={off} onClick={onClick}>{children}</button>
 );
 
-export const Face = ({ card, empty }: { card: Card; empty?: boolean }) => (
-  <div className={empty ? 'face empty' : 'face'}>
-    {card.photo ? <img src={card.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : empty ? <Ghost /> : (card.name.trim()[0] || '?').toUpperCase()}
+export const Face = ({ card, empty, node }: { card: Card; empty?: boolean; /** The page's own picture, in place of the card's. */ node?: ReactNode }) => (
+  <div className={empty && !node ? 'face empty' : 'face'}>
+    {node || (card.photo ? <img src={card.photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : empty ? <Ghost /> : (card.name.trim()[0] || '?').toUpperCase())}
   </div>
 );
 
