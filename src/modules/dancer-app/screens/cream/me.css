@@ -6,14 +6,14 @@
 .cream-me { position: relative; margin: -12px -12px -16px; padding: 18px 18px 16px; min-height: calc(100dvh - 130px); display: flex; flex-direction: column; overflow: hidden; background: #f2eadb; color: #151311; font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 16px; line-height: normal; }
 .cream-me *, .cream-me *::before, .cream-me *::after { box-sizing: border-box; }
 .cream-me .me { flex: 1; display: flex; flex-direction: column; }
-.cream-me .me p { margin: 0; }
+.cream-me .me p { margin: 0; max-width: none; line-height: normal; }
 .cream-me .me .screen { flex: 1; display: flex; flex-direction: column; }
 .cream-me .me .strap { width: 18px; height: 34px; background: #e23a24; margin: -18px auto 0; }
 .cream-me .me .clip { width: 34px; height: 16px; border-radius: 5px; background: #151311; margin: 0 auto -8px; position: relative; z-index: 1; }
 .cream-me .me .badge { background: #fffaf0; border: 2px solid #151311; border-radius: 22px; padding: 18px 16px 16px; text-align: center; margin-bottom: 14px; }
 .cream-me .me .face { width: 96px; height: 96px; border-radius: 50%; background: #e7dcc7; border: 5px solid #e23a24; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 38px; margin: 0 auto 10px; }
 .cream-me .me .name { font-size: 30px; font-weight: 800; line-height: 1; overflow-wrap: anywhere; }
-.cream-me .me .role { font-size: 15px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
+.cream-me .me .role { line-height: normal; font-size: 15px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
 .cream-me .me .meter { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin: 14px 0 6px; }
 .cream-me .me .bar { height: 10px; border-radius: 5px; background: #e7dcc7; overflow: hidden; }
 .cream-me .me .bar i { display: block; height: 10px; background: #e23a24; }
@@ -21,13 +21,14 @@
 .cream-me .me .btn { display: block; width: 100%; border: 2px solid transparent; border-radius: 26px; font: inherit; font-weight: 800; font-size: 16px; padding: 15px 10px; text-align: center; margin-top: 10px; background: #e23a24; color: #fff; cursor: pointer; }
 .cream-me .me .line { background: transparent; border-color: #151311; color: #151311; }
 .cream-me .me .card { background: #fffaf0; border: 2px solid #151311; border-radius: 18px; margin-bottom: 12px; overflow: hidden; }
-.cream-me .me .row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid #e0d5c0; font: inherit; font-size: 16px; font-weight: 700; color: #151311; text-align: left; cursor: pointer; text-decoration: none; }
-.cream-me .me .row:last-child { border-bottom: 0; }
+/* .screen outranks the poster look's own `button.row`. */
+.cream-me .me .screen .row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid #e0d5c0; font: inherit; font-size: 16px; font-weight: 700; color: #151311; text-align: left; cursor: pointer; text-decoration: none; }
+.cream-me .me .screen .row:last-child { border-bottom: 0; }
 .cream-me .me .row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .cream-me .me .row small { display: block; font-weight: 500; font-size: 13px; }
 .cream-me .me .note { font-size: 13px; color: #6b6257; margin: -4px 2px 12px; }
 .cream-me .me .send { padding: 14px 16px; }
-.cream-me .me .send h2 { font-size: 19px; line-height: 1.15; margin: 0 0 4px; font-weight: 800; }
+.cream-me .me .send h2 { color: #151311; letter-spacing: normal; font-size: 19px; line-height: 1.15; margin: 0 0 4px; font-weight: 800; }
 .cream-me .me .send p { font-size: 14px; color: #6b6257; }
 .cream-me .me .send .msg { overflow-wrap: anywhere; user-select: all; }
 .cream-me .me .two { display: flex; gap: 8px; }
