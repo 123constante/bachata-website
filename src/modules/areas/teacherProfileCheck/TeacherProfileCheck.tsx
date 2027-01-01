@@ -29,7 +29,12 @@ const resetDancerGate = (client: QueryClient): void => {
   void client.resetQueries({ queryKey: ['profile-completion'] });
 };
 
-const NEW_TEACHER_NOTE = 'Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.';
+export type CheckedArea = 'teacher' | 'dj';
+const AREA_NAME: Record<CheckedArea, string> = { teacher: 'teacher area', dj: 'DJ area' };
+const newNote: Record<CheckedArea, string> = {
+  teacher: 'Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.',
+  dj: 'Finish your profile first, then you can use your DJ area.',
+};
 // One missing field: the note names it (F4). Keyed by the real `missing` entry, so it can never say "photo" for a city.
 const EXISTING_TEACHER_ASK: Record<ProfileField, string> = {
   avatar_url: 'Add your photo',
@@ -37,7 +42,9 @@ const EXISTING_TEACHER_ASK: Record<ProfileField, string> = {
   first_name: 'Add your first name',
   dance_role: 'Choose your role',
 };
-const existingTeacherNote = (field: ProfileField): string => `One thing is missing. ${EXISTING_TEACHER_ASK[field]} to keep using your teacher area.`;
+const existingNote = (role: CheckedArea, field: ProfileField): string => `One thing is missing. ${EXISTING_TEACHER_ASK[field]} to keep using your ${AREA_NAME[role]}.`;
+/** Asked in the middle of another set-up, straight after "Yes, I DJ": what is missing, then carry on. */
+const setupNote = (missing: ProfileField[]): string => missing.length > 1 ? 'Add your photo and city to carry on.' : `${EXISTING_TEACHER_ASK[missing[0]]} to carry on.`;
 const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
 const LABEL: Record<ProfileField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Role', avatar_url: 'Photo' };
 const PILL = 'min-h-[44px] w-full rounded-full text-sm font-semibold';
@@ -54,17 +61,17 @@ const fetchStoredFirstName = async (profileId: string): Promise<string> => {
 };
 
 /** Blurred, inert stand-ins for the area cards: the area is not usable until the check is saved. */
-function Teaser() {
+function Teaser({ role }: { role: CheckedArea }) {
   return (
     <div aria-hidden="true" className="pointer-events-none grid select-none grid-cols-3 gap-2 blur-sm" data-testid="teacher-check-teaser">
-      {['Your events', 'Your page', 'Your students'].map((t) => (
+      {['Your events', 'Your page', role === 'dj' ? 'Your music' : 'Your students'].map((t) => (
         <div key={t} className="rounded-xl border border-border bg-card p-3 text-sm">{t}</div>
       ))}
     </div>
   );
 }
 
-function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
+function Form({ role, missing, isNew, inSetup, onSaved }: { role: CheckedArea; missing: ProfileField[]; isNew: boolean; inSetup?: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
   const qc = useQueryClient();
   const completion = useProfileCompletion();
   const [typed, setA] = useState<Answers>(EMPTY);
@@ -119,7 +126,8 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       if (need('avatar_url')) body.avatar_url = a.avatar_url;
       await saveMyDancerProfile(body);
       // Ask for the teaching role BEFORE the re-check, so the area never opens ahead of the answer (never throws).
-      const status = await ensureMyTeachingRole();
+      // A DJ is never given the teaching role; 'not_teacher' also means no Teachers page notice.
+      const status: TeachingRoleStatus = role === 'teacher' ? await ensureMyTeachingRole() : 'not_teacher';
       const fresh = await completion.refetch();
       resetDancerGate(qc);
       // Open the area only on a re-check that says complete; otherwise keep the typed answers.
@@ -141,7 +149,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
 
   return (
     <form className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <p className="text-sm text-foreground">{isNew ? NEW_TEACHER_NOTE : existingTeacherNote(missing[0])}</p>
+      <p className="text-sm text-foreground">{inSetup ? setupNote(missing) : isNew ? newNote[role] : existingNote(role, missing[0])}</p>
       {need('first_name') ? (
         <>
         <Input aria-label="First name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'teacher-check-name-error' : undefined} placeholder="First name" autoComplete="given-name" className="min-h-[44px] text-[16px]" value={a.first_name} onChange={(e) => { setNameTouched(true); setNameTried(false); set('first_name', e.target.value); }} />
@@ -174,7 +182,7 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
         </div>
       ) : tick('avatar_url')}
       <Button type="submit" className={PILL} disabled={!ready || saving || photoBusy} aria-disabled={!ready || saving || photoBusy}>
-        {photoBusy && !zoomWait ? 'Uploading...' : 'Save and open my teacher area'}
+        {photoBusy && !zoomWait ? 'Uploading...' : inSetup ? 'Save and carry on' : `Save and open my ${AREA_NAME[role]}`}
       </Button>
       {saveError && <p role="alert" className="text-sm text-destructive" data-testid="teacher-check-save-error">{SAVE_ERROR}</p>}
       {recheck && <p role="status" className="text-sm text-foreground" data-testid="teacher-check-recheck">{recheck}</p>}
@@ -185,6 +193,13 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
 const DUPLICATE_NOTICE = 'Your profile is saved. We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.';
 const NOT_LISTED_NOTICE = 'Your profile is saved, but we could not put you on the Teachers page yet. Message us and we will sort it.';
 const NOTICE = 'mx-3 mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900';
+
+/** The same ask inside another set-up: nothing when the profile already has it all. */
+export function DjProfileAsk({ onSaved }: { onSaved: () => void }) {
+  const completion = useProfileCompletion();
+  if (completion.status !== 'incomplete') return null;
+  return <Form role="dj" inSetup missing={completion.missing} isNew={false} onSaved={onSaved} />;
+}
 
 /** After the check saves. */
 function SavedNotice({ city, status }: { city: string | null; status: TeachingRoleStatus }) {
@@ -204,8 +219,8 @@ function SavedNotice({ city, status }: { city: string | null; status: TeachingRo
   );
 }
 
-/** Wraps the teacher area's routes: the check while the profile is incomplete, the area (untouched) otherwise. */
-export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
+/** Wraps the teacher or DJ area's routes: the check while the profile is incomplete, the area (untouched) otherwise. */
+export function TeacherAreaWithCheck({ children, role = 'teacher' }: { children: ReactNode; role?: CheckedArea }) {
   const completion = useProfileCompletion();
   const client = useQueryClient();
   const { pathname } = useLocation();
@@ -222,24 +237,24 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   // No site nav while the form (or the no-profile card) is showing; back after the save and on leaving the route.
   useSetupScreen((completion.status === 'incomplete' || completion.status === 'no_profile') && !savedCity);
   useEffect(() => {
-    if (completion.status !== 'complete' || checkShown.current || roleAsked.current) return;
+    if (role !== 'teacher' || completion.status !== 'complete' || checkShown.current || roleAsked.current) return;
     roleAsked.current = true;
     void ensureMyTeachingRole();
-  }, [completion.status]);
+  }, [role, completion.status]);
   if (completion.status === 'loading' && !openedOnError && isRoleAreaPath(pathname)) {
     // A request that hangs is dropped first: asking again would only wait for the same one.
     const again = async () => {
       await Promise.all(['profile-completion', 'my-persona-id'].map((key) => client.cancelQueries({ queryKey: [key] })));
       await completion.refetch();
     };
-    return <RoleAreaWait role="teacher" onRetry={() => void again()} />;
+    return <RoleAreaWait role={role} onRetry={() => void again()} />;
   }
   if (completion.status === 'loading' && !openedOnError) return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
   // No dancer profile: a save here can never succeed (no persona to write to), so no form. The area stays closed on the set-up card only.
   if (completion.status === 'no_profile' && !savedCity) {
     return (
       <div className="org-theme min-h-[100dvh] space-y-3 p-3">
-        <Teaser />
+        <Teaser role={role} />
         <div data-testid="teacher-check-no-profile">
           <SetupPromptCard />
         </div>
@@ -250,8 +265,8 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
     const isNew = completion.missing.length > 1;
     return (
       <div className="org-theme min-h-[100dvh] space-y-3 p-3">
-        <Teaser />
-        <Form missing={completion.missing} isNew={isNew} onSaved={(name, status) => setSavedCity({ name, status })} />
+        <Teaser role={role} />
+        <Form role={role} missing={completion.missing} isNew={isNew} onSaved={(name, status) => setSavedCity({ name, status })} />
       </div>
     );
   }

@@ -45,7 +45,9 @@ export default function AreaRoutes({ area }: { area: AreaKey }) {
         {area === 'teacher' && flags.teacherDancer ? <Route path="lessons" element={<LessonsPage />} /> : null}
       </Routes>
     );
-    body = area === 'teacher' ? <JourneyFirst wait={<Fallback area={area} />}><TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck></JourneyFirst> : routes;
+    body = area === 'teacher'
+      ? <JourneyFirst wait={<Fallback area={area} />}><TeacherAreaWithCheck>{routes}</TeacherAreaWithCheck></JourneyFirst>
+      : <TeacherAreaWithCheck role="dj">{routes}</TeacherAreaWithCheck>;
   }
   return (
     <AuthGuard>
