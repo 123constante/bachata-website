@@ -19,6 +19,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const h = vi.hoisted(() => ({
   signOut: vi.fn(),
   adminSignOut: vi.fn(),
+  refreshSession: vi.fn(),
   session: null as null | { access_token: string; user: { id: string } },
 }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({
@@ -28,6 +29,7 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
       getSession: async () => ({ data: { session: h.session } }),
       signOut: h.signOut,
       admin: { signOut: h.adminSignOut },
+      refreshSession: h.refreshSession,
     },
   }),
 }));
@@ -97,6 +99,7 @@ beforeEach(() => {
   sessionStorage.clear();
   h.signOut.mockReset();
   h.adminSignOut.mockReset().mockResolvedValue({ error: null });
+  h.refreshSession.mockReset().mockResolvedValue({ data: { session: null }, error: { status: 400 } });
   h.session = null;
 });
 afterEach(cleanup);
@@ -163,6 +166,23 @@ describe('AuthProvider.signOut is the choke point', () => {
     expect(outcome).toBe(want);
     expectAClean();
     expect(qc.getQueryCache().getAll()).toHaveLength(0);
+  });
+
+  // P973: a refused token on "all devices" is not a success until a fresh one is accepted.
+  it.each([
+    ['signed-out', true, 2],
+    ['signed-out-locally', false, 1],
+  ] as const)('all devices, token refused: %s (refresh works: %s)', async (want, refreshes, calls) => {
+    h.signOut.mockResolvedValue({ error: null });
+    h.adminSignOut.mockResolvedValueOnce({ error: { status: 403 } });
+    if (refreshes) h.refreshSession.mockResolvedValue({ data: { session: { access_token: 'fresh' } }, error: null });
+    h.session = { access_token: 'at', user: { id: 'u-a' } };
+    render(<QueryClientProvider client={new QueryClient()}><AuthProvider><Grab /></AuthProvider></QueryClientProvider>);
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+    let outcome: SignOutOutcome = 'failed';
+    await act(async () => { outcome = await signOutFn({ everywhere: true }); });
+    expect(outcome).toBe(want);
+    expect(h.adminSignOut).toHaveBeenCalledTimes(calls);
   });
 
   // D6: an ordinary sign-out is this device; "Sign out of all devices" is the global revoke.
