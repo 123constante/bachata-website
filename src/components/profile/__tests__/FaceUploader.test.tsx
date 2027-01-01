@@ -12,7 +12,7 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () =>
 import { DecodeError } from '@/modules/dancer-app/screens/photo/decodeImage';
 import { photoScreenDeps } from '@/modules/dancer-app/screens/photo/photoScreenDeps';
 import { FaceSendError, FaceUploader, faceSendError, type FaceStage } from '../FaceUploader';
-import { acceptZoom, crop, flush, input, jpg, pick, stubFaceBrowser, tap } from './faceUploaderHarness';
+import { acceptZoom, crop, flush, input, jpg, pick, press, stubFaceBrowser, tap } from './faceUploaderHarness';
 
 const realDecode = photoScreenDeps.decode;
 let stages: FaceStage[] = [];
@@ -37,7 +37,7 @@ beforeEach(() => {
   h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
   h.find.mockReset().mockResolvedValue(null);
   h.warm.mockReset();
-  h.cut.mockReset().mockResolvedValue(null);
+  h.cut.mockReset().mockImplementation(async (b: Blob) => b);
   h.session.mockReset().mockResolvedValue({ data: { session: { user: { id: 'u1' } } }, error: null });
   h.invoke.mockReset().mockResolvedValue({ data: { result: 'real' }, error: null });
 });
@@ -162,13 +162,12 @@ describe('what the check answers', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
-  it.each([['ok'], ['unchecked']])('%s goes to the preview, with no cut-out spinner or choice, and nothing is sent yet', async (kind) => {
+  it.each([['ok'], ['unchecked']])('%s goes to the preview, with no cut-out spinner, and nothing is sent yet', async (kind) => {
     h.frame.mockResolvedValue({ kind });
     const { send } = mount();
     await toPreview();
     expect(stage()).toBe('preview');
     expect(screen.queryByTestId('face-cutting')).toBeNull();
-    expect(screen.queryByTestId('face-keep')).toBeNull();
     expect(send).not.toHaveBeenCalled();
     await tap('face-use');
     expect(send.mock.calls).toEqual([[crop]]);
@@ -325,22 +324,92 @@ describe('the server check: is it a real photo', () => {
 });
 
 describe('the cut-out', () => {
-  it('the picked one is sent: background removed by default, the original on Keep original', async () => {
+  const fail = () => h.cut.mockResolvedValue(null);
+  const shown = (...ids: string[]) => ids.filter((id) => screen.queryByTestId(id));
+  /** Picks a photo and lets one removal run, with no help from the harness. */
+  const removeOnce = async (file?: File) => { await pick(file); await press('face-next'); };
+
+  it('works: only the cut-out is shown and sent, and the original cannot be kept', async () => {
     const cut = new Blob(['cut']);
     h.cut.mockResolvedValue(cut);
     const { send } = mount();
-    await toPreview();
-    await tap('face-use');
-    await toPreview();
-    await tap('face-keep');
-    await tap('face-use');
-    expect(send.mock.calls).toEqual([[cut], [crop]]);
+    await removeOnce();
+    expect([...screen.getByTestId('face-actions').querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Use this photo', 'Move the photo', 'Choose another photo']);
+    expect(screen.queryByText(/keep/i)).toBeNull();
+    await press('face-use');
+    expect(send.mock.calls).toEqual([[cut]]);
   });
-  it('one that fails leaves the original', async () => {
-    h.cut.mockRejectedValue(new Error('no'));
+
+  it.each([
+    ['answers nothing', () => h.cut.mockResolvedValue(null)],
+    ['cannot load', () => h.cut.mockRejectedValue(new Error('no'))],
+  ])('a removal that %s: the first time, try again or another photo; the second time the original is accepted', async (_n, breaks) => {
+    breaks();
+    const { send } = mount();
+    await removeOnce();
+    expect(screen.getByTestId('face-cut-failed').textContent).toBe('That did not workWe could not remove the background. Try again, or choose another photo.');
+    expect(shown('face-cut-again', 'face-another', 'face-as-is', 'face-use')).toEqual(['face-cut-again', 'face-another']);
+    await press('face-cut-again');
+    expect(h.cut.mock.calls.map((c) => c[0])).toEqual([crop, crop]);
+    expect(shown('face-cut-again', 'face-another', 'face-as-is', 'face-use')).toEqual(['face-cut-again', 'face-another', 'face-as-is']);
+    expect(send).not.toHaveBeenCalled();
+    await press('face-as-is');
+    await press('face-use');
+    expect(send.mock.calls).toEqual([[crop]]);
+  });
+
+  it('the count survives Choose another photo; a removal that works starts it again', async () => {
+    fail();
     mount();
-    await toPreview();
-    expect(isOff('face-use')).toBe(false);
+    await removeOnce();
+    await removeOnce(jpg('two.jpg'));
+    expect(shown('face-as-is')).toEqual(['face-as-is']);
+    h.cut.mockResolvedValueOnce(new Blob(['cut']));
+    await press('face-cut-again');
+    expect(stage()).toBe('preview');
+    await removeOnce(jpg('three.jpg'));
+    expect(shown('face-cut-again', 'face-as-is')).toEqual(['face-cut-again']);
+  });
+
+  it('a double tap on Try again counts as one', async () => {
+    fail();
+    mount();
+    await removeOnce();
+    h.cut.mockReset().mockImplementationOnce((_b, s: AbortSignal) => new Promise((r) => s.addEventListener('abort', () => r(null)))).mockReturnValue(new Promise(() => undefined));
+    act(() => { const again = screen.getByTestId('face-cut-again'); again.click(); again.click(); });
+    await flush();
+    expect(shown('face-cutting', 'face-as-is')).toEqual(['face-cutting']);
+  });
+
+  it.each([
+    ['https://cdn/old.jpg', true, 'Keep my old photo'],
+    [null, false, 'Cancel'],
+    [null, true, undefined],
+  ])('failed, old photo %s, needed %s: the way out is %s, and the old photo stays', async (value, required, words) => {
+    fail();
+    const { send } = mount({ value, required });
+    await removeOnce();
+    expect(screen.queryByTestId('face-cancel')?.textContent).toBe(words);
+    if (!words) return;
+    await press('face-cancel');
+    expect([stage(), screen.queryByTestId('face-live')?.getAttribute('src') ?? null]).toEqual(['idle', value]);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('a page with its own head gets every step, and the uploader leaves its own picture and words out', async () => {
+    h.cut.mockImplementation(() => new Promise((r) => { setTimeout(() => r(null), 20); }));
+    const wait = () => act(() => new Promise<void>((r) => { setTimeout(r, 40); }));
+    const steps: string[] = [];
+    mount({ head: (step, photo) => { if (steps.at(-1) !== step) steps.push(step); return <div data-testid="head">{photo}</div>; } });
+    expect(shown('face-rule', 'face-examples', 'face-empty')).toEqual([]);
+    await removeOnce();
+    await wait();
+    h.cut.mockImplementation(() => new Promise((r) => { setTimeout(() => r(new Blob(['cut'])), 20); }));
+    expect(shown('face-cut-failed')).toEqual([]);
+    await press('face-cut-again');
+    await wait();
+    expect(screen.getByTestId('head').querySelector('[data-testid="face-preview"]')).toBeTruthy();
+    expect(steps).toEqual(['start', 'move', 'cutting', 'failed', 'cutting', 'ready']);
   });
 
   describe('while it runs', () => {
@@ -361,15 +430,10 @@ describe('the cut-out', () => {
       expect(signal().aborted).toBe(false);
     });
 
-    it('Skip stops it; the original is used, whatever comes later', async () => {
-      const { send } = mount();
+    it('offers no way to skip it', async () => {
+      mount();
       await toPreview();
-      await tap('face-skip');
-      expect(signal().aborted).toBe(true);
-      await act(async () => { finish(new Blob(['late'])); });
-      expect(screen.queryByTestId('face-cut')).toBeNull();
-      await tap('face-use');
-      expect(send.mock.calls).toEqual([[crop]]);
+      expect(screen.queryByText(/skip|keep/i)).toBeNull();
     });
 
     it('another photo stops it, and a late cut of the old photo is not shown on the new one', async () => {

@@ -131,7 +131,7 @@ describe('the uploader inside step 4 (P772)', () => {
     resetPhotoCounts();
     counts.track.mockReset();
     uploader.check.mockReset().mockResolvedValue({ kind: 'ok' });
-    uploader.cut.mockReset().mockResolvedValue(null);
+    uploader.cut.mockReset().mockResolvedValue(new Blob(['cut']));
     upload.mockReset().mockResolvedValue(NEW);
     scrolled.length = 0;
     Element.prototype.scrollIntoView = function (this: Element, o?: boolean | ScrollIntoViewOptions) {
@@ -284,9 +284,10 @@ describe('the uploader inside step 4 (P772)', () => {
     expect(screen.queryByTestId('onboarding-continue')).toBeNull();
   });
 
-  it('far but sharp: the extra zoom confirmation, then background removal with Skip, then question 5', async () => {
+  it('far but sharp: the extra zoom confirmation, then background removal (no Skip), then question 5', async () => {
     uploader.check.mockResolvedValue({ kind: 'zoom', blob: new Blob(['sq'], { type: 'image/jpeg' }) });
-    uploader.cut.mockReturnValue(new Promise(() => undefined));
+    let finish!: (cut: Blob) => void;
+    uploader.cut.mockReturnValue(new Promise((ok) => { finish = ok; }));
     const r = await at();
     await pick();
     await next();
@@ -295,7 +296,8 @@ describe('the uploader inside step 4 (P772)', () => {
     fireEvent.click(confirm.querySelector(':scope > button') as HTMLButtonElement);
     await screen.findByTestId('face-cutting');
     expect((screen.getByTestId('face-use') as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByTestId('face-skip'));
+    expect(screen.queryByText(/keep my photo|Keep original/)).toBeNull();
+    await act(async () => { finish(new Blob(['cut'])); });
     await useIt();
     await mustsOpen();
     expect(saves(r)).toHaveLength(1);

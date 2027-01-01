@@ -13,7 +13,7 @@ vi.mock('@/integrations/supabase/getSupabase', () => ({
     functions: { invoke: async () => ({ data: { result: 'real' }, error: null }) },
   }),
 }));
-vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => new Blob(['cut']) }));
 
 import { flush, pick, stubFaceBrowser, tap } from '@/components/profile/__tests__/faceUploaderHarness';
 import { PosterQuestions } from './PosterQuestions';

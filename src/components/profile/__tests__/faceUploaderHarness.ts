@@ -28,5 +28,17 @@ export const jpg = (name = 'me.jpg', type = 'image/jpeg', body = 'x') => {
   return file;
 };
 export const pick = async (file: File = jpg()) => { fireEvent.change(input(), { target: { files: [file] } }); await flush(); };
-export const tap = async (id: string) => { fireEvent.click(screen.getByTestId(id)); await flush(); };
+/** One tap, and nothing after it. */
+export const press = async (id: string) => { fireEvent.click(screen.getByTestId(id)); await flush(); };
+/** A caller's test whose cut-out never works: fail a second time, then take the original, as the person has to. */
+const pastFailedCuts = async () => {
+  if (!screen.queryByTestId('face-cut-again')) return;
+  if (!screen.queryByTestId('face-as-is')) await press('face-cut-again');
+  await press('face-as-is');
+};
+export const tap = async (id: string) => {
+  if (id === 'face-use') await pastFailedCuts(); // after the zoom step
+  await press(id);
+  if (id === 'face-next') await pastFailedCuts();
+};
 export const acceptZoom = async () => { fireEvent.click(screen.getByRole('button', { name: 'Use this photo' })); await flush(); };
