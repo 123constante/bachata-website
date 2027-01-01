@@ -56,19 +56,46 @@ const CREAM_RULES = creamRules(creamCss);
 
 type Tags = Record<string, Record<string, string>>;
 const FRAME_TAGS: Tags = {
-  '.back': { 'data-testid': 'onboarding-back' },
-  '.count': { 'data-testid': 'poster-step' },
+  '.back': { 'data-testid': 'onboarding-back', 'aria-label': 'Back' },
   '.foot .btn.red': { 'data-testid': 'onboarding-continue' },
   '.foot > .reason': { 'data-testid': 'onboarding-why', 'aria-live': 'polite' },
   '.foot > .err': { 'data-testid': 'onboarding-error' },
+  '.count': { 'data-testid': 'poster-step' },
 };
 
-/** One cream screen. tags: names the drawing's elements do not carry. hide: a drawn part that is not true right now. */
-export const CreamPage = ({ note, tags, hide, onNotNow, onEnter, children }: { note?: ReactNode; tags?: Tags; hide?: string; onNotNow?: () => void; onEnter?: () => void; children: ReactNode }) => {
+/** Drawn lines that are not true right now: "No match" while searching, the list's name over no list, the standard failure beside the real one. */
+const HIDES = { nomatch: ['.hint', '.hint + .btn.line'], label: ['.lbl'], line: ['.foot > .err'] } as const;
+type Hide = keyof typeof HIDES;
+
+/** A list with one answer is a radio group, as it was before the cream look; the tick is the look's, not part of the name. */
+const asRadio = (el: Element) => {
+  const on = el.getAttribute('aria-pressed');
+  if (on !== null) {
+    el.setAttribute('aria-checked', on);
+    el.removeAttribute('aria-pressed');
+  }
+  if (el.getAttribute('role') === 'radio') return;
+  el.setAttribute('role', 'radio');
+  el.setAttribute('aria-label', [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join('').replace(/^\u2713\s*/, ''));
+};
+
+/** One cream screen. tags: names the drawing's elements do not carry. radios: the single-answer list on it. */
+export const CreamPage = ({ note, tags, hide = [], radios, onNotNow, onEnter, children }: { note?: ReactNode; tags?: Tags; hide?: readonly (Hide | false)[]; radios?: '.rows' | '.chips'; onNotNow?: () => void; onEnter?: () => void; children: ReactNode }) => {
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    const page = box.current;
+    if (!page) return;
+    const all = (at: string) => [...page.querySelectorAll<HTMLElement>(`:scope > ${at}`)];
+    for (const [name, lines] of Object.entries(HIDES)) lines.flatMap(all).forEach((el) => { el.hidden = hide.includes(name as Hide); });
     for (const [at, names] of Object.entries({ ...tags, ...FRAME_TAGS })) {
-      box.current?.querySelectorAll(at).forEach((el) => Object.entries(names).forEach(([k, v]) => { if (!el.hasAttribute(k)) el.setAttribute(k, v); }));
+      all(at).forEach((el) => Object.entries(names).forEach(([k, v]) => {
+        if (el.hidden) el.removeAttribute(k);
+        else if (!el.hasAttribute(k)) el.setAttribute(k, v);
+      }));
+    }
+    if (radios) {
+      all(radios).forEach((el) => el.setAttribute('role', 'radiogroup'));
+      all(`${radios} > .chip`).forEach(asRadio);
     }
   });
   return (
@@ -76,7 +103,6 @@ export const CreamPage = ({ note, tags, hide, onNotNow, onEnter, children }: { n
       ref={box}
       className="dc cream-signup"
       data-testid="poster-frame"
-      data-hide={hide}
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return;
         e.preventDefault();
@@ -111,7 +137,7 @@ export const SaveNote = (save: Save) =>
     </>
   ) : null;
 /** The drawn line steps aside when the real one is shown. */
-export const hideFor = (save: Save) => (ownWords(save) ? 'line' : undefined);
+export const hideFor = (save: Save) => ownWords(save) && ('line' as const);
 
 /**
  * Error line, Continue pinned to the bottom, and the reason it is disabled (spec .err / .go / .why).
@@ -180,7 +206,7 @@ export const PosterName = ({ profile, busy, error, plain, onSubmit, draftUser, f
     <CreamPage
       onNotNow={frame.onNotNow}
       onEnter={submit}
-      hide={hideFor(save)}
+      hide={[hideFor(save)]}
       tags={{ '.box': { 'data-testid': 'first-name-input', 'aria-label': 'First name', id: 'ob-first', autocapitalize: 'words', enterkeyhint: 'next' } }}
       note={<>
         {prefilled ? <p className="hint">Is this your name? It is from your payment. Change it if it is wrong.</p> : null}
@@ -267,8 +293,9 @@ export const PosterCity = ({ profile, busy, error, plain, onSubmit, draftUser, n
     return (
       <CreamPage
         onNotNow={frame.onNotNow}
-        hide={[hideFor(save), noMatch || names.length ? null : 'nomatch', rows.length ? null : 'label'].filter(Boolean).join(' ')}
-        tags={{ '.box': { 'data-testid': 'poster-city-search', 'aria-label': 'Search for your city', enterkeyhint: 'search' }, '.rows': { role: 'group', 'aria-label': 'Your city' }, '.rows .chip': { 'data-testid': 'poster-city-row' }, '.hint + .btn.line': { 'data-testid': 'poster-city-nomatch' }, '.lbl': { 'data-testid': 'poster-city-label' } }}
+        radios=".rows"
+        hide={[hideFor(save), !noMatch && 'nomatch', !rows.length && 'label']}
+        tags={{ '.box': { 'data-testid': 'poster-city-search', 'aria-label': 'Search for your city', enterkeyhint: 'search' }, '.rows': { 'aria-label': 'Your city' }, '.rows .chip': { 'data-testid': 'poster-city-row' }, '.hint + .btn.line': { 'data-testid': 'poster-city-nomatch' }, '.lbl': { 'data-testid': 'poster-city-label' } }}
         note={<>
           {waiting && !names.length ? <p className="hint" aria-busy="true">Searching&hellip;</p> : null}
           {lost ? (
@@ -363,7 +390,7 @@ export const PosterLead = ({ profile, busy, error, plain, onSubmit, draftUser, f
   if (frame) {
     const save = { busy, error, plain };
     return (
-      <CreamPage onNotNow={frame.onNotNow} hide={hideFor(save)} tags={{ '.chips': { role: 'group', 'aria-label': 'How you dance' }, ...LEAD_TAGS }} note={<SaveNote {...save} />}>
+      <CreamPage radios=".chips" onNotNow={frame.onNotNow} hide={[hideFor(save)]} tags={{ '.chips': { 'aria-label': 'How you dance' }, ...LEAD_TAGS }} note={<SaveNote {...save} />}>
         <LeadScreen
           step={creamStep({ ...frame, card: { ...frame.card, line: creamLine(role, profile.city_name) } }, save, role ? '' : 'Pick Leader, Follower or Both to continue.', submit)}
           picked={ROLE_CHOICES.find((c) => c.value === role)?.label ?? ''}
@@ -436,7 +463,7 @@ export const PosterBackAgain = ({ card, n, total, onGo, onNotNow }: { card: Card
 
 /** A page or a list that did not load: the one drawn screen for it. */
 export const CreamFailure = ({ off, retryId, onRetry, quiet, onQuiet }: { off?: boolean; retryId: string; onRetry: () => void; quiet: string; onQuiet: () => void }) => (
-  <CreamPage tags={{ '.foot > .btn': { 'data-testid': retryId } }} note={off ? <p className="hint" role="status">Trying again&hellip;</p> : null}>
+  <CreamPage tags={{ '.foot > .btn': { 'data-testid': retryId }, '.sub': { role: 'alert' } }} note={off ? <p className="hint" role="status">Trying again&hellip;</p> : null}>
     <Message title="That did not work" sub={STANDARD_FAILURE} main="Try again" onMain={() => { if (!off) onRetry(); }} quiet={quiet} onQuiet={onQuiet} />
   </CreamPage>
 );
@@ -524,7 +551,7 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
     const save = { busy, error: kept ? error : null, plain };
     const why = !photoUrl && (idle || stage === 'refused') ? 'Add a photo to continue.' : '';
     return (
-      <CreamPage onNotNow={frame.onNotNow} hide={hideFor(save)} note={<SaveNote {...save} />}>
+      <CreamPage onNotNow={frame.onNotNow} hide={[hideFor(save)]} note={<SaveNote {...save} />}>
         <FaceUploader
           value={photoUrl}
           send={send}

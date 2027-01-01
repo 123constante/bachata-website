@@ -15,7 +15,7 @@ vi.mock('@/lib/lazyWithRetry', async (orig) => {
   const real = await orig<typeof import('@/lib/lazyWithRetry')>();
   return {
     ...real,
-    safeDynamicImport: (load: () => Promise<unknown>) => (h.down && String(load).includes('MoreBeforeLeaving') ? Promise.reject(new Error('chunk down')) : real.safeDynamicImport(load)),
+    safeDynamicImport: (load: () => Promise<unknown>) => (h.down && /MoreBeforeLeaving|CreamMusts/.test(String(load)) ? Promise.reject(new Error('chunk down')) : real.safeDynamicImport(load)),
   };
 });
 vi.mock('@/integrations/supabase/rpcLoose', () => ({

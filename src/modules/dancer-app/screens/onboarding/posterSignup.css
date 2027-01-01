@@ -159,13 +159,14 @@
 .cream-signup > .cream-note:empty { display: none; }
 .cream-signup .cream-note > a { display: flex; align-items: center; justify-content: center; min-height: 44px; color: #151311; font-size: 14px; font-weight: 700; text-decoration: underline; }
 .cream-signup .cream-note > .btn { margin-bottom: 4px; }
-/* A drawn line that is not true right now: "No match" while searching, the list's name over no list, the standard failure beside the real one. */
-.cream-signup[data-hide~="nomatch"] > .hint, .cream-signup[data-hide~="nomatch"] > .btn.line, .cream-signup[data-hide~="label"] > .lbl, .cream-signup[data-hide~="line"] > .foot > .err { display: none; }
+.cream-signup [hidden] { display: none !important; }
 .cream-signup button:focus-visible, .cream-signup input:focus-visible, .cream-signup select:focus-visible { outline: 3px solid #151311; outline-offset: 2px; }
 .cream-signup .rows .chip { display: flex; align-items: center; }
 /* "Not now" has the corner: the count moves beside it. */
 .cream-signup:has(> .corner) > .count { right: 112px; }
 /* Photo: the shared uploader inside the drawn frame. */
 .cream-signup .cream-clear { margin-top: 46px; }
+/* Its main button stays on screen on a short phone, as before the cream look (P772). */
+.cream-signup:has(> .cream-face) > .foot { position: sticky; bottom: 0; z-index: 4; margin: auto -18px -18px; padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); background: #f2eadb; }
 .cream-signup .cream-actions { display: grid; gap: 10px; }
 .cream-signup .cream-face > [data-stage="idle"] > div:has(> div > [data-testid="face-live"]), .cream-signup .cream-face > [data-stage="idle"] > div:has(> div > [data-testid="face-empty"]) { display: none !important; }

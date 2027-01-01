@@ -54,10 +54,10 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await shot(page, '1-name');
       await page.getByLabel('First name').fill('Bartholomew-Alexander');
       await go(page);
-      await page.getByRole('button', { name: 'London' }).click();
+      await page.getByRole('radio', { name: 'London' }).click();
       await shot(page, '2-city');
       await go(page);
-      await page.getByRole('button', { name: 'Both' }).click();
+      await page.getByTestId('poster-lead-both').click();
       await shot(page, '3-lead');
       await go(page);
       await expect(page.getByTestId('poster-step')).toHaveText('4 of 7');
@@ -69,19 +69,19 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.getByRole('button', { name: /United Kingdom/ }).click();
       await shot(page, '5-country');
       await page.getByRole('button', { name: 'Continue' }).click();
-      await page.getByRole('button', { name: '3 years ago' }).click();
+      await page.getByTestId('poster-year').nth(3).click();
       // The same edge as the country question before it.
       expect((await page.getByTestId('onboarding-continue').boundingBox())!.x).toBeGreaterThanOrEqual(12);
       await shot(page, '6-years');
       await go(page);
-      await page.getByRole('button', { name: 'Yes, I am' }).click();
+      await page.getByTestId('poster-partner-yes').click();
       await shot(page, '7-partner');
       await go(page);
       await page.getByTestId('partner-details').fill('I practise on Tuesdays');
       await shot(page, '7b-ideal');
       // Phone Back: the yes or no, then forward again with the line kept.
       await page.goBack();
-      await expect(page.getByRole('button', { name: 'Yes, I am' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('poster-partner-yes')).toHaveAttribute('aria-checked', 'true');
       await go(page);
       await expect(page.getByTestId('partner-details')).toHaveValue('I practise on Tuesdays');
       await page.getByRole('button', { name: 'Continue' }).click();
@@ -111,10 +111,10 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await shot(page, '10-save-failed');
       state.saveDown = false;
       await page.getByRole('button', { name: /Continue|Try again/ }).click();
-      await expect(page.getByText('How long have you danced?')).toBeVisible();
+      await expect(page.getByTestId('poster-year').first()).toBeVisible();
       // Reload: only what is left, typed place kept.
       await page.reload();
-      await expect(page.getByText('How long have you danced?')).toBeVisible();
+      await expect(page.getByTestId('poster-year').first()).toBeVisible();
     });
   });
 }

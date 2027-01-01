@@ -70,11 +70,13 @@ const join = () => {
 const open = (profile: MyDancerEdit) => renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile } });
 /** What the questions after the four sent. */
 const saves = () => rpc.fn.mock.calls.filter((c) => c[0] === 'my_profile_finish_save_v2').map((c) => c[1].p_payload);
+/** The cream questions' one drawn line for a save that did not land. */
+const NOT_SAVED_CREAM = 'Something went wrong. Check your connection and try again.';
 const go = () => screen.getByTestId('onboarding-continue') as HTMLButtonElement;
 const why = () => screen.getByTestId('onboarding-why').textContent;
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
 const style = (name: string) => screen.getByRole('checkbox', { name });
-const yearRow = (label: string) => screen.getAllByTestId('poster-year').find((b) => b.textContent === label) as HTMLElement;
+const yearRow = (label: string) => screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-label') === label) as HTMLElement;
 const pill = (label: string) => screen.getByTestId(`partner-pill-${label}`);
 const save = () => screen.getByTestId('partner-sheet-continue') as HTMLButtonElement;
 const finished = () => screen.findByTestId('youre-in');
@@ -175,7 +177,7 @@ describe('years (question 5 or later)', () => {
     fail = async () => ({ data: null, error: { message: 'invalid_year' } });
     fireEvent.click(yearRow('1 year ago'));
     fireEvent.click(go());
-    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(NOT_SAVED);
+    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(NOT_SAVED_CREAM);
     expect(yearRow('1 year ago').getAttribute('aria-checked')).toBe('true');
   });
 });
@@ -219,7 +221,7 @@ describe('partner (the last must)', () => {
       fireEvent.change(await screen.findByTestId('partner-details'), { target: { value: 'Tuesdays' } });
       next();
     }
-    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED);
+    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED_CREAM);
     if (answer === 'yes') {
       expect((screen.getByTestId('partner-details') as HTMLInputElement).value).toBe('Tuesdays');
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));

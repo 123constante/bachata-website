@@ -233,7 +233,7 @@ describe('every answer step survives a reload', () => {
     fireEvent.click(screen.getAllByTestId('poster-year').find((b) => b.textContent === '3 years ago') as HTMLElement);
     reload(r.backend);
     await screen.findAllByTestId('poster-year');
-    expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.textContent).toBe('3 years ago');
+    expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.getAttribute('aria-label')).toBe('3 years ago');
   });
 
   it('partner: yes, and what was typed on "Your ideal partner"', async () => {

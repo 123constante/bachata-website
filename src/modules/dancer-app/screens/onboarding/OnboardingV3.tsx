@@ -1,9 +1,9 @@
-import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams, type NavigateFunction } from 'react-router-dom';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ChevronLeft } from 'lucide-react';
 import { AREA_PATHS } from '@/lib/areaPaths';
-import { lazyWithRetry } from '@/lib/lazyWithRetry';
+import { lazyWithRetry, safeDynamicImport } from '@/lib/lazyWithRetry';
 import { APP_HOME_PATH, RESUME_PARAM, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel, resumeHref, resumeNotNow, resumeOnSignInActive } from '@/lib/accountRouting';
 import { Card } from '@/modules/organiser/ui';
 import { diffDelta } from '../../api/delta';
@@ -20,6 +20,7 @@ import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
 import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, creamCard, partnerDelta, partnerDraftFrom, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
+import type { CreamMustsProps } from './CreamMusts';
 import { PosterFrame, PosterLoading } from './PosterFrame';
 import { CreamFailure, PosterBio, PosterCity, PosterLead, PosterBackAgain, PosterName, PosterPhoto, type CreamFrame } from './PosterSteps';
 import { countPhoto } from '../photo/photoCount';
@@ -63,8 +64,20 @@ import { journeyOn, markPending, markVisit, openJourney } from '@/modules/teache
 /** The end of the short join. On demand, like the questions before it: /app's first load is budgeted. */
 const JoinedScreen = lazyWithRetry(() => import('@/modules/setup-profile/YoureIn').then((m) => ({ default: m.YoureIn })));
 
-/** Country, year, partner, WhatsApp: the must-answer questions after the photo. On demand, for the same budget. */
-const CreamMusts = lazyWithRetry(() => import('./CreamMusts').then((m) => ({ default: m.CreamMusts })));
+/** Country, year, partner, WhatsApp: the must-answer questions after the photo. On demand, for the same budget; a file that does not download says so (onFailed). */
+const Musts = (props: CreamMustsProps) => {
+  const [View, setView] = useState<ComponentType<CreamMustsProps> | null>(null);
+  const { onFailed } = props;
+  useEffect(() => {
+    let live = true;
+    safeDynamicImport(() => import('./CreamMusts')).then(
+      (m) => { if (live) setView(() => m.CreamMusts); },
+      () => { if (live) onFailed(); },
+    );
+    return () => { live = false; };
+  }, [onFailed]);
+  return View ? <View {...props} /> : <PosterLoading />;
+};
 
 /** Every screen here: the join's four, and the older cards' own. */
 type AnyStep = PosterStep | StepV3;
@@ -317,7 +330,6 @@ const OnboardingV3 = () => {
   const onReadFailed = useCallback(() => setReadFailed(true), []);
   /** Poster: the must-answer questions are behind them (or their list did not load: BeforeLeaving decides, as before). */
   const [mustsOver, setMustsOver] = useState(false);
-  const onMustsOver = useCallback(() => setMustsOver(true), []);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
   // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
   const finishRecorded = useRef(false);
@@ -342,6 +354,9 @@ const OnboardingV3 = () => {
     setAsked(true);
     if (!finished) setLeaving(true);
   }, [done]);
+  const onMustsOver = useCallback(() => setMustsOver(true), []);
+  /** The musts are answered: on to the ones that can be skipped, or straight to the end. */
+  const onMustsDone = useCallback((more: boolean) => (more && !requiredOnly ? setMustsOver(true) : askedOver(true)), [requiredOnly, askedOver]);
   const rereadQuestions = () => {
     qc.removeQueries({ queryKey: ['profile-finish-more'] });
     setReadFailed(false);
@@ -548,10 +563,8 @@ const OnboardingV3 = () => {
   const questionsTarget = organiserFirst ? organiserSetup : end;
   if (!asked && !mustsOver && poster && (leaving || done) && profile) {
     return (
-      <section data-testid="onboarding-more" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <Suspense fallback={<PosterLoading />}>
-          <CreamMusts profile={profile} before={before} target={questionsTarget} everyExtra={everyExtra} onDone={onMustsOver} onLeave={() => askedOver(false)} onFailed={askedBy !== 'signin' ? onReadFailed : onMustsOver} />
-        </Suspense>
+      <section className={`${WRAP} mx-auto max-w-[520px]`}>
+        <Musts profile={profile} before={before} target={questionsTarget} everyExtra={everyExtra} onDone={onMustsDone} onLeave={() => askedOver(false)} onFailed={askedBy !== 'signin' ? onReadFailed : onMustsOver} />
       </section>
     );
   }
