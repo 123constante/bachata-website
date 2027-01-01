@@ -7,7 +7,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Building2, ChevronLeft, ChevronRight, X as XIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { supabase } from '@/integrations/supabase/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import {
@@ -19,6 +18,7 @@ import {
   fetchPublicVenue,
   type PublicVenue,
 } from '@/services/venuePublicService';
+import { fetchVenueUpcomingEvents } from '@/services/venueUpcomingService';
 import { buildVenueJsonLd } from '@/lib/buildVenueJsonLd';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { parseVenueVideoUrl } from '@/lib/parseVenueVideoUrl';
@@ -234,6 +234,9 @@ export function buildVenueImageModel(
   };
 }
 
+/** The read's own rule: ended rows go, still running ones stay. */
+const stillOn = (e: VenueWhatsOnEvent) => !e.instance_end || Date.parse(e.instance_end) > Date.now();
+
 // ============================================================
 // Inline lightbox - fullscreen photo viewer
 // ============================================================
@@ -369,12 +372,11 @@ const VenueEntity = () => {
     buildPath: (s) => '/venue-entity/' + s,
   });
 
-  // Defer the secondary "what's on" query until AFTER hydration. It isn't
-  // dehydrated by the loader, so firing it during hydration produces a setState
-  // mid-hydration (React #422 "received an update before it finished hydrating")
-  // that cascades to #418 on /venue-entity/:id under SSR. Gating on `mounted`
-  // keeps the server + first client render identical (events undefined), then it
-  // fetches client-side. Primary venue content is already dehydrated + SSR'd.
+  // The loader dehydrates the "what's on" rows (links in the server HTML), so the
+  // server and first client render both have them. Cached HTML can be a day old, so
+  // everything that depends on the time waits for `mounted` (else React #418). The
+  // query is also off until then: a fetch mid-hydration is React #422. Once on, rows
+  // older than staleTime are read again.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -386,19 +388,7 @@ const VenueEntity = () => {
   } = useQuery({
     queryKey: ['venue-upcoming-events', id, fromEventId, fromOccurrenceId],
     queryFn: async () => {
-      const now = new Date().toISOString();
-      const sixtyDaysLater = new Date(
-        Date.now() + 60 * 86400000,
-      ).toISOString();
-      const { data, error } = await supabase.rpc('calendar_events_dto' as never, {
-        p_from: now,
-        p_to: sixtyDaysLater,
-        p_city_id: null,
-        p_venue_id: id,
-      } as never);
-      // Throw, or the failure is cached as a successful empty list.
-      if (error) throw error;
-      const rows = (data as VenueWhatsOnEvent[] | null) ?? [];
+      const rows = await fetchVenueUpcomingEvents(id!);
       const filtered = fromOccurrenceId
         ? rows.filter((r) => r.occurrence_id !== fromOccurrenceId)
         : fromEventId
@@ -409,7 +399,14 @@ const VenueEntity = () => {
     enabled: mounted && !!id && !!venue,
   });
 
-  const events = eventsData?.list;
+  // After mount, drop rows that have ended since the HTML was made (the read's own
+  // rule: still running counts). Matters until the re-read lands, or if it fails.
+  const shownData = useMemo(() => {
+    if (!mounted || !eventsData) return eventsData;
+    return { all: eventsData.all.filter(stillOn), list: eventsData.list.filter(stillOn) };
+  }, [eventsData, mounted]);
+
+  const events = shownData?.list;
 
   // No useSeo() here: VenueEntity renders only under app/routes/venue-entity.tsx,
   // which wraps in InitialVisiblePageTransition and so sets RouteOwnsHeadContext --
@@ -448,7 +445,7 @@ const VenueEntity = () => {
   const eventsFailed = !eventsData && (eventsError || eventsFetchStatus === 'paused');
   // Hero + lightbox only: real photos, else earliest upcoming event poster.
   // Unfiltered rows so a visit from the only event still finds its flyer.
-  const { heroPhotos, jsonLdImage, isFlyerFallback } = buildVenueImageModel(photos, eventsData?.all);
+  const { heroPhotos, jsonLdImage, isFlyerFallback } = buildVenueImageModel(photos, shownData?.all);
   const capacityLabel =
     venue?.capacity != null
       ? venue.capacity <= 80
@@ -458,12 +455,13 @@ const VenueEntity = () => {
         : 'Large'
       : null;
   const tonightEvent = useMemo(() => {
+    if (!mounted) return undefined;
     const todayKey = londonDateKey(new Date());
     // instance_start is London wall-clock text — its leading date part IS the
     // London calendar day. Parsing it as UTC rolled 23:00–23:59 starts onto
     // the next day during BST.
     return (events ?? []).find((e) => (e.instance_start ?? '').slice(0, 10) === todayKey);
-  }, [events]);
+  }, [events, mounted]);
 
   // ----------------------------------------------------------
   // Loading
@@ -553,7 +551,7 @@ const VenueEntity = () => {
   // Opening hours always show. Only a successful, unfiltered, empty read may
   // also say there is nothing on.
   const showHoursFallback =
-    !!eventsData && eventsData.all.length === 0;
+    !!shownData && shownData.all.length === 0;
   const stations = venueStations(venue.transport_json);
   const accessNote = accessText(venue);
   const videos = [...new Set(venue.video_urls ?? [])].filter((u) => parseVenueVideoUrl(u));

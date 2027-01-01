@@ -53,9 +53,6 @@
     "get_organiser_last_event_dates_v1": 1,
     "get_organiser_next_event_dates": 1
   },
-  "src/pages/VenueEntity.tsx": {
-    "calendar_events_dto": 1
-  },
   "src/services/venuePublicService.ts": {
     "get_public_venues_list_v4": 1
   },
