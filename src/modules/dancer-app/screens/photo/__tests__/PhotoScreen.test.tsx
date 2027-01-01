@@ -211,12 +211,15 @@ describe('"Saving" always ends', () => {
     ['save', 20_000, /^Your photo uploaded but we could not save it to your profile\./],
   ] as const)('%s never answers: the failed words after the limit; it lands late: no redirect, and Try again does not send it twice', async (step, ms, words) => {
     let land = () => {};
+    let asked = false;
     const real = flowOf()[step] as (...a: unknown[]) => Promise<unknown>;
-    (flowOf() as unknown as Record<string, unknown>)[step] = (...a: unknown[]) => new Promise((ok) => { land = () => void real(...a).then(ok); });
+    (flowOf() as unknown as Record<string, unknown>)[step] = (...a: unknown[]) => new Promise((ok) => { asked = true; land = () => void real(...a).then(ok); });
     const r = await open();
     await toPreview();
     vi.useFakeTimers();
     fireEvent.click(use());
+    // The limit starts when the step is asked; a busy runner asks late, so wait for that before moving time.
+    await act(async () => { await vi.waitFor(() => expect(asked).toBe(true), { timeout: 4000 }); });
     await act(async () => { await vi.advanceTimersByTimeAsync(ms - 1000); });
     expect(use().textContent).toBe('Saving\u2026');
     await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
