@@ -16,7 +16,7 @@ export default defineConfig({
     react(),
   ],
   resolve: { alias: { '@': path.join(root, 'src') } },
-  css: { postcss: { plugins: [(await import('tailwindcss')).default({ ...(await import('../../tailwind.config.ts')).default, content: [path.join(root, 'src/**/*.{ts,tsx}'), path.join(here, '*.tsx')] }), (await import('autoprefixer')).default()] } },
+  css: { postcss: { plugins: [(await import('tailwindcss')).default({ ...(await import('tailwindcss/loadConfig.js')).default(path.join(root, 'tailwind.config.ts')), content: [path.join(root, 'src/**/*.{ts,tsx}'), path.join(here, '*.tsx')] }), (await import('autoprefixer')).default()] } },
   define: {
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
     'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': '"mockup"',
