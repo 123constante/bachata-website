@@ -79,6 +79,7 @@ const mockClient: Record<string, unknown> = new Proxy(
       if (prop === 'from') return query;
       // getSupabase (rpcLoose) refuses a client without `auth`.
       if (prop === 'auth') return {};
+      if (prop === 'then') return undefined; // awaiting the client is not a loader call
       if (prop === 'rpc') return (name: string) => Promise.resolve(rpcs[name] ?? { data: [], error: null });
       unmocked.add(prop);
       return undefined;
