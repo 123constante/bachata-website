@@ -39,7 +39,7 @@ const wrap = (ui: React.ReactNode, path = '/') => (
 );
 
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); auth.user = null; gate.admin = true; gate.signedIn = true; });
+beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); auth.user = null; gate.admin = true; gate.signedIn = true; });
 
 describe('flag', () => {
   it('ships off and routes are gated by it', async () => {
@@ -86,7 +86,9 @@ describe('claim page', () => {
     render(at());
     expect(await screen.findByText('Is this you?')).toBeTruthy();
     expect(screen.getByTestId('claim-name').textContent).toContain('Ana Ruiz');
-    expect(screen.getByRole('link', { name: /Sign in/ }).getAttribute('href')).toContain('returnTo=%2Fclaim%2Fteacher-link%2Fabc');
+    fireEvent.click(screen.getByRole('button', { name: 'This is me' }));
+    expect(api.redeem).not.toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'I already have an account' }).getAttribute('href')).toContain('returnTo=%2Fclaim%2Fteacher-link%2Fabc');
   });
   it('signed in: This is me redeems', async () => {
     auth.user = { id: 'u', email: 'a@b.co' };
@@ -95,18 +97,19 @@ describe('claim page', () => {
     render(at());
     fireEvent.click(await screen.findByRole('button', { name: 'This is me' }));
     await waitFor(() => expect(api.redeem).toHaveBeenCalledWith('abc'));
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', { replace: true }));
   });
   it('hunt_w3_b90_fixed: peek used, signed out: sign in with the way back', async () => {
     api.peek.mockResolvedValue({ status: 'used', displayName: null });
     render(at());
     expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toMatch(/^\/auth\?mode=signin&returnTo=%2Fclaim%2Fteacher-link%2F/);
-    expect(screen.queryByTestId('claim-dead')).toBeNull();
+    expect(screen.queryByText('Link not working')).toBeNull();
   });
   it.each(['expired', 'revoked', 'invalid'])('peek %s shows the dead-link copy', async (status) => {
     api.peek.mockResolvedValue({ status, displayName: null });
     render(at());
-    expect((await screen.findByTestId('claim-dead')).textContent).toContain('Ask the person who sent it for a new one.');
+    expect(await screen.findByText('Link not working')).toBeTruthy();
+    expect(screen.getByText('Ask the person who sent it for a new one.')).toBeTruthy();
   });
   it('email_unproven asks for the code', async () => {
     auth.user = { id: 'u', email: 'a@b.co' };
@@ -130,7 +133,7 @@ describe('claim page', () => {
     api.redeem.mockResolvedValue({ status: 'rate_limited', ok: false, profileId: null });
     render(at());
     fireEvent.click(await screen.findByRole('button', { name: 'This is me' }));
-    expect(await screen.findByText(/Too many tries/)).toBeTruthy();
+    expect(await screen.findByText('Try again in an hour.')).toBeTruthy();
   });
   it('already_linked ok:false explains and does not navigate', async () => {
     auth.user = { id: 'u', email: 'a@b.co' };
@@ -138,7 +141,8 @@ describe('claim page', () => {
     api.redeem.mockResolvedValue({ status: 'already_linked', ok: false, profileId: null });
     render(at());
     fireEvent.click(await screen.findByRole('button', { name: 'This is me' }));
-    expect(await screen.findByText('Your account already has a profile. Ask the person who sent the link.')).toBeTruthy();
+    expect(await screen.findByText('Your account already has a profile.')).toBeTruthy();
+    expect(screen.getByText('Ask the person who sent the link.')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
   });
   it('already_linked ok:true goes to the area', async () => {
@@ -147,21 +151,21 @@ describe('claim page', () => {
     api.redeem.mockResolvedValue({ status: 'already_linked', ok: true, profileId: 'p' });
     render(at());
     fireEvent.click(await screen.findByRole('button', { name: 'This is me' }));
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', { replace: true }));
   });
   it('signed-in owner on a used link is sent to their area', async () => {
     auth.user = { id: 'u', email: 'a@b.co' };
     api.peek.mockResolvedValue({ status: 'used', displayName: 'Ana' });
     api.redeem.mockResolvedValue({ status: 'already_linked', ok: true, profileId: 'p' });
     render(at());
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', { replace: true }));
   });
   it('signed-in non-owner on a used link sees dead copy', async () => {
     auth.user = { id: 'u', email: 'a@b.co' };
     api.peek.mockResolvedValue({ status: 'used', displayName: 'Ana' });
     api.redeem.mockResolvedValue({ status: 'used', ok: false, profileId: null });
     render(at());
-    expect(await screen.findByTestId('claim-dead')).toBeTruthy();
+    expect(await screen.findByText('Link not working')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
   });
   it('no 6-digit promise in the copy', async () => {

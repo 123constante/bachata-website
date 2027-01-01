@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createBrowserRouter } from 'react-router-dom';
+import { Link, RouterProvider, createBrowserRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ user: { id: 'u1', email: 'a@b.co' }, loose: vi.fn(), rpc: vi.fn(), answers: {} as Record<string, unknown>, details: {} as Record<string, unknown> }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready', retryAuth: vi.fn(), signOut: vi.fn() }) }));
@@ -30,7 +30,7 @@ const sent = (fn: string, arg: string) => h.loose.mock.calls.filter(([n]) => n =
 const lessons = () => sent('my_teacher_lessons_save_v1', 'p_patch');
 const contacts = () => sent('my_profile_finish_save_v2', 'p_payload');
 const person = (over: Partial<MyDancerEdit>) => setFakeBackend(createFakeBackend({ profile: makeProfile({ profile_id: PID, whatsapp: '+44 7700 900123', instagram: null, ...over }) }));
-const Details = () => <><h1>details page</h1><TeacherProfilePage /></>;
+const Details = () => <><h1>details page</h1><Link to="/account/t/lessons">to the lessons</Link><TeacherProfilePage /></>;
 const open = (path = '/account/t/lessons') => {
   window.history.pushState(null, '', path);
   const router = createBrowserRouter([{ path: '/account/t/lessons', element: <LessonsPage /> }, { path: '/account/t/details', element: <Details /> }]);
@@ -61,7 +61,7 @@ afterEach(() => { cleanup(); setFakeBackend(null); teacherDancer(false); });
 describe('from the teacher details', () => {
   it('each screen saves its own answers, the saved WhatsApp is reused, and it ends on the details page', async () => {
     open('/account/t/details');
-    fireEvent.click(await screen.findByTestId('lessons'));
+    fireEvent.click(await screen.findByText('to the lessons'));
     await heading('Private lessons?');
     fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');
     await screen.findByRole('checkbox', { name: 'Couple' }); expect(step()).toBe('p1');
@@ -69,8 +69,9 @@ describe('from the teacher details', () => {
     await priceBox(); expect(step()).toBe('p2');
     tap('Continue');
     await heading('How do students ask?');
-    expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+44 7700 900123');
+    expect(screen.queryByTestId('ask-whatsapp-value')).toBeNull();
     fireEvent.click(screen.getByTestId('ask-whatsapp'));
+    expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+44 7700 900123');
     expect(screen.queryByRole('textbox')).toBeNull();
     tap('Continue');
     await heading('details page');
@@ -78,28 +79,29 @@ describe('from the teacher details', () => {
     expect(contacts()).toEqual([]);
     expect(sessionStorage.getItem(LESSONS_DRAFT_KEY)).toBeNull();
   });
-  it('the old boxes give way only when the server has the new answers and the switch is on', async () => {
+  // The list of Edit details (areas/shared) says what these screens saved.
+  const row = async () => (await screen.findByRole('button', { name: /^Private lessons/ })).textContent;
+  it('the list reads the new answers only when the server has them and the switch is on', async () => {
+    h.details = { ...NEW_KEYS, offers_private: true, private_lesson_types: ['Solo'] };
     open('/account/t/details');
-    expect(await screen.findByTestId('lessons')).toBeTruthy();
-    expect(screen.queryByTestId('in-private_lesson_types')).toBeNull();
-    expect(screen.getByTestId('styles')).toBeTruthy();
+    expect(await row()).toContain('Not finished');
     cleanup(); h.details = { offers_private: true, private_lesson_types: ['Solo'] };
     open('/account/t/details');
-    expect(await screen.findByTestId('in-private_lesson_types')).toBeTruthy();
-    expect(screen.queryByTestId('lessons')).toBeNull();
-    cleanup(); h.details = { ...NEW_KEYS }; teacherDancer(false);
+    expect(await row()).toContain('Yes');
+    cleanup(); h.details = { ...NEW_KEYS, offers_private: true }; teacherDancer(false);
     open('/account/t/details');
-    expect(await screen.findByTestId('in-private_travel_distance')).toBeTruthy();
+    expect(await row()).toContain('Yes');
   });
   it.each<[string, object, string]>([
-    ['nothing yet', {}, 'Not added yet'],
-    ['said no', { offers_private: false }, 'You said you do not give private lessons.'],
-    ['no price', { offers_private: true, private_lesson_types: ['Couple'] }, 'Ask for price'],
-    ['a price', { offers_private: true, private_lesson_types: ['Couple'], from_price_gbp: 60 }, 'From \u00A360'],
+    ['nothing yet', {}, 'Not added'],
+    ['said no', { offers_private: false }, 'No, not now'],
+    ['begun', { offers_private: true, private_lesson_types: ['Couple'] }, 'Not finished'],
+    ['all of it', { offers_private: true, private_lesson_types: ['Couple'], private_lesson_locations: ['Online'], ask_choice: 'whatsapp' }, 'Yes'],
   ])('the row says what is saved: %s', async (_, over, want) => {
     h.details = { ...NEW_KEYS, ...over };
+    h.answers.my_dancer_edit_v1 = ok({ profile_id: PID, first_name: 'Ana', avatar_url: null, based_city_id: null, favorite_styles: [], whatsapp: '+44 7700 900123' });
     open('/account/t/details');
-    expect((await screen.findByTestId('lessons')).textContent).toContain(want);
+    expect(await row()).toContain(want);
   });
 });
 
@@ -112,7 +114,7 @@ describe('on its own address', () => {
   it('Back while a save runs: the late answer does not move the person again', async () => {
     let answer: (v: unknown) => void = () => undefined;
     open('/account/t/details');
-    fireEvent.click(await screen.findByTestId('lessons'));
+    fireEvent.click(await screen.findByText('to the lessons'));
     await heading('Private lessons?');
     h.answers.my_teacher_lessons_save_v1 = new Promise((r) => { answer = r; });
     fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');
@@ -166,7 +168,7 @@ describe('on its own address', () => {
     open(); await heading('Private lessons?');
     fireEvent.click(screen.getByTestId('private-yes')); tap('Continue');
     await screen.findByText(/Your teacher page is switched off/);
-    expect(screen.getByRole('button', { name: 'Message us' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Message us/ }).getAttribute('href')).toContain('wa.me');
   });
   it('Back goes one screen back and keeps the ticks; from the first it goes to the details', async () => {
     h.details = { ...NEW_KEYS, offers_private: true };

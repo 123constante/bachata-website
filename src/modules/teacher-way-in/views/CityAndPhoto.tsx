@@ -3,7 +3,7 @@ import { cloneElement, useEffect, useState, type ReactElement, type ReactNode } 
 import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
-import { readPosterDraft, writePosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
+import { cityDraft } from '../draft';
 import { JoinErr, JoinGo, JoinQuiet, TeachJoinShell } from './TeachJoinShell';
 import { MessageUs } from './JoinScreens';
 
@@ -17,9 +17,9 @@ const toCities = (data: unknown): City[] => (Array.isArray(data) ? data : []).fl
 type Common = { n?: number | string; busy: boolean; extra?: ReactNode; onBack?: () => void };
 
 /** The typed search and the pick are kept over a reload, for this account only. */
-export const TeachCity = ({ n, busy, extra, saved, uid, onSubmit, onBack }: Common & { saved: { id: string; name: string } | null; uid: string; onSubmit: (cityId: string) => void }) => {
+export const TeachCity = ({ n, busy, problem, saved, uid, onSubmit, onBack }: Omit<Common, 'extra'> & { /** What went wrong. again = send the pick once more, the same as Next. */ problem: (again: () => void) => ReactNode; saved: { id: string; name: string } | null; uid: string; onSubmit: (cityId: string) => void }) => {
   const base = saved?.id ?? null;
-  const [kept] = useState(() => readPosterDraft(uid, 'city', base));
+  const [kept] = useState(() => cityDraft.read(uid, base));
   const [query, setQuery] = useState(kept?.query ?? '');
   const [pick, setPick] = useState<City | null>(kept ? kept.pick : saved);
   const [found, setFound] = useState<City[] | 'failed' | null>(null);
@@ -29,8 +29,9 @@ export const TeachCity = ({ n, busy, extra, saved, uid, onSubmit, onBack }: Comm
     setQuery(q);
     setPick(c);
     setWrong(false);
-    writePosterDraft(uid, 'city', { query: q, pick: c }, base);
+    cityDraft.write(uid, base, { query: q, pick: c });
   };
+  const send = () => (pick ? onSubmit(pick.id) : setWrong(true));
   const choosing = !pick;
   useEffect(() => {
     if (!choosing) return;
@@ -50,7 +51,7 @@ export const TeachCity = ({ n, busy, extra, saved, uid, onSubmit, onBack }: Comm
   return (
     <TeachJoinShell
       bar="About you" n={n} onBack={onBack} big="Where do you live?"
-      foot={<><JoinGo onClick={() => (pick ? onSubmit(pick.id) : setWrong(true))} disabled={busy}>Next</JoinGo><MessageUs href={dancerMessageUsUrl(ADD_CITY_MESSAGE)} /></>}
+      foot={<><JoinGo onClick={send} disabled={busy}>Next</JoinGo><MessageUs href={dancerMessageUsUrl(ADD_CITY_MESSAGE)} /></>}
     >
       {pick ? (
         <div>
@@ -86,7 +87,7 @@ export const TeachCity = ({ n, busy, extra, saved, uid, onSubmit, onBack }: Comm
       )}
       <p className="tj-small">Town not in the list? Pick the nearest city for now. You can change it later.</p>
       <JoinErr>{wrong ? 'Choose your city.' : null}</JoinErr>
-      {extra}
+      {problem(send)}
     </TeachJoinShell>
   );
 };

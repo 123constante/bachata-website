@@ -132,6 +132,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // The last person the listener named. A ref, so it outlives a retry of the effect below.
   const knownUserId = useRef<string | null>(null);
   const firstUserId = useRef<string | null>(null);
+  // True while "sign out of all devices" may refresh: a REFUSED refresh makes supabase-js emit
+  // SIGNED_OUT at once, and `user` must not turn null before the leave step (audit H10).
+  const holdSignedOut = useRef(false);
 
   useEffect(() => {
     // All of the ordering, deadline and status logic lives in
@@ -150,6 +153,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const handle = startAuthResolution<Session>({
       getClient: getSupabase,
       onSession: (next) => {
+        if (!next && holdSignedOut.current) return; // signOut's step 4 emits it again
         // signinHint: a resolved session keeps the cross-subdomain note in step
         // (set when signed in; cleared on a null session only where the session lives).
         if (flags.signinHint) syncSignedInHint(next);
@@ -266,34 +270,39 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
      * D6: an ordinary sign-out is THIS device only (scope "local"); `everywhere` is global. */
     const scope = opts?.everywhere ? "global" : "local";
     const accessToken = session?.access_token;
-    let capped = false; // past the cap: a late retry could sign out whoever signed in since
+    let outOfTime = false;
     const revoke = async (): Promise<boolean> => {
-      if (!accessToken) return true; // no session to revoke
+      if (!accessToken) return scope === "local"; // no session to revoke; `everywhere` proved nothing
       try {
-        const attempt = async (token: string) => {
-          const { error } = await supabase.auth.admin.signOut(token, scope);
-          // 401/403/404: this token's session or user is already gone server-side (supabase-js treats them so too).
-          const status = (error as { status?: number } | null)?.status;
-          return { ok: !error, gone: status === 401 || status === 403 || status === 404 };
-        };
-        const first = await attempt(accessToken);
-        if (first.ok) return true;
-        if (!first.gone) return false;
-        if (scope === "local") return true;
-        // Everywhere: a refused token (e.g. expired) says nothing about the OTHER devices. Refresh, retry once.
-        if (capped) return false;
-        const { data } = await supabase.auth.refreshSession();
-        const fresh = data.session;
-        if (capped || !fresh || fresh.user.id !== session?.user.id) return false;
-        return (await attempt(fresh.access_token)).ok;
+        const { error } = await supabase.auth.admin.signOut(accessToken, scope);
+        if (!error) return true;
+        // 401/403/404: this token was refused. NOT proof the session is gone: an expired access
+        // token gets the same answer. `everywhere` asks once more with a fresh token.
+        const status = (error as { status?: number }).status;
+        if (scope === "local" || (status !== 401 && status !== 403 && status !== 404)) return false;
+        if (outOfTime) return false;
+        holdSignedOut.current = true;
+        // getSession() already refreshes an EXPIRED session; refreshSession() on top of that would
+        // refresh twice, so it is only for a stored token that still is the refused one.
+        const stored = await supabase.auth.getSession();
+        if (stored.error || outOfTime) return false;
+        const { data, error: refused } =
+          stored.data.session && stored.data.session.access_token !== accessToken ? stored : await supabase.auth.refreshSession();
+        const fresh = data?.session;
+        // Out of time: whoever signs in next must not be revoked by a late retry. Another person's
+        // session (another tab swapped accounts) is not ours to end.
+        if (refused || !fresh || outOfTime || fresh.user.id !== session?.user.id) return false;
+        const retry = await supabase.auth.admin.signOut(fresh.access_token, scope);
+        return !retry.error;
       } catch {
         return false;
       }
     };
     const revoked = await Promise.race([
       revoke(),
-      new Promise<boolean>((done) => setTimeout(() => { capped = true; done(false); }, SIGN_OUT_SERVER_WAIT_MS)),
+      new Promise<boolean>((done) => setTimeout(() => done(false), SIGN_OUT_SERVER_WAIT_MS)),
     ]);
+    outOfTime = true;
 
     // B2: shared-session switch on, this ends the session on every subdomain too (bc_out=1, bc_sess*
     // gone) so www does not sign back in from its local copy. Switch off: a no-op. Never throws.
@@ -308,6 +317,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     }
 
+    holdSignedOut.current = false;
     try {
       const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) return "failed";

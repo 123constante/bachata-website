@@ -7,6 +7,9 @@
 }
 /* A page of its own: the cream runs to the bottom of the screen, also where the site's bar is shown over it. */
 .tj-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: #f2eadb; }
+/* Under the site's own bar (one row on a set-up screen, two otherwise): the button stays on the first screen. */
+.tj-page.tj-under { min-height: calc(100vh - 106px); min-height: calc(100svh - 106px); }
+.tj-page.tj-under-one { min-height: calc(100vh - 60px); min-height: calc(100svh - 60px); }
 .tj p, .tj h1, .tj h2 { margin: 0; font-family: inherit; color: inherit; }
 .tj *, .tj *::before { box-sizing: border-box; }
 .tj .tj-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; }

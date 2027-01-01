@@ -86,6 +86,65 @@ export type TeachAnswers = {
 };
 export const NO_ANSWERS: TeachAnswers = { steps: null, at: 0, name: null, years: null, styles: null, priv: null, dyear: null, partner: null, dup: null, notMe: false, done: null };
 
+/** The city search being typed and the pick (views/CityAndPhoto), for this account and over this saved city only. Cleared at sign-out. */
+const CITY_DRAFT_KEY = 'teach.city';
+type CityDraft = { query: string; pick: { id: string; name: string } | null };
+export const cityDraft = {
+  read(uid: string, base: string | null): CityDraft | null {
+    try {
+      const k = JSON.parse(sessionStorage.getItem(CITY_DRAFT_KEY) ?? 'null') as (CityDraft & { uid: string; base: string | null }) | null;
+      if (!k || k.uid !== uid || k.base !== base || typeof k.query !== 'string') return null;
+      if (k.pick && (typeof k.pick.id !== 'string' || typeof k.pick.name !== 'string')) return null;
+      return { query: k.query, pick: k.pick ?? null };
+    } catch {
+      return null;
+    }
+  },
+  write(uid: string, base: string | null, { query, pick }: CityDraft): void {
+    try { sessionStorage.setItem(CITY_DRAFT_KEY, JSON.stringify({ uid, base, query, pick })); } catch { /* blocked storage: kept on the screen only */ }
+  },
+  clear(): void {
+    try { sessionStorage.removeItem(CITY_DRAFT_KEY); } catch { /* nothing kept */ }
+  },
+};
+
+/** The invite or claim link whose button was tapped signed out: coming back signed in, the claim runs without a second tap. */
+const INVITE_TAP_KEY = 'teach.tap';
+const tappedLinks = (): string[] => {
+  try {
+    const kept: unknown = JSON.parse(sessionStorage.getItem(INVITE_TAP_KEY) ?? '[]');
+    return Array.isArray(kept) ? kept.filter((l) => typeof l === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+const keepTapped = (links: string[]) => { try { sessionStorage.setItem(INVITE_TAP_KEY, JSON.stringify(links)); } catch { /* blocked storage: one more tap */ } };
+/** Several links can be open in one tab: each keeps its own tap. */
+export const inviteTap = {
+  has: (link: string): boolean => tappedLinks().includes(link),
+  add: (link: string): void => keepTapped([...tappedLinks().filter((l) => l !== link), link]),
+  drop: (link: string): void => { if (inviteTap.has(link)) keepTapped(tappedLinks().filter((l) => l !== link)); },
+};
+
+/** The last step of a class invite, for this account and this invite only. */
+const CLASS_DRAFT_KEY = 'teach.class';
+type ClassDraft = { first: string; surname: string; levels: string[] };
+export const classDraft = {
+  read(uid: string, link: string): ClassDraft | null {
+    try {
+      const k = JSON.parse(sessionStorage.getItem(CLASS_DRAFT_KEY) ?? 'null') as (ClassDraft & { uid: string; link: string }) | null;
+      if (!k || k.uid !== uid || k.link !== link || typeof k.first !== 'string' || typeof k.surname !== 'string' || !Array.isArray(k.levels)) return null;
+      return { first: k.first, surname: k.surname, levels: k.levels.filter((l) => typeof l === 'string') };
+    } catch {
+      return null;
+    }
+  },
+  write(uid: string, link: string, draft: ClassDraft): void {
+    try { sessionStorage.setItem(CLASS_DRAFT_KEY, JSON.stringify({ uid, link, ...draft })); } catch { /* blocked storage: kept on the screen only */ }
+  },
+  clear(): void { try { sessionStorage.removeItem(CLASS_DRAFT_KEY); } catch { /* nothing kept */ } },
+};
+
 /** Cleared at sign-out: lib/personScopedStorage holds the same words. */
 export const TEACH_DRAFT_KEY = 'teach.draft';
 export const TEACH_QUESTIONS_PATH = '/teach/questions';

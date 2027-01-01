@@ -60,6 +60,9 @@ const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
   'dancer_app_entered', // dancer app Home: the once-per-session entered event
   'teach.state', // teacher-way-in/teachState: the typed name, email and words on /teach
   'teach.draft', // teacher-way-in/draft: the hand-off to /teach/questions
+  'teach.city', // teacher-way-in/draft CITY_DRAFT_KEY: the city search being typed on /teach/questions
+  'teach.tap', // teacher-way-in/draft INVITE_TAP_KEY: the invite or claim link whose button was tapped before the email step
+  'teach.class', // teacher-way-in/draft CLASS_DRAFT_KEY: the names and levels being typed on a class invite
   'teach.lessons', // teacher-way-in/lessonsDraft: the private lessons answers being typed in the teacher area
   'teach.rows', // areas/shared/rowDraft: the one detail, or the profile check, being typed in the teacher or DJ area
   'auth_code_step_v1', // lib/codeStep CODE_STEP_KEY (literal: no auth imports in this module)

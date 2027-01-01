@@ -68,14 +68,20 @@ export async function ensureMyProfile(): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** "2026-11-26" (or a timestamp starting with it) -> "Thursday 26 November". */
-export function longDay(iso: string | null): string {
+/** "2026-11-26" (or a timestamp starting with it) -> "Thu 26 Nov". */
+export function shortDay(iso: string | null): string {
   const m = iso ? /^(\d{4})-(\d{2})-(\d{2})/.exec(iso) : null;
   if (!m) return '';
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
   const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { ...o, timeZone: 'UTC' }).format(d);
-  return `${f({ weekday: 'long' })} ${f({ day: 'numeric' })} ${f({ month: 'long' })}`;
+  return `${f({ weekday: 'short' })} ${f({ day: 'numeric' })} ${f({ month: 'short' })}`;
 }
+
+/** Every week = "Thursdays", one night = "Thu 26 Nov". */
+export const classDays = (iso: string | null, forward: boolean): string => {
+  const day = shortDay(iso);
+  return day && forward && iso ? `${new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`))}s` : day;
+};
 
 export const joinReturnTo = (token: string): string => `/join/class/${token}`;
 export const joinAuthHref = (token: string, mode: 'signup' | 'signin'): string =>
