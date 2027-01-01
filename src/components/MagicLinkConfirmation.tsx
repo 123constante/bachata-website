@@ -3,6 +3,7 @@ import { Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { useEmailCodeSignIn, type ResendOutcome } from '@/hooks/useEmailCodeSignIn';
+import type { SignupDoor } from '@/lib/signupDoor';
 import { OTP_CODE_LENGTH } from '@/lib/auth-otp-routing';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { DANCER_ONBOARDING_V3_ENABLED } from '@/modules/dancer-app/screens/onboarding/onboardingV3Flag';
@@ -39,7 +40,7 @@ interface MagicLinkConfirmationProps {
   /** Sign-up poster look (flags.dancerSignupPoster): the poster code screen. Off = today's screen. */
   poster?: boolean;
   /** Where this box is shown, for analytics. */
-  surface?: string;
+  surface?: SignupDoor;
 }
 
 /** The poster page: top strip, scrolling middle, one big button and its "why" line. Loads the poster fonts once. */
