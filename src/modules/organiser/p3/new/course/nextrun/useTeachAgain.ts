@@ -8,7 +8,7 @@ import { newIdempotencyKey } from '@/modules/organiser/shared/seriesCommands';
 import { SAVE_TIMEOUT_MS, withTimeout } from '@/modules/organiser/shared/venueAdd';
 import type { CourseMake } from '../courseMake';
 import { courseNow } from '../useCourseSave';
-import { againPayload, againRefusal, type AgainRefusal } from './teachAgain';
+import { againPayload, againRefusal, type AgainRefusal, dropTeamPrice } from './teachAgain';
 
 export type AgainStep = 'dates' | 'price' | 'look';
 type Typed = Pick<CourseMake, 'pattern' | 'first' | 'count' | 'skipped' | 'picked' | 'adding' | 'price' | 'onePrice'>;
@@ -54,7 +54,7 @@ export function useTeachAgain(user: string, seriesId: string, fresh: CourseMake,
   const save = async (): Promise<{ kind: 'saved'; reply: AgainSaved } | AgainRefusal | null> => {
     if (busy.current) return null;
     busy.current = true;
-    const course = { ...fresh, ...now.current.typed };
+    const course = dropTeamPrice({ ...fresh, ...now.current.typed }, storedPasses);
     try {
       const payload = againPayload(course, seriesId, courseNow(), storedPasses);
       const sig = JSON.stringify(payload);
@@ -72,5 +72,5 @@ export function useTeachAgain(user: string, seriesId: string, fresh: CourseMake,
     } finally { busy.current = false; }
   };
 
-  return { next: { ...fresh, ...kept.typed } as CourseMake, at: kept.at, change, goTo, save };
+  return { next: dropTeamPrice({ ...fresh, ...kept.typed } as CourseMake, storedPasses), at: kept.at, change, goTo, save };
 }
