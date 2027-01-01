@@ -263,7 +263,7 @@ describe('the cream badge', () => {
   it('the title follows the steps: move, ready, failed; the cut-out is the one saved', async () => {
     const sent: Blob[] = [];
     flowOf().upload = async (b) => { sent.push(b); return NEW; };
-    await open();
+    const r = await open();
     await pick();
     await screen.findByTestId('face-next');
     expect(title()).toEqual(['Move the photo']);
@@ -280,6 +280,8 @@ describe('the cream badge', () => {
     expect(screen.getByText('This is how people will see you.')).toBeTruthy();
     fireEvent.click(use());
     await waitFor(() => expect(sent).toEqual([good]));
+    // Wait for the save to finish: a save still running is counted by the next test.
+    await waitFor(() => expect(r.location()).toBe('/app/me/edit'));
   });
   it.each([[EDIT, '/app/me/edit'], [SIGNUP, '/app/welcome']])('Back while the background is being removed leaves and saves nothing (%s)', async (path, to) => {
     cut.mockReturnValue(new Promise(() => undefined));
@@ -332,8 +334,9 @@ describe('sign-up (return starts with /app/welcome)', () => {
     photoScreenDeps.decode = async () => fakeDecoded;
     await toPreview();
     fireEvent.click(use());
-    await waitFor(() => expect(r.location()).toContain('/app/welcome'));
-    expect(r.backend.writes).toBe(1);
+    // The start address holds "/app/welcome" too, so wait for the save and for the photo screen to be left.
+    await waitFor(() => expect(r.backend.writes).toBe(1));
+    await waitFor(() => expect(r.location()).not.toContain('/app/me/photo'));
   });
   it('no signal: says so, can still pick and move the photo, and nothing is lost when it is back', async () => {
     await open(SIGNUP, 'nameCityOnly');
