@@ -33,6 +33,7 @@ const fresh = () => ({
 });
 type Answers = ReturnType<typeof fresh>;
 
+const filled = (a: Answers): Record<string, boolean> => ({ name: letters(a.name) >= 3, city: !!a.city, lead: !!a.role, photo: a.photo === 'ok', country: !!a.country, year: !!a.year, partner: !!a.partner, wa: !!a.wa });
 const letters = (v: string) => v.replace(/[^A-Za-zÀ-ɏ]/g, '').length;
 function why(at: string, a: Answers): string {
   if (at === 'name') {
@@ -101,7 +102,8 @@ function App() {
   const advanceExtra = () => (xi < EXTRAS.length - 1 ? (setXi(xi + 1), setFailed('')) : leave());
   const next = () => {
     if (failsNow()) return;
-    go(steps[steps.indexOf(at) + 1] ?? 'youre');
+    // After the last question, anything left behind is asked before "You're in".
+    go(steps[steps.indexOf(at) + 1] ?? musts.find((k) => !filled(a)[k]) ?? 'youre');
   };
   const index = musts.indexOf(at === 'ideal' ? 'partner' : at);
   const step: S.Step = {
@@ -199,7 +201,7 @@ function Me({ answers, missing, onStep }: { answers: Answers; missing: string[];
   const out = (where: string) => { setOutName(where); push('out'); };
 
   const started = !!(answers.name || answers.city || answers.role || answers.photo === 'ok');
-  const has: Record<string, boolean> = { name: letters(answers.name) >= 3, city: !!answers.city, lead: !!answers.role, photo: answers.photo === 'ok', country: !!answers.country, year: !!answers.year, partner: !!answers.partner, wa: !!answers.wa };
+  const has = filled(answers);
   const left = missing.filter((k) => !has[k]);
   const first = started && mode !== 'done' ? left.find((k) => TODO[k]) : undefined;
   const done = mode === 'done';
