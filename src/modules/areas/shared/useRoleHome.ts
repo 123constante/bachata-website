@@ -11,8 +11,7 @@ import { eventHref } from '@/lib/seo/eventHref';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { fetchWizardDancer, wizardDancerQueryKey } from '@/modules/organiser/wizard/dancerApi';
 import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
-import { messageUs } from '@/modules/teacher-way-in/questionsParts';
-import { TEACHER_LISTING_MESSAGE } from '@/lib/contactLinks';
+import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { teacherPageHref } from '@/modules/teacher-way-in/paths';
 import { areaStatus, isAreaShown } from '../home/areaStatus';
 import { answerDoYou, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, REAL_ROLE_WRITERS, type RoleWriters } from '../home/rolesApi';
@@ -20,6 +19,7 @@ import { roleErrorMessage } from './errorCopy';
 import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey } from './areaApi';
 import { blockedCode, type BlockedPaths } from './BlockedState';
 import { countDates, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
+import { HELP_MESSAGE } from './detailsRows';
 import { groupLineup } from './LineupList';
 import type { Role } from './look/words';
 import type { MyClassesScreenProps } from './screens/MyClassesScreen';
@@ -168,7 +168,7 @@ export function useRoleHome(
       onRetry: retry,
       onSignIn: () => navigate(buildSignInHref(`${here.pathname}${here.search}`)),
       onFinishDancer: () => navigate(paths.blocked.dancerProfile),
-      onMessage: () => messageUs(TEACHER_LISTING_MESSAGE),
+      onMessage: () => window.open(dancerMessageUsUrl(HELP_MESSAGE[role]), '_blank', 'noopener,noreferrer'),
       onAdd,
       onSkip: () => void skip(),
       skipping,

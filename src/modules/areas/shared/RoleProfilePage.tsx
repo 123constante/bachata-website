@@ -3,11 +3,11 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from '
 import { CityPicker } from '@/components/ui/city-picker';
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref, sanitizeReturnTo } from '@/lib/authRouting';
-import { ADD_CITY_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
+import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { readLessonsDraft } from '@/modules/teacher-way-in/lessonsDraft';
 import type { BlockedPaths } from './BlockedState';
 import {
-  LESSON_ROWS, ROW, ROW_GROUPS, fieldsOf, isLessonRow, mainLine, rowOf, rowValue, whatsappHelp, type DetailRow, type LessonRow,
+  HELP_MESSAGE, LESSON_ROWS, ROW, ROW_GROUPS, fieldsOf, isLessonRow, mainLine, rowOf, rowValue, whatsappHelp, type DetailRow, type LessonRow,
 } from './detailsRows';
 import { requestLeave } from './leaveGuard';
 import { Quiet, Toast } from './look/parts';
@@ -20,8 +20,6 @@ import { PHOTO_LINE, PHOTO_TITLE, YourPhoto } from './screens/YourPhoto';
 import { useLessonsRow } from './useLessonsRow';
 import { useRoleDetailsForm } from './useRoleDetailsForm';
 import './look/editDetails.css';
-
-const DJ_PAGE_MESSAGE = 'Hi! I signed up as a DJ on Bachata Calendar and need help with my DJ page.';
 
 export interface RoleProfilePageProps { role: Role; areaPath: string; blocked: BlockedPaths }
 
@@ -99,7 +97,7 @@ function RoleDetailsPage({ role, areaPath, blocked, row }: RoleProfilePageProps 
     onFinishDancer: () => navigate(blocked.dancerProfile),
   };
   const back = () => requestLeave(ways.up);
-  const messageUs = <a className="th-quiet" href={dancerMessageUsUrl(role === 'dj' ? DJ_PAGE_MESSAGE : TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>;
+  const messageUs = <a className="th-quiet" href={dancerMessageUsUrl(HELP_MESSAGE[role])} target="_blank" rel="noreferrer">Message us</a>;
   const help: Record<'signIn' | 'messageUs' | 'finishDancer', ReactNode> = {
     signIn: <Quiet center onClick={form.signIn} testid="save-signin">Sign in</Quiet>,
     messageUs,

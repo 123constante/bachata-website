@@ -293,9 +293,9 @@ describe.each([
   ['dj dashboard', () => <DjAreaPage />],
   ['teacher profile', () => <Teacher />, '/details'],
   ['dj profile', () => <Dj />, '/details'],
-  ...TEACHER_DETAIL_ROWS.map((r) => [`teacher profile, ${r}`, () => <Teacher />, `/details/${r}`] as const),
-  ...DJ_DETAIL_ROWS.map((r) => [`dj profile, ${r}`, () => <Dj />, `/details/${r}`] as const),
-] as readonly (readonly [string, () => ReactElement, string?])[])('%s: every tap target is at least 44px', (_name, Page, at) => {
+  ...TEACHER_DETAIL_ROWS.map((r) => [`teacher profile, ${r}`, () => <Teacher />, `/details/${r}`] as [string, () => ReactElement, string]),
+  ...DJ_DETAIL_ROWS.map((r) => [`dj profile, ${r}`, () => <Dj />, `/details/${r}`] as [string, () => ReactElement, string]),
+] as [string, () => ReactElement, string?][])('%s: every tap target is at least 44px', (_name, Page, at) => {
   it('buttons, links and inputs', async () => {
     answers.my_lineup_appearances_v1 = ok(LINEUP);
     answers.my_role_details_v1 = ok({ role: _name.startsWith('dj') ? 'dj' : 'teacher', person_id: 'p1', details: _name.startsWith('dj') ? { ...DETAILS.dj, genres: ['Bachata'] } : DETAILS.teacher });

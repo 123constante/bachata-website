@@ -322,6 +322,15 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, left, name) => {
     fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button', { name: 'Finish your dancer profile' }));
     expect(await where()).toBe('/finish-profile');
   });
+  it('no dancer profile: Message us opens a chat with the right words', async () => {
+    answers.my_role_details_v1 = fail('no_profile');
+    const opened = vi.fn();
+    vi.stubGlobal('open', opened);
+    mount();
+    fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button', { name: 'Message us' }));
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(decodeURIComponent(String(opened.mock.calls[0][0]))).toContain(role === 'dj' ? 'need help with my DJ page' : 'teacher');
+  });
 
   it.each(['/classes', '/share'])('dancer only on %s: goes to the add-area screen', async (sub) => {
     answers.my_roles_v1 = rolesHeld('dancer');

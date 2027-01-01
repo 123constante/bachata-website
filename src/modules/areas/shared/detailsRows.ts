@@ -1,10 +1,17 @@
 // The rows of Edit details and the screen each one opens. Pure: the drawn words, and what a row says it holds now.
 import { DJ_DETAIL_ROWS, TEACHER_DETAIL_ROWS, type DetailRow } from '@/lib/areaPaths';
+import { TEACHER_LISTING_MESSAGE } from '@/lib/contactLinks';
 import { lessonsMissing } from './lessonsRows';
 import { WORDS, isFilled, type Draft, type Field, type Role, type Section } from './look/words';
 import type { Details } from './roleModel';
 
 export type { DetailRow };
+
+/** What "Message us" starts with on the teacher and DJ screens. */
+export const HELP_MESSAGE: Record<Role, string> = {
+  teacher: TEACHER_LISTING_MESSAGE,
+  dj: 'Hi! I signed up as a DJ on Bachata Calendar and need help with my DJ page.',
+};
 
 /** The three screens behind "Yes, I give private lessons". Back from them is the private lessons screen. */
 export const LESSON_ROWS = ['who', 'area', 'ask'] as const;
