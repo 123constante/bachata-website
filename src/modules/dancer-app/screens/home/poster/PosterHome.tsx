@@ -11,6 +11,8 @@ import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
 import { photoNudgeDue } from '../../photo/photoNudge';
 import { doorDate } from '../../tickets/cardKit';
 import { CARD_COPY, type CardTicket } from '../../tickets/model';
+import { ProfileBox } from '../../tickets/ProfileBox';
+import type { ThingsLeft } from '../../tickets/useThingsLeft';
 import { useTicketCard } from '../../tickets/useTicketCard';
 import { rowLine } from '../homeTicket';
 import FinishLink from './FinishLink';
@@ -42,13 +44,15 @@ const Box = ({ children, testId }: { children: ReactNode; testId: string }) => (
   <div className="pay" data-testid={testId}><div>{children}</div></div>
 );
 
-type Props = { profile: MyDancerEdit; went: number | null; rate: ReactNode; alerts?: ReactNode };
+/** `things`: what the box under the tickets says; 'reading' shows neither box nor percent nudge yet. */
+type Props = { profile: MyDancerEdit; went: number | null; rate: ReactNode; alerts?: ReactNode; things?: ThingsLeft | 'reading' | null };
 
 /** The after-pay Home in the Gig Poster look (S3). Reads only what Home already reads. */
-const PosterHome = ({ profile, went, rate, alerts }: Props) => {
+const PosterHome = ({ profile, went, rate, alerts, things = null }: Props) => {
   const { view, retry } = useTicketCard();
   const hero = (kick?: string) => <Hero kick={kick ?? 'Your order'} name={null} date={null} />;
   let body: ReactNode;
+  const ask = things && things !== 'reading' ? <ProfileBox left={things} /> : null;
 
   if (view.kind === 'loading' || view.kind === 'pending' || view.kind === 'processing') {
     const free = view.kind === 'pending' && view.free;
@@ -97,6 +101,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
           <b>{rowLine(view)}</b>
           {view.kind === 'qr_error' && <button type="button" className="btn ink" onClick={retry}>Try again</button>}
         </Box>
+        {ask}
       </>
     );
   } else {
@@ -121,6 +126,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
       <>
         {oneCard ? (finished && <Hero kick="Last night out" name={null} date={null} />) : <Hero stamp={anyValid} kick={finished ? 'Last night out' : 'Your order'} name={first.eventTitle} date={posterDate(first.eventDate)} />}
         <PosterStubs tickets={tickets} youreBooked={anyValid} />
+        {ask}
         {anyValid && PARTY_WEEK_ENABLED() && (
           <Suspense fallback={null}>
             <PartyWeekPicker
@@ -131,7 +137,7 @@ const PosterHome = ({ profile, went, rate, alerts }: Props) => {
           </Suspense>
         )}
         {hints.map((h) => <div className="hint" key={h} data-testid="poster-home-hint">{h}</div>)}
-        {anyValid && pct < 100 && (
+        {anyValid && pct < 100 && !things && (
           <div className="nudge" data-testid="poster-home-profile">
             <div className="pct">{pct}%<small>Profile</small></div>
             <div>

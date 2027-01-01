@@ -11,6 +11,8 @@ import { PartyWeekPicker } from '../../nights/partyWeekPickerLazy';
 import { useMyNights } from '../../nights/useMyNights';
 import { doorDate } from '../../tickets/cardKit';
 import { homeTicketNote, type CardTicket } from '../../tickets/model';
+import { ProfileBox } from '../../tickets/ProfileBox';
+import type { ThingsLeft } from '../../tickets/useThingsLeft';
 import { useTicketCard } from '../../tickets/useTicketCard';
 import PhotoNudgeCard from '../../photo/PhotoNudgeCard';
 import { SHARE_PHOTO_REASON, photoNudgeDue, usePhotoNudge } from '../../photo/photoNudge';
@@ -48,10 +50,12 @@ type Props = {
   rate: ReactNode;
   wentError?: boolean;
   onRetryWent?: () => void;
+  /** What the box under the ticket says; 'reading' shows neither box nor percent nudge yet. */
+  things?: ThingsLeft | 'reading' | null;
 };
 
 /** Plain Home (no ?o=) in the Gig Poster look (S7): mockup sections 02, 03, 03B. Reads only what Home reads, plus the Nights list for the stamps. */
-const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alerts, rate, wentError, onRetryWent }: Props) => {
+const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alerts, rate, wentError, onRetryWent, things = null }: Props) => {
   const { view, retry } = useTicketCard();
   const note = homeTicketNote(view);
   const mine = useMyNights();
@@ -198,8 +202,10 @@ const PosterHomePlain = ({ profile, went, night, goingCount, focusLoading, alert
   const photoHref = photoScreenHref(DANCER_HOME);
   const meLink = photoDue ? photoHref : tabPath('me');
   // The "Add your photo" card takes the thin line's place while it shows; "Not now" brings the line back.
-  const photoCard = !loading && photo.show ? <PhotoNudgeCard to={photoHref} onNotNow={photo.notNow} /> : null;
-  const nudge = pct >= 100 || loading || photoCard ? null : !planned && brandNew && pct < 50 ? (
+  // The things-left box takes the same slot, and then nothing else asks.
+  const ask = things && things !== 'reading' && !loading && !note ? <ProfileBox left={things} /> : null;
+  const photoCard = things ? ask : !loading && photo.show ? <PhotoNudgeCard to={photoHref} onNotNow={photo.notNow} /> : null;
+  const nudge = pct >= 100 || loading || photoCard || things ? null : !planned && brandNew && pct < 50 ? (
     <div className="nudge" data-testid="poster-plain-nudge-full">
       <div className="pct">{pct}%<small>Profile</small></div>
       <div>

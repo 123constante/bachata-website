@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useQuery } from '@tanstack/react-query';
 import { Card } from '@/modules/organiser/ui';
@@ -54,13 +54,15 @@ const OneCandidate = ({ c, onHide }: { c: MatchCandidate; onHide: () => void }) 
 };
 
 /** Top of the signed-in dancer home. No candidates: renders nothing. */
-export const MatchAskCard = () => {
+export const MatchAskCard = ({ onShowing }: { onShowing?: (showing: boolean) => void }) => {
   const uid = useAuth().user?.id;
   const q = useQuery({ queryKey: matchCandidatesKey(uid), queryFn: fetchMatchCandidates, staleTime: 60_000 });
   // "No, not me" hides that card here, so the heading goes with the last one.
   const [gone, setGone] = useState<string[]>([]);
   const list = (q.data ?? []).filter((c) => !gone.includes(c.id));
-  if (list.length === 0) return null;
+  const showing = list.length > 0;
+  useEffect(() => onShowing?.(showing), [showing, onShowing]);
+  if (!showing) return null;
   return (
     <div style={{ display: 'grid', gap: 12, marginBottom: 12 }} data-testid="match-ask">
       <div>

@@ -1,20 +1,20 @@
 import { Suspense } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ChevronRight, Lock } from 'lucide-react';
 import { ORGANISER_AREA_HOME_PATH } from '@/lib/accountRouting';
-import { photoScreenHref } from '@/lib/authRouting';
+
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { flags } from '@/lib/featureFlags';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
-import { questionsHref } from '@/modules/setup-profile/questionOrder';
+
 import { useProfileSheet } from '../../shell/profileSheet';
 import { DANCER_HOME } from '../../shell/routes';
 import { DANCER_LAYOUT_C_ENABLED } from '../home/layoutCFlag';
 import { AccountLinkPanel } from './AccountLinkPanel';
 const TicketsEmailEntry = lazyWithRetry(() => import('./TicketsEmailEntry'));
-import PhotoNudgeCard from '../photo/PhotoNudgeCard';
 import { CARD_COPY, POSTER_COPY } from './model';
+import { ProfileBox } from './ProfileBox';
 import { TicketRoleCard } from './TicketRoleCard';
 import { useThingsLeft, type ThingsLeft } from './useThingsLeft';
 import { useTicketCard } from './useTicketCard';
@@ -115,41 +115,4 @@ function TicketsBody({ left }: { left: ThingsLeft | null }) {
   );
 }
 
-/**
- * Sign-up poster box: how many things are left and the next question. Start opens the questions and comes
- * back to this page; no question is asked here. Also used by the My tickets page. Only the photo missing: the one
- * "Add your photo" card instead (no "Not now" here); a save lands on Home, Back returns to these tickets.
- */
-export function ProfileBox({ left }: { left: ThingsLeft }) {
-  const navigate = useNavigate();
-  const { pathname, search } = useLocation();
-  const here = `${pathname}${search}`;
-  if (left.kind === 'photo') return <PhotoNudgeCard to={photoScreenHref(DANCER_HOME, here)} flush />;
-  return (
-    <div className="dt-join" data-testid="tickets-profile-box">
-      <h2 className="dt-join-title">{left.left === 1 ? '1 thing left' : `${left.left} things left`}</h2>
-      <p className="dt-join-body">{left.next}</p>
-      <button type="button" className="dt-go" onClick={() => navigate(questionsHref(here))} data-testid="tickets-profile-start">{POSTER_COPY.start}</button>
-    </div>
-  );
-}
-
-/** Spec A, top bar: "You're booked" once tickets are in; spinner + wait line while the order is still confirming. */
-function BookedBar({ kind, title }: { kind: string; title: string | null }) {
-  if (kind === 'tickets' || kind === 'paid_email') {
-    return (
-      <div className="dt-bar" role="status" data-testid="tickets-booked-bar" data-state="booked">
-        <span className="dt-bar-text">{BOOKED_BAR}{title ? ` \u2014 ${title}` : ''}</span>
-      </div>
-    );
-  }
-  if (kind === 'pending' || kind === 'processing' || kind === 'loading') {
-    return (
-      <div className="dt-bar" role="status" aria-busy="true" data-testid="tickets-booked-bar" data-state="processing">
-        <span className="dt-spin" aria-hidden="true" />
-        <span className="dt-bar-text">{BOOKED_PROCESSING}</span>
-      </div>
-    );
-  }
-  return null;
-}
+export { ProfileBox };

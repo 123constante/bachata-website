@@ -25,6 +25,8 @@ import { flags } from '@/lib/featureFlags';
 import { TICKET_TEASER_ENABLED } from '../teaser/teaserFlag';
 import { ClaimCard } from './claimCard';
 import { MatchAskCard } from './MatchAskCard';
+import { useProfileSheet } from '../../shell/profileSheet';
+import { useThingsLeft } from '../tickets/useThingsLeft';
 import { useMyNumbers } from '../../api/useMyNumbers';
 import NoProfileWayOut from '../options/NoProfileWayOut';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
@@ -99,13 +101,18 @@ const Message = ({ children }: { children: ReactNode }) => (
 );
 
 /** `going` null = the going switch is off: nothing going renders and no going RPC runs. */
-const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGoing | null }) => {
+const HomeBodyView = ({ profile, going, asking }: { profile: MyDancerEdit; going: HomeGoing | null; asking: boolean }) => {
   const { user } = useAuth();
   const numbers = useMyNumbers();
   const [noticeGone, setNoticeGone] = useState(() => (user?.id ? readFlag('local', noticeKey(user.id)) : true));
   const [params] = useSearchParams();
   const posterOn = GIG_POSTER_ENABLED && flags.publicTicketing && !TICKET_TEASER_ENABLED;
   const posterAfterPay = posterOn && isOrderId(params.get('o'));
+  // The things-left box. It waits while "Is this you?" or the linked-account notice is up.
+  const { viewOnly } = useProfileSheet();
+  const left = useThingsLeft(posterOn && !viewOnly);
+  const linked = Boolean(profile.linked_from_admin && !noticeGone && user?.id);
+  const things = asking || linked ? null : left === undefined ? 'reading' as const : left;
 
   const alerts = (
     <>
@@ -146,6 +153,7 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
       <Suspense fallback={null}>
         <PosterHome
           profile={profile}
+          things={things}
           went={numbers.data ? numbers.data.went : null}
           alerts={alerts}
           rate={going && going.nudge.length > 0 ? <RateNudge candidates={going.nudge} todayKey={going.todayKey || londonTodayKey()} /> : null}
@@ -159,6 +167,7 @@ const HomeBodyView = ({ profile, going }: { profile: MyDancerEdit; going: HomeGo
       <Suspense fallback={null}>
         <PosterHomePlain
           profile={profile}
+          things={things}
           went={numbers.data ? numbers.data.went : null}
           night={going?.hero ?? null}
           goingCount={going?.goingCount ?? null}
@@ -218,6 +227,7 @@ const HomeBody = ({ profile }: { profile: MyDancerEdit }) => {
   // Read at render (not at import): the switch is the only thing deciding, and tests flip it.
   const on = GOING_CHECKIN_ENABLED;
   const [going, setGoing] = useState<HomeGoing>(HOME_GOING_LOADING);
+  const [asking, setAsking] = useState(false);
   return (
     <>
       {on && (
@@ -225,11 +235,11 @@ const HomeBody = ({ profile }: { profile: MyDancerEdit }) => {
           <HomeGoingFeed onGoing={setGoing} />
         </Suspense>
       )}
-      <MatchAskCard />
+      <MatchAskCard onShowing={setAsking} />
       <Suspense fallback={null}>
         <HomeRaffleWin />
       </Suspense>
-      <HomeBodyView profile={profile} going={on ? going : null} />
+      <HomeBodyView profile={profile} going={on ? going : null} asking={asking} />
     </>
   );
 };
