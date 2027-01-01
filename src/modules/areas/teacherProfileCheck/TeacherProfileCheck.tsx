@@ -14,6 +14,7 @@ import { useProfileCompletion } from '@/hooks/useProfileCompletion';
 import { AREA_PATHS, isRoleAreaPath } from '@/lib/areaPaths';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import { loadEmberFont } from '@/modules/organiser/ui';
 import { useSetupScreen } from '@/lib/focusMode';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { Go, Quiet } from '../shared/look/parts';
@@ -58,7 +59,7 @@ const fetchStoredFirstName = async (profileId: string): Promise<string> => {
 };
 
 const Page = ({ children, testid }: { children: ReactNode; testid?: string }) => (
-  <div className="th" data-look="pale" data-role="teacher"><div className="te-page" data-testid={testid}>{children}</div></div>
+  <div className="th te-full" data-look="pale" data-role="teacher"><div className="te-page" data-testid={testid}>{children}</div></div>
 );
 const Help = ({ words, message }: { words: string; message: string }) => (
   <a className="th-quiet" href={dancerMessageUsUrl(message)} target="_blank" rel="noreferrer">{words}</a>
@@ -173,7 +174,7 @@ function Form({ missing, onSaved }: { missing: ProfileField[]; onSaved: (cityNam
       : step === 'avatar_url' && !filled ? 'Add a photo to go on' : last ? 'Save and open my teacher area' : 'Next';
 
   return (
-    <div className="th" data-look="pale" data-role="teacher">
+    <div className="th te-full" data-look="pale" data-role="teacher">
       <form className="te-page" data-testid="teacher-check" data-step={step} onSubmit={(e) => { e.preventDefault(); next(); }}>
         <Bar title={TITLE} onBack={back} backDisabled={saving || photoBusy} backTestid={i > 0 ? 'checkback' : 'back'} />
         <Head title={QUESTION[step]} line={line} />
@@ -248,6 +249,7 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus; seen: boolean } | null>(null);
   // F1: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
   // teaching role once per mount. Never when the check was shown (its save() already asked). Result ignored; never throws.
+  useEffect(() => { loadEmberFont(); }, []);
   const checkShown = useRef(false);
   const roleAsked = useRef(false);
   if (completion.status === 'incomplete' || completion.status === 'no_profile') checkShown.current = true;

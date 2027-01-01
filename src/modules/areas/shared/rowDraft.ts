@@ -2,7 +2,7 @@
 // teacher-way-in/lessonsDraft does it). Only ever given back to the same person.
 
 /** Cleared at sign-out: lib/personScopedStorage holds the same words. */
-export const ROW_DRAFT_KEY = 'teach.rows';
+const ROW_DRAFT_KEY = 'teach.rows';
 type Kept = { uid: string; slots: Record<string, unknown> };
 
 function read(uid: string): Record<string, unknown> {

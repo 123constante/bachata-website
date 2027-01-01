@@ -7,7 +7,7 @@ import { ITEM_MAX, LIST_MAX, type Draft, type Field, type Role as TeachRole } fr
 import { ALSO_CALLED, styleGroups } from '../teachingStyles';
 import { Bar, Chips, Menu, type MenuRow } from './RowEditor';
 
-export type DetailsState = 'ready' | 'loading' | 'error' | 'signedOut' | 'noProfile';
+type DetailsState = 'ready' | 'loading' | 'error' | 'signedOut' | 'noProfile';
 export interface WaitProps { role: TeachRole; state: Exclude<DetailsState, 'ready'>; onRetry: () => void; onSignIn: () => void; onFinishDancer: () => void }
 
 /** Loading, a failed read, signed out, no dancer profile: the same four for the list and for every row screen. */

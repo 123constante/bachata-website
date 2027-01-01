@@ -17,7 +17,7 @@ import YourAreasPage from './YourAreasPage';
 import { JourneyFirst } from '@/modules/teacher-way-in/JourneyFirst';
 import { TeacherAreaWithCheck } from '../teacherProfileCheck/TeacherProfileCheck';
 
-/** Private lessons: the picker of the sign-up journey (LESSONS_PATH). */
+/** Private lessons: the picker of the sign-up journey. */
 const LessonsPage = lazyWithRetry(() => import('@/modules/teacher-way-in/LessonsPage'));
 
 /** The details list under each role area (its path is DEFAULT_AREA_PATHS[role].profile), and one screen per row under it. */
