@@ -164,7 +164,7 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   // Review B4: browser Back on the real (data) router asks first; Keep editing keeps the edits.
   test('browser back with edits asks first', async ({ page }) => {
     await open(page, '/account/t');
-    await page.getByTestId('edit').click();
+    await page.getByTestId('main').click();
     await page.getByTestId('row-years').click();
     await page.getByTestId('in-years_teaching').fill('9');
     await page.evaluate(() => window.history.back());

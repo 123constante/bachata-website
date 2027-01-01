@@ -339,7 +339,7 @@ describe('nothing typed or saved is lost', () => {
     await waitFor(() => expect(london()).toHaveLength(4));
     expect(document.querySelector('.tc-style')).toBeNull();
     first.unmount();
-    const edit = render(<QueryClientProvider client={qc}><MemoryRouter><TeacherProfilePage /></MemoryRouter></QueryClientProvider>);
+    const edit = render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={['/account/t/details/styles']}><Routes><Route path="/account/t/details/:row?" element={<TeacherProfilePage />} /></Routes></MemoryRouter></QueryClientProvider>);
     fireEvent.click(await screen.findByRole('button', { name: 'Urban' }));
     fireEvent.click(screen.getByTestId('save'));
     await waitFor(() => expect(h.calls).toContain('save_my_role_v1'));
