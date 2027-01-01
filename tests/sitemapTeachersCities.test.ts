@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   flags: { organisersDirectory: false, organiserDetail: false, teacherDetail: false },
+  quietFails: false,
   cities: [
     { slug: 'london-gb', name: 'London', is_active: true },
     { slug: 'manchester-gb', name: 'Manchester', is_active: true },
@@ -33,13 +34,10 @@ vi.mock('@/integrations/supabase/client', () => {
     };
     return b;
   };
-  // city_nearby_v1 answers "nothing on in 90 days" for Manchester only, and fails for Rome.
-  const rpc = (fn: string, args?: { p_slug?: string }) => Promise.resolve({
-    data: fn === 'city_nearby_v1' && args?.p_slug !== 'rome-it'
-      ? { city: { slug: args?.p_slug }, has_events_90d: args?.p_slug !== 'manchester-gb', near: [], festivals: [] }
-      : [],
-    error: args?.p_slug === 'rome-it' ? { message: 'boom' } : null,
-  });
+  // list_quiet_city_slugs_v1 names Manchester; h.quietFails makes the read fail.
+  const rpc = (fn: string) => Promise.resolve(fn !== 'list_quiet_city_slugs_v1'
+    ? { data: [], error: null }
+    : h.quietFails ? { data: null, error: { message: 'boom' } } : { data: ['manchester-gb'], error: null });
   return { supabase: { from: (t: string) => builder(t), rpc } };
 });
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
@@ -61,8 +59,15 @@ describe('sitemap: teachers directory per active city', () => {
     expect(xml).not.toContain('/city/manchester-gb</loc>');
     expect(xml).toContain('/city/manchester-gb/teachers</loc>');
     expect(xml).toContain('/city/paris-fr</loc>');
-    // A failed read keeps the URL.
     expect(xml).toContain('/city/rome-it</loc>');
+  });
+
+  it('a failed quiet-city read keeps every home URL', async () => {
+    h.quietFails = true;
+    const { loader } = await import('../app/routes/sitemap');
+    const xml = await (await loader()).text();
+    h.quietFails = false;
+    expect(xml).toContain('/city/manchester-gb</loc>');
   });
 
 });
