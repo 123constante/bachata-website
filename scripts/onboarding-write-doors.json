@@ -17,7 +17,8 @@
     "organiser_set_night_no_door_v1",
     "ticket_early_bird_set_v1",
     "organiser_class_invite_create_v1",
-    "event_flyer_is_right_v1"
+    "event_flyer_is_right_v1",
+    "set_series_signup_rule_v1"
   ],
   "guard_allow_list": [
     "series_invite_respond_v1",
@@ -29,6 +30,7 @@
   "wrappers": {
     "src/modules/organiser/p3/new/course/useCourseSave.ts": ["organiser_save_course_v1"],
     "src/modules/organiser/p3/data/venueChange.ts": ["event_flyer_is_right_v1"],
+    "src/modules/organiser/p3/v2/DateAsks.tsx": ["set_series_signup_rule_v1"],
     "src/modules/organiser/events/festivalHeadliners.ts": [
       "series_festival_artists_set_v1"
     ],
@@ -48,6 +50,10 @@
     "src/modules/organiser/p3/v2/ClassInvites.tsx": ["organiser_class_invite_create_v1"]
   },
   "not_event_writes": [
+    { "name": "flyer_inbox_apply_v1", "reason": "IS an event write, but it writes events only through event_command_batch_p5 and organiser_set_occurrence_programme_v1 (both gated). Body: admin 20270328100945_flyer_inbox_apply_v1.sql." },
+    { "name": "flyer_inbox_save_v1", "reason": "Not an event write: updates the flyer_inbox_card row only." },
+    { "name": "flyer_inbox_add_v1", "reason": "Not an event write: inserts the flyer_inbox_card row only." },
+    { "name": "admin_add_named_person_v1", "reason": "Not an event write: it creates a name-only person profile, admin only. Body: admin 20270328100838_named_person_v1.sql." },
     { "name": "course_everyone_extras_v1", "reason": "IS an event write, deliberately not behind the onboarding gate: one-off class times and the raffle for a course the caller's own draft just published, on a page they still run. Body: admin 20270328101217_course_everyone_extras_v1.sql (admin#3933)." },
     { "name": "course_everyone_save_v1", "reason": "IS an event write, deliberately not behind the onboarding gate: anyone may create a course, so publishing calls _organiser_save_course_v1 (the save without the gate). It refuses signed-out and read-only sign-ins and keeps the draft, page and course limits. Body: admin 20270328101059_course_everyone_save_v1.sql, read 2026-12-31." },
     { "name": "course_cancel_preview_v1", "reason": "A read: the cancel sheet's dry run. It cancels and adds the extra class inside a block it always rolls back, and it already calls the onboarding gate. Body read live 2026-12-27." },
