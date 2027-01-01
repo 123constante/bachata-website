@@ -133,7 +133,7 @@ export const LINES = [
 type Line = (typeof LINES)[number];
 /** The line's words when its answer is good, else empty. */
 const filled = (l: Line, a: Answers) => (WHY[l.k](a) ? '' : l.val(a));
-const linesFor = (a: Answers) => LINES.filter((l) => !(a.free && (l.k === 'pay' || l.k === 'link')) && !(l.k === 'link' && a.pay.length && !a.pay.includes('Booking link')));
+const linesFor = (a: Answers) => LINES.filter((l) => !(a.free && (l.k === 'pay' || l.k === 'link')) && !(l.k === 'link' && !a.pay.includes('Booking link') && (a.pay.length || !a.link)));
 export const gaps = (a: Answers) => linesFor(a).filter((l) => WHY[l.k](a));
 /** The answers behind each line: what unticking it takes away. */
 export const KEYS: Record<Line['k'], (keyof Answers)[]> = {
@@ -185,7 +185,7 @@ function CourseCard({ a, full, url, page }: { a: Answers; full?: boolean; url?: 
       <span>{a.venue}</span>
       {a.level && <span>{a.level}</span>}
       {a.teachers.length > 0 && <span>With {a.teachers.join(' and ')}</span>}
-      <b>{COST(a)}</b>
+      <b className="ce-cost">{COST(a)}</b>
       {full && !a.free && a.pay.length > 0 && <span>{a.pay.join() === 'Pay at the door' ? '' : 'Pay: '}{a.pay.join(', ')}{a.link && a.pay.includes('Booking link') ? ` \u00b7 ${a.link}` : ''}</span>}
       {page && <span>Page: {page}</span>}
     </Card>
@@ -243,6 +243,8 @@ function Ask({ id, p, title, why, below, children }: { id: string; p: P; title: 
 }
 
 const NEED_EMAIL = 'Type your email, like name@example.com.';
+const VENUE_WHY = (a: Answers) => (a.vname.trim().length < 2 ? 'Type the venue name.' : a.vpost.trim().length < 3 ? 'Add the postcode or a map link.' : '');
+const PAGE_WHY = (a: Answers) => (a.pname.trim().length < 2 ? 'Type the name dancers will see.' : a.town.trim().length < 2 ? 'Type the town or city.' : '');
 
 // ---- the screens ----
 export const SCREENS: Record<string, (p: P) => JSX.Element> = {
@@ -458,7 +460,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     );
   },
   addvenue: (p) => (
-    <Frame id="addvenue" p={p} title="Add a venue" foot={<Btn act={p.near ? 'sheet' : 'addmine'} v={p.near ? 'same' : undefined} send={p.send} off={p.a.vname.trim().length < 2 || p.a.vpost.trim().length < 3}>Use this venue</Btn>}>
+    <Frame id="addvenue" p={p} title="Add a venue" foot={<><Btn act={p.near ? 'sheet' : 'addmine'} v={p.near ? 'same' : undefined} send={p.send} off={!!VENUE_WHY(p.a)}>Use this venue</Btn>{VENUE_WHY(p.a) && <p className="ce-why">{VENUE_WHY(p.a)}</p>}</>}>
       <Box k="vname" label="Venue name" p={p} />
       <Box k="vpost" label="Postcode or map link" p={p} />
     </Frame>
@@ -527,7 +529,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   page: (p) => (
-    <Frame id="page" p={p} title="Name your page" foot={<Btn act="pagenext" send={p.send} busy={p.f.busy} off={p.f.off || p.a.pname.trim().length < 2 || p.a.town.trim().length < 2}>Next</Btn>}>
+    <Frame id="page" p={p} title="Name your page" foot={<><Btn act="pagenext" send={p.send} busy={p.f.busy} off={p.f.off || !!PAGE_WHY(p.a)}>Next</Btn>{PAGE_WHY(p.a) && <p className="ce-why">{PAGE_WHY(p.a)}</p>}</>}>
       {p.f.surname && <Err>That name is taken. Try adding your surname.</Err>}
       <M>The name dancers see on the calendar.</M>
       <Box k="pname" label="Your name or school name" p={p} />
@@ -546,7 +548,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     </Frame>
   ),
   pic: (p) => (
-    <Frame id="pic" p={p} title="Your logo or photo" foot={<Btn act="golive" send={p.send} off={p.f.off || !p.a.pic} busy={p.f.busy}>{p.f.busy ? <>Publishing&hellip;</> : 'Publish my course'}</Btn>}>
+    <Frame id="pic" p={p} title="Your logo or photo" foot={<><Btn act="golive" send={p.send} off={p.f.off || !p.a.pic} busy={p.f.busy}>{p.f.busy ? <>Publishing&hellip;</> : 'Publish my course'}</Btn>{!p.a.pic && <p className="ce-why">Add your photo.</p>}</>}>
       <M>Dancers see who runs the course.</M>
       <button type="button" className={`ce-photo${p.a.pic ? ' got' : ''}`} style={p.a.pic && p.pagePhotoUrl ? { backgroundImage: `url("${p.pagePhotoUrl}")` } : undefined} aria-label={p.a.pic && p.pagePhotoUrl ? 'Your photo, tap to change it' : undefined} onClick={() => p.send('pic', true)}>{p.a.pic ? (p.pagePhotoUrl ? '' : 'Your face') : '+ Add your photo'}</button>
       {p.problem && <Err>{p.problem}</Err>}
@@ -593,7 +595,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   seepage: (p) => (
     <Frame id="seepage" p={p} title={p.a.name}>
       <CourseCard a={p.a} full url={p.photoUrl} />
-      {classes(p.a).map((c, i) => <Row key={c.date} label={`Class ${i + 1} \u00b7 ${day(c.at)}`} sub={`${c.s} to ${c.e}`} send={p.send} />)}
+      {classes(p.a).map((c, i) => <Row key={c.date} label={`Class ${i + 1} \u00b7 ${day(c.at)}`} sub={span(c.s, c.e)} send={p.send} />)}
       {p.a.pay.includes('Booking link') && <Btn act="booklink" send={p.send}>Book all classes</Btn>}
     </Frame>
   ),

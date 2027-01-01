@@ -266,20 +266,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
      * D6: an ordinary sign-out is THIS device only (scope "local"); `everywhere` is global. */
     const scope = opts?.everywhere ? "global" : "local";
     const accessToken = session?.access_token;
+    let capped = false; // past the cap: a late retry could sign out whoever signed in since
     const revoke = async (): Promise<boolean> => {
       if (!accessToken) return true; // no session to revoke
       try {
-        const { error } = await supabase.auth.admin.signOut(accessToken, scope);
-        // 401/403/404: the session or user is already gone server-side (supabase-js treats them so too).
-        const status = (error as { status?: number } | null)?.status;
-        return !error || status === 401 || status === 403 || status === 404;
+        const attempt = async (token: string) => {
+          const { error } = await supabase.auth.admin.signOut(token, scope);
+          // 401/403/404: this token's session or user is already gone server-side (supabase-js treats them so too).
+          const status = (error as { status?: number } | null)?.status;
+          return { ok: !error, gone: status === 401 || status === 403 || status === 404 };
+        };
+        const first = await attempt(accessToken);
+        if (first.ok) return true;
+        if (!first.gone) return false;
+        if (scope === "local") return true;
+        // Everywhere: a refused token (e.g. expired) says nothing about the OTHER devices. Refresh, retry once.
+        if (capped) return false;
+        const { data } = await supabase.auth.refreshSession();
+        const fresh = data.session;
+        if (capped || !fresh || fresh.user.id !== session?.user.id) return false;
+        return (await attempt(fresh.access_token)).ok;
       } catch {
         return false;
       }
     };
     const revoked = await Promise.race([
       revoke(),
-      new Promise<boolean>((done) => setTimeout(() => done(false), SIGN_OUT_SERVER_WAIT_MS)),
+      new Promise<boolean>((done) => setTimeout(() => { capped = true; done(false); }, SIGN_OUT_SERVER_WAIT_MS)),
     ]);
 
     // B2: shared-session switch on, this ends the session on every subdomain too (bc_out=1, bc_sess*
