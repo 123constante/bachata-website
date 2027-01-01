@@ -30,5 +30,53 @@ Brief: `docs/briefs/cream2-signin.md` on `brief/cream2-signin`. Branch: `claude/
 5. Full unit run, build, bundle and first-load budgets, every CI step, independent review (sign-in: deep).
 6. PR body with the tap table, six situations, build rules 1 to 7, "Verified on real data", "Phone QA", preview URL.
 
-## Checks
-See the last commit message on the branch for the run results.
+## Checks (on bff2961, in the cloud sandbox)
+- tsc run on bff2961: 0 errors in branch files (0 in the repo).
+- Full unit run: 50,057 passed, 17 failed in 5 files: `eventViewCompat`, `latestEvents`, `occurrenceProgram` and `publicEventPageLineup` contract tests, and `integrityCouldNotRun`. None is a file this branch touches. `docs/handover/cream-uploader.md` records 17 failures in 5 files on a clean `main` in this kind of sandbox. `main` was not run again here, so that they are the same 17 is not proven.
+- `onboardingPosterPhotoBio` "a failed save keeps the photo..." failed once under load, then passed alone, in two smaller runs and in the full run. Watch it: the upload note adds a wait to that path.
+- Unused code, dancer-area isolation, mojibake: pass.
+- Not run: build, budgets, browser specs, the other CI steps.
+- The repo's git hooks did not run: `.githooks/*` are not executable in this clone. The review-receipt gate was therefore not applied.
+
+## Pull request
+None open. `gh pr create` is refused in this session and the ticket forbids `gh api`. Text to use:
+
+---
+
+**PARTIAL: not ready for review or merge.** Ask for a photo, or a new photo, at sign-in (cream release 2). Brief: `docs/briefs/cream2-signin.md` on `brief/cream2-signin`. Switch `signinPhotoAsk` is off by default. The upload note, the three button and badge fixes below and the organiser sign-up note are not behind it.
+
+Done, left and decisions to check: `docs/handover/cream2-signin.md`.
+
+- P987 (my reading, please confirm): "Move the photo" has "Choose another photo" again on every page.
+- P988: real, fixed in `CreamMusts`.
+- P989: real, fixed.
+- Two entries added to the dancer-area isolation allow-list, for two files the brief names. Please confirm.
+- Gap: the raffle winner's photo step does not note the background (the brief forbids that folder).
+
+Undo: revert this PR. No SQL here. The database functions come from admin branch `claude/cream2-db`.
+
+## Tap table
+| Button | Destination | Source |
+|---|---|---|
+| Add your photo, Upload photo | photo step, then where they were heading | prototype |
+| Add your photo, My tickets | My tickets | prototype |
+| Add your photo tomorrow, Carry on | where they were heading, or the calendar if that page would send them back | prototype |
+| Add your photo tomorrow, My tickets | My tickets | prototype |
+| Take a new photo, Upload photo | photo step | prototype |
+| Take a new photo, Not now | answer kept, then as Carry on | prototype |
+
+These are as coded. None has been tapped in a browser, and the new screens have no tests yet.
+
+## Verified on real data
+- Shapes surveyed: none yet
+- Checks run: type check, unused-code, mojibake and isolation pass; related unit tests pass
+- NOT verified: production data shapes, the three database functions, the new sign-in paths and screens (no tests yet), build and bundle budgets, independent review
+
+## Phone QA
+- Sizes checked: none yet; 390x844 and 320 still to do
+- Walked: nothing yet
+- Not verified: all three screens and the photo step
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_01WoGkiDpYMAoaZSexee57un
