@@ -43,7 +43,7 @@ export function Join({ at, go }: { at: string; go: (k: string) => void }) {
   const poster = (children: React.ReactNode) => <div className="dancer-app" data-look="poster"><PosterFrame onBack={() => go('j-myname')}>{children}</PosterFrame></div>;
 
   switch (at) {
-    case 'j-popup': return <div style={{ position: 'relative', minHeight: 700, background: '#0e0c12' }}><HomePopup onJoin={() => go('j-email')} onTeach={() => go('j-find')} onClose={home} /></div>;
+    case 'j-popup': return <div style={{ position: 'relative', minHeight: 700, background: '#0e0c12' }}><p style={{ color: '#f1f4fa', textAlign: 'center', padding: 40 }}>Your home page shows here, behind the popup.</p><HomePopup onJoin={() => go('j-email')} onTeach={() => go('j-find')} onClose={home} /></div>;
     case 'j-find': case 'j-results': case 'j-noresult': case 'j-nonet':
       return <FindYourself query={text} onQuery={setText} rows={at === 'j-results' ? ROWS : []} state={at === 'j-nonet' ? 'failed' : 'ok'} onPick={() => go('j-confirm')} onNotListed={() => go('j-email')} onRetry={() => go('j-results')} onBack={() => go('j-popup')} />;
     case 'j-confirm': case 'j-taken':
