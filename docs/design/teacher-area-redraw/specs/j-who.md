@@ -1,0 +1,37 @@
+# Spec: journey/j-who (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.pg @ 0,0,390,763.6: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- div.scr.cream @ 0,0,390,717.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); border 1px solid rgb(216, 208, 193); radius 30px; pad 14px 16px 20px; gap 16px; display flex; align start
+- div.bar @ 17,15,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align start
+- button.rb "‹" @ 17,17,44,44: font 20px/28px w800 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 2px solid rgb(21, 19, 17); radius 50%; display grid; align center
+- b "Who and where?" @ 71,23.6,302,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align start
+- p.line "Private lessons, part 1 of 3. Tick all that fit." @ 17,79,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align start
+- div @ 17,116,356,118.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p.lab "Who do you teach?" @ 17,116,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(107, 100, 91); display block; align start; transform uppercase
+- div.chips @ 17,138.8,356,96: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "One-to-one" @ 17,138.8,110.1,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Couple" @ 135.1,138.8,78,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Small group" @ 221,138.8,112.5,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Wedding dance" @ 17,190.8,136.6,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- div @ 17,250.8,356,66.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p.lab "Where?" @ 17,250.8,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(107, 100, 91); display block; align start; transform uppercase
+- div.chips @ 17,273.6,356,44: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "My studio" @ 17,273.6,98.2,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Your home" @ 123.2,273.6,103.7,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Online" @ 234.8,273.6,74.7,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- div @ 17,333.6,356,118.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p.lab "Good to know (optional)" @ 17,333.6,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(107, 100, 91); display block; align start; transform uppercase
+- div.chips @ 17,356.4,356,96: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "Complete beginners welcome" @ 17,356.4,232,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "No partner needed" @ 17,408.4,159.8,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- div @ 17,468.4,356,66.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align start
+- p.lab "I teach (optional)" @ 17,468.4,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(107, 100, 91); display block; align start; transform uppercase
+- div.chips @ 17,491.2,356,44: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "Lead" @ 17,491.2,62.2,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Follow" @ 87.2,491.2,74.6,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Both" @ 169.8,491.2,62.2,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); bg rgb(255, 250, 240); border 1px solid rgb(21, 19, 17); radius 999px; pad 0px 14px; display block; align start
+- p.line "Pick who and where to continue." @ 17,551.2,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align start
+- div.foot @ 17,588.2,356,108: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 8px; display flex; align start
+- button.go "Continue" @ 17,588.2,356,56: font 17px/23.8px w800 ls normal; color rgb(86, 96, 92); bg rgb(255, 250, 240); border 1px dashed rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- button.quiet "Skip for now" @ 17,652.2,356,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); display flex; align center
+- p.note "Made-up names and dates. The boxes at the top are only for t" @ 4,727.2,382,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); margin 10px 4px 0px; display block; align start

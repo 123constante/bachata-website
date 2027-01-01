@@ -1,0 +1,34 @@
+# Spec: journey/h_styles (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.pg @ 0,0,390,686.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- div.scr @ 0,0,390,640: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px solid rgb(203, 211, 206); radius 30px; pad 14px 16px 20px; gap 16px; display flex; align start
+- div.bar @ 17,15,356,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.chip "📅 Calendar" @ 17,17,114.9,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- span @ 236.9,16,136.1,46: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 8px; display flex; align start
+- button.rb "🔔" @ 236.9,17,44,44: font 20px/28px w800 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align center
+- button.pill @ 288.9,16,84.1,46: font 15px/17.25px w400 ls normal; color rgb(27, 35, 32); border 1px solid rgb(106, 54, 184); radius 999px; pad 2px 14px; display flex; align start
+- b "Teacher" @ 303.9,19,54.1,26.2: font 14px/16.1px w800 ls normal; color rgb(106, 54, 184); display block; align start
+- i "Switch ⌄" @ 307.5,45.2,46.8,13.8: font 12px/13.8px w600 ls normal; color rgb(27, 35, 32); display block; align start
+- div.hero @ 17,79,356,128.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 6px; display flex; align start
+- p.eye "Your next class" @ 17,79,129.4,16.8: font 12px/16.8px w800 ls 1.3px; color rgb(106, 54, 184); display block; align start; transform uppercase
+- p.when "Fri 8 Jan" @ 17,101.8,218.3,56: font 56px/56px w800 ls -1.5px; color rgb(27, 35, 32); display block; align start
+- button.evt "Example Social ›" @ 17,163.8,129.9,44: font 17px/23.8px w700 ls normal; color rgb(27, 35, 32); display block; align left
+- button.go "Tell my students" @ 17,223.8,356,56: font 17px/23.8px w800 ls normal; color rgb(26, 18, 8); bg rgb(240, 112, 58); border 1px solid rgb(168, 64, 15); radius 999px; pad 8px 16px; display flex; align center
+- div.doors @ 17,295.8,356,140.2: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display grid; align start
+- button.door @ 17,295.8,112,140.2: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 20px; pad 14px 6px 12px; gap 6px; display flex; align center
+- span.top @ 48.1,309.8,49.7,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display grid; align center
+- span.num "23" @ 48.1,311.8,49.7,44: font 44px/44px w800 ls -1.5px; color rgb(27, 35, 32); display block; align center
+- b "My classes" @ 33.9,363.8,78.2,36: font 15px/18px w800 ls normal; color rgb(27, 35, 32); display grid; align center
+- small "dates coming up" @ 23.7,405.8,98.5,18.2: font 13px/18.2px w600 ls normal; color rgb(74, 84, 80); display block; align center
+- button.door @ 139,295.8,112,140.2: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 20px; pad 14px 6px 12px; gap 6px; display flex; align center
+- span.top @ 171,309.8,48,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display grid; align center
+- span.ico "🔗" @ 171,309.8,48,48: font 20px/28px w400 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); radius 50%; display grid; align center
+- b "Share my page" @ 145,363.8,100,36: font 15px/18px w800 ls normal; color rgb(27, 35, 32); display grid; align center
+- small.ok "Live" @ 183.4,405.8,23.2,18.2: font 13px/18.2px w600 ls normal; color rgb(18, 92, 49); display block; align center
+- button.door @ 261,295.8,112,140.2: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 20px; pad 14px 6px 12px; gap 6px; display flex; align center
+- span.top @ 293,309.8,48,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display grid; align center
+- span.dring @ 293,309.8,48,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align center
+- span "ME" @ 299,315.8,36,36: font 11px/15.4px w800 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 50%; display grid; align center
+- b "My profile" @ 278.3,363.8,77.4,36: font 15px/18px w800 ls normal; color rgb(27, 35, 32); display grid; align center
+- small.warn "4 left" @ 300,405.8,34,18.2: font 13px/18.2px w800 ls normal; color rgb(168, 64, 15); display block; align center
+- p.note "Made-up names and dates. The boxes at the top are only for t" @ 4,650,382,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); margin 10px 4px 0px; display block; align start
