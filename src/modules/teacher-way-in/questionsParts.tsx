@@ -15,7 +15,7 @@ export const faultOf = (e: unknown): Fault => {
   if (NO_SIGNAL.test(known.raw ?? '')) return { text: refusalLine('offline'), plain: false };
   return { text: known.message, plain: known.field !== null };
 };
-export const messageUs = (words: string) => window.open(dancerMessageUsUrl(words), '_blank', 'noopener,noreferrer');
+const messageUs = (words: string) => window.open(dancerMessageUsUrl(words), '_blank', 'noopener,noreferrer');
 export const flip = (all: readonly string[], v: string) => (all.includes(v) ? all.filter((x) => x !== v) : [...all, v]);
 
 export const Poster = ({ n, onBack, onChangeCapture, children }: { n?: number | string; onBack?: () => void; onChangeCapture?: FormEventHandler; children: ReactNode }) => (

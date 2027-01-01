@@ -40,6 +40,18 @@ type Claim = {
   redeemLink: (token: string) => Promise<{ status: RedeemStatus; ok: boolean; roles: ClaimRole[] }>;
   surface: 'claim_anyone' | 'teacher_link_claim';
 };
+// claim-unproven: the same "Check your email" screen for a new claim and for the owner's own used link.
+function CheckEmail({ token, email, onProven }: { token: string; email: string | undefined; onProven: () => void }) {
+  // First code send failed: the "sign in with the email code first" line stays hidden until a send works.
+  const [sendFailed, setSendFailed] = useState(false);
+  return (
+    <TeachJoinShell bar="Check your email">
+      {!sendFailed && <p className="tj-line" data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>}
+      <EmailCodeProof look={PROOF} onSendFailed={setSendFailed} email={email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={onProven} />
+    </TeachJoinShell>
+  );
+}
+
 export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
   // Sign-in doors (flag): the email box signed out, kept up while its own code signs in (it leaves through /auth/callback).
   const [signingIn, setSigningIn] = useState(false);
@@ -70,8 +82,6 @@ export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
   // 'unproven' a session without an email code (Google or password): prove the email, then redeem again.
   const [mine, setMine] = useState<'wait' | 'refused' | 'error' | 'unproven'>('wait');
   const [mineTry, setMineTry] = useState(0);
-  // First code send failed: the "sign in with the email code first" line stays hidden until a send works.
-  const [sendFailed, setSendFailed] = useState(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
   useEffect(() => {
@@ -122,21 +132,14 @@ export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
   const door = useInviteTap({ link: teacherLinkReturnTo(token), signedIn: !signedOut, open, run: () => void redeem() });
   const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(teacherLinkReturnTo(token))}`;
 
-  // claim-unproven: the same "Check your email" screen for a new claim and for the owner's own used link.
-  const checkEmail = (onProven: () => void) => (
-    <TeachJoinShell bar="Check your email">
-      {!sendFailed && <p className="tj-line" data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>}
-      <EmailCodeProof look={PROOF} onSendFailed={setSendFailed} email={user?.email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={onProven} />
-    </TeachJoinShell>
-  );
   const mineAgain = () => { setMine('wait'); setMineTry((n) => n + 1); };
 
   if (failed) return <InviteBroke onAgain={() => setAttempt((n) => n + 1)} />;
   if (!peek || resolving) return <InviteWait />;
-  if (usedByMe) return mine === 'error' ? <InviteBroke onAgain={mineAgain} /> : mine === 'unproven' ? checkEmail(mineAgain) : mine === 'refused' ? ended(null) : <InviteWait />;
+  if (usedByMe) return mine === 'error' ? <InviteBroke onAgain={mineAgain} /> : mine === 'unproven' ? <CheckEmail token={token} email={user?.email} onProven={mineAgain} /> : mine === 'refused' ? ended(null) : <InviteWait />;
   if (link === 'sign_in') return <LinkUsed signIn={authHref('signin')} />;
   if (peek.status !== 'open') return ended(null);
-  if (outcome === 'email_unproven') return checkEmail(() => { setOutcome(null); void redeem(); });
+  if (outcome === 'email_unproven') return <CheckEmail token={token} email={user?.email} onProven={() => { setOutcome(null); void redeem(); }} />;
   if (outcome) return ended(outcome);
   if (door.asking) return (
     // The roles /auth?mode=signup stores for a new account from this link: Dancer plus the profile's own.

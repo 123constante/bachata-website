@@ -29,6 +29,7 @@ export const TeachCity = ({ n, busy, problem, saved, uid, onSubmit, onBack }: Om
     setQuery(q);
     setPick(c);
     setWrong(false);
+    setFound(null);
     cityDraft.write(uid, base, { query: q, pick: c });
   };
   const send = () => (pick ? onSubmit(pick.id) : setWrong(true));
@@ -36,7 +37,6 @@ export const TeachCity = ({ n, busy, problem, saved, uid, onSubmit, onBack }: Om
   useEffect(() => {
     if (!choosing) return;
     let live = true;
-    setFound(null);
     const t = setTimeout(() => {
       rpcLoose('search_cities_any_v1', { p_query: query.trim(), p_limit: LIMIT }).then(
         (r) => { if (live) setFound(r.error ? 'failed' : toCities(r.data)); },
@@ -71,7 +71,7 @@ export const TeachCity = ({ n, busy, problem, saved, uid, onSubmit, onBack }: Om
           {failed ? (
             <div style={{ marginTop: 10 }}>
               <JoinErr>The city search did not load. Check your connection and try again.</JoinErr>
-              <JoinQuiet onClick={() => setAttempt((a) => a + 1)}>Try the search again</JoinQuiet>
+              <JoinQuiet onClick={() => { setFound(null); setAttempt((a) => a + 1); }}>Try the search again</JoinQuiet>
             </div>
           ) : found === null ? <p className="tj-line" role="status" style={{ marginTop: 10 }}>Searching&hellip;</p>
             : rows.length === 0 ? <p className="tj-line" style={{ marginTop: 10 }}>No city found.</p> : (

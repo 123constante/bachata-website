@@ -10,9 +10,11 @@ export function useInviteTap({ link, signedIn, open, run }: { /** The address of
   const forget = useCallback(() => { inviteTap.drop(link); setTapped(false); }, [link]);
   useEffect(() => {
     if (!open || !signedIn || !tapped) return;
-    forget();
+    inviteTap.drop(link);
+    // State is cleared after the effect, never inside it (react-hooks/set-state-in-effect).
+    queueMicrotask(() => setTapped(false));
     latest.current();
-  }, [open, signedIn, tapped, forget]);
+  }, [open, signedIn, tapped, link]);
   return {
     /** Signed out and tapped: the email step. */
     asking: open && !signedIn && tapped,
