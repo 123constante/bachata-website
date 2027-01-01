@@ -6,7 +6,7 @@ import type { JourneyAnswers } from '../draft';
 import { Chips, JoinBox, JoinErr, JoinGo, JoinQuiet, TeachJoinShell } from './TeachJoinShell';
 
 type PartnerDraft = NonNullable<JourneyAnswers['partner']>;
-type DanceRole = 'Leader' | 'Follower' | 'Both';
+type DanceRole = 'Leader' | 'Follower' | 'Lead and Follow';
 type Options = readonly { label: string; value: string }[];
 
 type Ask = { n?: number | string; busy?: boolean; /** What went wrong, and the way on. */ extra?: ReactNode; onNext: () => void; onBack: () => void };
