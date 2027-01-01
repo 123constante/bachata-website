@@ -207,7 +207,7 @@ export function useEmailCodeSignIn({
         options: {
           shouldCreateUser: createUser,
           emailRedirectTo: new URL(callbackHref, window.location.origin).toString(),
-          data: createUser ? { ...data, ...signupDoorData(door) } : data,
+          data: createUser ? signupDoorData(door, data) : data,
         },
       });
       if (error) throw error;

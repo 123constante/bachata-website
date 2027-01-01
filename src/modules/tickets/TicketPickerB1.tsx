@@ -363,7 +363,7 @@ export function TicketPickerB1({ seriesId, occurrenceId, title, dateLine, venueL
     if (!isEmail(v)) { setEmailBad(true); return; }
     setEmailBad(false); setBusy(true); setSendErr('');
     // The email carries a link as well as the code: tapping it comes back to these tickets.
-    const options = { shouldCreateUser: true, emailRedirectTo: ticketEmailRedirect(window.location.origin, location.pathname, location.search, occurrenceId), data: { ...signupDoorData('ticket_buy') } };
+    const options = { shouldCreateUser: true, emailRedirectTo: ticketEmailRedirect(window.location.origin, location.pathname, location.search, occurrenceId), data: signupDoorData('ticket_buy') };
     if (!codeStep) {
       const { error } = await supabase.auth.signInWithOtp({ email: v, options });
       setBusy(false);

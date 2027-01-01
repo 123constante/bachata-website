@@ -63,7 +63,7 @@ describe('the shared hook', () => {
   it('switch off: no door, other data untouched', async () => {
     m.flags.signupDoor = false;
     expect((await send(true, { first_name: 'Ada' })).data).toEqual({ first_name: 'Ada' });
-    expect((await send(true)).data).toEqual({});
+    expect((await send(true)).data).toBeUndefined();
   });
 
   it('no signal: the result is the same as before', async () => {
@@ -118,7 +118,7 @@ describe('the code box', () => {
 });
 
 describe.each([true, false])('the ticket send, saved code step %s', (codeStep) => {
-  it.each([[true, { signup_door: 'ticket_buy' }], [false, {}]])('switch %s', async (on, data) => {
+  it.each([[true, { signup_door: 'ticket_buy' }], [false, undefined]])('switch %s', async (on, data) => {
     m.flags.signupDoor = on;
     // The picker only sells on an origin checkout accepts.
     vi.stubGlobal('location', { ...window.location, origin: 'https://bachatacalendar.co.uk', assign: vi.fn() });

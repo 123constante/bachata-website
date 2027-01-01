@@ -12,5 +12,6 @@ export const SIGNUP_DOORS = [
 
 export type SignupDoor = (typeof SIGNUP_DOORS)[number];
 
-/** Spread into the send's `options.data`, after what is there. Empty with the switch off. */
-export const signupDoorData = (door: SignupDoor): { signup_door?: SignupDoor } => (flags.signupDoor ? { signup_door: door } : {});
+/** The send's `options.data` with the door added to what is there. Switch off: `data` as given, so the send is as before. */
+export const signupDoorData = (door: SignupDoor, data?: Record<string, unknown>): Record<string, unknown> | undefined =>
+  (flags.signupDoor ? { ...data, signup_door: door } : data);

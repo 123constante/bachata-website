@@ -210,7 +210,8 @@ describe('the claim path reuses sessionProof.ts and EmailCodeProof.tsx unchanged
     // sign-in doors fixes: the mount time is read in a useState initializer (hook purity lint), same value
     // bug hunt B41: every variant classifies a verify error, so a network or rate-limit failure is not called a wrong code
     // hunt wave 3 B40: Resend waits the server's 60 s (shared constant), and a too-soon refusal says to wait and restarts the countdown
-    expect(proof).toBe('2dcf355a7e351297724fb8057fa770a15b93ab9156e7f71dcec2582fb43af9cc');
+    // way-in label (BRIEF-signup-door-web): opt-in door prop adds signup_door to a createUser send, switch off by default
+    expect(proof).toBe('56c2dd90051bc1d235fe886946a83208ef00c83cf68ff120cf289c35adda5560');
   });
 
   it('the sheet imports the shared component; no parallel copy is left', () => {
