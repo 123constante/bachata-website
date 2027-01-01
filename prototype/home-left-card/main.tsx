@@ -11,13 +11,13 @@ import { DancerAppShell } from '@/modules/dancer-app/shell/DancerAppShell';
 import HomeScreen from '@/modules/dancer-app/screens/home/HomeScreen';
 import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { CASES, PROFILE, current } from './cases';
-import { makeProfile } from '@/modules/dancer-app/api/fixtures';
+import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 
 const PHOTO = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%23b9b0a0%22/%3E%3C/svg%3E';
 
 const client = () => {
   const q = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity, refetchOnMount: false } } });
-  q.setQueryData(myDancerEditKey('made-up'), current.c.noPhoto ? PROFILE : { ...PROFILE, avatar_url: PHOTO, strength: makeProfile({ ...PROFILE, avatar_url: PHOTO }).strength });
+  q.setQueryData(myDancerEditKey('made-up'), current.c.noPhoto ? PROFILE : makeProfile({ first_name: 'Ana', dance_role: 'Follower', based_city_id: CITY_LONDON.id, avatar_url: PHOTO }));
   q.setQueryData(['my-dancer-numbers', 'made-up'], { went: current.c.past.length });
   q.setQueryData(['profile-match-candidates', 'made-up'], []);
   return q;
