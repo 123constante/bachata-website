@@ -379,6 +379,33 @@ describe('the end', () => {
     await screen.findByText('Pick Leader, Follower or Both to continue.');
     expect(fake.writes).toBe(0);
   });
+  it('lead or follow with storage blocked: the pick still shows and passes the question', async () => {
+    h.missing = ['dance_role'];
+    person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
+    await heading('Lead, follow, or both?');
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.startsWith('da-poster-draft')) throw new Error('blocked');
+      real.call(this, k, v);
+    });
+    try {
+      pick('poster-lead-both'); tap('Continue');
+      await vi.waitFor(() => expect(fake.current()?.dance_role).toBe('Lead and Follow'));
+      expect(screen.queryByText('Pick Leader, Follower or Both to continue.')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+  it('lead or follow saved elsewhere after the pick: the newer one wins', async () => {
+    h.missing = ['dance_role'];
+    person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
+    await heading('Lead, follow, or both?'); pick('poster-lead-both');
+    await act(async () => { person({ ...CASE, dance_role: 'Follower' }); put!(fake.current()!); await new Promise((r) => setTimeout(r, 10)); });
+    tap('Continue');
+    // The question is left only once its save has answered: an earlier check can read the role before it is sent.
+    await vi.waitFor(() => expect(screen.queryByTestId('poster-lead-both')).toBeNull());
+    expect(fake.current()?.dance_role).toBe('Follower');
+  });
   it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
     h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: [] });
     person({ ...CASE, buyer_roles: ['dancer', 'teacher'] }); draft(false);

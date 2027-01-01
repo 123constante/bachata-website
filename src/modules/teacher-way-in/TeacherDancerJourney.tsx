@@ -356,6 +356,8 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   const countries = useCountries(step === 'nation');
   /** "No, I do not teach": kept with the account, and nothing was made. */
   const [declined, setDeclined] = useState(false);
+  /** The lead or follow pick on the screen: the only copy when storage is blocked or full. */
+  const [leadPick, setLeadPick] = useState<{ uid: string; base: string | null; r: (typeof ROLE_CHOICES)[number]['value'] } | null>(null);
   /** The No did not save: "Try again" sends the No, never the ticked styles. */
   const sayingNo = useRef(false);
   const decline = () => void run(async () => {
@@ -433,9 +435,9 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       return <TeachStyles {...shell} extra={<Problem {...failed} again={() => (sayingNo.current ? decline() : onNext())} />} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNo={mayDecline ? decline : undefined} onNext={onNext} />;
     }
     case 'lead': {
-      const lead = readPosterDraft(uid, 'lead', profile.dance_role) ?? profile.dance_role;
+      const lead = (leadPick?.uid === uid && leadPick?.base === (profile.dance_role ?? null) ? leadPick?.r : null) ?? readPosterDraft(uid, 'lead', profile.dance_role) ?? profile.dance_role;
       const onNext = () => (lead ? go({ dancer: { dance_role: lead }, done: () => clearPosterDraft(uid, 'lead') }) : refuse('Pick Leader, Follower or Both to continue.'));
-      return <TeachLead {...shell} roles={ROLE_CHOICES} extra={<Trouble {...failed} again={onNext} />} value={lead} onPick={(r) => { writePosterDraft(uid, 'lead', r, profile.dance_role); change({}); }} onNext={onNext} />;
+      return <TeachLead {...shell} roles={ROLE_CHOICES} extra={<Trouble {...failed} again={onNext} />} value={lead} onPick={(r) => { setLeadPick({ uid, base: profile.dance_role ?? null, r }); writePosterDraft(uid, 'lead', r, profile.dance_role); change({}); }} onNext={onNext} />;
     }
     case 'nation': {
       const picked = j.nation ?? profile.nationality;
