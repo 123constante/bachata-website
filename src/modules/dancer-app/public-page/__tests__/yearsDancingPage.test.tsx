@@ -53,7 +53,7 @@ describe('flag ON: page model + M1 print the one wording', () => {
 describe('flag OFF: today byte-for-byte', () => {
   beforeEach(() => { flag.yearsLadder = false; });
   it.each([
-    [NOW, '0 years'], [NOW - 1, '1 year'], [NOW - 4, '4 years'], [1996, `${NOW - 1996} years`], [2027, null], [null, null],
+    [NOW, '0 years'], [NOW - 1, '1 year'], [NOW - 4, '4 years'], [1996, `${NOW - 1996} years`], [NOW + 1, null], [null, null],
   ] as Array<[number | null, string | null]>)('stored %s', (y, want) => {
     expect(buildPublicDancerPage(viewOf(y), NO_EXTRAS).facts.dancing).toBe(want);
   });
