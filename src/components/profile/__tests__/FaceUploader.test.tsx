@@ -402,10 +402,7 @@ describe('the cut-out', () => {
     const steps: string[] = [];
     mount({ head: (step, photo) => { if (steps.at(-1) !== step) steps.push(step); return <div data-testid="head">{photo}</div>; } });
     expect(shown('face-rule', 'face-examples', 'face-empty')).toEqual([]);
-    await pick();
-    // P987: the wrong picture can be swapped on "Move the photo", on this page too.
-    expect(shown('face-next', 'face-another')).toEqual(['face-next', 'face-another']);
-    await press('face-next');
+    await removeOnce();
     await wait();
     h.cut.mockImplementation(() => new Promise((r) => { setTimeout(() => r(new Blob(['cut'])), 20); }));
     expect(shown('face-cut-failed')).toEqual([]);

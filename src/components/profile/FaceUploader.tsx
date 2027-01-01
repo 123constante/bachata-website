@@ -588,8 +588,8 @@ export function FaceUploader({
     actions = (
       <>
         <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : head ? 'Use this photo' : 'Next'}</FaceButton>
-        {/* On every page (P987): the wrong picture can be swapped here, before it is checked. */}
-        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
+        {/* A page with its own head has the drawn single button; the second one comes back when the photo is turned away. */}
+        {(!head || wrong) && <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>}
       </>
     );
   } else if (phase === 'refused' && refused.refusal) {
