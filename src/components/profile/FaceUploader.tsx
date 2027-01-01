@@ -37,6 +37,9 @@ export type FaceStage = 'idle' | 'move' | 'checking' | 'refused' | 'tomorrow' | 
 /** What the uploader is showing, for a page that draws the top of the step itself (head). */
 export type FaceStep = 'start' | 'move' | 'refused' | 'tomorrow' | 'zoom' | 'cutting' | 'ready' | 'failed';
 
+/** What the photo sent looks like: cut out, or the original after two failed removals. */
+export type PhotoBackground = 'removed' | 'as-is';
+
 /** What a page's send() throws. signed-out: offer sign in. save: uploaded, not saved. upload: nothing went up. */
 export class FaceSendError extends Error {
   kind: 'signed-out' | 'upload' | 'save';
@@ -59,7 +62,7 @@ export interface FaceUploaderProps {
   /** The photo live now (null or '' = none). It stays until send() ends well. */
   value: string | null;
   /** Upload the accepted photo and hand it to the page (or save it). Throws FaceSendError. */
-  send(photo: Blob): Promise<void>;
+  send(photo: Blob, background: PhotoBackground): Promise<void>;
   tone: FaceTone;
   /** The page cannot go on without a photo: the "try again tomorrow" words say so. */
   required?: boolean;
@@ -374,13 +377,13 @@ export function FaceUploader({
 
   const offWhy = !online ? USE_OFF_OFFLINE : useOff;
   /** "Use this photo": the only moment anything is sent. A failure keeps the photo for "Try again". */
-  const use = async (photo: Blob) => {
+  const use = async (photo: Blob, background: PhotoBackground) => {
     if (locked || offWhy || acting.current) return;
     acting.current = true;
     setFailure(null);
     setSaving(true);
     try {
-      await send(photo);
+      await send(photo, background);
       if (!alive.current) return;
       setDecoded(null);
       setZoom(null);
@@ -585,8 +588,8 @@ export function FaceUploader({
     actions = (
       <>
         <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : head ? 'Use this photo' : 'Next'}</FaceButton>
-        {/* A page with its own head has the drawn single button; the second one comes back when the photo is turned away. */}
-        {(!head || wrong) && <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>}
+        {/* On every page (P987): the wrong picture can be swapped here, before it is checked. */}
+        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
       </>
     );
   } else if (phase === 'refused' && refused.refusal) {
@@ -680,7 +683,7 @@ export function FaceUploader({
       <>
         {signedOut
           ? <FaceButton key="face-sign-in" {...look} kind="primary" testId="face-sign-in" onClick={onSignIn}>Sign in</FaceButton>
-          : <FaceButton key="face-use" {...look} kind="primary" testId="face-use" off={locked || Boolean(offWhy)} onClick={() => void use(chosen.blob)}>{saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo'}</FaceButton>}
+          : <FaceButton key="face-use" {...look} kind="primary" testId="face-use" off={locked || Boolean(offWhy)} onClick={() => void use(chosen.blob, out.cut ? 'removed' : 'as-is')}>{saving ? <>Saving&hellip;</> : failure ? 'Try again' : 'Use this photo'}</FaceButton>}
         <FaceButton key="face-move" {...look} kind="second" testId="face-move" off={locked} onClick={moveAgain}>Move the photo</FaceButton>
         <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
         {/* The way out after a failure: the page's own Save, Skip and Back wait until this photo is dropped. */}

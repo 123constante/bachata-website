@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
-import { FaceUploader, type FaceStage, type FaceStep } from '@/components/profile/FaceUploader';
+import { FaceUploader, type FaceStage, type FaceStep, type PhotoBackground } from '@/components/profile/FaceUploader';
 import { PHOTO_BADGE, PHOTO_WORDS } from '../cream/photoWords';
 import './photoStep.css';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
@@ -541,11 +541,13 @@ const CREAM_SKIN = { primary: { className: 'btn red', style: {} }, second: { cla
  * Step 8 (P772): the shared uploader runs inside the step. One tap opens the picker; one "Use this photo"
  * saves and moves on. A photo already saved (claimed profile) is shown with "Use this photo" and no save.
  */
-export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, plain, onContinue, frame, top }: StepProps & { /** Sign-up: the cream look. */ frame?: CreamFrame; top?: ReactNode; photoUrl: string | null; send: (photo: Blob) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void }) => {
+export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, plain, onContinue, frame, top }: StepProps & { /** Sign-up: the cream look. */ frame?: CreamFrame; top?: ReactNode; photoUrl: string | null; send: (photo: Blob, background: PhotoBackground) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void }) => {
   const [stage, setStage] = useState<FaceStage>('idle');
   const idle = stage === 'idle';
   // The day's limit ('tomorrow') keeps a saved photo usable, so the step can still be passed (P981).
   const kept = (idle || stage === 'tomorrow') && Boolean(photoUrl);
+  // At the limit the button keeps its own name: the line above it says "Upload photo is off until tomorrow." (P989).
+  const second = (actions: ReactNode) => cloneElement(actions as ReactElement, { kind: 'second', ...(idle ? { children: 'Choose another photo' } : {}) });
   // On a short phone the pinned buttons would cover a failed-save message: bring it above them.
   useEffect(() => {
     document.querySelector('[data-testid="face-failure"]')?.scrollIntoView({ block: 'center' });
@@ -589,7 +591,7 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
                 {kept && actions ? (
                   <>
                     <button type="button" className="btn red" data-testid="onboarding-continue" disabled={busy} onClick={onContinue}>{busy ? 'Saving\u2026' : save.error && !plain ? 'Try again' : 'Use this photo'}</button>
-                    <div className="links">{cloneElement(actions as ReactElement, { kind: 'second', children: 'Choose another photo' })}</div>
+                    <div className="links">{second(actions)}</div>
                   </>
                 ) : <div className="cream-actions">{actions}</div>}
                 <p className="reason">{why}</p>
@@ -627,7 +629,7 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
                       <button type="button" className="poster-signup-go" data-testid="onboarding-continue" disabled={busy} onClick={onContinue}>
                         {busy ? 'Saving\u2026' : 'Use this photo'}
                       </button>
-                      {cloneElement(actions as ReactElement, { kind: 'second', children: 'Choose another photo' })}
+                      {second(actions)}
                     </>
                   ) : actions}
                   <div className="poster-signup-why">{!photoUrl && (idle || stage === 'refused') ? 'Add a photo to continue.' : null}</div>

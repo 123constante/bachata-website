@@ -4,7 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { signUploadMessage } from '@/lib/uploadToR2';
 import { buildSignInHref } from '@/lib/authRouting';
 import { useAuth } from '@/hooks/useAuth';
-import { FaceSendError, faceSendError, type FaceStage } from '@/components/profile/FaceUploader';
+import { FaceSendError, faceSendError, type FaceStage, type PhotoBackground } from '@/components/profile/FaceUploader';
+import { notePhotoBackground } from '@/components/profile/oldPhotoSheetModel';
 import { DancerApiError } from '../../api/errors';
 import type { MyDancerEdit } from '../../api/types';
 import { usePutMyDancerEdit } from '../../api/useMyDancerEdit';
@@ -56,12 +57,18 @@ export const useFaceSend = (current: MyDancerEdit | undefined, onSaved: (here: b
   }, []);
 
   /** Upload + save, then onSaved. A failure is thrown to the uploader, which keeps the photo for "Try again". */
-  const send = async (photo: Blob) => {
+  const send = async (photo: Blob, background: PhotoBackground) => {
     if (!current) throw new FaceSendError('save');
     page.claim(photo);
     if (uploaded.current?.blob !== photo) uploaded.current = null;
+    const flow = photoScreenDeps.flow;
+    const upload = async (blob: Blob) => {
+      const url = await flow.upload(blob);
+      await notePhotoBackground(url, background);
+      return url;
+    };
     try {
-      const { profile } = await replacePhoto({ blob: photo, current, uploadedUrl: uploaded.current?.url ?? null }, photoScreenDeps.flow);
+      const { profile } = await replacePhoto({ blob: photo, current, uploadedUrl: uploaded.current?.url ?? null }, { ...flow, upload });
       countPhoto('photo_saved', 'ok');
       putProfile(profile);
       onSaved(alive.current);

@@ -1,0 +1,12 @@
+/*
+ * The sign-in photo ask (flags.signinPhotoAsk): the page around the drawn screens (../cream, Message), which the mockup's
+ * phone frame gave them. Their own rules come with CreamPage. Sizes are explicit px.
+ */
+.dancer-app .da-content:has(> .photo-ask) { padding: 0; }
+.photo-ask .cream-page { position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 520px; min-height: 100dvh; margin: 0 auto; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); background: #f2eadb; color: #151311; color-scheme: light; font: 16px/normal "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; font-optical-sizing: none; }
+.photo-ask .cream-page * { box-sizing: border-box; }
+.photo-ask .cream-page p { margin: 0; line-height: normal; }
+.photo-ask .cream-page button { line-height: normal; letter-spacing: normal; }
+.photo-ask .cream-page .dc h1 { letter-spacing: normal; }
+.photo-ask .cream-lock { display: contents; }
+.photo-ask .cream-page :focus-visible { outline: 3px solid #2a7de1; outline-offset: 2px; }

@@ -22,7 +22,8 @@ import { flags } from "@/lib/featureFlags";
 import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
 import { appWelcomeHref, resumeOnSignInActive } from "@/lib/accountRouting";
-import { askAtSignIn, askSkips, isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
+import { PHOTO_ASK_MARK, askAtSignIn, askSkips, isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
+import { photoAskLanding, readPhotoAsk, type PhotoAskRead } from "@/lib/signinPhotoAsk";
 import { moreLeft } from "@/modules/setup-profile/useMoreQuestions";
 import { journeyDue } from "@/modules/teacher-way-in/journeyDoor";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
@@ -170,6 +171,8 @@ const AuthCallback = () => {
   // flags.resumeOnSignIn: a later sign-in with an unfinished profile. Every landing then goes to what is left to ask.
   // 'more' (flags.dancerSignupPoster, first sign-in included): the four basics are done, other questions are left.
   const resume = useRef<ResumeKind | null>(null);
+  // flags.signinPhotoAsk: a photo to add, or to take again, before the landing today's rules chose.
+  const photoAsk = useRef<(PhotoAskRead & { take: () => boolean }) | null>(null);
   // P506: an organiser keeps today's event landing.
   const organiserAccount = useRef(false);
 
@@ -200,11 +203,15 @@ const AuthCallback = () => {
     const resumeTo = !toEvent ? target : eventSignupQuestionsActive() ? eventReturnBridgeHref(eventReturn) : null;
     // An organiser account going nowhere in particular opens its organiser home first.
     const organiserHome = resume.current === "more" && organiserAccount.current && target === SIGNED_IN_LANDING_PATH;
-    const path = resume.current && resumeTo && !organiserHome
+    const todays = resume.current && resumeTo && !organiserHome
       ? resumeLanding(resume.current, resumeTo)
       // A first sign-in heading to the setup keeps that address whole: its own returnTo or reminder token would be dropped.
       : posterWelcome.current && resumeOnSignInActive() && /^\/app\/welcome\/?\?/i.test(target) ? target
       : bridge ? appWelcomeHref(bridge) : posterWelcome.current && !toEvent ? appWelcomeHref(target) : target;
+    const photoFirst = photoAsk.current && !posterWelcome.current
+      ? photoAskLanding(photoAsk.current, resumeTo, organiserHome ? null : resume.current)
+      : null;
+    const path = photoFirst && photoAsk.current?.take() ? photoFirst : todays;
     if (alreadyListedPending.current) {
       alreadyListedPending.current = false;
       setAlreadyListedTo(path);
@@ -418,6 +425,12 @@ const AuthCallback = () => {
         const due = flags.teacherDancer && !landed.current ? await withTimeout(journeyDue(user.id, "link")) : null;
         return !!due && due !== "timeout";
       };
+      // The photo ask reads beside the asks below, so it adds no wait of its own. Slow, failed or nothing = today's landing.
+      const buying = eventReturn ? new URL(eventReturn) : null;
+      const photoRead = flags.signinPhotoAsk && !landed.current && mayAsk && !doorReturn && !posterWelcome.current
+        && !askSkips(headedTo ?? (buying && `${buying.pathname}${buying.search}`))
+        ? withTimeout(readPhotoAsk(readCompletion(), isFirstSignIn(user)))
+        : null;
       if (resumeOnSignInActive() && !landed.current && mayAsk && !isFirstSignIn(user)) {
         try {
           const left = await withTimeout(readResume(readCompletion()));
@@ -433,6 +446,12 @@ const AuthCallback = () => {
           const left = (await withTimeout(askAtSignIn(user.id, readCompletion()), ASK_READ_TIMEOUT_MS)) === true;
           if (left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) resume.current = "more";
         } catch { /* today's landing */ }
+      }
+      const photo = await photoRead;
+      if (flags.signinPhotoAsk && (resume.current === "questions" || (!photo && resume.current?.startsWith("photo")))) {
+        takeResume(user, PHOTO_ASK_MARK); // that resume has its own photo screen: no second one if this page is opened again
+      } else if (photo && photo !== "timeout" && !(await teacherJourneyAsks().catch(() => false)) && !landed.current) {
+        photoAsk.current = { ...photo, take: () => takeResume(user, PHOTO_ASK_MARK) };
       }
 
       try {

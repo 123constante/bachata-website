@@ -111,6 +111,25 @@ export async function fetchOldPhoto(): Promise<string | null> {
   return shouldShowOldPhotoSheet(flag, avatar) ? clean(avatar) : null;
 }
 
+const NOTE_LIMIT_MS = 2500;
+/**
+ * Tells the server whether an uploaded photo's background is off, before its url is handed on to be saved.
+ * Never throws and never holds the photo longer than the limit: a refused, missing or slow note changes nothing.
+ */
+export async function notePhotoBackground(url: string, background: 'removed' | 'as-is'): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      rpcLoose('note_my_photo_background_v1', { p_url: url, p_background: background }),
+      new Promise<void>((resolve) => { timer = setTimeout(resolve, NOTE_LIMIT_MS); }),
+    ]);
+  } catch {
+    /* the photo matters more than the note */
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The new photo's URL onto the profile: the one changed key (save_my_dancer_profile_v2 is diff-first). */
 export async function saveNewAvatar(url: string): Promise<void> {
   const r = await rpcLoose('save_my_dancer_profile_v2', { p_payload: { avatar_url: url } });
