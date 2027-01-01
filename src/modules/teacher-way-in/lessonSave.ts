@@ -1,4 +1,5 @@
 // Two rules both pages that save lessons share: what the saved row looks like afterwards, and which contact still has to be saved.
+import { withUkCode } from '@/lib/phoneRules';
 import { STYLE_NAMES } from '@/modules/areas/shared/teachingStyles';
 import type { JourneyAnswers } from './draft';
 import { savedContacts } from './journeyState';
@@ -21,5 +22,5 @@ export function contactToSave(j: JourneyAnswers, d: Details, mine: { whatsapp: s
   const way = j.way ?? (d.ask_choice as AskWay | undefined);
   if (!way || savedContacts(mine)[way]) return null;
   const value = (j.ways?.[way] ?? mine[way] ?? '').trim();
-  return way === 'instagram' ? { instagram: bare(value) } : { whatsapp: value };
+  return way === 'instagram' ? { instagram: bare(value) } : { whatsapp: withUkCode(value) };
 }

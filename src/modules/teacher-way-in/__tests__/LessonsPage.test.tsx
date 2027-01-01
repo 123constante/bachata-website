@@ -150,12 +150,12 @@ describe('on its own address', () => {
     await heading('Private lessons?');
   });
   it('a saved number the button cannot open is asked for in a box and saved with the choice', async () => {
-    person({ whatsapp: '07700 900123' });
+    person({ whatsapp: '020 7946 0000' });
     h.details = { ...NEW_KEYS, offers_private: true };
     open('/account/t/lessons?step=p3'); await heading('How do students ask?');
     fireEvent.click(screen.getByTestId('ask-whatsapp'));
     const box = screen.getByLabelText('WhatsApp number for students') as HTMLInputElement;
-    expect(box.value).toBe('07700 900123');
+    expect(box.value).toBe('020 7946 0000');
     tap('Continue'); await screen.findByText(/Type the number with its country code/);
     expect(contacts()).toEqual([]);
     fireEvent.change(box, { target: { value: '+44 7700 900123' } }); tap('Continue');
