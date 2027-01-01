@@ -161,7 +161,7 @@ const PhotoStep = ({ asked }: { asked?: Asked }) => {
     <>
       {actions}
       {asked && stuck && <button type="button" className="min-h-[48px] photo-btn photo-btn-line" data-testid="photo-carry-on" onClick={() => navigate(asked.carryOn, { replace: true })}>Carry on</button>}
-      {stage === 'idle' && current && !current.avatar_url && <p className="photo-why m-0" data-testid="photo-signup-why">{WHY}</p>}
+      {!stuck && stage === 'idle' && current && !current.avatar_url && <p className="photo-why m-0" data-testid="photo-signup-why">{WHY}</p>}
     </>
   );
   // No tabs on the sign-up walk: its buttons pin to the bottom edge, everywhere else above the tabs.

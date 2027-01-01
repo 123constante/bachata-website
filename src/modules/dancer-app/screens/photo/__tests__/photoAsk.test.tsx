@@ -2,6 +2,8 @@
 /** The sign-in photo ask (flags.signinPhotoAsk): the three drawn screens, every button, and no dead end on the photo step. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ on: true, ticketing: true, rpc: vi.fn(), check: vi.fn(), cut: vi.fn() }));
@@ -80,6 +82,12 @@ describe('the three screens, as drawn', () => {
     await screen.findByTestId('photo-ask-add');
     expect(words().buttons).toEqual(['Upload photo']);
   });
+});
+
+it('the page css never restyles the drawn sentence (its own .sub rule sets the gap and the line height)', () => {
+  const css = readFileSync(path.resolve(process.cwd(), 'src/modules/dancer-app/screens/photo/photoAsk.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const selectors = css.split('}').map((rule) => rule.split('{')[0].trim());
+  expect(selectors.filter((sel) => /(^|[\s,>])(p|\.sub)([\s,:]|$)/.test(sel))).toEqual([]);
 });
 
 describe('every button', () => {
@@ -221,8 +229,10 @@ describe('the photo step inside the ask', () => {
 
   it('offline: "Carry on" is there; back online it goes', async () => {
     await ready(at('add', 'photo'));
+    expect((await screen.findByTestId('photo-signup-why')).textContent).toBe('Add a photo to continue.');
     await online(false);
     expect(carryOn()?.textContent).toBe('Carry on');
+    expect(screen.queryByTestId('photo-signup-why')).toBeNull(); // never beside a button that says otherwise
     await online(true);
     expect(carryOn()).toBeNull();
   });
