@@ -60,8 +60,8 @@
 .ce-page small { font-size: 12px; color: var(--mut); }
 .ce-web { width: 124px; height: 168px; flex: none; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); padding: 8px; font-size: 9px; overflow: hidden; overflow-wrap: anywhere; }
 .ce-fly.scan::after { content: ""; position: absolute; left: 0; right: 0; top: 40%; height: 30%; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.55)); border-bottom: 2px solid #fff; }
-.ce-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
-.ce-f:last-child { border-bottom: 0; }
+.ce-f { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px; border: 0; background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.ce-f + .ce-f { border-top: 1px solid var(--line); }
 .ce-f.out { opacity: .6; cursor: default; }
 .ce-f:has(> .ce-tg) { padding-left: 4px; gap: 2px; }
 .ce-tg { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; padding: 0; cursor: pointer; }
