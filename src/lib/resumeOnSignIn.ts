@@ -5,7 +5,8 @@
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { fetchProfileCompletion } from '@/hooks/useProfileCompletion';
 import { APP_WELCOME_PATH, REMINDER_PARAM, RETURN_TO_PARAM, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, resumeNotNow, resumeStart } from '@/lib/accountRouting';
-import { BUYING_PARAM, photoOnly, photoScreenHref } from '@/lib/authRouting';
+import { BUYING_PARAM, eventReturnFromBridge, photoOnly, photoScreenHref } from '@/lib/authRouting';
+import { flags } from '@/lib/featureFlags';
 import { isDoorReturnTo } from '@/lib/doorLink';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
 import { pageComesFirst, questionsHref } from '@/modules/setup-profile/questionOrder';
@@ -14,7 +15,7 @@ import { moreLeft } from '@/modules/setup-profile/useMoreQuestions';
 /** 'more': the four basics are done, a must or an optional question is left. 'photo-more': the photo, then those. */
 export type ResumeKind = 'questions' | 'photo' | 'photo-more' | 'more';
 
-const pathOf = (target: string): string => target.split(/[?#]/, 1)[0].toLowerCase().replace(/\/+$/, '');
+export const pathOf = (target: string): string => target.split(/[?#]/, 1)[0].toLowerCase().replace(/\/+$/, '');
 const paramOf = (target: string, key: string): string | null => new URLSearchParams(target.split('#', 1)[0].split('?').slice(1).join('?')).get(key);
 
 /** A task that asks no questions, resumed or not: a claim link, an organiser door or its invite, a team, class or ambassador invite. */
@@ -41,7 +42,7 @@ export const isSetupTask = (target: string): boolean =>
   pathOf(target) === APP_WELCOME_PATH && (paramOf(target, REMINDER_PARAM) !== null || paramOf(target, 'step') !== null);
 
 /** The setup pages carry their own destination: that one is kept, or a nested returnTo would be lost. */
-const beyondSetup = (target: string): string | null =>
+export const beyondSetup = (target: string): string | null =>
   [APP_WELCOME_PATH, '/finish-profile'].includes(pathOf(target)) ? paramOf(target, RETURN_TO_PARAM) : target;
 
 /** Where a resumed sign-in lands instead of `target`. */
@@ -52,21 +53,27 @@ export const resumeLanding = (kind: ResumeKind, target: string): string => {
   if (kind === 'more') return skips ? target : questionsHref(beyond, 'signin');
   if (kind === 'questions') return resumeStart(kind, beyond);
   if (pathOf(target) === '/app/me/photo') return target;
+  // With the photo ask on, tickets, organiser pages and the rest are never interrupted for the photo alone either.
+  // An event on its own address rides over the bridge: what it is there for (buying a ticket) is read from the event itself.
+  const event = flags.signinPhotoAsk ? eventReturnFromBridge(beyond) : null;
+  if (flags.signinPhotoAsk && (skips || (event && askSkips(event.slice(new URL(event).origin.length))))) return target;
   return kind === 'photo' || skips ? resumeStart('photo', beyond) : photoScreenHref(questionsHref(beyond === '/' ? null : beyond, 'signin'), resumeNotNow(beyond));
 };
 
 const MARK = 'resume_asked_v1:';
-let lastAsked = ''; // blocked storage (in-app browsers): still once per page load
+/** The photo ask keeps its own mark: bring-back may have taken the other one in the same sign-in. */
+export const PHOTO_ASK_MARK = 'photo_asked_v1:';
+const lastAsked: Record<string, string> = {}; // blocked storage (in-app browsers): still once per page load
 type SignedIn = { id: string; last_sign_in_at?: string | null };
 
 /** Once per sign-in: true the first time this sign-in asks, false when the callback is opened again for the same one. */
-export const takeResume = (user: SignedIn): boolean => {
+export const takeResume = (user: SignedIn, mark = MARK): boolean => {
   const stamp = `${user.id}:${user.last_sign_in_at ?? ''}`;
-  if (lastAsked === stamp) return false;
-  lastAsked = stamp;
+  if (lastAsked[mark] === stamp) return false;
+  lastAsked[mark] = stamp;
   try {
-    if (localStorage.getItem(MARK + user.id) === stamp) return false;
-    localStorage.setItem(MARK + user.id, stamp);
+    if (localStorage.getItem(mark + user.id) === stamp) return false;
+    localStorage.setItem(mark + user.id, stamp);
   } catch {
     /* no storage: the page-load mark above */
   }
@@ -74,7 +81,7 @@ export const takeResume = (user: SignedIn): boolean => {
 };
 
 /** /app/welcome is open to this person. */
-const areaOpen = async (): Promise<boolean> => {
+export const areaOpen = async (): Promise<boolean> => {
   const gate = await rpcLoose('dancer_area_gate_v1');
   return !gate.error && (gate.data as { allowed?: unknown } | null)?.allowed === true;
 };

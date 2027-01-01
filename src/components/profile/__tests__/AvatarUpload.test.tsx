@@ -6,7 +6,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ frame: vi.fn(), upload: vi.fn(), session: vi.fn() }));
+const h = vi.hoisted(() => ({ frame: vi.fn(), upload: vi.fn(), session: vi.fn(), rpc: vi.fn() }));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/lib/uploadToR2', async (orig) => ({ ...(await orig<typeof import('@/lib/uploadToR2')>()), uploadToR2: h.upload }));
 vi.mock('@/integrations/supabase/getSupabase', () => ({ getSupabase: async () => ({ auth: { getSession: h.session } }) }));
@@ -29,6 +30,7 @@ beforeEach(() => {
   h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
   h.upload.mockReset().mockResolvedValue('https://cdn/new.jpg');
   h.session.mockReset().mockResolvedValue(as('u1'));
+  h.rpc.mockReset().mockResolvedValue({ data: { ok: true }, error: null });
 });
 afterEach(cleanup);
 
@@ -54,6 +56,32 @@ describe.each([[false], [true]])('circle: %s', (circle) => {
     expect(onChange).not.toHaveBeenCalled();
     expect(onBusyChange).toHaveBeenLastCalledWith(false);
   });
+});
+
+it.each([
+  ['answers', async () => ({ data: { ok: true }, error: null })],
+  ['is refused', async () => ({ data: null, error: { message: 'function does not exist' } })],
+  ['throws', async () => { throw new Error('offline'); }],
+])('the background is noted with the new address before the page gets it; the note %s: the page gets it all the same', async (_n, note) => {
+  h.rpc.mockImplementation(note);
+  const { onChange } = mount();
+  await pick();
+  await tap('face-next');
+  await tap('face-use');
+  await flush();
+  expect(h.rpc.mock.calls).toEqual([['note_my_photo_background_v1', { p_url: 'https://cdn/new.jpg', p_background: 'as-is' }]]);
+  expect(onChange.mock.calls).toEqual([['https://cdn/new.jpg']]);
+  expect(h.rpc.mock.invocationCallOrder[0]).toBeLessThan(onChange.mock.invocationCallOrder[0]);
+});
+
+it('a note that never answers holds the photo for 2.5 seconds at most', async () => {
+  h.rpc.mockReturnValue(new Promise(() => undefined));
+  const { onChange } = mount();
+  await pick();
+  await tap('face-next');
+  await tap('face-use');
+  expect(onChange).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1), { timeout: 4000 });
 });
 
 it('a failed upload then Cancel: the page is told it is no longer busy and its photo stays', async () => {

@@ -47,6 +47,13 @@ const PARTY_CHAT_BASE = '/app/party-chat';
 export const partyChatPath = (chatId: string): string => `${PARTY_CHAT_BASE}/${chatId}`;
 export const isPartyChatPath = (pathname: string): boolean => pathname.toLowerCase().startsWith(`${PARTY_CHAT_BASE}/`);
 
+/** The sign-in photo ask (flags.signinPhotoAsk): /app/me/photo?ask=add or redo, a full page with no header and no tabs. */
+export type PhotoAskKind = 'add' | 'redo';
+export const photoAskKind = (pathname: string, search: string): PhotoAskKind | null => {
+  const ask = new URLSearchParams(search).get('ask');
+  return pathname.toLowerCase().replace(/\/+$/, '') === '/app/me/photo' && (ask === 'add' || ask === 'redo') ? ask : null;
+};
+
 export type DancerTab = { id: 'tickets' | 'home' | 'nights' | 'me' | 'options'; label: string; path: string };
 
 /** The bottom tabs, left to right (mockups v8). */

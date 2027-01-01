@@ -5,11 +5,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { buildSignInHref } from '@/lib/authRouting';
 import { uploadToR2 } from '@/lib/uploadToR2';
 
-import { FaceSendError, FaceUploader, faceSendError, type FaceStage } from './FaceUploader';
+import { FaceSendError, FaceUploader, faceSendError, type FaceStage, type PhotoBackground } from './FaceUploader';
 import {
   fetchOldPhoto,
   liveSessionIs,
   markOldPhotoSheetSeen,
+  notePhotoBackground,
   oldPhotoSheetPathAllowed,
   oldPhotoSheetSeen,
   saveNewAvatar,
@@ -69,7 +70,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
   if (open && !busy && !allowed) setOpen(false);
   if (!open || !oldUrl || !allowed) return null;
 
-  const send = async (photo: Blob) => {
+  const send = async (photo: Blob, background: PhotoBackground) => {
     let url = uploadedRef.current?.blob === photo ? uploadedRef.current.url : null;
     if (!url) {
       try {
@@ -78,6 +79,7 @@ export default function OldPhotoSheet({ userId }: { userId: string }) {
         throw faceSendError(err);
       }
       uploadedRef.current = { blob: photo, url };
+      await notePhotoBackground(url, background);
     }
     // The save goes to whoever is signed in NOW. Another account or none: save nothing.
     if (!(await liveSessionIs(userId))) throw new FaceSendError('signed-out');

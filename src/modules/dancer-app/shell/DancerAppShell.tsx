@@ -27,7 +27,7 @@ import { GIG_POSTER_ENABLED, loadGigPosterFonts } from './gigPosterFlag';
 import { editFinishFlag } from '../screens/edit/editFinishFlag';
 import { mayBeFocus, requiredDone, shellChrome } from './focusChrome';
 import { ProfileSheetProvider, useProfileSheet } from './profileSheet';
-import { activeTabFor, isPartyChatPath, shellTabs, type DancerTab } from './routes';
+import { activeTabFor, isPartyChatPath, photoAskKind, shellTabs, type DancerTab } from './routes';
 import { SiteHomeLink } from './SiteHomeLink';
 import { ShellToast } from './shellToast';
 import { useSendHeldRatings } from '../screens/nights/heldRatings';
@@ -106,8 +106,8 @@ export const DancerAppShell = () => {
   // The Home load-error screen (poster look) has no header but keeps the bottom tabs (owner 2026-12-17: no Back button in the installed app).
   const homeError = flags.dancerSignupPoster && active === 'home' && profile.isError && !noProfile;
   const hideHeader = bare || homeError || (flags.dancerSignupPoster && incomplete && active === 'tickets');
-  // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights).
-  const chatFocus = isPartyChatPath(pathname);
+  // Party chat is full-screen: no site header, no tabs (the screen draws its own Back to Nights). So is the sign-in photo ask.
+  const chatFocus = isPartyChatPath(pathname) || (flags.signinPhotoAsk && photoAskKind(pathname, search) !== null);
   const guardRef = useRef<LeaveGuard | null>(null);
   // Held ratings go out once the profile is finished (switch off = does nothing).
   useSendHeldRatings();

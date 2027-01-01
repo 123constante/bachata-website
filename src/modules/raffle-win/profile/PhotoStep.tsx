@@ -3,7 +3,8 @@ import { uploadToR2 } from '@/lib/uploadToR2';
 import { UPLOAD_NETWORK_MESSAGE } from '@/lib/upload-validation';
 import { buildSignInHref } from '@/lib/authRouting';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
-import { FaceUploader, faceSendError, type FaceStage } from '@/components/profile/FaceUploader';
+import { FaceUploader, faceSendError, type FaceStage, type PhotoBackground } from '@/components/profile/FaceUploader';
+import { notePhotoBackground } from '@/components/profile/oldPhotoSheetModel';
 import { ProfileStep, type StepProps } from './ProfileStep';
 
 // face-photo3: the photo step is the shared uploader (components/profile/FaceUploader) inside
@@ -21,9 +22,10 @@ export function PhotoStep({ value, onChange, onContinue, chrome, userId }: StepP
   }, []);
   // P311: a failure is shown AND counted. The report is a fixed tag only --
   // never the raw message (it can echo a file type), a file name or the user id.
-  const send = async (photo: Blob) => {
+  const send = async (photo: Blob, background: PhotoBackground) => {
     try {
       const url = await uploadToR2(photo, 'avatars', `${userId}-${Math.random()}.jpg`);
+      await notePhotoBackground(url, background); // never throws, 2.5 s at most
       if (live.current) onChange(url);
     } catch (err: unknown) {
       const failure = faceSendError(err);

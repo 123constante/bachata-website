@@ -81,6 +81,26 @@ describe('the badge', () => {
   it('half a line has no dot', () => expect([creamLine('Leader', null), creamLine(null, 'Leeds')]).toEqual(['Leader', 'Leeds']));
 });
 
+describe('a saved photo whose file no longer loads (P988)', () => {
+  it('the badge falls back to what a dancer without a photo sees; another picture failing changes nothing', async () => {
+    h.missing = ['start_year'];
+    const { container } = open();
+    await screen.findByRole('radio', { name: '2 years ago' });
+    const photo = () => container.querySelector(`img[src="${FOUR.avatar_url}"]`);
+    expect(photo()).toBeTruthy();
+    const badge = photo()!.closest('.badge')!;
+    const other = document.createElement('img');
+    other.src = 'https://x.test/other.jpg';
+    screen.getByTestId('onboarding-more').append(other);
+    fireEvent.error(other);
+    expect(photo()).toBeTruthy();
+    fireEvent.error(photo()!);
+    await waitFor(() => expect(photo()).toBeNull());
+    expect(badge.textContent).toContain('A');
+    expect(badge.textContent).toContain('Ana');
+  });
+});
+
 describe('country, year, partner: one save at a time', () => {
   it('a held save: a second tap, another pick and Back change nothing; one write goes', async () => {
     h.missing = ['start_year'];

@@ -378,6 +378,8 @@ export const flags = {
   teacherDancer:       import.meta.env.VITE_ENABLE_TEACHER_DANCER === 'true',
   // Course for everyone (docs/briefs/course-everyone-wire-a): /add-course, a course from a flyer, a link or typing, kept on the phone until it is published. OFF = no route. Turn on with VITE_ENABLE_COURSE_EVERYONE=true (Vercel env). Remove by 2027-01-14.
   courseEveryone:      import.meta.env.VITE_ENABLE_COURSE_EVERYONE === 'true',
+  // Photo ask at sign-in (docs/briefs/cream2-signin): a person with no profile photo adds one, and a photo that still has its background is asked about once. Does not depend on resumeOnSignIn. OFF, or the new database functions absent = today exactly. Turn on with VITE_ENABLE_SIGNIN_PHOTO_ASK=true (Vercel env). Remove by 2027-01-16.
+  signinPhotoAsk:      import.meta.env.VITE_ENABLE_SIGNIN_PHOTO_ASK === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

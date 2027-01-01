@@ -5,7 +5,8 @@ import { useAuth } from '@/hooks/useAuth';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { buildSignInHref } from '@/lib/authRouting';
-import { FaceUploader, faceSendError, type FaceStage } from '@/components/profile/FaceUploader';
+import { FaceUploader, faceSendError, type FaceStage, type PhotoBackground } from '@/components/profile/FaceUploader';
+import { notePhotoBackground } from '@/components/profile/oldPhotoSheetModel';
 import { wizardCountries, type WizardCountry as Country } from '../../wizard/wizardCountries';
 import { useP3Home } from '../data/useP3Data';
 import { P3_PATHS } from '../shell/paths';
@@ -389,10 +390,11 @@ function PhotoStep({ url, userId, onUrl, upload, theme, onBusy }: { url: string;
   function setStage(s: FaceStage) {
     onBusy(PHOTO_WORKING.includes(s) ? 'zoom' : null);
   }
-  const send = async (photo: Blob) => {
+  const send = async (photo: Blob, background: PhotoBackground) => {
     try {
       const file = new File([photo], 'photo.jpg', { type: photo.type || 'image/jpeg' }); // a cut-out is WebP or PNG
       const u = upload ? await upload(file) : await uploadToR2(file, 'avatars', `${userId}-${Math.random()}.jpg`);
+      await notePhotoBackground(u, background);
       if (live.current) onUrl(u);
     } catch (x) {
       throw faceSendError(x);

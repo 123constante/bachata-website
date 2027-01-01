@@ -170,7 +170,7 @@ describe('what the check answers', () => {
     expect(screen.queryByTestId('face-cutting')).toBeNull();
     expect(send).not.toHaveBeenCalled();
     await tap('face-use');
-    expect(send.mock.calls).toEqual([[crop]]);
+    expect(send.mock.calls).toEqual([[crop, 'removed']]);
     expect(stage()).toBe('idle');
   });
 
@@ -184,7 +184,7 @@ describe('what the check answers', () => {
     expect(stage()).toBe('preview');
     expect(send).not.toHaveBeenCalled();
     await tap('face-use');
-    expect(send.mock.calls).toEqual([[square]]);
+    expect(send.mock.calls).toEqual([[square, 'removed']]);
   });
 
   it('zoom: opening another photo says it is being checked, not saved', async () => {
@@ -337,7 +337,7 @@ describe('the cut-out', () => {
     expect([...screen.getByTestId('face-actions').querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Use this photo', 'Move the photo', 'Choose another photo']);
     expect(screen.queryByText(/keep/i)).toBeNull();
     await press('face-use');
-    expect(send.mock.calls).toEqual([[cut]]);
+    expect(send.mock.calls).toEqual([[cut, 'removed']]);
   });
 
   it.each([
@@ -355,7 +355,7 @@ describe('the cut-out', () => {
     expect(send).not.toHaveBeenCalled();
     await press('face-as-is');
     await press('face-use');
-    expect(send.mock.calls).toEqual([[crop]]);
+    expect(send.mock.calls).toEqual([[crop, 'as-is']]);
   });
 
   it('the count survives Choose another photo; a removal that works starts it again', async () => {

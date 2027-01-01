@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { trackAuthStep } from '@/lib/trackAuthStep';
@@ -57,9 +57,11 @@ export type CreamMustsProps = {
   onFailed: () => void;
 };
 
-export const CreamMusts = ({ onDone, onFailed, target, everyExtra, ...rest }: CreamMustsProps) => {
+export const CreamMusts = ({ onDone, onFailed, target, everyExtra, profile, ...rest }: CreamMustsProps) => {
   const { user } = useAuth();
   const more = useMoreQuestions(user?.id, true, target, !everyExtra);
+  // A saved photo whose file no longer loads: the badge shows the first letter, never a broken picture (P988).
+  const [broken, setBroken] = useState<string | null>(null);
   // Read once: a list that changes under the questions never moves them.
   const [asked, setAsked] = useState<{ missing: readonly MustKey[]; extras: boolean } | null>(null);
   const ready = !more.loading && !more.failed;
@@ -74,7 +76,11 @@ export const CreamMusts = ({ onDone, onFailed, target, everyExtra, ...rest }: Cr
   const none = asked?.missing.length === 0;
   useEffect(() => { if (none) onDone(asked?.extras ?? false); }, [none, asked, onDone]);
   if (!asked || none) return <PosterLoading />;
-  return <div data-testid="onboarding-more"><Questions {...rest} missing={asked.missing} extras={asked.extras} onDone={onDone} userId={user?.id} /></div>;
+  const spot = (e: SyntheticEvent) => {
+    if (e.target instanceof HTMLImageElement && e.target.getAttribute('src') === profile.avatar_url) setBroken(profile.avatar_url);
+  };
+  const shown = broken && broken === profile.avatar_url ? { ...profile, avatar_url: null } : profile;
+  return <div data-testid="onboarding-more" onErrorCapture={spot}><Questions {...rest} profile={shown} missing={asked.missing} extras={asked.extras} onDone={onDone} userId={user?.id} /></div>;
 };
 
 const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }: Pick<CreamMustsProps, 'profile' | 'before' | 'onDone' | 'onLeave'> & { missing: readonly MustKey[]; extras: boolean; userId: string | undefined }) => {

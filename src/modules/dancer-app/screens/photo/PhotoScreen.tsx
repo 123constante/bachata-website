@@ -1,17 +1,23 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { showShellToast } from '../../shell/shellToast';
 
 import { APP_WELCOME_PATH } from '@/lib/accountRouting';
+import { sanitizeReturnTo } from '@/lib/authRouting';
+import { flags } from '@/lib/featureFlags';
+import { useAuth } from '@/hooks/useAuth';
+import { markOldPhotoSheetSeen } from '@/components/profile/oldPhotoSheetModel';
+import { photoAskKind } from '../../shell/routes';
 import { requiredDone } from '../../shell/focusChrome';
 import { backPathFor, returnPathFor } from './photoScreenDeps';
 import { useFaceSend } from './useFaceSend';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
 import { GhostButton } from '@/modules/organiser/ui';
-import { FaceUploader, type FaceStep } from '@/components/profile/FaceUploader';
+import { FaceUploader, type FaceStep, type PhotoBackground } from '@/components/profile/FaceUploader';
 import { PHOTO_BADGE, PHOTO_WORDS } from '../cream/photoWords';
 import { countPhoto } from './photoCount';
+import { PhotoAsk } from './PhotoAsk';
 import { GIG_POSTER_ENABLED } from '../../shell/gigPosterFlag';
 import { ScreenTitle, StickyActions } from '../blocks';
 import './posterPhoto.css';
@@ -40,7 +46,32 @@ const Ghost = () => (
   </svg>
 );
 
+/** The photo step inside the sign-in ask: where "Carry on" goes, the ask's own screen, and "try tomorrow". */
+type Asked = { required: boolean; carryOn: string; toAsk: () => void; toTomorrow: () => void };
+
+/** ?ask= (flags.signinPhotoAsk): the drawn ask first, then the photo step (step=photo). In the address, so a reload stays put. */
 const PhotoScreen = () => {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const kind = flags.signinPhotoAsk ? photoAskKind(pathname, search) : null;
+  const userId = user?.id;
+  // One photo ask in a visit: the old-photo sheet stays away after this one.
+  useEffect(() => { if (kind && userId) markOldPhotoSheetSeen(userId); }, [kind, userId]);
+  if (!kind) return <PhotoStep />;
+  const params = new URLSearchParams(search);
+  const step = params.get('step');
+  const carryOn = sanitizeReturnTo(params.get('back'), { exclude: '/app/me/photo' }) ?? '/';
+  const open = (next: 'photo' | 'tomorrow' | null) => {
+    if (next) params.set('step', next);
+    else params.delete('step');
+    navigate(`${pathname}?${params}`, { replace: true });
+  };
+  if (step === 'photo') return <PhotoStep asked={{ required: kind === 'add', carryOn, toAsk: () => open(null), toTomorrow: () => open('tomorrow') }} />;
+  return <PhotoAsk kind={kind} tomorrow={step === 'tomorrow'} carryOn={carryOn} onUpload={() => open('photo')} />;
+};
+
+const PhotoStep = ({ asked }: { asked?: Asked }) => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const profileQuery = useMyDancerEdit();
@@ -51,13 +82,39 @@ const PhotoScreen = () => {
   const hasReturn = params.get('return') !== null || params.get('back') !== null;
   const backTo = backPathFor(params.get('back'), params.get('return'), !requiredDone(current));
   // The sign-up walk (return starts with /app/welcome) cannot go on without a photo.
-  const signup = returnTo.startsWith(APP_WELCOME_PATH);
+  const signup = !asked && returnTo.startsWith(APP_WELCOME_PATH);
+  // No tabs on the page: the buttons pin to its bottom edge.
+  const noTabs = signup || Boolean(asked);
 
   useEffect(() => countPhoto('photo_reached', 'ok'), []);
   const { send, stage, setStage, working, signInAgain, signOutFailed, section } = useFaceSend(current, (here) => {
     showShellToast('Saved');
     if (here) navigate(returnTo, { replace: true }); // left during Saving (tab, hardware Back): stay where they went
   });
+
+  // Asked at sign-in: a photo that cannot go through never holds the person, and the day's limit has its own screen.
+  const [failed, setFailed] = useState(false);
+  const [offline, setOffline] = useState(() => navigator.onLine === false);
+  useEffect(() => {
+    const read = () => setOffline(navigator.onLine === false);
+    window.addEventListener('online', read);
+    window.addEventListener('offline', read);
+    return () => {
+      window.removeEventListener('online', read);
+      window.removeEventListener('offline', read);
+    };
+  }, []);
+  const sendAsked = (photo: Blob, background: PhotoBackground) => {
+    setFailed(false);
+    return send(photo, background).catch((err: unknown) => {
+      setFailed(true);
+      throw err;
+    });
+  };
+  const limit = Boolean(asked) && stage === 'tomorrow';
+  const toTomorrow = asked?.toTomorrow;
+  useEffect(() => { if (limit) toTomorrow?.(); }, [limit, toTomorrow]);
+  const stuck = Boolean(asked) && !working && (offline || failed || profileQuery.isError);
 
   const hasStatus = profileQuery.isError || profileQuery.isLoading || signOutFailed;
   const status = hasStatus && (
@@ -103,31 +160,35 @@ const PhotoScreen = () => {
   const buttons = (actions: ReactNode) => (
     <>
       {actions}
-      {stage === 'idle' && current && !current.avatar_url && <p className="photo-why m-0" data-testid="photo-signup-why">{WHY}</p>}
+      {asked && stuck && <button type="button" className="min-h-[48px] photo-btn photo-btn-line" data-testid="photo-carry-on" onClick={() => navigate(asked.carryOn, { replace: true })}>Carry on</button>}
+      {!stuck && stage === 'idle' && current && !current.avatar_url && <p className="photo-why m-0" data-testid="photo-signup-why">{WHY}</p>}
     </>
   );
   // No tabs on the sign-up walk: its buttons pin to the bottom edge, everywhere else above the tabs.
   const frame = (content: ReactNode, actions: ReactNode) => (
-    <div data-testid={signup ? 'photo-signup-body' : 'photo-pick'} className="photo-body">
+    <div data-testid={noTabs ? 'photo-signup-body' : 'photo-pick'} className="photo-body">
       {content}
-      {actions && (signup
+      {actions && (noTabs
         ? <div className="sticky bottom-0 z-[30] grid gap-[8px] bg-[var(--bg)] photo-signup-foot" data-testid="photo-actions">{buttons(actions)}</div>
         : <StickyActions testId="photo-actions">{buttons(actions)}</StickyActions>)}
     </div>
   );
 
   return (
-    <section {...section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={signup ? 'photo-poster photo-signup' : 'photo-poster'} style={signup ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
-      {(signup || hasReturn) && !working && stage !== 'zoom' && (
+    <section {...section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={noTabs ? 'photo-poster photo-signup' : 'photo-poster'} style={noTabs ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
+      {asked && !working && stage !== 'zoom' && (
+        <button type="button" className="inline-flex min-h-[44px] items-center photo-back" aria-label="Back" data-testid="photo-back" onClick={asked.toAsk}>&larr; Back</button>
+      )}
+      {!asked && (signup || hasReturn) && !working && stage !== 'zoom' && (
         <Link to={backTo} replace className="inline-flex min-h-[44px] items-center photo-back" aria-label="Back" data-testid="photo-back">&larr; Back</Link>
       )}
       {signup && <span className="photo-count" aria-label="Step 8 of 9">8 of 9</span>}
 
       <FaceUploader
         value={current?.avatar_url || null}
-        send={send}
+        send={asked ? sendAsked : send}
         tone={GIG_POSTER_ENABLED ? 'light' : 'dark'}
-        required={signup}
+        required={signup || asked?.required}
         onStage={setStage}
         onSignIn={() => void signInAgain()}
         useOff={current ? null : PROFILE_OFF}

@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 
-const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), frame: vi.fn(), ai: vi.fn() }));
+const m = vi.hoisted(() => ({ upload: vi.fn(), report: vi.fn(), frame: vi.fn(), ai: vi.fn(), rpc: vi.fn() }));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: m.rpc }));
 vi.mock('@/lib/uploadToR2', async (orig) => ({ ...(await orig<typeof import('@/lib/uploadToR2')>()), uploadToR2: m.upload }));
 vi.mock('@/lib/reportClientErrorLazy', () => ({ reportClientErrorLazy: m.report }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: m.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
@@ -34,6 +35,7 @@ beforeEach(() => {
   stubFaceBrowser();
   m.upload.mockReset().mockResolvedValue(NEW);
   m.frame.mockReset().mockResolvedValue({ kind: 'ok' });
+  m.rpc.mockReset().mockResolvedValue({ data: { ok: true }, error: null });
   m.ai.mockReset().mockResolvedValue({ data: { result: 'real' }, error: null });
 });
 afterEach(cleanup);
@@ -62,6 +64,21 @@ describe('raffle PhotoStep', () => {
     expect(m.report).not.toHaveBeenCalled();
     fireEvent.click(cont()!);
     expect(onContinue).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['answers', async () => ({ data: { ok: true }, error: null })],
+    ['is refused', async () => ({ data: null, error: { message: 'function does not exist' } })],
+    ['throws', async () => { throw new TypeError('Failed to fetch'); }],
+  ])('the background is noted before the page gets the address; the note %s: the page gets it all the same', async (_n, note) => {
+    m.rpc.mockImplementation(note);
+    mount();
+    await toPreview();
+    await tap('face-use');
+    expect(m.rpc.mock.calls).toEqual([['note_my_photo_background_v1', { p_url: NEW, p_background: 'as-is' }]]);
+    expect(onChange.mock.calls).toEqual([[NEW]]);
+    expect(m.rpc.mock.invocationCallOrder[0]).toBeLessThan(onChange.mock.invocationCallOrder[0]);
+    expect(m.report).not.toHaveBeenCalled();
   });
 
   it('b: a double tap on "Use this photo" uploads once', async () => {

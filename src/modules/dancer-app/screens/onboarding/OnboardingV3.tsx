@@ -893,10 +893,10 @@ const OnboardingV3 = () => {
                 frame={frame}
                 top={face.signOutFailed && face.stage === 'preview' ? <p ref={bringIntoView} className="err" role="alert" data-testid="photo-sign-out-failed">{SIGN_OUT_FAILED}</p> : null}
                 photoUrl={profile.avatar_url}
-                send={(photo) => {
+                send={(photo, background) => {
                   // Marked before it starts: the save can land with its answer lost (reload, over the time limit).
                   flag('set');
-                  return face.send(photo);
+                  return face.send(photo, background);
                 }}
                 onSignIn={() => void face.signInAgain()}
                 onStage={face.setStage}

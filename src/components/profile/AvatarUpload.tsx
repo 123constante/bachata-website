@@ -2,7 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { uploadToR2 } from '@/lib/uploadToR2';
 import { buildSignInHref } from '@/lib/authRouting';
-import { FaceSendError, FaceUploader, faceSendError, type FaceStage } from './FaceUploader';
+import { FaceSendError, FaceUploader, faceSendError, type FaceStage, type PhotoBackground } from './FaceUploader';
+import { notePhotoBackground } from './oldPhotoSheetModel';
 import type { FaceTone } from './FacePhotoParts';
 
 interface AvatarUploadProps {
@@ -116,13 +117,14 @@ export const AvatarUpload: React.FC<AvatarUploadProps> = ({
     if (now === null || (now && opened && now !== opened)) throw new FaceSendError('signed-out');
   };
 
-  const send = async (photo: Blob) => {
+  const send = async (photo: Blob, background: PhotoBackground) => {
     sending.current = true;
     setFailed(false);
     const opened = await owner.current;
     try {
       await stillSameAccount(opened);
       const url = await uploadToR2(photo, 'avatars', `${userId}-${Math.random()}.jpg`);
+      await notePhotoBackground(url, background);
       await stillSameAccount(opened);
       // No message on success: the picture in the frame is the proof (P580).
       changeCb.current(url);
