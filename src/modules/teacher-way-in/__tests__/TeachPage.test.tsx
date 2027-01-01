@@ -54,7 +54,7 @@ const toCode = async () => {
   await heading('Is this you?');
   await enabled('Yes, this is me');
   tap('Yes, this is me');
-  await heading('What\u2019s your email?');
+  await heading('What is your email?');
   type('Your email', 'carlos@example.com');
   tap('Email me a code');
   await heading('Enter your code');
@@ -205,8 +205,8 @@ describe('a taken page', () => {
     tap('This is me, someone else has it');
     await heading('Tell us it is you');
     type('A few words (Instagram name helps)', '@carlos');
-    tap('Send');
-    await heading('What\u2019s your email?');
+    tap('Next');
+    await heading('What is your email?');
     expect(calls('report_teacher_page_taken_v2')).toHaveLength(0);
     type('Your email', 'carlos@example.com');
     tap('Email me a code');
@@ -243,7 +243,7 @@ describe('not listed', () => {
     type('Your name', 'Zed Zee');
     await screen.findByText('No page with that name yet.');
     tap('I\u2019m not listed');
-    await heading('What\u2019s your email?');
+    await heading('What is your email?');
     type('Your email', 'z@example.com');
     tap('Email me a code');
     await heading('Enter your code');
@@ -267,7 +267,7 @@ describe('Back and reload', () => {
     mount();
     await heading('Enter your code');
     act(() => window.history.back());
-    await heading('What\u2019s your email?');
+    await heading('What is your email?');
     expect((screen.getByLabelText('Your email') as HTMLInputElement).value).toBe('carlos@example.com');
     tap('Back');
     await heading('Is this you?');
@@ -310,7 +310,7 @@ describe('with the questions (/teach/questions)', () => {
     open(`/teach?step=told&id=${ID}`);
     await heading('Tell us it is you');
     type('A few words (Instagram name helps)', '@carlos');
-    tap('Send');
+    tap('Next');
     await screen.findByRole('button', { name: 'Try again' });
     expect((screen.getByLabelText('A few words (Instagram name helps)') as HTMLInputElement).value).toBe('@carlos');
     h.answers.report_teacher_page_taken_v2 = ok({ ok: true, status: 'reported' });

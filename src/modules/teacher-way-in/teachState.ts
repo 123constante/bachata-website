@@ -1,8 +1,8 @@
 // What /teach keeps in this tab, so an error, a reload or the phone's Back loses nothing. The step itself is in the address.
 import type { Found } from './views/Journey';
 
-export type TeachStep = 'find' | 'you' | 'told' | 'email' | 'code';
-const STEPS: readonly TeachStep[] = ['find', 'you', 'told', 'email', 'code'];
+export type TeachStep = 'find' | 'results' | 'you' | 'told' | 'email' | 'code';
+const STEPS: readonly TeachStep[] = ['find', 'results', 'you', 'told', 'email', 'code'];
 
 /** What the email code is for: a listed page, a report about a taken page, or a new teacher. */
 export type Intent = 'claim' | 'report' | 'new';

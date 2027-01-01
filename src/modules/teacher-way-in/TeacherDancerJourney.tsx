@@ -6,14 +6,14 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FlagIcon } from '@/components/ui/nationality-picker';
 import { loadCountries, type Country } from '@/constants/countries';
-import { TEACHER_LISTING_MESSAGE } from '@/lib/contactLinks';
+import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { personPublicName } from '@/lib/personPublicName';
-import { SITE_ORIGIN } from '@/lib/seo';
+import { AREA_PATHS } from '@/lib/areaPaths';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
 import { validStartYear } from '@/lib/yearsDancing';
 import { answerDoYou } from '@/modules/areas/home/rolesApi';
 import { MALFORMED, fetchMyRoleDetails, roleDetailsQueryKey, type RoleDetails } from '@/modules/areas/shared/areaApi';
-import { ALSO_CALLED, STYLE_NAMES, styleGroups } from '@/modules/areas/shared/teachingStyles';
+import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { diffDelta } from '@/modules/dancer-app/api/delta';
 import { saveMyBuyerRoles } from '@/modules/dancer-app/api/rpc';
 import type { DancerDelta, MyDancerEdit } from '@/modules/dancer-app/api/types';
@@ -21,27 +21,27 @@ import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { clearPosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
-import { PosterCity, PosterLead, PosterPartner, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import { PosterLead, PosterPartner, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
-import { shareLink } from '@/modules/person-page/frame/share';
 import { MoreQuestions, type Choice } from '@/modules/setup-profile/MoreQuestions';
 import { WORDS, loadOptions } from '@/modules/setup-profile/moreQuestionData';
 import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/profileFinishApi';
-import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
+import { ensureTeachingRole, searchUnclaimedTeachers } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
-import { FinishedTeacherPage, teacherPageKey, useTeacherPage } from './FinishedTeacherPage';
 import { ORDER, counterOf, further, inNewOrder, lessonPatch, lessonsAnswer, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
 import { clearPending, markPending } from './journeyDoor';
 import { LessonStep } from './LessonStep';
 import { afterSave, contactToSave } from './lessonSave';
-import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
+import { TEACH_PATH, teachYouHref, teacherPageKey } from './paths';
 import { askedExtras, keepStyles, keptStyles, markExtra } from './phoneMemory';
 import { ASK_WAYS, askHref } from './privateAsk';
-import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, savedYears } from './questionsState';
-import { Loading, NoAnswer, Poster, Problem, Quiet, faultOf, flip, messageUs, type Entry, type Fault } from './questionsParts';
+import { YEARS_PROBLEM, nameDelta, parseTeachYears, savedYears } from './questionsState';
+import { Loading, NoAnswer, Poster, Problem, faultOf, flip, type Entry, type Fault } from './questionsParts';
 import { readMissingV3, saveTeacherLessons } from './teacherDancerApi';
 import { keepTeachState, readTeachState } from './teachState';
-import { Finished, TeachList, TeachName, TeachYears } from './views/Journey';
+import { TeachCity, TeachPhoto } from './views/CityAndPhoto';
+import { Finished, MessageUs, NotATeacher, PageOff, TeachName, TeachStyles } from './views/JoinScreens';
+import { TeachYears } from './views/Journey';
 import { PartnerIdeal } from './views/PartnerIdeal';
 import { refusalLine } from './words';
 
@@ -50,6 +50,8 @@ class Refused extends Error {}
 /** The teaching role is switched off for this profile: the finished screen says so and offers "Message us". */
 class RoleOff extends Error {}
 const ROLE_OFF = /no_teacher_role|whatsapp_not_allowed/;
+const HELP_URL = dancerMessageUsUrl(TEACHER_LISTING_MESSAGE);
+const HELP = <MessageUs href={HELP_URL} />;
 const bare = (instagram: string | null | undefined) => (instagram ?? '').trim().replace(/^@/, '');
 const past = (step: JourneyStep) => ORDER.indexOf(step) > ORDER.indexOf('face');
 
@@ -274,7 +276,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   };
 
   /** Leaving a question. Every call is safe to send twice, so "Try again" starts from the top. skip = nothing of it is sent. */
-  const leave = async (o: { dancer?: DancerDelta; done?: () => void; skip?: boolean } = {}) => {
+  const leave = async (o: { dancer?: DancerDelta; done?: () => void; skip?: boolean; /** Go on after this question instead of the one being left. */ after?: JourneyStep } = {}) => {
     await saveIntent();
     if (o.dancer) await saveDancer(o.dancer);
     o.done?.();
@@ -289,14 +291,14 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     if (step === 'years') markExtra(uid, 'years', typeof detailsNow().years_teaching !== 'number');
     if (step === 'private') markExtra(uid, 'private', lessonsAnswer(answers(), detailsNow()) !== 'yes');
     if (left()) return;
-    await advance();
+    await advance(o.after);
   };
   const go = (o?: Parameters<typeof leave>[0]) => void run(() => leave(o));
   /** On to the next question, or the end. Asked again at the end: only those questions, then the end. */
-  const advance = async () => {
+  const advance = async (after: JourneyStep | null = step) => {
     const a = answers();
     const again = a.again ?? [];
-    const now = step && again.includes(step) ? again.slice(again.indexOf(step) + 1) : sequence(a, detailsNow()).filter((s) => step && ORDER.indexOf(s) > ORDER.indexOf(step));
+    const now = step && again.includes(step) ? again.slice(again.indexOf(step) + 1) : sequence(a, detailsNow()).filter((s) => after && ORDER.indexOf(s) > ORDER.indexOf(after));
     if (now.length) goTo(now[0]);
     else await finish();
   };
@@ -346,11 +348,26 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     await face.signInAgain();
     writeTeachDraft(mine);
   };
-  const [copied, setCopied] = useState(false);
   const countries = useCountries(step === 'nation');
-  const page = useTeacherPage(profile?.profile_id ?? '', !!q.done && !q.done.off && !!profile && !wrongPage);
+  /** "No, I do not teach": kept with the account, and nothing was made. */
+  const [declined, setDeclined] = useState(false);
+  const decline = () => void run(async () => {
+    await answerDoYou('teacher', false);
+    const mine = fresh();
+    if (mine.buyer_roles.includes('teacher')) {
+      const rest = mine.buyer_roles.filter((r) => r !== 'teacher');
+      const next = await saveMyBuyerRoles(rest.length ? rest : ['dancer'], mine);
+      if (next !== mine) put(next);
+    }
+    clearPending(uid);
+    keepStyles(uid, []);
+    if (left()) return;
+    clearTeachDraft();
+    setDeclined(true);
+  });
 
   // ---- what is on screen ------------------------------------------------------------------
+  if (declined) return <NotATeacher help={HELP} onDone={() => navigate('/account/dancer', { replace: true })} />;
   // The profile read waits for a connection instead of failing: with nothing to show, say so.
   const waiting = own.fetchStatus === 'paused' && !profile;
   if (waiting || (own.isError && !profile) || (role.isError && !role.data) || (wrongPage && !own.isFetching)) {
@@ -364,38 +381,8 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
 
   if (onward) return <Loading />;
   if (q.done) {
-    const href = teacherPageHref(profile.profile_id);
-    const share = async () => {
-      const url = `${SITE_ORIGIN}${href}`;
-      const outcome = await shareLink(name, url);
-      if (outcome === 'copied') { setFault(null); setCopied(true); }
-      if (outcome === 'failed') refuse(`Your link: ${url}`);
-    };
-    const undo = () => run(async () => {
-      const done = await unclaimMyClaim(draft.claimId!);
-      if ('code' in done && done.code) return setFault({ text: refusalLine(done.code), plain: done.code !== 'offline' });
-      clearTeachDraft();
-      void qc.invalidateQueries();
-      navigate(TEACH_PATH, { replace: true });
-    });
-    return (
-      <Finished
-        name={name}
-        city={profile.city_name ?? ''}
-        photo={profile.avatar_url ?? undefined}
-        facts={[...pageFacts(details), ...(details.offers_private === true ? ['Private lessons'] : [])]}
-        page={page.data && !q.done.off ? <FinishedTeacherPage id={profile.profile_id} teacher={page.data} /> : undefined}
-        fresh={draft.listed && !!draft.claimId}
-        off={q.done.off}
-        copied={copied}
-        busy={busy}
-        extra={fault ? <><p className="poster-signup-err" role="alert">{fault.text}</p>{fault.plain && !fault.text.startsWith('Your link') ? <Quiet onClick={() => messageUs(TEACHER_LISTING_MESSAGE)}>Message us</Quiet> : null}</> : null}
-        onShare={() => void share()}
-        onSee={() => { clearTeachDraft(); navigate(href); }}
-        onNotMe={() => void undo()}
-        onMessage={() => messageUs(TEACHER_LISTING_MESSAGE)}
-      />
-    );
+    const area = () => { clearTeachDraft(); navigate(AREA_PATHS.teacher, { replace: true }); };
+    return q.done.off ? <PageOff help={HELP_URL} onDone={area} /> : <Finished name={name} photo={profile.avatar_url ?? undefined} onContinue={area} />;
   }
 
   const n = counterOf(step!, j);
@@ -418,18 +405,22 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
         if (wrong) return refuse(wrong);
         go({ dancer: delta });
       };
-      return <TeachName {...shell} extra={<Problem {...failed} again={onNext} />} value={typed} onChange={(v) => { change({ name: v }); if (q.notMe) mark({ notMe: false }); }} onNext={onNext} />;
+      return <TeachName {...shell} help={HELP} extra={<Problem {...failed} again={onNext} />} value={typed} onChange={(v) => { change({ name: v }); if (q.notMe) mark({ notMe: false }); }} onNext={onNext} />;
     }
     case 'city':
       return (
-        <Poster n={n} onBack={back}>
-          <PosterCity {...card} profile={profile} draftUser={uid} onSubmit={(d) => go({ dancer: d, done: () => clearPosterDraft(uid, 'city') })} />
-          {seq!.includes('face') ? <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
-        </Poster>
+        <TeachCity
+          n={n} busy={busy} uid={uid} saved={profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null} onBack={back}
+          extra={<Problem {...failed} again={() => go()} />}
+          onSubmit={(id) => go({ dancer: { based_city_id: id }, done: () => clearPosterDraft(uid, 'city') })}
+        />
       );
     case 'styles': {
       const picked = j.styles ?? [];
-      return <TeachList {...shell} extra={<Problem {...failed} again={() => go()} />} title="What do you teach?" line="Tick everything you teach." options={STYLE_NAMES} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNext={() => go()} />;
+      // Only while nothing was made: with a page or the role on, "we have not made a teacher area" would be untrue.
+      const mayDecline = !draft.listed && !draft.hasRole && !j.role;
+      const onNext = () => (picked.length ? go() : refuse('Tick at least one style.'));
+      return <TeachStyles {...shell} extra={<Problem {...failed} again={onNext} />} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNo={mayDecline ? decline : undefined} onNext={onNext} />;
     }
     case 'lead':
       return <Poster n={n} onBack={back}><PosterLead {...card} profile={profile} draftUser={uid} onSubmit={(d) => go({ dancer: d, done: () => clearPosterDraft(uid, 'lead') })} /></Poster>;
@@ -480,7 +471,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     case 'p1':
     case 'p2':
     case 'p3':
-      return <LessonStep step={step} j={j} details={details} contacts={profile} {...shell} fault={fault} onChange={change} onRefuse={refuse} onSave={() => go()} onSkip={() => { keep({ priv: null }); go({ skip: true }); }} />;
+      return <LessonStep step={step} j={j} details={details} contacts={profile} {...shell} fault={fault} onChange={change} onRefuse={refuse} onSave={() => go()} onSkip={() => go({ skip: true, after: 'p3' })} />;
     case 'psheet': {
       const partner = j.partner ?? partnerPosterBase(profile);
       return <PartnerIdeal {...shell} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
@@ -488,10 +479,12 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     default:
       return (
         // Capture: who picked the photo (useFaceSend).
-        <Poster n={n} onBack={face.working ? undefined : back} onChangeCapture={face.section.onChangeCapture}>
-          {face.signOutFailed ? <p className="poster-signup-err" role="alert">That did not work. Check your connection and press Sign in again.</p> : null}
-          <PosterPhoto {...card} photoUrl={profile.avatar_url} send={face.send} onSignIn={() => void signInAgain()} onStage={face.setStage} onContinue={() => go()} />
-        </Poster>
+        <div style={{ display: 'contents' }} onChangeCapture={face.section.onChangeCapture}>
+          <TeachPhoto
+            n={n} busy={busy} name={name} photoUrl={profile.avatar_url} send={face.send} onSignIn={() => void signInAgain()} onStage={face.setStage} onNext={() => go()} onBack={face.working ? undefined : back} help={HELP}
+            extra={<><Problem {...failed} again={() => go()} />{face.signOutFailed ? <p className="tj-err" role="alert">That did not work. Check your connection and press Sign in again.</p> : null}</>}
+          />
+        </div>
       );
   }
 }

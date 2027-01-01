@@ -53,12 +53,6 @@ export async function reportPageTaken(profileId: string, words: string): Promise
   return !answer.error && isObj(answer.data) && answer.data.ok === true ? { ok: true } : refused(answer);
 }
 
-/** "Not me". `unchanged` (already undone) is a success too. */
-export async function unclaimMyClaim(claimId: string): Promise<ReportAnswer> {
-  const answer = await rpcLoose('unclaim_my_claim_v1', { p_claim_id: claimId });
-  return !answer.error && isObj(answer.data) && answer.data.ok === true ? { ok: true } : refused(answer);
-}
-
 export type RoleStatus = 'created' | 'exists' | 'possible_duplicate' | 'incomplete';
 const ROLE_STATUSES: readonly RoleStatus[] = ['created', 'exists', 'possible_duplicate', 'incomplete'];
 /** A new teacher's own page. notMe: they said the listed page with their name is somebody else. */

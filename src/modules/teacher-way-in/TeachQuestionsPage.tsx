@@ -6,13 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { TEACHER_LISTING_MESSAGE } from '@/lib/contactLinks';
+import { AREA_PATHS } from '@/lib/areaPaths';
+import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { flags } from '@/lib/featureFlags';
 import { personPublicName } from '@/lib/personPublicName';
-import { SITE_ORIGIN } from '@/lib/seo';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
 import { validStartYear } from '@/lib/yearsDancing';
-import { shareLink } from '@/modules/person-page/frame/share';
 import { answerDoYou } from '@/modules/areas/home/rolesApi';
 import { MALFORMED, fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from '@/modules/areas/shared/areaApi';
 import { diffDelta } from '@/modules/dancer-app/api/delta';
@@ -22,23 +21,28 @@ import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { clearPosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
-import { PosterCity, PosterLead, PosterPartner, PosterPartnerSheet, PosterPhoto, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import { PosterLead, PosterPartner, PosterPartnerSheet, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
-import { ensureTeachingRole, searchUnclaimedTeachers, unclaimMyClaim } from './api';
+import { ensureTeachingRole, searchUnclaimedTeachers } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, readTeachDraft, writeTeachDraft, type TeachAnswers, type TeachDraft, type TeachQuestion } from './draft';
-import { TEACH_PATH, teachYouHref, teacherPageHref } from './paths';
-import { YEARS_PROBLEM, nameDelta, pageFacts, parseTeachYears, planSteps, privateOptions, savedPrivate, savedStyles, savedYears, styleOptions, teacherPatch } from './questionsState';
-import { Loading, NoAnswer, Poster, Problem, Quiet, faultOf, flip, messageUs, type Entry, type Fault } from './questionsParts';
+import { TEACH_PATH, teachYouHref } from './paths';
+import { YEARS_PROBLEM, nameDelta, parseTeachYears, planSteps, privateOptions, savedPrivate, savedStyles, savedYears, styleOptions, teacherPatch } from './questionsState';
+import { Loading, NoAnswer, Poster, Problem, faultOf, flip, type Entry, type Fault } from './questionsParts';
 import { journeyDue, journeyOn, startJourney } from './journeyDoor';
 import { readMissingV3 } from './teacherDancerApi';
 import { TeacherDancerJourney } from './TeacherDancerJourney';
 import { keepTeachState, readTeachState } from './teachState';
-import { Finished, TeachList, TeachName, TeachYears } from './views/Journey';
+import { TeachCity, TeachPhoto } from './views/CityAndPhoto';
+import { Finished, MessageUs, PageOff, TeachName } from './views/JoinScreens';
+import { TeachList, TeachYears } from './views/Journey';
 import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { refusalLine } from './words';
+
+const HELP_URL = dancerMessageUsUrl(TEACHER_LISTING_MESSAGE);
+const HELP = <MessageUs href={HELP_URL} />;
 
 export default function TeachQuestionsPage() {
   const { user, authStatus, retryAuth } = useAuth();
@@ -262,7 +266,6 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     await face.signInAgain();
     writeTeachDraft(mine);
   };
-  const [copied, setCopied] = useState(false);
 
   // ---- what is on screen ------------------------------------------------------------------
   // The profile read waits for a connection instead of failing: with nothing to show, say so.
@@ -276,37 +279,8 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   const name = personPublicName({ ...profile, entity_id: profile.profile_id }) ?? draft.name;
 
   if (q.done) {
-    const href = teacherPageHref(profile.profile_id);
-    const share = async () => {
-      const url = `${SITE_ORIGIN}${href}`;
-      const outcome = await shareLink(name, url);
-      if (outcome === 'copied') { setFault(null); setCopied(true); }
-      if (outcome === 'failed') setFault({ text: `Your link: ${url}`, plain: true });
-    };
-    const undo = () => run(async () => {
-      const done = await unclaimMyClaim(draft.claimId!);
-      if ('code' in done && done.code) return setFault({ text: refusalLine(done.code), plain: done.code !== 'offline' });
-      clearTeachDraft();
-      void qc.invalidateQueries();
-      navigate(TEACH_PATH, { replace: true });
-    });
-    return (
-      <Finished
-        name={name}
-        city={profile.city_name ?? ''}
-        photo={profile.avatar_url ?? undefined}
-        facts={pageFacts(details)}
-        fresh={draft.listed && !!draft.claimId}
-        off={q.done.off}
-        copied={copied}
-        busy={busy}
-        extra={fault ? <><p className="poster-signup-err" role="alert">{fault.text}</p>{fault.plain && !fault.text.startsWith('Your link') ? <Quiet onClick={() => messageUs(TEACHER_LISTING_MESSAGE)}>Message us</Quiet> : null}</> : null}
-        onShare={() => void share()}
-        onSee={() => { clearTeachDraft(); navigate(href); }}
-        onNotMe={() => void undo()}
-        onMessage={() => messageUs(TEACHER_LISTING_MESSAGE)}
-      />
-    );
+    const area = () => { clearTeachDraft(); navigate(AREA_PATHS.teacher, { replace: true }); };
+    return q.done.off ? <PageOff help={HELP_URL} onDone={area} /> : <Finished name={name} photo={profile.avatar_url ?? undefined} onContinue={area} />;
   }
 
   const card = { busy, error: fault?.text ?? null, plain: fault?.plain };
@@ -323,7 +297,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
         if (problem) return setFault({ text: problem, plain: true });
         void answer(delta);
       };
-      return <TeachName value={typed} busy={busy} extra={<Problem fault={fault} busy={busy} again={onNext} />} onChange={(v) => keep({ name: v, notMe: false })} onNext={onNext} onBack={back} />;
+      return <TeachName help={HELP} value={typed} busy={busy} extra={<Problem fault={fault} busy={busy} again={onNext} />} onChange={(v) => keep({ name: v, notMe: false })} onNext={onNext} onBack={back} />;
     }
     case 'years': {
       const typed = q.years ?? savedYears(details);
@@ -340,11 +314,11 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     }
     case 'city':
       return (
-        <Poster onBack={back}>
-          <PosterCity {...card} profile={profile} draftUser={uid} onSubmit={(d) => void answer(d, 'city')} />
-          {flags.teacherDancer ? null : <p className="teach-note">Town not in the list? Pick the nearest city for now. You can change it later.</p>}
-          {steps.includes('face') ? <p className="teach-note">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
-        </Poster>
+        <TeachCity
+          busy={busy} uid={uid} saved={profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null} onBack={back}
+          extra={fault ? <p className="tj-err" role="alert">{fault.text}</p> : null}
+          onSubmit={(id) => void answer({ based_city_id: id }, 'city')}
+        />
       );
     case 'lead':
       return <Poster onBack={back}><PosterLead {...card} profile={profile} draftUser={uid} onSubmit={(d) => void answer(d, 'lead')} /></Poster>;
@@ -385,10 +359,12 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
     default:
       return (
         // Capture: who picked the photo (useFaceSend).
-        <Poster onBack={face.working ? undefined : back} onChangeCapture={face.section.onChangeCapture}>
-          {face.signOutFailed ? <p className="poster-signup-err" role="alert">That did not work. Check your connection and press Sign in again.</p> : null}
-          <PosterPhoto {...card} photoUrl={profile.avatar_url} send={face.send} onSignIn={() => void signInAgain()} onStage={face.setStage} onContinue={() => void run(advance)} />
-        </Poster>
+        <div style={{ display: 'contents' }} onChangeCapture={face.section.onChangeCapture}>
+          <TeachPhoto
+            busy={busy} name={name} photoUrl={profile.avatar_url} send={face.send} onSignIn={() => void signInAgain()} onStage={face.setStage} onNext={() => void run(advance)} onBack={face.working ? undefined : back} help={HELP}
+            extra={<><Problem fault={fault} busy={busy} again={() => void run(advance)} />{face.signOutFailed ? <p className="tj-err" role="alert">That did not work. Check your connection and press Sign in again.</p> : null}</>}
+          />
+        </div>
       );
   }
 }

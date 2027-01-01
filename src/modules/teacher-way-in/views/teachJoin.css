@@ -1,0 +1,59 @@
+@import "../../dancer-app/screens/onboarding/posterFonts.css";
+/* The joining screens, as drawn in docs/design/teacher-area-redraw/journey.html (.scr.cream). Explicit px: rem is small on phones here. */
+.tj {
+  display: flex; flex-direction: column; gap: 16px; flex: 1; box-sizing: border-box; width: 100%; max-width: 520px; margin: 0 auto;
+  padding: 14px 17px calc(20px + env(safe-area-inset-bottom)); background: #f2eadb; color: #151311;
+  font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; font-size: 15px; line-height: 21px; letter-spacing: normal; text-align: left; overflow-wrap: anywhere;
+}
+/* A page of its own: the cream runs to the bottom of the screen, also where the site's bar is shown over it. */
+.tj-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: #f2eadb; }
+.tj p, .tj h1, .tj h2 { margin: 0; font-family: inherit; color: inherit; }
+.tj *, .tj *::before { box-sizing: border-box; }
+.tj .tj-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.tj .tj-bar h1 { flex: 1; min-width: 0; font-size: 22px; line-height: 30.8px; font-weight: 800; letter-spacing: normal; }
+.tj .tj-n { margin-left: auto; font-size: 13px; line-height: 18px; color: #6b645b; white-space: nowrap; }
+.tj .tj-back { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 2px solid #151311; border-radius: 50%; background: #fffaf0; color: #151311; box-shadow: 3px 3px 0 #151311; cursor: pointer; }
+.tj .tj-big { font-size: 28px; line-height: 33px; font-weight: 800; letter-spacing: -0.4px; }
+.tj .tj-line { color: #6b645b; }
+.tj .tj-big + .tj-line { margin-top: 6px; }
+.tj .tj-small { font-size: 13px; line-height: 18px; color: #6b645b; }
+.tj .tj-c { text-align: center; }
+.tj .tj-one { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; text-align: center; }
+.tj .tj-one .tj-line { margin-top: 0; }
+.tj .tj-ring { display: grid; place-items: center; flex: none; width: 104px; height: 104px; border: 2px dashed #a8400f; border-radius: 50%; color: #a8400f; font-size: 40px; line-height: 1; object-fit: cover; }
+.tj .tj-full { border-style: solid; background: #6a36b8; color: #fff; font-weight: 800; }
+.tj .tj-lab { font-size: 12px; line-height: 17px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: #6b645b; }
+.tj .tj-err, .tj .poster-signup-err { font-size: 14px; line-height: 20px; font-weight: 700; color: #b3200f; }
+.tj .tj-foot { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.tj .tj-go {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; margin: 0; padding: 8px 16px; border: 2px solid #151311; border-radius: 999px;
+  background: #e23a24; color: #fff; font-family: inherit; font-size: 17px; line-height: 23.8px; font-weight: 800; text-align: center; text-decoration: none; box-shadow: 3px 3px 0 #151311; cursor: pointer;
+}
+.tj .tj-go:disabled { background: #fffaf0; border: 1.5px dashed #151311; color: #56605c; box-shadow: none; cursor: not-allowed; }
+.tj .tj-quiet, .tj .poster-signup-q {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: #151311;
+  font-family: inherit; font-size: 15px; line-height: 21px; font-weight: 600; text-align: center; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.tj .tj-quiet:disabled, .tj .poster-signup-q:disabled { opacity: 0.6; cursor: not-allowed; }
+.tj .tj-label { display: block; font-weight: 700; }
+.tj .tj-label > span { display: block; margin: 0 0 6px; }
+.tj .tj-label + .tj-err { margin-top: 6px; }
+.tj .tj-f { display: block; width: 100%; min-height: 52px; margin: 0; padding: 0 14px; border: 1.5px solid #151311; border-radius: 16px; background: #fffaf0; color: #151311; font-family: inherit; font-size: 16px; line-height: 22px; font-weight: 400; }
+.tj textarea.tj-f { min-height: 130px; padding: 12px 14px; resize: vertical; }
+.tj .tj-f::placeholder { color: #6b645b; opacity: 1; }
+.tj .tj-card { padding: 0 6px 0 18px; border: 2px solid #151311; border-radius: 14px; background: #fffaf0; box-shadow: 3px 3px 0 #151311; }
+.tj .tj-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin: 0; padding: 6px 0; border: 0; border-top: 1px solid #d8d0c1; background: transparent; color: inherit; font-family: inherit; font-size: 16px; line-height: 22px; font-weight: 700; text-align: left; }
+.tj .tj-row:first-child { border-top: 0; }
+.tj button.tj-row { cursor: pointer; }
+.tj .tj-row > span { flex: 1; min-width: 0; }
+.tj .tj-row small { display: block; font-size: 13px; line-height: 18px; }
+.tj .tj-row > i { padding-right: 8px; font-style: normal; font-size: 20px; color: #6b645b; }
+.tj .tj-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.tj .tj-chip { display: inline-flex; align-items: center; max-width: 100%; min-height: 44px; margin: 0; padding: 4px 14px; border: 1.5px solid #151311; border-radius: 999px; background: #fffaf0; color: #151311; font-family: inherit; font-size: 15px; line-height: 21px; font-weight: 600; text-align: left; cursor: pointer; }
+.tj span.tj-chip { cursor: default; }
+.tj .tj-chip[aria-checked="true"], .tj .tj-chip[aria-pressed="true"] { background: #fde3dd; border: 2px solid #e23a24; }
+.tj .teach-link { position: relative; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.tj .teach-link::before { content: ""; position: absolute; inset: -14px -4px; }
+.tj button:focus-visible, .tj a:focus-visible, .tj .tj-f:focus-visible { outline: 3px solid #6a36b8; outline-offset: 2px; }
+/* Photo: before one is picked the drawn ring says it all; the uploader only adds what went wrong. */
+.tj .tj-photo-idle [data-testid="face-uploader"] > :not([role]) { display: none; }
