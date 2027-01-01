@@ -19,9 +19,9 @@ import { ASK_PARAM, MUSTS, asksWhatIsMissing } from '@/modules/setup-profile/que
 import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
-import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, partnerDelta, partnerDraftFrom, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
+import { POSTER_STEPS, bandForYearV3, celebratesOnLeave, creamCard, partnerDelta, partnerDraftFrom, posterResume, posterReturnTo, resumeStep, stepsFor, yearForBandV3, type PartnerDraftV3, type PosterStep, type StepV3, type YearBandV3 } from './modelV3';
 import { PosterFrame, PosterLoading } from './PosterFrame';
-import { PosterBio, PosterCity, PosterLead, PosterBackAgain, PosterName, PosterPhoto } from './PosterSteps';
+import { CreamFailure, PosterBio, PosterCity, PosterLead, PosterBackAgain, PosterName, PosterPhoto, type CreamFrame } from './PosterSteps';
 import { countPhoto } from '../photo/photoCount';
 import { useFaceSend } from '../photo/useFaceSend';
 import { CityCard, NameCard, RoleCard, photoHandoff } from './steps';
@@ -62,6 +62,9 @@ import { journeyOn, markPending, markVisit, openJourney } from '@/modules/teache
 
 /** The end of the short join. On demand, like the questions before it: /app's first load is budgeted. */
 const JoinedScreen = lazyWithRetry(() => import('@/modules/setup-profile/YoureIn').then((m) => ({ default: m.YoureIn })));
+
+/** Country, year, partner, WhatsApp: the must-answer questions after the photo. On demand, for the same budget. */
+const CreamMusts = lazyWithRetry(() => import('./CreamMusts').then((m) => ({ default: m.CreamMusts })));
 
 /** Every screen here: the join's four, and the older cards' own. */
 type AnyStep = PosterStep | StepV3;
@@ -312,6 +315,9 @@ const OnboardingV3 = () => {
   /** The must-answer questions could not be read: say so, never end the sign-up without a word. */
   const [readFailed, setReadFailed] = useState(false);
   const onReadFailed = useCallback(() => setReadFailed(true), []);
+  /** Poster: the must-answer questions are behind them (or their list did not load: BeforeLeaving decides, as before). */
+  const [mustsOver, setMustsOver] = useState(false);
+  const onMustsOver = useCallback(() => setMustsOver(true), []);
   // Funnel counter: a finished setup (the last save or the bio skip) counts once per visit. An already-complete
   // profile (leaving set on arrival), the back button and a Home bio top-up (?step=bio) do not.
   const finishRecorded = useRef(false);
@@ -329,6 +335,7 @@ const OnboardingV3 = () => {
   const askedOver = useCallback((finished: boolean) => {
     if (!finished && done) {
       setDone(false);
+      setMustsOver(false);
       setStep('photo');
       return;
     }
@@ -338,6 +345,7 @@ const OnboardingV3 = () => {
   const rereadQuestions = () => {
     qc.removeQueries({ queryKey: ['profile-finish-more'] });
     setReadFailed(false);
+    setMustsOver(false);
   };
   /** The finished screen's "Do you teach, DJ or run events?". */
   const [toAreas, setToAreas] = useState(false);
@@ -510,6 +518,8 @@ const OnboardingV3 = () => {
     inFlow('clear', userId);
     dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
   };
+  /** "Welcome back" left for now: the mark stays, so the next visit says welcome back again. */
+  const laterAgain = () => dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
 
   // P776: the phone's Back button, one question back; on the first question it stays where it is.
   usePhoneBack(poster && !bioOnly && !done && !leaving && !waiting && step !== null, () => {
@@ -529,24 +539,24 @@ const OnboardingV3 = () => {
   if (readFailed && !asked) {
     return (
       <section data-testid="onboarding-questions-error" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <PosterFrame onBack={() => { rereadQuestions(); askedOver(false); }}>
-          <p className="poster-signup-err" role="alert">{toDancerError(null).message}</p>
-          <div className="poster-signup-foot">
-            <button
-              type="button"
-              className="poster-signup-go"
-              data-testid="onboarding-questions-retry"
-              onClick={rereadQuestions}
-            >
-              Try again
-            </button>
-          </div>
-        </PosterFrame>
+        <CreamFailure retryId="onboarding-questions-retry" onRetry={rereadQuestions} quiet="Back" onQuiet={() => { rereadQuestions(); askedOver(false); }} />
+      </section>
+    );
+  }
+  const before = basicsOnly ? requiredSteps.length : signUp ? POSTER_STEPS.length : 0;
+  const everyExtra = missingOnly || resuming;
+  const questionsTarget = organiserFirst ? organiserSetup : end;
+  if (!asked && !mustsOver && poster && (leaving || done) && profile) {
+    return (
+      <section data-testid="onboarding-more" className={`${WRAP} mx-auto max-w-[520px]`}>
+        <Suspense fallback={<PosterLoading />}>
+          <CreamMusts profile={profile} before={before} target={questionsTarget} everyExtra={everyExtra} onDone={onMustsOver} onLeave={() => askedOver(false)} onFailed={askedBy !== 'signin' ? onReadFailed : onMustsOver} />
+        </Suspense>
       </section>
     );
   }
   // Every ending: before the poster finished screen, or before leaving where there is none. From the Dancers page: the must-answer ones only.
-  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={organiserFirst ? organiserSetup : end} before={basicsOnly ? requiredSteps.length : signUp ? POSTER_STEPS.length : 0} mustsOnly={requiredOnly} everyExtra={missingOnly || resuming} onFailed={poster && askedBy !== 'signin' ? onReadFailed : undefined} loading={poster ? <PosterLoading /> : undefined} />;
+  if (!asked && (leaving || (poster && done))) return <BeforeLeaving onOver={askedOver} target={questionsTarget} before={before} mustsOnly={requiredOnly} everyExtra={everyExtra} onFailed={poster && askedBy !== 'signin' ? onReadFailed : undefined} loading={poster ? <PosterLoading /> : undefined} />;
   if (leaving) return null;
 
   // failedRefreshKeepsForm (P741 B62): only with no data held; a failed refresh keeps the form and its typed text.
@@ -554,6 +564,13 @@ const OnboardingV3 = () => {
     const failure = toDancerError(loadError);
     const noProfile = failure.code === 'no_profile';
     const needsUs = failure.code === 'profile_mismatch';
+    if (poster && !noProfile && !needsUs) {
+      return (
+        <section data-testid="onboarding-load-error" className={`${WRAP} mx-auto max-w-[520px]`}>
+          <CreamFailure off={isFetching} retryId="onboarding-retry" onRetry={() => void refetch()} quiet="Back to the calendar" onQuiet={() => navigate('/')} />
+        </section>
+      );
+    }
     return (
       <Card variant="padded" role="alert" testId="onboarding-load-error" className="grid gap-[8px]">
         {noProfile ? <SetupPromptCard /> : <p className={`${WRAP} m-0`}>{failure.message}</p>}
@@ -606,9 +623,7 @@ const OnboardingV3 = () => {
   if (poster && backAgain && step) {
     return (
       <section data-testid="onboarding-back-again" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <PosterFrame>
-          <PosterBackAgain n={position + 1} total={total} onGo={() => setBackAgain(false)} />
-        </PosterFrame>
+        <PosterBackAgain card={creamCard(profile)} n={position + 1} total={total} onGo={() => setBackAgain(false)} onNotNow={laterAgain} />
       </section>
     );
   }
@@ -666,17 +681,23 @@ const OnboardingV3 = () => {
   const Years = neonStep ? YearsNeon : YearsCardV3;
   const Photo = neonStep ? PhotoNeon : PhotoCardV3;
   const goBack = () => {
+    if (busy) return;
     setError(null);
     setBadLink(false);
     setSheet(false);
     if (prev) setStep(prev);
   };
+  /** The cream questions draw their own badge, count and Back. */
+  const frame: CreamFrame = {
+    card: creamCard(profile),
+    count: basicsOnly ? undefined : `${position + 1} of ${total}`,
+    onBack: face.working ? undefined : prev ? goBack : missingOnly && !resuming ? () => { if (!busy) notNow(); } : undefined,
+    onNotNow: (resuming || requiredOnly) && !face.working ? notNow : undefined,
+  };
   const shell = (kids: ReactNode) =>
-    poster ? (
-      <PosterFrame n={bioOnly || basicsOnly ? undefined : `${position + 1} of ${total}`} onBack={bioOnly ? () => setLeaving(true) : prev && !face.working ? goBack : missingOnly && !resuming && !face.working ? () => { if (!busy) notNow(); } : undefined} onNotNow={(resuming || requiredOnly) && !face.working ? notNow : undefined}>
-        {kids}
-      </PosterFrame>
-    ) : neonStep ? (
+    poster && step === 'bio' ? (
+      <PosterFrame onBack={bioOnly ? () => setLeaving(true) : undefined}>{kids}</PosterFrame>
+    ) : poster ? kids : neonStep ? (
       <NeonFrame
         pos={position}
         total={list.length}
@@ -791,12 +812,9 @@ const OnboardingV3 = () => {
             </button>
           ) : null}
           {shell(<>
-            {step === 'name' ? poster ? <PosterName {...posterProps('name')} /> : <NameCard {...posterProps('name')} /> : null}
-            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} notes={<>
-              {flags.teacherDancer ? null : <p className="poster-signup-q">Town not in the list? Pick the nearest city for now. You can change it later.</p>}
-              {profile.avatar_url === null ? <p className="poster-signup-q">Next: a few questions and a photo of your face. Everyone can see your name, city and photo.</p> : null}
-            </>} /> : <CityCard {...posterProps('city')} /> : null}
-            {step === 'lead' ? poster ? <PosterLead {...posterProps('lead')} /> : <RoleCard {...posterProps('lead')} /> : null}
+            {step === 'name' ? poster ? <PosterName {...posterProps('name')} frame={frame} /> : <NameCard {...posterProps('name')} /> : null}
+            {step === 'city' ? poster ? <PosterCity {...posterProps('city')} frame={frame} /> : <CityCard {...posterProps('city')} /> : null}
+            {step === 'lead' ? poster ? <PosterLead {...posterProps('lead')} frame={frame} /> : <RoleCard {...posterProps('lead')} /> : null}
             {step === 'roles' ? (
               <Roles
                 {...card}
@@ -857,23 +875,22 @@ const OnboardingV3 = () => {
               />
             ) : null}
             {step === 'photo' && poster ? (
-              <>
-                {face.signOutFailed && face.stage === 'preview' ? <p ref={bringIntoView} className="poster-signup-err" role="alert" data-testid="photo-sign-out-failed">{SIGN_OUT_FAILED}</p> : null}
-                <PosterPhoto
-                  {...card}
-                  photoUrl={profile.avatar_url}
-                  send={(photo) => {
-                    // Marked before it starts: the save can land with its answer lost (reload, over the time limit).
-                    flag('set');
-                    return face.send(photo);
-                  }}
-                  onSignIn={() => void face.signInAgain()}
-                  onStage={face.setStage}
-                  onContinue={() => {
-                    void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'));
-                  }}
-                />
-              </>
+              <PosterPhoto
+                {...card}
+                frame={frame}
+                top={face.signOutFailed && face.stage === 'preview' ? <p ref={bringIntoView} className="err" role="alert" data-testid="photo-sign-out-failed">{SIGN_OUT_FAILED}</p> : null}
+                photoUrl={profile.avatar_url}
+                send={(photo) => {
+                  // Marked before it starts: the save can land with its answer lost (reload, over the time limit).
+                  flag('set');
+                  return face.send(photo);
+                }}
+                onSignIn={() => void face.signInAgain()}
+                onStage={face.setStage}
+                onContinue={() => {
+                  void run(() => Promise.resolve(profile), 'photo', nextAfter('photo'));
+                }}
+              />
             ) : null}
             {step === 'photo' && !poster ? (
               <Photo

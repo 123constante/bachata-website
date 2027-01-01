@@ -144,3 +144,28 @@
 .dancer-app[data-look="poster"] .poster-signup-help > a { position: relative; color: #151311; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 /* A 44px tap area that does not move the line. */
 .dancer-app[data-look="poster"] .poster-signup-help > a::before { content: ""; position: absolute; inset: -12px -4px; }
+
+/* Cream sign-up. The drawing's own rules are ../cream/cream.css (injected by CreamPage, .dc only); this is what it leaves to the page. */
+.cream-signup {
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; margin: -12px -12px -16px; padding: 18px; overflow-x: clip;
+  background: #f2eadb; color: #151311; font-family: "Bricolage Grotesque", system-ui, sans-serif; line-height: normal;
+}
+.cream-signup *, .cream-signup *::before, .cream-signup *::after { box-sizing: border-box; }
+.cream-signup p { margin: 0; }
+.cream-signup h1 { letter-spacing: normal; }
+/* The line the drawing has no place for sits over the buttons; the buttons stay last. */
+.cream-signup > .foot { order: 2; }
+.cream-signup > .cream-note { order: 1; padding-top: 10px; }
+.cream-signup > .cream-note:empty { display: none; }
+.cream-signup .cream-note > a { display: flex; align-items: center; justify-content: center; min-height: 44px; color: #151311; font-size: 14px; font-weight: 700; text-decoration: underline; }
+.cream-signup .cream-note > .btn { margin-bottom: 4px; }
+/* A drawn line that is not true right now: "No match" while searching, the list's name over no list, the standard failure beside the real one. */
+.cream-signup[data-hide~="nomatch"] > .hint, .cream-signup[data-hide~="nomatch"] > .btn.line, .cream-signup[data-hide~="label"] > .lbl, .cream-signup[data-hide~="line"] > .foot > .err { display: none; }
+.cream-signup button:focus-visible, .cream-signup input:focus-visible, .cream-signup select:focus-visible { outline: 3px solid #151311; outline-offset: 2px; }
+.cream-signup .rows .chip { display: flex; align-items: center; }
+/* "Not now" has the corner: the count moves beside it. */
+.cream-signup:has(> .corner) > .count { right: 112px; }
+/* Photo: the shared uploader inside the drawn frame. */
+.cream-signup .cream-clear { margin-top: 46px; }
+.cream-signup .cream-actions { display: grid; gap: 10px; }
+.cream-signup .cream-face > [data-stage="idle"] > div:has(> div > [data-testid="face-live"]), .cream-signup .cream-face > [data-stage="idle"] > div:has(> div > [data-testid="face-empty"]) { display: none !important; }

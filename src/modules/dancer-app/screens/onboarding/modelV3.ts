@@ -1,3 +1,4 @@
+import { ROLE_CHOICES } from '../../api/nextStep';
 import type { BuyerRole, MyDancerEdit } from '../../api/types';
 
 /** Dancer onboarding v3 step model (pure; no screens). Prototype v8: STEPS / ORDER / go(). */
@@ -226,3 +227,14 @@ export const partnerDelta = (d: PartnerDraftV3): Pick<MyDancerEdit, 'looking_for
     partner_details: d.details.trim() === '' ? null : d.details.trim().slice(0, PARTNER_DETAILS_MAX),
   };
 };
+
+/** The badge's second line: "Follower \u00b7 London", or the half that is known. */
+export const creamLine = (role: string | null | undefined, city: string | null | undefined): string =>
+  [ROLE_CHOICES.find((c) => c.value === role)?.label, city].filter(Boolean).join(' \u00b7 ');
+
+/** The name badge at the top of every cream question, from the saved profile. */
+export const creamCard = (p: Pick<MyDancerEdit, 'first_name' | 'display_name' | 'dance_role' | 'city_name' | 'avatar_url'>) => ({
+  name: (p.first_name ?? p.display_name ?? '').trim(),
+  line: creamLine(p.dance_role, p.city_name),
+  photo: p.avatar_url ?? undefined,
+});
