@@ -399,7 +399,8 @@ describe('the end', () => {
     await heading('Lead, follow, or both?'); pick('poster-lead-both');
     await act(async () => { person({ ...CASE, dance_role: 'Follower' }); put!(fake.current()!); });
     tap('Continue');
-    await vi.waitFor(() => expect(fake.writes).toBeGreaterThan(0));
+    // The question is left only once its save has answered: an earlier check can read the role before it is sent.
+    await vi.waitFor(() => expect(screen.queryByTestId('poster-lead-both')).toBeNull());
     expect(fake.current()?.dance_role).toBe('Follower');
   });
   it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
