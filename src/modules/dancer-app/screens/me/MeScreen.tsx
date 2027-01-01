@@ -160,13 +160,13 @@ const CreamMe = ({ p }: { p: MyDancerEdit }) => {
   const ownList = linkingOn && !flags.severalEmails;
   const [links, setLinks] = useState<LinkedAccount[] | null>(null);
   const [linksState, setLinksState] = useState<'loading' | 'ok' | 'off' | 'failed'>('loading');
-  const loadLinks = useCallback(async () => {
-    const r = await fetchAccountLinks();
+  const applyLinks = useCallback((r: Awaited<ReturnType<typeof fetchAccountLinks>>) => {
     if (r.ok) { setLinks(r.value ?? []); setLinksState('ok'); }
     else if (r.code === 'disabled') setLinksState('off');
     else setLinksState((prev) => (prev === 'ok' ? prev : 'failed'));
   }, []);
-  useEffect(() => { if (ownList) void loadLinks(); }, [ownList, loadLinks]);
+  const loadLinks = useCallback(() => fetchAccountLinks().then(applyLinks), [applyLinks]);
+  useEffect(() => { if (ownList) void fetchAccountLinks().then(applyLinks); }, [ownList, applyLinks]);
   const [email, setEmail] = useDraft(`cream-me:${p.profile_id}:email`);
   const [step, setStep] = useState<1 | 2>(1);
   const [code, setCode] = useState('');
@@ -224,13 +224,13 @@ const CreamMe = ({ p }: { p: MyDancerEdit }) => {
   /* ---- feedback (submit_feedback_v1): the text clears only after a send ---- */
   const [text, setText] = useDraft(`cream-me:${p.profile_id}:feedback`);
   const latestText = useRef(text);
-  latestText.current = text;
   const [kind, setKind] = useState<FeedbackKind>('general');
   const [fbMessage, setFbMessage] = useState('');
   const sendFeedback = () => once(async () => {
     const why = sendDisabledReason(text, false);
     if (why) { setFbMessage(why); return; }
     if (!isOnline()) { setFbMessage(FEEDBACK_OFFLINE); return; }
+    latestText.current = text;
     setFbMessage('Sending\u2026');
     try {
       await submitFeedback(text.trim(), kind, pathname);
@@ -371,7 +371,7 @@ const CreamMe = ({ p }: { p: MyDancerEdit }) => {
               kind={FEEDBACK_KIND_CHIPS.find((c) => c.kind === kind)!.label}
               onKind={(label) => setKind(FEEDBACK_KIND_CHIPS.find((c) => c.label === label)?.kind ?? 'general')}
               text={text}
-              onText={(v) => { setText(v); setFbMessage(''); }}
+              onText={(v) => { latestText.current = v; setText(v); setFbMessage(''); }}
               message={fbMessage}
               onSend={() => void sendFeedback()}
             />
