@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ADD_ROLES,
   canReceiveOwnership,
@@ -103,9 +103,12 @@ describe('access requests (D4 incoming rows)', () => {
 
   it('dates a real instant on the London calendar', () => {
     // 23:30 UTC on 3 Oct is 00:30 BST on Saturday 4 October.
+    // The label drops the year only inside the current one, so pin the clock.
+    vi.useFakeTimers({ now: new Date('2026-10-01T12:00:00Z'), toFake: ['Date'] });
     expect(instantDateLabel('2026-10-03T23:30:00+00:00')).toBe('Sunday 4 October');
     expect(instantDateLabel(null)).toBeNull();
     expect(instantDateLabel('garbage')).toBeNull();
+    vi.useRealTimers();
   });
 
   it('reads organiser_team_v1: the viewer role and the members (is_me marks the viewer)', () => {
