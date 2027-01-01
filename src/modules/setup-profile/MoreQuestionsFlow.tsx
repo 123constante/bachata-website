@@ -131,7 +131,10 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const must = idx < musts.length;
   const firstExtra = musts.length + (gate ? 1 : 0);
   const { card, onPhotoError } = useMyCard();
-  const [query, setQuery] = useState('');
+  // Kept with its question: on another one the search starts empty.
+  const [searched, setSearch] = useState({ of: key, text: '' });
+  const query = searched.of === key ? searched.text : '';
+  const setQuery = (text: string) => setSearch({ of: key, text });
   const options = useQuery({
     queryKey: ['more-question-options', key], queryFn: () => loadOptions(key), enabled: isLoaded(key), staleTime: Infinity, retry: false, networkMode: 'always',
   });
@@ -149,7 +152,6 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     trackAuthStep({ step: COUNT_NAME[question], outcome });
   };
   useEffect(() => {
-    setQuery('');
     window.scrollTo(0, 0);
     // Shown again (phone Back): what was pressed before no longer counts.
     if (atIn) writeYoureInTap(userId, null);
