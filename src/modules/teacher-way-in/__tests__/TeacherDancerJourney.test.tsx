@@ -379,6 +379,20 @@ describe('the end', () => {
     await screen.findByText('Pick Leader, Follower or Both to continue.');
     expect(fake.writes).toBe(0);
   });
+  it('lead or follow with storage blocked: the pick still shows and passes the question', async () => {
+    h.missing = ['dance_role'];
+    person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
+    await heading('Lead, follow, or both?');
+    const real = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k: string, v: string) {
+      if (k.startsWith('da-poster-draft')) throw new Error('blocked');
+      real.call(this, k, v);
+    });
+    pick('poster-lead-both'); tap('Continue');
+    await vi.waitFor(() => expect(fake.writes).toBeGreaterThan(0));
+    spy.mockRestore();
+    expect(screen.queryByText('Pick Leader, Follower or Both to continue.')).toBeNull();
+  });
   it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
     h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: [] });
     person({ ...CASE, buyer_roles: ['dancer', 'teacher'] }); draft(false);
