@@ -246,6 +246,14 @@ describe('review findings', () => {
     mount(cb(url));
     expect(await landed()).toBe(`/event-return?to=${encodeURIComponent(url)}`);
   });
+  it.each([[false], [true]])('a ticket buyer on an event address with an old stored page, bring-back %s: never stopped', async (bringBack) => {
+    const url = `${EVENT}?buying=1`;
+    h.hint = true;
+    h.resume = bringBack;
+    localStorage.setItem('auth_pending_return_to', '/dancers');
+    mount(cb(url));
+    expect(await landed()).toBe(`/event-return?to=${encodeURIComponent(url)}`);
+  });
   it('a slow ask while the bring-back shows its photo screen: opened again, no second photo screen', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     h.resume = true;
