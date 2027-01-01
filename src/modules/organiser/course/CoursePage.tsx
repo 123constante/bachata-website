@@ -426,9 +426,10 @@ export default function CoursePage() {
       case 'istwin': act('shut'); setDetail({ on: 'teacher', words: 'Message us and we will link that teacher page to you. Your course stays live.', again: '' }); return;
       case 'profile': navigate('/finish-profile'); return;
       case 'finish': void finish(); return;
-      case 'editor': if (live) navigate(P3_PATHS.eventEditor(live.seriesId)); return;
+      // &tab=every: without it the editor opens on the first class date, where the course's name and price do not show
+      case 'editor': if (live) navigate(`${P3_PATHS.eventEditor(live.seriesId)}&tab=every`); return;
       case 'edit': // a live course is changed in the organiser app's own editor
-        if (live && LIVE_IDS.includes(now.current.d.s)) { navigate(P3_PATHS.eventEditor(live.seriesId)); return; }
+        if (live && LIVE_IDS.includes(now.current.d.s)) { navigate(`${P3_PATHS.eventEditor(live.seriesId)}&tab=every`); return; }
         go(a, val); return;
       case 'tab': navigate(val === 'money' ? P3_PATHS.money : P3_PATHS.you); return;
       case 'stripe': navigate(P3_PATHS.money); return;
@@ -438,6 +439,7 @@ export default function CoursePage() {
       // ---- not finished yet
       case 'carry': if (val) navigate(P3_PATHS.event(String(val))); else go('go', 'check'); return;
       case 'go':
+        setDetail(null); // an old save error must not meet the person when the screen is opened again
         go(a, val);
         if (val === 'drafts' && signedIn.current && !isEmpty(now.current.d)) void keep();
         return;
