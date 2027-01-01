@@ -12,6 +12,7 @@ import { qrLink, shrinkAndKeep } from '../photo';
 import { COURSE_DRAFT_KEY, COURSE_PHOTO_DB, loadDraft, readDraft, saveDraft } from '../phoneDraft';
 import { flyerResult, linkResult, refusalOf, safeLink } from '../reads';
 import { fillEmpty, isEmpty, isPast, newDraft, step, type CourseDraft, type View } from '../step';
+import { WHY, gaps } from '../screens';
 
 const TODAY = '2027-01-04'; // a Monday
 const at = (patch: Partial<CourseDraft> = {}, a: Partial<Answers> = {}): View => ({ d: { ...newDraft(), ...patch, a: { ...BLANK, ...a } }, sheet: '', one: '' });
@@ -26,6 +27,21 @@ const FLYER = {
 };
 const flyer = (patch: object = {}, venues = [HALL]) => flyerResult({ status: 200, body: { ok: true, read: { ...FLYER, ...patch } } }, venues, TODAY);
 const dates = (...keys: string[]) => keys.map((k) => ({ ...FLYER.dates[0], date_start: k, weekday_printed: null, recurrence_text: null }));
+
+describe('end before start (P1006)', () => {
+  const BAD = 'Ends before it starts. Check the end time.';
+  it.each([
+    [{}, ''],
+    [{ t1s: '22:00', t1e: '00:30' }, ''],
+    [{ t1s: '20:00', t1e: '19:00' }, BAD],
+    [{ t1s: '20:00', t1e: '20:00' }, BAD],
+    [{ own: true, days2: [3], t2s: '20:00', t2e: '19:00' }, BAD],
+  ])('%o', (patch, why) => {
+    const a = { ...BLANK, ...FULL, ...patch } as Answers;
+    expect(WHY.first(a)).toBe(why);
+    expect(gaps(a).some((l) => l.k === 'first')).toBe(!!why);
+  });
+});
 
 describe('the read answers', () => {
   it.each([
