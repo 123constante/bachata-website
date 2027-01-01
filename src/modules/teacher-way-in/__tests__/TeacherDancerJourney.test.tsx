@@ -389,9 +389,18 @@ describe('the end', () => {
       real.call(this, k, v);
     });
     pick('poster-lead-both'); tap('Continue');
-    await vi.waitFor(() => expect(fake.writes).toBeGreaterThan(0));
+    await vi.waitFor(() => expect(fake.current()?.dance_role).toBe('Both'));
     spy.mockRestore();
     expect(screen.queryByText('Pick Leader, Follower or Both to continue.')).toBeNull();
+  });
+  it('lead or follow saved elsewhere after the pick: the newer one wins', async () => {
+    h.missing = ['dance_role'];
+    person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
+    await heading('Lead, follow, or both?'); pick('poster-lead-both');
+    await act(async () => { person({ ...CASE, dance_role: 'Follower' }); put!(fake.current()!); });
+    tap('Continue');
+    await vi.waitFor(() => expect(fake.writes).toBeGreaterThan(0));
+    expect(fake.current()?.dance_role).toBe('Follower');
   });
   it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
     h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: [] });
