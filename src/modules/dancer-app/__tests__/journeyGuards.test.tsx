@@ -40,6 +40,10 @@ const JOURNEY = [
 const IMG_ALLOWED = new Set([
   'src/components/account/profiles/PersonAvatar.tsx',
   'src/modules/dancer-app/screens/photo/PhotoScreen.tsx',
+  // Cream look (docs/briefs/cream-me.md): approved show-only files, copied byte for byte. MeScreen marks the photo
+  // data-face="photo" and drops to the initial when it will not load, as PersonAvatar does.
+  'src/modules/dancer-app/screens/cream/Me.tsx',
+  'src/modules/dancer-app/screens/cream/parts.tsx',
   // Sign-up poster Photo screen: its <img> is the preview of the NEW photo, same as PhotoScreen.
   'src/modules/dancer-app/screens/onboarding/PosterSteps.tsx',
   'src/modules/dancer-app/public-page/PublicDancerPageV2.tsx',

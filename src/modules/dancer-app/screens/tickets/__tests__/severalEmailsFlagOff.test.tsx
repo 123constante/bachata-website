@@ -4,7 +4,7 @@
  * entry. The ON case proves the OFF assertions can fail.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ on: false, postpay: false, profile: null as unknown }));
@@ -59,7 +59,9 @@ afterEach(cleanup);
 describe.each(['tickets', 'me'] as const)('several emails switch on the %s screen', (name) => {
   it('OFF keeps AccountLinkPanel and makes no sign-in RPC', async () => {
     mount(name);
-    expect(await screen.findByTestId('account-link-panel')).toBeTruthy();
+    // Me (cream look) draws its own row for the same linked-accounts calls; Tickets keeps the panel.
+    if (name === 'me') await waitFor(() => expect(screen.getByTestId('dancer-screen-me').getAttribute('data-link')).toBe('on'));
+    else expect(await screen.findByTestId('account-link-panel')).toBeTruthy();
     expect(screen.queryByTestId('new-email-entry')).toBeNull();
     expect(rpcLoose.mock.calls.filter((c) => String(c[0]).includes('signin'))).toEqual([]);
   });
