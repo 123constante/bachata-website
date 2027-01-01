@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Sign-up poster question counter (OnboardingV3): v3_<step> shown once, ok once on a saved answer; q_<question> after the four, skipped on skip. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react';
 
 const state = vi.hoisted(() => {
   vi.stubEnv('VITE_ENABLE_DANCER_ONBOARDING_V3', 'true');
@@ -54,6 +54,15 @@ const toBioQuestion = async () => {
   await screen.findByText('Say a little about you');
 };
 
+/** Taps "Skip" on every optional question left. */
+const skipAll = async () => {
+  await waitFor(() => screen.getByRole('button', { name: 'Skip' }));
+  for (let i = 0; i < 15 && screen.queryByRole('button', { name: 'Skip' }); i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+};
+
 describe('sign-up question counter', () => {
   it('counts shown once and ok once, also after Back and re-answer', async () => {
     open(NEEDS_LEAD);
@@ -104,7 +113,7 @@ describe('sign-up question counter', () => {
   it('an empty bio cannot be sent as an answer: only a skip is counted', async () => {
     await toBioQuestion();
     expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Skip the rest' }));
+    await skipAll();
     await waitFor(() => expect(count('q_bio:skipped')).toBe(1));
     await settle();
     expect(count('q_bio:ok')).toBe(0);

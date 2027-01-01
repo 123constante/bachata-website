@@ -120,7 +120,7 @@ describe.each(DOORS)('%s', (door, path, open) => {
     await nameAndLead();
     await musts('3 of 4');
     expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
-    await tap('Skip the rest');
+    await skipAll();
     await at(r, path);
     expect(saves()).toEqual([{ dance_started_year: new Date().getFullYear() }, { looking_for_partner: false }]);
     expect(readSkipped(FAKE_USER_ID)).toEqual(['bio', 'surname']);
@@ -174,6 +174,15 @@ describe.each(DOORS)('%s', (door, path, open) => {
     expect(r.location()).toBe(door === 'tickets' && !fail ? '/app/home' : path);
   });
 });
+
+/** Taps "Skip" on every optional question left. */
+const skipAll = async () => {
+  await waitFor(() => screen.getByRole('button', { name: 'Skip' }));
+  for (let i = 0; i < 15 && screen.queryByRole('button', { name: 'Skip' }); i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+};
 
 describe('Home: the line beside "Finish" names the question it opens', () => {
   const line = async () => (await screen.findByTestId('poster-plain-nudge-slim')).querySelector('p')!.textContent!;
@@ -231,7 +240,7 @@ describe('sent here at sign-in', () => {
     const r = start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=signin', 'musts');
     await musts('1 of 2');
     expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
-    await tap('Skip the rest');
+    await skipAll();
     await at(r, '/account/my-tickets');
   });
   it('Back on the first one goes on to the page too', async () => {
@@ -262,7 +271,7 @@ describe('the bring-back (resume=1)', () => {
     // Styles, years and the rest that are answered are not shown again.
     await musts('2 of 3');
     expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
-    await tap('Skip the rest');
+    await skipAll();
     await at(r, '/account/my-tickets');
   });
 });
@@ -281,7 +290,7 @@ describe('/finish-profile, a member past sign-up', () => {
     const r = start('/finish-profile?returnTo=%2Faccount%2Fmy-tickets', 'basics', {}, older);
     await nameAndLead();
     await musts('3 of 4');
-    await tap('Skip the rest');
+    await skipAll();
     await at(r, '/account/my-tickets');
   });
   it('on the way to an organiser page: every required answer, none of the ones to skip, then there', async () => {
@@ -317,7 +326,7 @@ describe('reload and Back', () => {
   it('skipped, signed out, signed in again: Home has nothing left to open', async () => {
     const r = start('/app/home', 'optional');
     await DOORS[2][2]();
-    await tap('Skip the rest');
+    await skipAll();
     await at(r, '/app/home');
     cleanup();
     resetShell();

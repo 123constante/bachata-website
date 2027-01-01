@@ -98,6 +98,15 @@ const ENDINGS: Array<[string, { v3: boolean; poster: boolean }, () => Promise<Sh
   ['poster: finished on arrival', { v3: true, poster: true }, async () => finished()],
 ];
 
+/** Taps "Skip" on every optional question left. */
+const skipAll = async () => {
+  await waitFor(() => screen.getByRole('button', { name: 'Skip' }));
+  for (let i = 0; i < 15 && screen.queryByRole('button', { name: 'Skip' }); i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+};
+
 describe('no onboarding ending skips the must-answer questions', () => {
   it.each(ENDINGS)('%s', async (name, flags, finish) => {
     Object.assign(on, flags);
@@ -143,7 +152,7 @@ describe('a new account that started at question 1', () => {
     expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
     expect(screen.getByText('What is your surname?')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-done')).toBeNull();
-    await tap('Skip the rest');
+    await skipAll();
     // "You're in" was shown already: on to Home, never a second one.
     await waitFor(() => expect(location()).toBe('/app/home'));
     expect(screen.queryByTestId('youre-in')).toBeNull();

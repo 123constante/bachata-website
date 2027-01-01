@@ -124,7 +124,7 @@ type Save = { busy?: boolean; error?: string | null; plain?: boolean };
 const ownWords = ({ error, plain }: Save) => Boolean(error) && (plain || error !== STANDARD_FAILURE);
 
 /** The button is off while it saves, and says so. A refusal (plain) keeps "Continue"; a failed save reads "Try again". */
-export const creamStep = (frame: CreamFrame, save: Save, why: string, onNext: () => void): Step => ({
+const creamStep = (frame: CreamFrame, save: Save, why: string, onNext: () => void): Step => ({
   card: frame.card, count: frame.count, onBack: frame.onBack, onNext, why: save.busy ? 'Saving\u2026' : why, error: Boolean(save.error && !save.plain),
 });
 

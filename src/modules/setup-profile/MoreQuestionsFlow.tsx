@@ -247,14 +247,6 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     forward(steps.length);
   };
 
-  /** "Skip the rest": every optional question from this one on is remembered as skipped, and the questions end. */
-  const skipRest = () => {
-    if (busy.current) return;
-    count(key, 'skipped');
-    rememberSkipped(userId, ...start.extras.slice(idx - firstExtra));
-    onDone();
-  };
-
   const words = WORDS[key];
   const picked = typed.picks[key] ?? [];
   const loaded = isLoaded(key);
@@ -262,7 +254,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const goBack = () => window.history.back();
   if (atIn) {
     const leave = (tap: YoureInTap) => {
-      // "Not now" is the live "Skip the rest": these questions are not asked at the next sign-in. Edit my profile has them all.
+      // "Not now": these questions are not asked at the next sign-in. Edit my profile has them all.
       rememberSkipped(userId, ...start.extras);
       writeYoureInTap(userId, tap);
       onDone();
@@ -343,7 +335,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
             />
           )}
           {error && !unsaved && <p className="cream-say" role="alert">{error}</p>}
-          {saving ? <p className="reason cream-rest" role="status">Saving&hellip;</p> : <button type="button" className="link quiet cream-rest" onClick={skipRest}>Skip the rest</button>}
+          {saving && <p className="reason cream-rest" role="status">Saving&hellip;</p>}
         </div>
       </CreamPage>
     );

@@ -74,6 +74,15 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+/** Taps "Skip" on every optional question left. */
+const skipAll = async () => {
+  await waitFor(() => screen.getByRole('button', { name: 'Skip' }));
+  for (let i = 0; i < 15 && screen.queryByRole('button', { name: 'Skip' }); i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+};
+
 describe('a remembered Going tap', () => {
   it('is sent after the last must, before the optional questions', async () => {
     localStorage.setItem('going_intent_v1', JSON.stringify({ eventId: null, occurrenceId: 'o1', at: Date.now(), userId: 'u1', profile: 'unfinished' }));
@@ -376,8 +385,8 @@ it('counts each screen once: shown, then ok or skipped, Back included', async ()
   expect(track.mock.calls.map(([c]) => `${c.step}:${c.outcome}`)).toEqual(['q_partner:shown', 'q_partner:ok', 'q_bio:shown', 'q_bio:skipped', 'q_surname:shown']);
 });
 
-describe('Skip the rest', () => {
-  it('only on questions that can be skipped; remembers every one left and ends, sending nothing', async () => {
+describe('Skip on each', () => {
+  it('only on questions that can be skipped; each skip is remembered and the last one ends, sending nothing', async () => {
     const { onDone } = mount(['partner'], ['languages', 'styles', 'bio'], 0);
     await tap(NO);
     expect(screen.queryByRole('button', { name: 'Skip the rest' })).toBeNull();
@@ -385,7 +394,7 @@ describe('Skip the rest', () => {
     await screen.findByText('Extra 1 of 3');
     await tap('Skip');
     await screen.findByText('Extra 2 of 3');
-    await tap('Skip the rest');
+    await skipAll();
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(readSkipped('u1')).toEqual(['languages', 'styles', 'bio']);
     expect(saves()).toHaveLength(1);
@@ -393,7 +402,7 @@ describe('Skip the rest', () => {
 
   it('sign out and in again on this device: none of them comes back', async () => {
     mount([], EXTRAS);
-    await tap('Skip the rest');
+    await skipAll();
     clearPersonScopedStorage();
     expect(orderedQuestions({ basics: [], musts: [], extras: EXTRAS }, readSkipped('u1')).extras).toEqual([]);
     expect(orderedQuestions({ basics: [], musts: [], extras: EXTRAS }, readSkipped('someone-else')).extras).toEqual(EXTRAS);
