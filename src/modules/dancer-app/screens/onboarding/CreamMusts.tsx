@@ -13,7 +13,7 @@ import { myDancerEditKey } from '../../api/useMyDancerEdit';
 import { toDancerError } from '../../api/errors';
 import { CountryScreen, IdealScreen, PartnerScreen, WhatsAppScreen, YearScreen, type Ideal } from '../cream/Signup';
 import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, creamCard } from './modelV3';
-import { CreamPage, SaveNote, creamStep, hideFor } from './PosterSteps';
+import { CreamPage, SaveNote, hideFor } from './PosterSteps';
 import { PosterLoading } from './PosterFrame';
 import { usePhoneBack } from './usePhoneBack';
 
@@ -177,8 +177,8 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   const save = { busy: saving, error: error && !plain ? toDancerError(null).message : error, plain };
   const card = creamCard(profile);
   const progress = `${before + idx + 1} of ${before + musts.length}`;
-  const step = (why: string): ReturnType<typeof creamStep> => (
-    { card, count: progress, onBack: back, onNext: () => void next(), why: saving ? 'Saving\u2026' : why, error: Boolean(save.error && !plain) });
+  const base = { card, count: progress, onBack: back, onNext: () => void next(), error: Boolean(save.error && !plain) };
+  const line = (why: string) => (saving ? 'Saving\u2026' : why);
   const reason = picked.length ? '' : key === 'nationality' ? 'Pick a country to continue.' : 'Pick one to continue.';
   const note = <SaveNote {...save} />;
 
@@ -200,7 +200,7 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
           {note}
         </>}
       >
-        <CountryScreen step={step(reason)} query={query} onQuery={setQuery} options={all.filter((o) => o.name.toLowerCase().includes(q))} picked={picked[0] ?? ''} pickedName={all.find((o) => o.id === picked[0])?.name ?? ''} onPick={pick} mark={mark} />
+        <CountryScreen step={{ ...base, why: line(reason) }} query={query} onQuery={setQuery} options={all.filter((o) => o.name.toLowerCase().includes(q))} picked={picked[0] ?? ''} pickedName={all.find((o) => o.id === picked[0])?.name ?? ''} onPick={pick} mark={mark} />
       </CreamPage>
     );
   }
@@ -208,7 +208,7 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
     return (
       <CreamPage key={key} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': 'When you started dancing' }, '.rows .chip:first-child': { 'data-testid': 'poster-year-none' }, '.rows .chip:not(:first-child)': { 'data-testid': 'poster-year' }, '.box': { 'aria-label': 'Longer ago', 'data-testid': 'poster-year-earlier' } }}>
         {/* The drawn list's empty line is not an answer. */}
-        <YearScreen step={step(reason)} picked={picked[0] ?? ''} now={new Date().getFullYear()} onPick={(y) => { if (y) pick(y); }} />
+        <YearScreen step={{ ...base, why: line(reason) }} picked={picked[0] ?? ''} now={new Date().getFullYear()} onPick={(y) => { if (y) pick(y); }} />
       </CreamPage>
     );
   }
@@ -223,21 +223,21 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
     return (
       <CreamPage key="ideal" hide={[hideFor(save)]} note={<>{note}{saving ? <p className="hint" role="status">Saving&hellip;</p> : null}</>}
         tags={{ '.box': { 'aria-label': 'A line to possible partners', 'data-testid': 'partner-details', maxlength: String(PARTNER_DETAILS_MAX) } }}>
-        <IdealScreen step={step('')} value={value} onChange={set} onSkip={() => void next()} problem="" />
+        <IdealScreen step={{ ...base, why: line('') }} value={value} onChange={set} onSkip={() => void next()} problem="" />
       </CreamPage>
     );
   }
   if (key === 'partner') {
     return (
       <CreamPage key={key} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': WORDS.partner.title }, '.rows .chip:first-child': { 'data-testid': 'poster-partner-yes' }, '.rows .chip:last-child': { 'data-testid': 'poster-partner-no' } }}>
-        <PartnerScreen step={{ ...step(reason), onNext: () => (picked[0] === 'yes' ? setIdeal(true) : void next()) }} picked={picked[0] ?? ''} onPick={pick} />
+        <PartnerScreen step={{ ...base, why: line(reason), onNext: () => (picked[0] === 'yes' ? setIdeal(true) : void next()) }} picked={picked[0] ?? ''} onPick={pick} />
       </CreamPage>
     );
   }
   const number = typed.texts.whatsapp ?? '';
   return (
     <CreamPage key={key} hide={[hideFor(save)]} note={note} onEnter={() => { if (number.trim()) void next(); }} tags={{ '.box': { 'aria-label': WORDS.whatsapp.title, type: 'tel', autocomplete: 'tel' } }}>
-      <WhatsAppScreen step={step(number.trim() ? '' : WORDS.whatsapp.reason)} value={number} onChange={(v) => change({ texts: { ...latest.current.texts, whatsapp: v } })} shown={typed.showWhatsApp} onShown={() => change({ showWhatsApp: !latest.current.showWhatsApp })} />
+      <WhatsAppScreen step={{ ...base, why: line(number.trim() ? '' : WORDS.whatsapp.reason) }} value={number} onChange={(v) => change({ texts: { ...latest.current.texts, whatsapp: v } })} shown={typed.showWhatsApp} onShown={() => change({ showWhatsApp: !latest.current.showWhatsApp })} />
     </CreamPage>
   );
 };
