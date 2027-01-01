@@ -34,6 +34,11 @@ describe('what is sent', () => {
     expect(againPayload(make({ price: '85' }), ID, NOW, stored).default_passes).toEqual([expect.objectContaining({ kind: 'course', price: 85 }), extra]);
     expect(againPayload(make({}), ID, NOW, stored)).not.toHaveProperty('default_passes');
   });
+  it('a list the team set up is never replaced by a typed price', () => {
+    for (const stored of [[{ id: 'early', name: 'Early', price: 60 }], [{ id: '11111111-1111-4111-8111-111111111111', name: 'Whole course', price: 80, currency: 'GBP', kind: 'course', note: 'x' }]]) {
+      expect(againPayload(make({ price: '85' }), ID, NOW, stored)).not.toHaveProperty('default_passes');
+    }
+  });
   it('course price only, then both; one class first; a free course sends none', () => {
     expect(againPayload(make({ price: '85' }), ID, NOW, null).default_passes).toMatchObject([{ kind: 'course', name: 'Whole course', price: 85 }]);
     expect(againPayload(make({ price: '85', onePrice: '12.50' }), ID, NOW, null).default_passes).toMatchObject([{ kind: 'one_class', price: 12.5 }, { kind: 'course', price: 85 }]);

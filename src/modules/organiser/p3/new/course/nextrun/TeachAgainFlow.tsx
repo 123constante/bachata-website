@@ -20,7 +20,7 @@ import { showField } from '../views/showField';
 import { NextDates } from './NextDates';
 import { NextPrice } from './NextPrice';
 import { NextDone, NextLook } from './NextCheckDone';
-import { TEACH, againFoot, courseOnNow, freshAgain, lastClass, mayTeach, overCap, runOnNow } from './teachAgain';
+import { TEACH, againFoot, courseOnNow, freshAgain, lastClass, mayTeach, overCap, runOnNow, teamPrices } from './teachAgain';
 import { useTeachAgain, type AgainStep } from './useTeachAgain';
 
 /** The public event page is big, so it loads only when the look opens. */
@@ -125,7 +125,7 @@ function Flow({ ws, page, user }: { ws: EventWorkspace; page: HomeOrganiser; use
 
   const common = { course_name: ws.series.name, status, failed: cap ? TEACH.cap : failed, onSignIn: () => navigate(signInHref(`${here.pathname}${here.search}`)) };
   if (at === 'dates') return <NextDates {...common} course={next} now={now} after={after} tried={tried} onChange={typed} onBack={allDates} onNext={step('dates', 'price')} />;
-  if (at === 'price') return <NextPrice {...common} course={next} tried={tried} oldPrice={current.price} onNow={going} onChange={typed} onBack={() => go('dates')} onNext={step('price', 'look')} />;
+  if (at === 'price') return <NextPrice {...common} locked={teamPrices(ws.series.passes)} course={next} tried={tried} oldPrice={current.price} onNow={going} onChange={typed} onBack={() => go('dates')} onNext={step('price', 'look')} />;
   return (
     <NextLook {...common} raffle={raffle && !isFree(next)} onBack={() => { if (state !== 'saving') go('price'); }} onNext={() => void send()}
       note={ws.series.lifecycle_status === 'ended' ? 'Your course goes live again on the same page when you save.' : 'Nothing changes until you save. These classes stay and the new ones are added.'}>
