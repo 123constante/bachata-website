@@ -26,7 +26,7 @@ vi.mock('@/modules/dancer-app/screens/photo/useFaceSend', () => ({
     stage: 'idle', setStage: () => undefined, working: false, signInAgain: async () => { sessionStorage.removeItem('teach.draft'); }, signOutFailed: false, section: {},
   }),
 }));
-vi.mock('@/components/profile/FaceUploader', async (orig) => ({ ...(await orig<object>()), FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <><button type="button" onClick={() => void send(new Blob())}>Send photo</button><button type="button" onClick={onSignIn}>Sign in again</button></>) }));
+vi.mock('@/components/profile/FaceUploader', async (orig) => ({ ...(await orig<object>()), FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(<button type="button" onClick={onSignIn}>Sign in again</button>, <button type="button" onClick={() => void send(new Blob())}>Send photo</button>) }));
 
 import TeachQuestionsPage from '../TeachQuestionsPage';
 import { TEACH_DRAFT_KEY, writeTeachDraft } from '../draft';
