@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { MY_TICKETS_ACCOUNT_PATH } from '@/lib/accountRouting';
@@ -20,6 +20,11 @@ export const PhotoAsk = ({ kind, tomorrow, carryOn, onUpload }: { kind: PhotoAsk
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
   const acted = useRef(false);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
   const go = (to: string) => navigate(to, { replace: true });
   const notNow = async () => {
     if (acted.current) return;
@@ -27,8 +32,9 @@ export const PhotoAsk = ({ kind, tomorrow, carryOn, onUpload }: { kind: PhotoAsk
     setLeaving(true);
     // Kept or not, they go on: a failure only means being asked again at the next sign-in.
     await Promise.race([rpcLoose('decline_my_photo_redo_v1').catch(() => null), new Promise((done) => { setTimeout(done, DECLINE_LIMIT_MS); })]);
-    go(carryOn);
+    if (here.current) go(carryOn); // left with the phone's Back meanwhile: a late answer moves nobody
   };
+  const upload = () => { if (!acted.current) onUpload(); };
   const tickets = flags.publicTicketing ? { quiet: 'My tickets', onQuiet: () => go(MY_TICKETS_ACCOUNT_PATH) } : {};
   return (
     <div className="photo-ask">
@@ -36,9 +42,9 @@ export const PhotoAsk = ({ kind, tomorrow, carryOn, onUpload }: { kind: PhotoAsk
         {tomorrow ? (
           <Message title="Add your photo tomorrow" sub={'You have used all of today\u2019s photo tries. You can carry on for now. We will ask again next time you sign in.'} main="Carry on" onMain={() => go(carryOn)} {...tickets} />
         ) : kind === 'add' ? (
-          <Message title="Add your photo" sub="Every dancer has a photo. Add yours to carry on. Your tickets are still under Tickets." main="Upload photo" onMain={onUpload} {...tickets} />
+          <Message title="Add your photo" sub="Every dancer has a photo. Add yours to carry on. Your tickets are still under Tickets." main="Upload photo" onMain={upload} {...tickets} />
         ) : (
-          <Message title="Take a new photo" sub="Your photo still has a background. We now remove the background on every profile." main="Upload photo" onMain={onUpload} quiet="Not now" onQuiet={() => void notNow()} />
+          <Message title="Take a new photo" sub="Your photo still has a background. We now remove the background on every profile." main="Upload photo" onMain={upload} quiet="Not now" onQuiet={() => void notNow()} />
         )}
       </CreamPage>
     </div>

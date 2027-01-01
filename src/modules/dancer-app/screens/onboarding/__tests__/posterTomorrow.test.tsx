@@ -25,6 +25,12 @@ describe('photo step at the day limit', () => {
     mount('https://x/y.jpg');
     expect(screen.getByTestId('onboarding-continue').textContent).toBe('Use this photo');
   });
+  it('the off button keeps the name the line above it uses; before the limit it offers another photo (P989)', () => {
+    mount('https://x/y.jpg');
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Use this photo', 'Upload photo']);
+    act(() => { h.onStage('idle' satisfies FaceStage); });
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Use this photo', 'Choose another photo']);
+  });
   it('without a photo there is no way on', () => {
     mount(null);
     expect(screen.queryByTestId('onboarding-continue')).toBeNull();

@@ -39,6 +39,7 @@ import { acceptZoom, crop, flush, jpg, pick, stubFaceBrowser, tap } from './face
 import { MY_DANCER_SUMMARY_ROOT } from '@/lib/myPersona';
 import { AppChrome } from '@/components/AppChrome';
 import {
+  markOldPhotoSheetSeen,
   oldPhotoSheetPathAllowed,
   parseMyPhotoFlag,
   resetOldPhotoSheetSeenForTests,
@@ -161,6 +162,13 @@ describe('when it shows', () => {
   });
 });
 
+it('after the sign-in photo ask in the same visit: no sheet, and nothing is asked', async () => {
+  markOldPhotoSheetSeen('u1');
+  await mount();
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(h.rpc).not.toHaveBeenCalled();
+});
+
 describe('AppChrome mount', () => {
   const chrome = async (path = '/city/london') => {
     render(wrap(<AppChrome><div /></AppChrome>, path));
@@ -253,6 +261,22 @@ describe('the photo flow (face-photo3-a2: the shared uploader)', () => {
     await flush();
     expect(h.upload).toHaveBeenCalledTimes(1);
     expect(btn('Not now').disabled).toBe(true);
+  });
+
+  it.each([
+    ['answers', async () => ({ data: { ok: true }, error: null })],
+    ['is refused', async () => ({ data: null, error: { message: 'function does not exist' } })],
+    ['throws', async () => { throw new TypeError('Failed to fetch'); }],
+  ])('the background is noted once, before the save; the note %s: saved all the same', async (_n, note) => {
+    await mount();
+    const rest = h.rpc.getMockImplementation()!;
+    h.rpc.mockImplementation((fn: string) => (fn === 'note_my_photo_background_v1' ? note() : rest(fn)));
+    await toPreview();
+    await tap('face-use');
+    const order = h.rpc.mock.calls.map(([fn]) => fn).filter((fn) => /^(note|save)/.test(fn as string));
+    expect(order).toEqual(['note_my_photo_background_v1', 'save_my_dancer_profile_v2']);
+    expect(calls('note_my_photo_background_v1')[0][1]).toEqual({ p_url: NEW, p_background: 'as-is' });
+    expect(saves()).toEqual([{ p_payload: { avatar_url: NEW } }]);
   });
 
   it('c: uploaded but not saved: says so; Try again saves the same file, no second upload', async () => {

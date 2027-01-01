@@ -4,7 +4,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const h = vi.hoisted(() => ({ frame: vi.fn(), ai: vi.fn(), cut: vi.fn() }));
+const h = vi.hoisted(() => ({ frame: vi.fn(), ai: vi.fn(), cut: vi.fn(), rpc: vi.fn() }));
+vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.rpc }));
 vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: h.cut }));
 vi.mock('@/lib/faceFrame', () => ({ frameFacePhoto: h.frame, findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: vi.fn(), from: vi.fn() } }));
@@ -38,6 +39,7 @@ beforeEach(() => {
   stubFaceBrowser();
   h.frame.mockReset().mockResolvedValue({ kind: 'ok' });
   h.ai.mockReset().mockResolvedValue({ data: { result: 'real' }, error: null });
+  h.rpc.mockReset().mockResolvedValue({ data: { ok: true }, error: null });
   h.cut.mockReset().mockResolvedValue(null);
 });
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
@@ -63,6 +65,20 @@ describe('organiser photo step', () => {
     expect(f.sent).toEqual([]);
     await next();
     expect(f.sent).toEqual([{ kind: 'dancer', patch: { avatar_url: NEW } }]);
+  });
+
+  it.each([
+    ['answers', async () => ({ data: { ok: true }, error: null })],
+    ['is refused', async () => ({ data: null, error: { message: 'function does not exist' } })],
+    ['throws', async () => { throw new TypeError('Failed to fetch'); }],
+  ])('the background is noted; the note %s: the photo is used all the same', async (_n, note) => {
+    h.rpc.mockImplementation(note);
+    h.cut.mockResolvedValue(new Blob(['cut'], { type: 'image/webp' }));
+    mount();
+    await toPreview();
+    await tap('face-use');
+    expect(h.rpc.mock.calls.filter(([fn]) => fn === 'note_my_photo_background_v1')).toEqual([['note_my_photo_background_v1', { p_url: NEW, p_background: 'removed' }]]);
+    expect(live()).toBe(NEW);
   });
 
   it('a WebP cut-out is uploaded as image/webp, so it stays see-through', async () => {

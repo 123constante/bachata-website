@@ -1,6 +1,6 @@
 // Two joining questions that read or send by themselves: the city picker and the photo.
 import { cloneElement, useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { FaceUploader, type FaceStage, type PhotoBackground } from '@/components/profile/FaceUploader';
+import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { cityDraft } from '../draft';
@@ -94,7 +94,7 @@ export const TeachCity = ({ n, busy, problem, saved, uid, onSubmit, onBack }: Om
 
 const SKIN = { primary: { className: 'tj-go' }, second: { className: 'tj-quiet' } };
 /** The live uploader (its own check, crop and words) inside the drawn screen. A new photo sends itself and goes on; Next is for one already saved. */
-export const TeachPhoto = ({ n, busy, extra, name, photoUrl, send, onSignIn, onStage, onNext, onBack, help }: Common & { name: string; photoUrl: string | null; send: (photo: Blob, background: PhotoBackground) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void; onNext: () => void; help: ReactNode }) => {
+export const TeachPhoto = ({ n, busy, extra, name, photoUrl, send, onSignIn, onStage, onNext, onBack, help }: Common & { name: string; photoUrl: string | null; send: (photo: Blob) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void; onNext: () => void; help: ReactNode }) => {
   const [stage, setStage] = useState<FaceStage>('idle');
   const [wrong, setWrong] = useState(false);
   const idle = stage === 'idle';

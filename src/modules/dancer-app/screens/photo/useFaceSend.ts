@@ -56,15 +56,18 @@ export const useFaceSend = (current: MyDancerEdit | undefined, onSaved: (here: b
     return () => { alive.current = false; };
   }, []);
 
-  /** Upload + save, then onSaved. A failure is thrown to the uploader, which keeps the photo for "Try again". */
-  const send = async (photo: Blob, background: PhotoBackground) => {
+  /**
+   * Upload + save, then onSaved. A failure is thrown to the uploader, which keeps the photo for "Try again".
+   * FaceUploader always passes `background`; it is optional so a page may type its own send prop without it.
+   */
+  const send = async (photo: Blob, background?: PhotoBackground) => {
     if (!current) throw new FaceSendError('save');
     page.claim(photo);
     if (uploaded.current?.blob !== photo) uploaded.current = null;
     const flow = photoScreenDeps.flow;
     const upload = async (blob: Blob) => {
       const url = await flow.upload(blob);
-      await notePhotoBackground(url, background);
+      if (background) await notePhotoBackground(url, background);
       return url;
     };
     try {
