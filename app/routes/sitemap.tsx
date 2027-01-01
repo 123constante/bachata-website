@@ -291,10 +291,12 @@ async function fetchActiveCities(): Promise<CityRow[]> {
 // A listed city with nothing on in 90 days renders its home page noindex
 // (app/routes/home.tsx), so it must not be submitted. A failed or unknown read
 // keeps the URL. London is listed in STATIC_ROUTES and is not asked.
+const readCity = withSsrLoaderTimeout("sitemap-quiet-city", (slug: string) => cityNearby({ slug }), 4_000);
+
 async function fetchQuietCitySlugs(cities: CityRow[]): Promise<Set<string>> {
   const quiet = await Promise.all(cities
     .filter(({ slug }) => slug !== HOME_ROOT_CITY_SLUG)
-    .map(({ slug }) => cityNearby({ slug }).then(
+    .map(({ slug }) => readCity(slug).then(
       (found) => (found && found.has_events_90d === false ? slug : null),
       () => null,
     )));
