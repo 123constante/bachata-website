@@ -14,6 +14,8 @@ type PhotoAsk = 'add' | 'redo';
 export type PhotoAskRead = { ask: PhotoAsk; unfinished: boolean; othersLeft: boolean };
 
 const PHOTO_PATH = '/app/me/photo';
+/** How every address photoAskLanding gives begins. */
+export const PHOTO_ASK_PREFIX = `${PHOTO_PATH}?ask=`;
 
 /** What to ask, or null. A first sign-in with an unfinished profile keeps the sign-up's own questions. Never throws. */
 export const readPhotoAsk = async (read: Promise<ProfileCompletion>, firstSignIn: boolean): Promise<PhotoAskRead | null> => {
@@ -44,5 +46,5 @@ export const photoAskLanding = ({ ask, unfinished, othersLeft }: PhotoAskRead, t
   const after = resume === 'more' || resume === 'photo-more' ? questionsHref(beyond === '/' ? null : beyond, 'signin') : onward;
   // "Carry on" and "Not now" never open a page that sends them straight back: the calendar instead, as drawn.
   const carryOn = !unfinished ? after : sendsUnfinishedBack(onward) ? '/' : onward;
-  return `${PHOTO_PATH}?ask=${ask}&return=${encodeURIComponent(after)}&back=${encodeURIComponent(carryOn)}`;
+  return `${PHOTO_ASK_PREFIX}${ask}&return=${encodeURIComponent(after)}&back=${encodeURIComponent(carryOn)}`;
 };

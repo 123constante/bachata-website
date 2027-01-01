@@ -23,7 +23,7 @@ import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
 import { appWelcomeHref, resumeOnSignInActive } from "@/lib/accountRouting";
 import { PHOTO_ASK_MARK, askAtSignIn, askSkips, isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
-import { photoAskLanding, readPhotoAsk, type PhotoAskRead } from "@/lib/signinPhotoAsk";
+import { PHOTO_ASK_PREFIX, photoAskLanding, readPhotoAsk, type PhotoAskRead } from "@/lib/signinPhotoAsk";
 import { moreLeft } from "@/modules/setup-profile/useMoreQuestions";
 import { journeyDue } from "@/modules/teacher-way-in/journeyDoor";
 import { trackAuthStep, type AuthFunnelOutcome } from "@/lib/trackAuthStep";
@@ -211,7 +211,9 @@ const AuthCallback = () => {
     const photoFirst = photoAsk.current && !posterWelcome.current
       ? photoAskLanding(photoAsk.current, resumeTo, organiserHome ? null : resume.current)
       : null;
-    const path = photoFirst && photoAsk.current?.take() ? photoFirst : todays;
+    // "Already listed?" then Continue: the first landing already put the photo ask in front, it is not wrapped again.
+    const chosen = continued && target.startsWith(PHOTO_ASK_PREFIX) ? target : null;
+    const path = chosen ?? (photoFirst && photoAsk.current?.take() ? photoFirst : todays);
     if (alreadyListedPending.current) {
       alreadyListedPending.current = false;
       setAlreadyListedTo(path);
@@ -425,7 +427,7 @@ const AuthCallback = () => {
         const due = flags.teacherDancer && !landed.current ? await withTimeout(journeyDue(user.id, "link")) : null;
         return !!due && due !== "timeout";
       };
-      // The photo ask reads beside the asks below, so it adds no wait of its own. Slow, failed or nothing = today's landing.
+      // The photo ask reads beside the asks below, under the same time limit. Slow, failed or nothing = today's landing.
       const buying = eventReturn ? new URL(eventReturn) : null;
       const photoRead = flags.signinPhotoAsk && !landed.current && mayAsk && !doorReturn && !posterWelcome.current
         && !askSkips(headedTo ?? (buying && `${buying.pathname}${buying.search}`))
@@ -447,10 +449,11 @@ const AuthCallback = () => {
           if (left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) resume.current = "more";
         } catch { /* today's landing */ }
       }
-      const photo = await photoRead;
+      const read = await photoRead;
+      const photo = read === "timeout" ? null : read;
       if (flags.signinPhotoAsk && (resume.current === "questions" || (!photo && resume.current?.startsWith("photo")))) {
         takeResume(user, PHOTO_ASK_MARK); // that resume has its own photo screen: no second one if this page is opened again
-      } else if (photo && photo !== "timeout" && !(await teacherJourneyAsks().catch(() => false)) && !landed.current) {
+      } else if (photo && !(await teacherJourneyAsks().catch(() => false)) && !landed.current) {
         photoAsk.current = { ...photo, take: () => takeResume(user, PHOTO_ASK_MARK) };
       }
 

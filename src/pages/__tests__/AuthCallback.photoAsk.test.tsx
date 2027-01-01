@@ -4,7 +4,7 @@
  * Same shape as AuthCallback.resume.test.tsx. Paths are literals on purpose.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
@@ -236,6 +236,35 @@ describe('not asked: today\'s landing', () => {
     set();
     mount(cb('/app/home', '&mode=tickets'));
     expect(await landed()).toBe('/app/home');
+  });
+});
+
+describe('review findings', () => {
+  it.each([[`${EVENT}?buying=1`], [`${EVENT}tickets`]])('a ticket buyer on an event address (%s), bring-back on: never stopped for a photo', async (url) => {
+    h.hint = true;
+    h.resume = true;
+    mount(cb(url));
+    expect(await landed()).toBe(`/event-return?to=${encodeURIComponent(url)}`);
+  });
+  it('a slow ask while the bring-back shows its photo screen: opened again, no second photo screen', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    h.resume = true;
+    h.ask = 'hang';
+    mount(cb('/event/e1'));
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(await landed()).toBe('/app/me/photo?return=%2Fevent%2Fe1');
+    cleanup();
+    h.ask = 'add';
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+  });
+  it('"Already listed?" then Continue, questions left too: the photo ask as first chosen', async () => {
+    background();
+    h.more = ['partner'];
+    user.user_metadata = { role_intent: ['teacher'] };
+    mount(cb('/event/e1', '&mode=signup'));
+    fireEvent.click(await screen.findByRole('button', { name: /continue/i }));
+    expect(await landed()).toBe(photo('redo', '/app/welcome?returnTo=%2Fevent%2Fe1&ask=signin'));
   });
 });
 

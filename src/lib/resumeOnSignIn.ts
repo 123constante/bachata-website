@@ -5,7 +5,7 @@
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { fetchProfileCompletion } from '@/hooks/useProfileCompletion';
 import { APP_WELCOME_PATH, REMINDER_PARAM, RETURN_TO_PARAM, isOrganiserDoorReturnTo, isOrganiserTakeoverReturnTo, resumeNotNow, resumeStart } from '@/lib/accountRouting';
-import { BUYING_PARAM, photoOnly, photoScreenHref } from '@/lib/authRouting';
+import { BUYING_PARAM, eventReturnFromBridge, photoOnly, photoScreenHref } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
 import { isDoorReturnTo } from '@/lib/doorLink';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
@@ -54,7 +54,9 @@ export const resumeLanding = (kind: ResumeKind, target: string): string => {
   if (kind === 'questions') return resumeStart(kind, beyond);
   if (pathOf(target) === '/app/me/photo') return target;
   // With the photo ask on, tickets, organiser pages and the rest are never interrupted for the photo alone either.
-  if (skips && flags.signinPhotoAsk) return target;
+  // An event on its own address rides over the bridge: what it is there for (buying a ticket) is read from the event itself.
+  const event = flags.signinPhotoAsk ? eventReturnFromBridge(beyond) : null;
+  if (flags.signinPhotoAsk && (skips || (event && askSkips(event.slice(new URL(event).origin.length))))) return target;
   return kind === 'photo' || skips ? resumeStart('photo', beyond) : photoScreenHref(questionsHref(beyond === '/' ? null : beyond, 'signin'), resumeNotNow(beyond));
 };
 
