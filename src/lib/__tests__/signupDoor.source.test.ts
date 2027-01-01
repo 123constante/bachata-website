@@ -72,8 +72,7 @@ describe('account-creating sends', () => {
       'modules/class-join/ClassJoinPage.tsx': ['class_invite'],
       'modules/class-join/TeacherClaimPage.tsx': ['teacher_claim'],
       'modules/organiser/claim-link/ClaimLinkPage.tsx': ['organiser_claim', 'organiser_claim'],
-      // /add-course has no name in the agreed list: its new accounts carry no label.
-      'modules/organiser/course/CoursePage.tsx': ['NO DOOR'],
+      'modules/organiser/course/CoursePage.tsx': ['add_course'],
       'modules/organiser/doors/ClaimDoor.tsx': ['organiser_claim'],
       'modules/organiser/doors/screens.tsx': ['organiser_setup'],
       'modules/organiser/p3/door/join/DoorJoinPage.tsx': ['door_invite'],

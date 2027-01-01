@@ -511,7 +511,7 @@ export default function CoursePage() {
     consent: <ConsentLine lead="By going on you agree to our" />,
     proof: (d.s === 'gcode' || d.s === 'code') && (
       <EmailCodeProof
-        key={mail} email={mail} createUser returnTo={PATH} look={PROOF_LOOK} onProven={() => { void acceptTerms(); proven(); }}
+        key={mail} email={mail} createUser door="add_course" returnTo={PATH} look={PROOF_LOOK} onProven={() => { void acceptTerms(); proven(); }}
         alreadySent={d.sentTo === mail} autoSend={d.sentTo !== mail} onAutoSent={() => act('sent', mail)}
         onSendFailed={(failed) => { if (failed) act('sent', ''); }}
       />
