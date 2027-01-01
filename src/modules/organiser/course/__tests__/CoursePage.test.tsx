@@ -249,6 +249,12 @@ describe('/add-course', () => {
     expect(loadDraft()?.a).toMatchObject({ venue: 'Example Hall', venueId: 'v1' });
   });
 
+  it.each([['abc', 'true'], ['e16an', null], ['https://maps.app.goo.gl/x', null]])('venue postcode %s is checked on the screen it is typed on', async (vpost, off) => {
+    keep({ s: 'addvenue', hist: ['type', 'venue'] }, { vname: 'New name', vpost });
+    render(page()); await on('addvenue');
+    expect(screen.getByRole('button', { name: 'Use this venue' }).getAttribute('aria-disabled')).toBe(off);
+  });
+
   it('a new visit shows the first screen with Carry on; a reload opens the same screen', async () => {
     keep({ s: 'price', hist: ['type', 'start'] }, { name: 'Typed name', amt: '6' });
     const { unmount } = render(page(false)); await on('type');
