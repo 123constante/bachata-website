@@ -380,6 +380,8 @@ export const flags = {
   courseEveryone:      import.meta.env.VITE_ENABLE_COURSE_EVERYONE === 'true',
   // Photo ask at sign-in (docs/briefs/cream2-signin): a person with no profile photo adds one, and a photo that still has its background is asked about once. Does not depend on resumeOnSignIn. OFF, or the new database functions absent = today exactly. Turn on with VITE_ENABLE_SIGNIN_PHOTO_ASK=true (Vercel env). Remove by 2027-01-16.
   signinPhotoAsk:      import.meta.env.VITE_ENABLE_SIGNIN_PHOTO_ASK === 'true',
+  // Way-in label (docs/briefs/BRIEF-signup-door-web): every send that can create an account carries `signup_door`, for the daily email's count. No screen changes. OFF = the send is as before. Turn on with VITE_ENABLE_SIGNUP_DOOR=true (Vercel env). Remove by 2027-01-15.
+  signupDoor:          import.meta.env.VITE_ENABLE_SIGNUP_DOOR === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the

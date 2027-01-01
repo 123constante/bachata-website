@@ -174,7 +174,7 @@ function ClaimLinkToday() {
     if (flags.signinDoors) {
       return shell(
         <EmailCodeProof
-          email={address} returnTo={`/claim/${token}`} createUser={!user} autoSend={sendNow} onAutoSent={() => setSendNow(false)}
+          email={address} returnTo={`/claim/${token}`} createUser={!user} door="organiser_claim" autoSend={sendNow} onAutoSent={() => setSendNow(false)}
           cream={user ? {} : { title: 'What\u2019s your email?', onOtherEmail: () => setStep('email') }}
           onProven={() => { setOutcome(null); void redeem(); }}
         />,
@@ -183,7 +183,7 @@ function ClaimLinkToday() {
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
-        <EmailCodeProof email={address} returnTo={`/claim/${token}`} createUser={!user} onProven={() => { setOutcome(null); void redeem(); }} />
+        <EmailCodeProof email={address} returnTo={`/claim/${token}`} createUser={!user} door="organiser_claim" onProven={() => { setOutcome(null); void redeem(); }} />
         {!user && <button type="button" className={GHOST} onClick={() => setStep('email')} data-testid="claim-back">Back</button>}
       </>,
     );

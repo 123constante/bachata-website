@@ -19,6 +19,7 @@ import { classifySendKind, readRaw, rememberCodeStep, write } from '@/lib/codeSt
 import { flags } from '@/lib/featureFlags';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { carryJoinSource } from '@/lib/joinAsk';
+import { signupDoorData, type SignupDoor } from '@/lib/signupDoor';
 
 /** Wrong codes accepted before the box stops and asks for a new code. */
 const MAX_WRONG_CODES = 3;
@@ -45,8 +46,10 @@ interface SendArgs {
 type CodeFault = { kind: 'wrong'; triesLeft: number } | { kind: 'locked' | 'expired' | 'unchecked' | 'wait' | 'used' };
 
 interface Options {
-  /** Where the sign-in happens, for analytics. /auth is "auth_page". */
-  surface: string;
+  /** Where the sign-in happens, for analytics. /auth is "auth_page". Also the way-in label of a new account. */
+  surface: SignupDoor;
+  /** The way-in label, only where it differs from `surface`. */
+  door?: SignupDoor;
   mode?: 'signin' | 'signup';
   /** Where the person goes after signing in: a path on this site, or an event's own full address. */
   returnTo?: string | null;
@@ -109,6 +112,7 @@ const safeReturn = (returnTo: string | null | undefined, fullOnEventHost: boolea
 
 export function useEmailCodeSignIn({
   surface,
+  door = surface,
   mode = 'signin',
   returnTo,
   fullReturnOnEventHost = true,
@@ -203,7 +207,7 @@ export function useEmailCodeSignIn({
         options: {
           shouldCreateUser: createUser,
           emailRedirectTo: new URL(callbackHref, window.location.origin).toString(),
-          data,
+          data: createUser ? signupDoorData(door, data) : data,
         },
       });
       if (error) throw error;

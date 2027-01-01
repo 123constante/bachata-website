@@ -5,6 +5,7 @@ import { flags } from '@/lib/featureFlags';
 import { ORG_PATHS } from '../../shell/paths';
 import { DoorPanel } from '@/components/auth/DoorPanel';
 import { classifyVerifyError } from '@/lib/codeStep';
+import { signupDoorData, type SignupDoor } from '@/lib/signupDoor';
 import { signinDoorsWrongCode } from '@/lib/signInWords';
 import { emptyDigits } from '@/modules/tickets/CodeBoxes';
 import { OTP_CODE_LENGTH, OTP_RATE_LIMITED_MESSAGE, OTP_RESEND_COOLDOWN_SECONDS, ROLE_INTENT_META_KEY, SIGNUP_INVITE_ONLY_DESCRIPTION, SIGNUP_INVITE_ONLY_TITLE, isOtpRateLimitedError, isSignupAllowlistRefusal } from '@/lib/auth-otp-routing';
@@ -55,12 +56,13 @@ export type CodeProofCream = { title?: string; hint?: string; onOtherEmail?: () 
 /**
  * `createUser`: the first send may create the account (a person with no account claiming from a link). Off by
  * default: every other caller proves a mailbox that already has an account. A new account is tagged organiser only.
+ * `door`: the way-in label of that new account; every `createUser` caller passes one (signupDoor.source.test).
  */
 /**
  * `alreadySent` (off by default): a code went to this email before this mount (the caller remembers it across a reload),
  * so the code box and Resend show at once and nothing is sent again: a second code would make the first one useless.
  */
-export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, look, cream, onSendFailed, autoSend = false, onAutoSent, alreadySent = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; look?: CodeProofLook; cream?: CodeProofCream; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void; alreadySent?: boolean }) {
+export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, createUser = false, door, look, cream, onSendFailed, autoSend = false, onAutoSent, alreadySent = false }: { email: string; onProven: () => void; returnTo?: string; createUser?: boolean; door?: SignupDoor; look?: CodeProofLook; cream?: CodeProofCream; onSendFailed?: (failed: boolean) => void; autoSend?: boolean; onAutoSent?: () => void; alreadySent?: boolean }) {
   const [sent, setSent] = useState(alreadySent);
   const [code, setCode] = useState('');
   const [digits, setDigits] = useState(() => emptyDigits(OTP_CODE_LENGTH));
@@ -101,7 +103,7 @@ export function EmailCodeProof({ email, onProven, returnTo = ORG_PATHS.home, cre
       options: {
         shouldCreateUser: createUser,
         emailRedirectTo: `${window.location.origin}/auth/callback?returnTo=${encodeURIComponent(returnTo)}`,
-        ...(createUser ? { data: { [ROLE_INTENT_META_KEY]: ['organiser'], user_type: 'organiser' } } : {}),
+        ...(createUser ? { data: { [ROLE_INTENT_META_KEY]: ['organiser'], user_type: 'organiser', ...(door ? signupDoorData(door) : {}) } } : {}),
       },
     }).finally(() => { sending.current = false; });
     setBusy(false);

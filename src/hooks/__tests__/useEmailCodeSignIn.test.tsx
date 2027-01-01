@@ -143,10 +143,10 @@ describe('returnTo', () => {
 describe('verify', () => {
   it('a good code: checked as an email code, counted with the surface, then handed to the caller', async () => {
     const onVerified = vi.fn();
-    const hook = setup({ surface: 'going_popup', onVerified });
+    const hook = setup({ surface: 'popup_going', onVerified });
     await tryCode(hook, '12345678');
     expect(m.verifyOtp).toHaveBeenCalledWith({ email: EMAIL, token: '12345678', type: 'email' });
-    expect(m.analytics.mock.calls).toEqual([['auth_code_verified', { source: 'going_popup', route: 'returning' }]]);
+    expect(m.analytics.mock.calls).toEqual([['auth_code_verified', { source: 'popup_going', route: 'returning' }]]);
     expect(m.step.mock.calls).toEqual([[{ step: 'code_ok', outcome: 'ok' }]]);
     expect(onVerified).toHaveBeenCalledTimes(1);
   });

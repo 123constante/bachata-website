@@ -11,7 +11,7 @@ const SignInDoor = lazyWithRetry(() => import('@/components/auth/SignInDoor'));
 /** What /auth?mode=signup stores for a new account when no other role is named. */
 const DANCER: SignInDoorProps['signUpRole'] = { role: 'dancer', roles: ['dancer'] };
 
-type Props = Pick<SignInDoorProps, 'surface' | 'signUpRole'> & Required<Pick<SignInDoorProps, 'mode' | 'onChecking'>> & { returnTo: string };
+type Props = Pick<SignInDoorProps, 'surface' | 'door' | 'signUpRole'> & Required<Pick<SignInDoorProps, 'mode' | 'onChecking'>> & { returnTo: string };
 
 export function CardSignInDoor({ signUpRole = DANCER, ...door }: Props) {
   return (

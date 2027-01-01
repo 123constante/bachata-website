@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SignInPanel } from '@/components/auth/SignInPanel';
 import { useEmailCodeSignIn, type SendResult } from '@/hooks/useEmailCodeSignIn';
+import type { SignupDoor } from '@/lib/signupDoor';
 import { OTP_CODE_LENGTH, PENDING_ROLE_INTENT_KEY, SIGNUP_HELP_WHATSAPP_URL, isFirstSignIn } from '@/lib/auth-otp-routing';
 import { forgetCodeStep, readCodeStep, rememberCodeStep, write } from '@/lib/codeStep';
 import { isValidEmail } from '@/lib/contactValidation';
@@ -27,7 +28,9 @@ export type SignInDoorProps = {
   notice?: string | null;
   returnTo?: string | null;
   /** Where the sign-in happens, for analytics. */
-  surface: string;
+  surface: SignupDoor;
+  /** The way-in label, only where it differs from `surface`. */
+  door?: SignupDoor;
   /** The caller's own answer; never worked out here. It names the saved code step and rides to /auth/callback. */
   mode?: 'signin' | 'signup';
   createUser?: boolean;
@@ -58,7 +61,7 @@ const MESSAGE_US = (
   </a>
 );
 
-const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, notice, returnTo, surface, mode = 'signin', createUser = true, signUpRole, hold = false, prefill = true, inviteHelp, onSent, onChecking }: SignInDoorProps) => {
+const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, notice, returnTo, surface, door, mode = 'signin', createUser = true, signUpRole, hold = false, prefill = true, inviteHelp, onSent, onChecking }: SignInDoorProps) => {
   const navigate = useNavigate();
   const step = stepName(place, mode, returnTo);
   const [email, setEmail] = useState(() => (prefill ? readLastAuthEmail() : ''));
@@ -84,6 +87,7 @@ const SignInDoor = ({ place, title, reason = '', hint, button, consent = true, n
 
   const auth = useEmailCodeSignIn({
     surface,
+    door,
     mode,
     returnTo,
     // /auth is handed the final address already.
