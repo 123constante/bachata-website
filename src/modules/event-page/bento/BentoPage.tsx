@@ -1040,12 +1040,13 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         {/* The rating card already shows the dancer-rated level, so the badge
             only stands in where the card is absent: a cancelled occurrence, or
             the card has no summary yet (server render, RPC failure). */}
-        <LevelSlot
+        {/* A course with no class behind it has no dancing to rate yet. */}
+        {!(isMultiDateType && snapshot?.course?.classes.length && snapshot.course.classes.every((c) => c.date >= londonTodayKey())) && <LevelSlot
           eventId={eventId}
           isCancelled={Boolean(occurrence?.isCancelled)}
           derivedLevel={pageModel.identity.derivedLevel}
           levelVoteCount={pageModel.identity.levelVoteCount}
-        />
+        />}
 
         <MusicStylesRow musicStyles={pageModel.identity.musicStyles} />
 
