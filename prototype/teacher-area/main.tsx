@@ -14,6 +14,10 @@ import { TeacherHome, type Missing } from './screens/TeacherHome';
 import { EditDetails } from './screens/EditDetails';
 import { RowEditor } from './screens/RowEditor';
 import { YourPhoto, type PhotoProblem } from './screens/YourPhoto';
+import { CityPicker } from '@/components/ui/city-picker';
+import { Join, JOIN_CASES } from './join';
+import { CityPicker } from '@/components/ui/city-picker';
+import { Join, JOIN_CASES } from './join';
 import face from './face.jpg';
 
 const GIGS: Gig[] = [
@@ -26,7 +30,9 @@ const CASES: [string, string][] = [
   ['classes', 'Home: with classes'], ['photo', 'Home: new, no photo'], ['city', 'Home: no city'], ['styles', 'Home: no styles'],
   ['none', 'Home: no classes yet'], ['nopage', 'Home: classes with no page'], ['finish', 'Home: details never saved'],
   ['nolineups', 'Home: line-ups did not load'], ['nodetails', 'Home: details did not load'], ['loading', 'Home: loading'], ['notadded', 'Home: no area yet'],
-  ['details', 'Edit details'], ['r-photo', 'Photo'], ['r-photo:badphoto', 'Photo: not a face'], ['r-photo:manyfaces', 'Photo: two people'], ['r-photo:uploadfail', 'Photo: upload failed'],
+  ['details', 'Edit details'], ['r-photo', 'Photo'], ['r-photo:badphoto', 'Photo: not a face'], ['r-photo:manyfaces', 'Photo: two people'], ['r-photo:uploadfail', 'Photo: upload failed'], ['r-city', 'City'],
+  ...JOIN_CASES, ['r-city', 'City'],
+  ...JOIN_CASES,
 ];
 
 const ROWS: Record<string, { title: string; value: string; help: string; long?: boolean }> = {
@@ -61,7 +67,9 @@ const Screen = ({ at, role, go }: { at: string; role: Role; go: (k: string) => v
     const changed = v !== r.value;
     return (
       <RowEditor title={at === 'r-styles' && dj ? 'Music you play' : r.title} help={r.help} saveLabel={changed ? 'Save' : 'Nothing changed yet'} saveDisabled={!changed} saveError={null} onSave={() => go('details')} onBack={() => go('details')}>
-        {r.long
+        {at === 'r-city'
+          ? <CityPicker anyCity value={typed ?? undefined} onChange={(id) => setTyped(id)} aria-label="Your city" placeholder="Start typing your city" className="th-input" />
+          : r.long
           ? <textarea className="th-input" aria-label={r.title} style={{ minHeight: 130, width: '100%', padding: 14 }} maxLength={280} value={v} onChange={(e) => setTyped(e.target.value)} />
           : <input className="th-input" aria-label={r.title} style={{ minHeight: 52, width: '100%', padding: '0 14px' }} value={v} onChange={(e) => setTyped(e.target.value)} />}
       </RowEditor>
@@ -99,14 +107,16 @@ const App = () => {
   return (
     <>
       <div style={{ display: 'flex', gap: 6, padding: 6 }} data-demo="">
-        <select aria-label="Screen" style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16 }} value={CASES.some(([k]) => k === at) ? at : ''} onChange={(e) => go(e.target.value)}>
+        <select aria-label="Screen" style={{ flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, background: '#fff', color: '#111', colorScheme: 'light' }} value={CASES.some(([k]) => k === at) ? at : ''} onChange={(e) => go(e.target.value)}>
           <option value="" disabled>A screen you tapped into</option>
           {CASES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
-        <button type="button" style={{ minHeight: 44, fontSize: 16, padding: '0 10px' }} onClick={() => setRole(role === 'dj' ? 'teacher' : 'dj')}>{role === 'dj' ? 'DJ' : 'Teacher'}</button>
+        <button type="button" style={{ minHeight: 44, fontSize: 16, padding: '0 10px', background: '#fff', color: '#111' }} onClick={() => setRole(role === 'dj' ? 'teacher' : 'dj')}>{role === 'dj' ? 'DJ' : 'Teacher'}</button>
       </div>
       <QueryClientProvider client={new QueryClient()}>
-        <RoleAreaFrame role={role}><Screen key={`${at}-${role}`} at={at} role={role} go={go} /></RoleAreaFrame>
+        {JOIN_CASES.some(([k]) => k === at)
+          ? <div className="teach-way"><Join key={at} at={at} go={go} /></div>
+          : <RoleAreaFrame role={role}><Screen key={`${at}-${role}`} at={at} role={role} go={go} /></RoleAreaFrame>}
       </QueryClientProvider>
     </>
   );
