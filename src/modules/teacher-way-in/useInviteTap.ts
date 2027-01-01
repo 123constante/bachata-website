@@ -6,7 +6,7 @@ import { inviteTap } from './draft';
 export function useInviteTap({ link, signedIn, open, run }: { /** The address of this link. */ link: string; signedIn: boolean; /** The link's own button is on screen. */ open: boolean; run: () => void }) {
   const [tapped, setTapped] = useState(() => inviteTap.has(link));
   const latest = useRef(run);
-  latest.current = run;
+  useEffect(() => { latest.current = run; });
   const forget = useCallback(() => { inviteTap.drop(link); setTapped(false); }, [link]);
   useEffect(() => {
     if (!open || !signedIn || !tapped) return;
