@@ -173,7 +173,7 @@ function CourseCard({ a, full, url }: { a: Answers; full?: boolean; url?: string
       {a.level && <span>{a.level}</span>}
       {a.teachers.length > 0 && <span>With {a.teachers.join(' and ')}</span>}
       <b>{COST(a)}</b>
-      {full && !a.free && a.pay.length > 0 && <span>{a.pay[0] === 'Pay at the door' ? '' : 'Pay: '}{a.pay.join(', ')}{a.link && a.pay.includes('Booking link') ? ` \u00b7 ${a.link}` : ''}</span>}
+      {full && !a.free && a.pay.length > 0 && <span>{a.pay.join() === 'Pay at the door' ? '' : 'Pay: '}{a.pay.join(', ')}{a.link && a.pay.includes('Booking link') ? ` \u00b7 ${a.link}` : ''}</span>}
     </Card>
   );
 }
