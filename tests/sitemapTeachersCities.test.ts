@@ -40,7 +40,8 @@ vi.mock('@/integrations/supabase/client', () => {
       : [],
     error: args?.p_slug === 'rome-it' ? { message: 'boom' } : null,
   });
-  return { supabase: { from: (t: string) => builder(t), rpc } };
+  // getSupabase refuses a client without `auth`.
+  return { supabase: { from: (t: string) => builder(t), rpc, auth: {} } };
 });
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 
