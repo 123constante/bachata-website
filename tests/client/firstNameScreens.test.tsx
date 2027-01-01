@@ -51,6 +51,7 @@ const wrap = (node: ReactNode, path = '/') => render(
 const click = async (el: HTMLElement) => { await act(async () => { fireEvent.click(el); }); };
 
 beforeEach(() => {
+  sessionStorage.clear(); // the class invite keeps what is typed
   h.stored = '';
   h.noName = false;
   h.save.mockReset().mockResolvedValue({});

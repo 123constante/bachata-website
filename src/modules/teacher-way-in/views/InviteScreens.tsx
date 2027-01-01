@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
 import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { flags } from '@/lib/featureFlags';
+import { useIsSetupScreen } from '@/lib/focusMode';
 import { USED_SIGNED_OUT } from '@/modules/organiser/shared/singleUseLink';
 import { MessageUs } from './JoinScreens';
 import { JoinGo, JoinQuiet, JoinWait, TeachJoinShell, Tick } from './TeachJoinShell';
@@ -11,7 +12,7 @@ const help = <MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />;
 const CALENDAR = <JoinGo to="/">Go to Bachata Calendar</JoinGo>;
 
 /** testId = the page it belongs to. */
-export const InvitePage = ({ testId, children }: { testId?: string; children: ReactNode }) => <main className="tj-page" data-testid={testId}>{children}</main>;
+export const InvitePage = ({ testId, children }: { testId?: string; children: ReactNode }) => <main className={`tj-page ${useIsSetupScreen() ? 'tj-under-one' : 'tj-under'}`} data-testid={testId}>{children}</main>;
 
 /** After the tap. busy = their code is being checked: no way back now. */
 export const InviteEmail = ({ authHref, busy, onBack, ...door }: Omit<ComponentProps<typeof CardSignInDoor>, 'mode'> & { authHref: (mode: 'signup' | 'signin') => string; busy: boolean; onBack: () => void }) => (flags.signinDoors ? (

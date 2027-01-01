@@ -34,6 +34,9 @@ async function shot(page: Page, name: string) {
     await page.waitForTimeout(80);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${name} spills at ${width}`).toBeLessThanOrEqual(0);
   }
+  // The main button is on the first screen, under the site's bar.
+  const go = page.locator('.tj-go').first();
+  if (await go.count()) await expect(go, `${name}: button below the fold`).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
 }
 
@@ -72,7 +75,7 @@ for (const [name, path, signedIn, answers, press, words] of CASES) {
 }
 
 test('off: the role is switched off after the save', async ({ page }) => {
-  await open(page, CLASS, true, { redeem_class_invite_v1: 'permission_denied: no_teacher_profile', save_my_role_v1: { role: 'teacher', changed: true, details: {} }, save_my_dancer_profile_v2: { profile_id: 'persona-1', first_name: 'Maria' } });
+  await open(page, CLASS, true, { redeem_class_invite_v1: 'permission_denied: no_teacher_profile', save_my_role_v1: { role: 'teacher', person_id: 'persona-1', changed: true, changed_keys: ['levels_taught'], details: {} }, save_my_dancer_profile_v2: { profile_id: 'persona-1', first_name: 'Maria' } });
   await page.getByRole('button', { name: 'Show me on the class' }).click({ timeout: 30000 });
   await page.getByRole('checkbox', { name: 'Improver' }).click();
   await page.reload();
