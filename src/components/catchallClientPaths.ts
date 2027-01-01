@@ -55,6 +55,7 @@ export const CATCHALL_CLIENT_PATHS: readonly string[] = [
   '/tickets/thanks', // flags.publicTicketing; while off the client renders its NotFound
   '/terms',
   '/stop-photo-emails', // the link in the "Add your photo" email
+  '/stop-profile-reminders', // the link in the profile reminder email
   '/account/restore',
   '/account/new',
   '/account/series/:seriesId',

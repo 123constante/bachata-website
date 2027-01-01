@@ -113,6 +113,7 @@ const NotFound = lazyWithRetry(() => import("../pages/NotFound"));
 const PartyChatLegacyRedirect = () => <Navigate to={`/app/party-chat/${useParams().chatId ?? ""}`} replace />;
 const EraseGuestEntry = lazyWithRetry(() => import("../pages/EraseGuestEntry"));
 const StopPhotoEmails = lazyWithRetry(() => import("../pages/StopPhotoEmails"));
+const StopProfileReminders = lazyWithRetry(() => import("../pages/StopProfileReminders"));
 const StopPartyEmails = lazyWithRetry(() => import("@/modules/dancer-app/screens/meetup/StopEmailsPage"));
 const ExportGuestEntry = lazyWithRetry(() => import("../pages/ExportGuestEntry"));
 
@@ -377,6 +378,7 @@ export const AnimatedRoutes = () => {
 
             <Route path="/erase/:token" element={<PageTransition><EraseGuestEntry /></PageTransition>} />
             <Route path="/stop-photo-emails" element={<PageTransition><StopPhotoEmails /></PageTransition>} />
+            <Route path="/stop-profile-reminders" element={<PageTransition><StopProfileReminders /></PageTransition>} />
             {/* The "Stop emails for tonight" link in the party chat emails: no sign-in, no flag. */}
             <Route path="/party-chat/stop-emails" element={<PageTransition><StopPartyEmails /></PageTransition>} />
             <Route path="/export/:token" element={<PageTransition><ExportGuestEntry /></PageTransition>} />

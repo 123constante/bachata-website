@@ -22,6 +22,7 @@ const SITE_SEGMENTS = [
   "account", "add-course", "add-events", "all-profiles", "ambassador", "auth", "bachata-london", "choreography", "cities", "dashboard",
   "dancers", "discounts", "djs", "event-return", "finish-profile", "home", "invite", "organisers",
   "practice-partners", "privacy", "profile", "raffles", "search", "start-organiser", "stop-photo-emails",
+  "stop-profile-reminders",
   "teach", "teachers", "terms", "tonight", "vendors", "venues", "videographers",
 ];
 
