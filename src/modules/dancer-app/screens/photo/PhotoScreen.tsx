@@ -26,7 +26,8 @@ const NOTE = 'm-0 text-[14px] leading-[1.4]';
 /** Signing out on this phone failed, so /auth would only send the person back here: stay, and keep the button. */
 const SIGN_OUT_FAILED = 'That did not work. Check your connection and press Sign in again.';
 const PROFILE_OFF = 'Use this photo is off until your profile has loaded. Press Try again above.';
-const SKIN = { primary: { className: 'photo-btn photo-btn-red' }, second: { className: 'photo-btn photo-btn-line' } };
+/** The sizes here hold with the poster look off too; everything else of the look is posterPhoto.css. */
+const SKIN = { primary: { className: 'min-h-[48px] photo-btn photo-btn-red' }, second: { className: 'min-h-[48px] photo-btn photo-btn-line' } };
 /** The page fills the screen, so the pinned buttons sit at the bottom edge on every step. */
 const SIGNUP_PAGE = { minHeight: 'calc(100dvh - 28px)' } as const;
 /** While sign-up is unfinished the tabs are hidden but the buttons still pin above their place: room to scroll the page clear of them. */
@@ -122,7 +123,7 @@ const PhotoScreen = () => {
     <div data-testid={signup ? 'photo-signup-body' : 'photo-pick'} className="photo-body">
       {content}
       {actions && (signup
-        ? <div className="photo-signup-foot" data-testid="photo-actions">{buttons(actions)}</div>
+        ? <div className="sticky bottom-0 z-[30] grid gap-[8px] bg-[var(--bg)] photo-signup-foot" data-testid="photo-actions">{buttons(actions)}</div>
         : <StickyActions testId="photo-actions">{buttons(actions)}</StickyActions>)}
     </div>
   );
@@ -130,7 +131,7 @@ const PhotoScreen = () => {
   return (
     <section {...section} data-testid="dancer-screen-photo" aria-labelledby="photo-title" className={signup ? 'photo-poster photo-signup' : 'photo-poster'} style={signup ? SIGNUP_PAGE : requiredDone(current) ? undefined : NO_TABS_PAGE}>
       {(signup || hasReturn) && !working && stage !== 'zoom' && (
-        <Link to={backTo} replace className="photo-back" aria-label="Back" data-testid="photo-back">&larr; Back</Link>
+        <Link to={backTo} replace className="inline-flex min-h-[44px] items-center photo-back" aria-label="Back" data-testid="photo-back">&larr; Back</Link>
       )}
       {signup && <span className="photo-count" aria-label="Step 8 of 9">8 of 9</span>}
 

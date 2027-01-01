@@ -246,15 +246,14 @@ describe('"Saving" always ends', () => {
 
 describe('the cream badge', () => {
   const title = () => screen.getAllByRole('heading', { level: 1 }).map((x) => x.textContent);
-  it.each([
-    ['completeAllExtras', 'Ana', 'London'],
-    ['emptyStub', 'Your name', 'Your dancer card'],
-  ] as const)('%s: one title, the name and the line on the badge, live photo or the empty disc', async (shape, name, line) => {
+  it.each(SHAPES)('%s: one title, the name and the line on the badge, live photo or the empty disc', async (shape) => {
+    const p = DANCER_SHAPES[shape].profile;
+    const name = p?.first_name?.trim() || 'Your name';
+    const line = [p?.dance_role, p?.city_name].filter(Boolean).join(' \u00b7 ') || 'Your dancer card';
     await open(EDIT, shape);
     expect(title()).toEqual(['Show us your face']);
-    expect(screen.getByTestId('photo-badge').textContent).toContain(name);
-    expect(screen.getByTestId('photo-badge').textContent).toContain(line);
-    const has = Boolean(DANCER_SHAPES[shape].profile?.avatar_url);
+    expect(screen.getByTestId('photo-badge').textContent).toBe(`${name}${line}`);
+    const has = Boolean(p?.avatar_url);
     expect([Boolean(screen.queryByTestId('face-live')), Boolean(screen.queryByTestId('face-empty'))]).toEqual([has, !has]);
     expect(Boolean(screen.queryByText('Add a photo to continue.'))).toBe(!has);
   });

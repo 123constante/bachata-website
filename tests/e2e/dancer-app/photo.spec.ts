@@ -190,6 +190,7 @@ test.describe('photo screen 390x844', () => {
     await page.goto('/app/me/photo?return=/app/home');
     await page.getByTestId('face-input').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page, 800, 600) });
     await page.getByTestId('face-next').click();
+    await expect(page.getByTestId('face-use')).toBeEnabled(); // the background is off before the signal goes
     await context.setOffline(true);
     await expect(page.getByTestId('face-use')).toBeDisabled();
     await page.screenshot({ path: `${SHOTS}/7-offline.png` });
