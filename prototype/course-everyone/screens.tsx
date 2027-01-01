@@ -9,7 +9,7 @@ import { R4_TAB_WORD, r4TabsFor } from '@/modules/organiser/p3/r4/r4Model';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { classifyVenueInput } from '@/modules/organiser/shared/venueAdd';
 import '@/modules/organiser/p3/r4/r4.css';
-import { DAYS, LEVELS, OFTEN, PAY, type Answers, type Page, type Venue } from './answers';
+import { DAYS, LEVELS, OFTEN, PAY, type Answers, type Page, type Venue } from '@/modules/organiser/course/answers';
 import { LIMITS, sessionMinutes } from '@/modules/organiser/shared/programmeModel';
 
 export interface Flags {
