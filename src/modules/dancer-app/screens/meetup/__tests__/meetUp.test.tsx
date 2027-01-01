@@ -37,7 +37,8 @@ beforeEach(() => {
   h.faces.mockReset().mockResolvedValue({ data: { ok: true, made: 1 }, error: null });
   window.sessionStorage.clear();
 });
-afterEach(() => { act(() => closeJoined()); cleanup(); });
+// P996: closing a card takes its Back entry off with history.back(), which lands later. Wait, or the next test reads it as a Back press.
+afterEach(async () => { act(() => closeJoined()); cleanup(); await waitFor(() => expect(window.history.state?.daSignupBack).toBeFalsy()); });
 
 describe('parseMeetup', () => {
   it.each([[null], [{}], [{ ok: false, error: 'x' }], [{ ok: true }]])('%j is a failed read, never an empty card', (d) => expect(parseMeetup(d)).toBeNull());
