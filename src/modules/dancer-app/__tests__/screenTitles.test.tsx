@@ -57,10 +57,10 @@ describe('S6: every dancer screen titles itself through ScreenTitle (28px/800)',
 });
 
 describe('S6: the photo screen titles itself once (face-photo3 drawing)', () => {
-  it('one h1 "Add your photo"', async () => {
+  it('one h1 "Show us your face"', async () => {
     renderInShell({ path: '/app/me/photo', backend: { shape: 'fourFieldComplete' } });
     await screen.findByTestId('face-pick');
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Add your photo']);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Show us your face']);
   });
 });
 

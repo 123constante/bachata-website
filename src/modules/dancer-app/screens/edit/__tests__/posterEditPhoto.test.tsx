@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({ on: false }));
 vi.mock('@/hooks/useAuth', async (importOriginal) => (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 // The check and the cut-out belong to the shared uploader (its own tests cover them): here they answer at once.
 vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: async () => ({ kind: 'ok' }) }));
-vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => new Blob(['cut']) }));
 vi.mock('@/lib/faceFrame', () => ({ findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/components/ui/city-picker', () => ({ CityPicker: () => <button type="button">City</button> }));
 vi.mock('../../../shell/gigPosterFlag', async (importOriginal) => ({
@@ -163,7 +163,8 @@ describe.each(PHOTO_PHASES)('Photo poster look: %s', (phase) => {
     await drivePhoto(phase);
     const root = screen.getByTestId('dancer-screen-photo');
     expect(root.className).toContain('photo-poster');
-    expect(root.querySelector('.photo-poster-card')).toBeTruthy();
+    // The move box is drawn straight on the paper: the badge is on every step that shows the photo itself.
+    expect(Boolean(root.querySelector('.photo-poster-card'))).toBe(phase !== 'crop');
     expect(root.querySelector('[data-sticky-actions]')).toBeTruthy();
   });
 });

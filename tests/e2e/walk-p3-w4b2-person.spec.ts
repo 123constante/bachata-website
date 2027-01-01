@@ -24,6 +24,8 @@ async function open(page: Page, filled: boolean) {
   await fake.install(page);
   // The face model does not load here, so the check lets the test photo pass.
   await page.route('**/mediapipe/**', (r) => r.abort());
+  // The background removal, answered at once with the photo itself (the real model is not loaded in tests).
+  await page.route('**/photo-cutout/worker.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "onmessage = (e) => { postMessage({ type: 'ready' }); postMessage({ type: 'done', photo: e.data.photo }); };" }));
   // An empty persona (the brand-new prod shape) or a filled one; later routes win in Playwright.
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1*', (r) =>
     json(r, { profile_id: 'p1', first_name: filled ? 'Sam' : null, avatar_url: filled ? 'https://img.example/a.png' : null, dance_role: filled ? 'Follower' : null, nationality: filled ? 'GB' : null, languages: filled ? ['English', 'Spanish', 'Polish'] : [], favorite_styles: [], achievements: [], other_roles: [] }));

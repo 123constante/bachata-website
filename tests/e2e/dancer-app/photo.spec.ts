@@ -32,6 +32,8 @@ async function setup(page: Page, opts: { avatar?: string | null; uploadFails?: n
   await fake.install(page);
   // The test picture is a drawing, so the face model is kept from loading: the check answers "unchecked" and lets it through.
   await page.route('**/mediapipe/**', (r) => r.abort());
+  // The background removal, answered at once with the photo itself (the real model is not loaded in tests).
+  await page.route('**/photo-cutout/worker.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "onmessage = (e) => { postMessage({ type: 'ready' }); postMessage({ type: 'done', photo: e.data.photo }); };" }));
   await page.route('**/functions/v1/photo-face-check', (r) => json(r, { result: 'real' }));
   await page.route('**/rest/v1/rpc/dancer_area_gate_v1', (r) => json(r, { open: false, allowed: true }));
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, profile(avatar)));
@@ -164,6 +166,23 @@ test.describe('photo screen 390x844', () => {
     await expect(page.getByTestId('face-failure')).toContainText('Wait a few minutes');
     await page.screenshot({ path: `${SHOTS}/6-save-failed.png` });
     expect(order.some((o) => o.startsWith('delete'))).toBe(false);
+  });
+
+  test('the background cannot be removed: once, try again; twice, the original is accepted and saved', async ({ page }) => {
+    const { order } = await setup(page);
+    await page.route('**/photo-cutout/worker.js', (r) => r.abort());
+    await page.goto('/app/me/photo');
+    await page.getByTestId('face-input').setInputFiles({ name: 'me.jpg', mimeType: 'image/jpeg', buffer: await makeJpeg(page) });
+    await page.getByTestId('face-next').click();
+    await expect(page.getByRole('heading', { name: 'That did not work' })).toBeVisible();
+    await expect(page.getByTestId('face-as-is')).toHaveCount(0);
+    await page.getByTestId('face-cut-again').click();
+    await page.getByTestId('face-as-is').click();
+    await expectNoHorizontalScroll(page);
+    expect(order).toEqual([]);
+    await page.getByTestId('face-use').click();
+    await expect(page).toHaveURL(/\/app\/me$/);
+    expect(order.map((o) => o.split(':')[0])).toEqual(['upload', 'save', 'delete']);
   });
 
   test('first photo: no delete call; offline disables Use this photo', async ({ page, context }) => {

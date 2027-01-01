@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 // The check and the cut-out belong to the shared uploader (its own tests cover them): here they answer at once.
 const check = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: check }));
-vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => new Blob(['cut']) }));
 vi.mock('@/lib/faceFrame', () => ({ findFace: async () => null, warmFaceFinder: () => undefined }));
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
@@ -193,5 +193,5 @@ it('finished in another tab: today\u2019s change-photo screen, Back as before', 
   await open('/app/me/photo?return=%2Fapp%2Fhome', 'completeAllExtras');
   expect(screen.getByTestId('photo-back').getAttribute('href')).toBe('/app/home');
   await screen.findByTestId('face-live');
-  expect(screen.getByTestId('face-rule')).toBeTruthy();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Show us your face');
 });
