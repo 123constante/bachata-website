@@ -543,7 +543,8 @@ const CREAM_SKIN = { primary: { className: 'btn red', style: {} }, second: { cla
 export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, plain, onContinue, frame, top }: StepProps & { /** Sign-up: the cream look. */ frame?: CreamFrame; top?: ReactNode; photoUrl: string | null; send: (photo: Blob) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void }) => {
   const [stage, setStage] = useState<FaceStage>('idle');
   const idle = stage === 'idle';
-  const kept = idle && Boolean(photoUrl);
+  // The day's limit ('tomorrow') keeps a saved photo usable, so the step can still be passed (P981).
+  const kept = (idle || stage === 'tomorrow') && Boolean(photoUrl);
   // On a short phone the pinned buttons would cover a failed-save message: bring it above them.
   useEffect(() => {
     document.querySelector('[data-testid="face-failure"]')?.scrollIntoView({ block: 'center' });
