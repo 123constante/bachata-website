@@ -128,6 +128,11 @@ describe('d: the dancer avatar is drawn on the screens that show it, for every s
   describe.each(AVATAR_SCREENS)('%s', (_n, path, testId) => {
     it.each(SHAPES.filter((s) => s.profile))('$label', async (shape) => {
       await land(path, shape);
+      // Me (cream look) draws its own face: the photo, or the first letter of the name shown.
+      if (path === '/app/me' && !shape.profile?.avatar_url) {
+        expect(document.querySelector('.cream-me .badge .face')!.textContent).toMatch(/^\S$/);
+        return;
+      }
       const face = screen.queryByTestId(testId) ?? screen.getByTestId(`${testId}-placeholder`);
       expect(face.getAttribute('data-face')).toBe(shape.profile?.avatar_url ? 'photo' : shape.profile?.first_name ? 'initial' : 'glyph');
     });

@@ -50,6 +50,8 @@ async function setup(page: Page, upload: (route: Route, n: number) => Promise<vo
   });
   // The face model does not load here, so the check lets the noise photo pass.
   await page.route('**/mediapipe/**', (route) => route.abort());
+  // The background removal, answered at once with the photo itself (the real model is not loaded in tests).
+  await page.route('**/photo-cutout/worker.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "onmessage = (e) => { postMessage({ type: 'ready' }); postMessage({ type: 'done', photo: e.data.photo }); };" }));
   let n = 0;
   await page.route('**/functions/v1/storage-sign-upload', async (route) => {
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };

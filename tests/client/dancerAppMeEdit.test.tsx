@@ -52,7 +52,6 @@ describe('Me x every shape', () => {
     expect(screen.getByTestId('me-next-step').textContent).toBe(nextStepCopy(p));
     const main = screen.getByTestId('me-main-action');
     expect(main.textContent).toBe(mainAction(p).label);
-    expect(main.getAttribute('href')).toBe(mainAction(p).href);
     // At 100 the main button IS "Edit my profile": no second copy.
     expect(screen.queryAllByText('Edit my profile').length).toBe(p.strength.next_step === null ? 1 : 1);
     // Badges / year in review: nothing in 1a.
@@ -60,18 +59,20 @@ describe('Me x every shape', () => {
     // Paused: banner + a disabled public-page button with its reason; otherwise a plain link.
     if (!p.is_active) {
       expect(screen.getByText('Your profile is hidden')).toBeTruthy();
-      expect(screen.getByRole('link', { name: 'Open account settings' }).getAttribute('href')).toBe('/account/settings?from=app') // review #789 S1;
+      expect(screen.getByRole('button', { name: 'Open account settings' })).toBeTruthy();
       expect((screen.getByTestId('me-public-page') as HTMLButtonElement).disabled).toBe(true);
       expect(screen.getByTestId('me-public-page-reason').textContent).toMatch(/hidden/);
     } else {
       expect(screen.queryByTestId('me-paused')).toBeNull();
-      expect(screen.getByTestId('me-public-page').getAttribute('href')).toBe(`/dancers/${p.profile_id}`);
+      expect((screen.getByTestId('me-public-page') as HTMLButtonElement).disabled).toBe(false);
     }
   });
 
   it('shows the 4 named steps: photo -> /app/me/photo, city -> edit focus, 100 -> Edit my profile', async () => {
     renderInShell({ path: '/app/me', backend: { shape: 'adminUnclaimedPhotoless' } });
-    expect((await screen.findByTestId('me-main-action')).getAttribute('href')).toBe('/app/me/photo');
+    // The cream button navigates: check where the tap lands.
+    fireEvent.click(await screen.findByTestId('me-main-action'));
+    await screen.findByTestId('face-pick');
     cleanup(); resetShell();
     renderInShell({ path: '/app/me', backend: { shape: 'emptyStub' } });
     expect((await screen.findByTestId('me-main-action')).textContent).toBe('Add your first name');

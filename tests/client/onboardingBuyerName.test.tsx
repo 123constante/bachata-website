@@ -56,7 +56,9 @@ const go = () => screen.getByTestId('onboarding-continue') as HTMLButtonElement;
 const title = () => screen.getByRole('heading').textContent;
 const line = () => screen.getByRole('heading').nextElementSibling?.textContent;
 const TODAY = 'What do we call you?';
-const ASK = 'Is this your name?';
+/** The cream step keeps its one heading; where the name came from is said under the box. */
+const ASK = 'Is this your name? It is from your payment. Change it if it is wrong.';
+const asks = () => screen.queryByText(ASK) !== null;
 const flush = () => act(async () => {
   await new Promise((r) => setTimeout(r, 0));
 });
@@ -66,8 +68,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     const r = open(atName());
     await screen.findByTestId('onboarding-name');
     await waitFor(() => expect(box().value).toBe('Maria'));
-    expect(title()).toBe(ASK);
-    expect(line()).toBe('From your payment. Change it if it is wrong.');
+    expect(asks()).toBe(true);
     expect(reads()).toHaveLength(1);
     expect(saves(r)).toEqual([]);
     expect(readPosterDraft(FAKE_USER_ID, 'name', null)).toBeNull();
@@ -77,12 +78,11 @@ describe('name step: Stripe buyer name pre-fill', () => {
     expect(saves(r)).toEqual([{ first_name: 'Maria' }]);
   });
 
-  it('an edited pre-fill saves the edit; the title and line stay while editing', async () => {
+  it('an edited pre-fill saves the edit; the line stays while editing', async () => {
     const r = open(atName());
     await waitFor(() => expect(box().value).toBe('Maria'));
     fireEvent.change(box(), { target: { value: 'Mar' } });
-    expect(title()).toBe(ASK);
-    expect(line()).toBe('From your payment. Change it if it is wrong.');
+    expect(asks()).toBe(true);
     fireEvent.change(box(), { target: { value: 'Mariana' } });
     fireEvent.click(go());
     await screen.findByTestId('onboarding-city');
@@ -101,6 +101,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     await flush();
     expect(box().value).toBe('Ana');
     expect(title()).toBe(TODAY);
+    expect(asks()).toBe(false);
   });
 
   it('typed then cleared before the answer: the box stays empty', async () => {
@@ -114,7 +115,8 @@ describe('name step: Stripe buyer name pre-fill', () => {
     await flush();
     expect(box().value).toBe('');
     expect(title()).toBe(TODAY);
-    expect(go().getAttribute('aria-disabled')).toBe('true');
+    expect(asks()).toBe(false);
+    expect(go().disabled).toBe(true);
   });
 
   it('a kept draft wins and the name is not read', async () => {
@@ -124,6 +126,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     await flush();
     expect(box().value).toBe('Ana');
     expect(title()).toBe(TODAY);
+    expect(asks()).toBe(false);
     expect(reads()).toHaveLength(0);
   });
 
@@ -133,6 +136,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     await flush();
     expect(box().value).toBe('Ana');
     expect(title()).toBe(TODAY);
+    expect(asks()).toBe(false);
     expect(reads()).toHaveLength(0);
     expect(saves(r)).toEqual([]);
   });
@@ -151,8 +155,9 @@ describe('name step: Stripe buyer name pre-fill', () => {
     await flush();
     expect(box().value).toBe('');
     expect(title()).toBe(TODAY);
+    expect(asks()).toBe(false);
     expect(line()).toBe('Your first name is enough.');
-    expect(go().getAttribute('aria-disabled')).toBe('true');
+    expect(go().disabled).toBe(true);
   });
 
   it('a failed save keeps the pre-filled text', async () => {
@@ -162,7 +167,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     fireEvent.click(go());
     expect((await screen.findByTestId('onboarding-error')).textContent).toBe(copyFor('rate_limited'));
     expect(box().value).toBe('Maria');
-    expect(title()).toBe(ASK);
+    expect(asks()).toBe(true);
     fireEvent.click(go());
     await screen.findByTestId('onboarding-city');
     expect(saves(r)).toEqual([{ first_name: 'Maria' }, { first_name: 'Maria' }]);

@@ -362,7 +362,7 @@ describe("P491 W3c: You're in", () => {
     fireEvent.click(await screen.findByRole('button', { name: 'last-saved' }));
     await screen.findByTestId('youre-in');
     expect(screen.getByText('Sam')).toBeTruthy();
-    expect(screen.getByText('London \u00b7 Follower')).toBeTruthy();
+    expect(screen.getByText('Follower \u00b7 London')).toBeTruthy();
     expect(path).toBe('/finish-profile?returnTo=%2Fevent%2Fe1');
     const go = screen.getByRole('button', { name: 'Carry on' });
     fireEvent.click(go);

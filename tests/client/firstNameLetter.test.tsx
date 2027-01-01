@@ -97,42 +97,51 @@ describe.each([
   });
 });
 
-describe('PosterName: looks off, still answers', () => {
-  const poster = (p: Partial<Parameters<typeof PosterName>[0]> = {}) => <PosterName profile={profile} busy={false} error={null} onSubmit={onSubmit} {...p} />;
+/** The cream step: Continue is off and the line under it always says why. */
+describe('PosterName: off, with the reason', () => {
+  const poster = (p: Partial<Parameters<typeof PosterName>[0]> = {}) => <PosterName frame={{ card: { name: '', line: '' } }} profile={profile} busy={false} error={null} onSubmit={onSubmit} {...p} />;
   beforeEach(() => onSubmit.mockClear());
 
   it.each(CASES)('%s', (_n, v, want) => {
     render(poster());
     type(v);
-    expect(go().getAttribute('aria-disabled')).toBe(want ? 'true' : null);
-    if (want !== FIRST_NAME_TOO_LONG) expect(screen.queryByRole('alert')).toBeNull();
+    expect(go().disabled).toBe(want !== null);
+    const why = screen.getByTestId('onboarding-why').textContent;
+    if (want === FIRST_NAME_EMPTY) expect(why).toBe('Type your first name.');
+    else if (want === FIRST_NAME_TOO_LONG) expect(why).toBe('40 characters at most. Take off 1.');
+    else if (want) expect(why).toMatch(/[123] more letters?\.$/);
+    else expect(why).toBe('');
     fireEvent.click(go());
-    if (want) expect(screen.getByRole('alert')).toBeTruthy();
     expect(box().value).toBe(v);
     expect(onSubmit.mock.calls).toEqual(want ? [] : [[{ first_name: cleanFirstName(v) }]]);
   });
 
-  it('the keyboard key answers too, and typing again takes the red away', () => {
+  it('the keyboard key never sends a refused name, and the reason goes once it passes', () => {
     render(poster());
-    expect(screen.getByTestId('first-name-hint').textContent).toBe('At least 3 letters.');
     type('Al');
     fireEvent.keyDown(box(), { key: 'Enter' });
-    expect(screen.getByRole('alert').textContent).toBe(FIRST_NAME_TOO_SHORT);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('onboarding-why').textContent).toBe('1 more letter.');
     type('Ali');
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByTestId('first-name-hint').textContent).toBe('Your profile will say Ali');
+    expect(screen.getByTestId('onboarding-why').textContent).toBe('');
+    fireEvent.keyDown(box(), { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
-  it('a saved short name: the heading says why and it is in the box', () => {
+  it('a saved short name: a line says why and it is in the box', () => {
     render(poster({ profile: { first_name: 'D', display_name: '' } as never }));
-    expect(screen.getByRole('heading').textContent).toBe('Type your full first name');
     expect(screen.getByText(/Names now need 3 letters or more\./).textContent).toBe('Your name is saved as \u201cD\u201d. Names now need 3 letters or more.');
     expect(box().value).toBe('D');
   });
 
-  it('busy: neither the button nor the key sends again', () => {
-    render(poster({ busy: true }));
+  it('busy: neither the button nor the key sends again, and what was sent stays in the box', () => {
+    const r = render(poster());
     type('Ana');
+    r.rerender(poster({ busy: true }));
+    type('Anabel');
+    expect(box().value).toBe('Ana');
+    expect(go().disabled).toBe(true);
+    expect(screen.getByTestId('onboarding-why').textContent).toBe('Saving\u2026');
     fireEvent.keyDown(box(), { key: 'Enter' });
     expect(onSubmit).not.toHaveBeenCalled();
   });

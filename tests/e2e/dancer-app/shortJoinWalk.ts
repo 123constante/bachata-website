@@ -106,7 +106,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.getByRole('button', { name: /United Kingdom/ }).click();
       state.saveDown = true;
       await page.getByRole('button', { name: 'Continue' }).click();
-      await expect(page.getByRole('alert')).toContainText('We could not save that');
+      await expect(page.getByRole('alert')).toContainText('Something went wrong. Check your connection and try again.');
       await expect(page.getByRole('button', { name: /United Kingdom/ })).toHaveAttribute('aria-pressed', 'true');
       await shot(page, '10-save-failed');
       state.saveDown = false;

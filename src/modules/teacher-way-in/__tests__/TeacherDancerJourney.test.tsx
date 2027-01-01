@@ -27,7 +27,7 @@ vi.mock('@/modules/dancer-app/screens/photo/useFaceSend', () => ({
     stage: 'idle', setStage: () => undefined, working: false, signInAgain: async () => undefined, signOutFailed: false, section: {},
   }),
 }));
-vi.mock('@/components/profile/FaceUploader', () => ({ FaceUploader: ({ send, frame }: { send: (b: Blob) => Promise<void>; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <button type="button" onClick={() => void send(new Blob())}>Send photo</button>) }));
+vi.mock('@/components/profile/FaceUploader', async (orig) => ({ ...(await orig<object>()), FaceUploader: ({ send, frame }: { send: (b: Blob) => Promise<void>; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <button type="button" onClick={() => void send(new Blob())}>Send photo</button>) }));
 
 import { flags } from '@/lib/featureFlags';
 import TeachQuestionsPage from '../TeachQuestionsPage';

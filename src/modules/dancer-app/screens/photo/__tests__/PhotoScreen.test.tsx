@@ -11,8 +11,9 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
   (await import('@/modules/dancer-app/shell/testAuth')).authModuleMock(importOriginal));
 const check = vi.hoisted(() => vi.fn());
+const cut = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/photoAiCheck', () => ({ checkFacePhoto: check }));
-vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: async () => null }));
+vi.mock('@/lib/photoCutout', () => ({ cutOutPhoto: cut }));
 vi.mock('@/lib/faceFrame', () => ({ findFace: async () => null, warmFaceFinder: () => undefined }));
 
 import { renderInShell, resetShell } from '@/modules/dancer-app/shell/renderInShell';
@@ -32,6 +33,7 @@ const flowOf = () => photoScreenDeps.flow;
 beforeEach(() => {
   order = [];
   check.mockReset().mockResolvedValue({ kind: 'ok' });
+  cut.mockReset().mockResolvedValue(new Blob(['cut']));
   photoScreenDeps.decode = vi.fn(async () => fakeDecoded);
   photoScreenDeps.flow = {
     upload: async () => { order.push('upload'); return NEW; },
@@ -239,6 +241,53 @@ describe('"Saving" always ends', () => {
     await act(async () => { land(NEW); await new Promise((ok) => setTimeout(ok, 20)); });
     expect(r.backend.writes).toBe(1);
     expect(r.location()).toBe('/app/nights');
+  });
+});
+
+describe('the cream badge', () => {
+  const title = () => screen.getAllByRole('heading', { level: 1 }).map((x) => x.textContent);
+  it.each(SHAPES)('%s: one title, the name and the line on the badge, live photo or the empty disc', async (shape) => {
+    const p = DANCER_SHAPES[shape].profile;
+    const name = p?.first_name?.trim() || 'Your name';
+    const line = [p?.dance_role, p?.city_name].filter(Boolean).join(' \u00b7 ') || 'Your dancer card';
+    await open(EDIT, shape);
+    expect(title()).toEqual(['Show us your face']);
+    expect(screen.getByTestId('photo-badge').textContent).toBe(`${name}${line}`);
+    const has = Boolean(p?.avatar_url);
+    expect([Boolean(screen.queryByTestId('face-live')), Boolean(screen.queryByTestId('face-empty'))]).toEqual([has, !has]);
+    expect(Boolean(screen.queryByText('Add a photo to continue.'))).toBe(!has);
+  });
+  it('the title follows the steps: move, ready, failed; the cut-out is the one saved', async () => {
+    const sent: Blob[] = [];
+    flowOf().upload = async (b) => { sent.push(b); return NEW; };
+    await open();
+    await pick();
+    await screen.findByTestId('face-next');
+    expect(title()).toEqual(['Move the photo']);
+    cut.mockResolvedValueOnce(null);
+    await next();
+    await screen.findByTestId('face-cut-again');
+    expect(title()).toEqual(['That did not work']);
+    expect(screen.getByRole('alert').textContent).toBe('We could not remove the background. Try again, or choose another photo.');
+    const good = new Blob(['good']);
+    cut.mockResolvedValueOnce(good);
+    fireEvent.click(screen.getByTestId('face-cut-again'));
+    await screen.findByAltText('Your new photo');
+    expect(title()).toEqual(['Your photo']);
+    expect(screen.getByText('This is how people will see you.')).toBeTruthy();
+    fireEvent.click(use());
+    await waitFor(() => expect(sent).toEqual([good]));
+  });
+  it.each([[EDIT, '/app/me/edit'], [SIGNUP, '/app/welcome']])('Back while the background is being removed leaves and saves nothing (%s)', async (path, to) => {
+    cut.mockReturnValue(new Promise(() => undefined));
+    const r = await open(path, 'nameCityOnly');
+    await pick();
+    await next();
+    await screen.findByTestId('face-cutting');
+    fireEvent.click(screen.getByTestId('photo-back'));
+    await waitFor(() => expect(r.location()).toContain(to));
+    expect((cut.mock.calls[0][1] as AbortSignal).aborted).toBe(true);
+    expect([order, r.backend.writes]).toEqual([[], 0]);
   });
 });
 

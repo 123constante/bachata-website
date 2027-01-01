@@ -59,8 +59,8 @@ describe('name (step 1)', () => {
     const r = open(at('first_name', { first_name: null, display_name: 'DJ Ana' }));
     await screen.findByTestId('onboarding-name');
     expect(screen.getByRole('heading').textContent).toBe('What do we call you?');
-    expect(go().getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByTestId('first-name-hint').textContent).toBe('At least 3 letters.');
+    expect((go() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('onboarding-why').textContent).toBe('Type your first name.');
     expect(screen.queryByLabelText(/Name shown on your page/)).toBeNull();
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Ana  ' } });
     fireEvent.keyDown(screen.getByLabelText('First name'), { key: 'Enter' });
@@ -108,9 +108,13 @@ describe('city (step 2)', () => {
     cities.rows = [];
     fireEvent.change(screen.getByTestId('poster-city-search'), { target: { value: 'zzz' } });
     await screen.findByTestId('poster-city-nomatch', {}, { timeout: 2000 });
-    expect(screen.getByRole('radio', { name: 'Madrid' }).getAttribute('aria-checked')).toBe('true');
+    // No row to show: the pick stays on the badge, and Continue stays on.
+    expect(document.querySelector('.badge .slot')?.textContent).toBe('Madrid');
     expect(searches().at(-1)?.[1]).toEqual({ p_query: 'zzz', p_limit: 5 });
-    expect(screen.getByTestId('poster-city-nomatch').getAttribute('href')).toContain('wa.me');
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    fireEvent.click(screen.getByTestId('poster-city-nomatch'));
+    expect(opened.mock.calls[0][0]).toContain('wa.me');
+    opened.mockRestore();
     fireEvent.click(go());
     await screen.findByTestId('onboarding-lead');
     expect(saves(r)).toEqual([{ based_city_id: CITY_MADRID.id }]);
@@ -205,7 +209,7 @@ describe('finished screen', () => {
     fireEvent.click(go());
     await screen.findByTestId('youre-in');
     expect(screen.getByRole('heading').textContent).toBe('You\u2019re in! \u{1F389}');
-    expect(screen.getByText('Welcome to the bachata scene.')).toBeTruthy();
+    expect(screen.getByText('Welcome to the Bachata Community.')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(screen.queryByTestId('poster-step')).toBeNull();
     await act(async () => {

@@ -169,6 +169,15 @@ it('complete: says so and offers Continue, no form', async () => {
   expect(screen.getByRole('button', { name: /continue/i })).toBeTruthy();
 });
 
+/** Taps "Skip" on every optional question left. */
+const skipAll = async () => {
+  await waitFor(() => screen.getByRole('button', { name: 'Skip' }));
+  for (let i = 0; i < 15 && screen.queryByRole('button', { name: 'Skip' }); i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+  }
+};
+
 describe('the questions after the four', () => {
   const DONE: ProfileCompletion = { status: 'complete', missing: [], profileId: 'persona-B' };
   it('the four are there: asks only what is left, with no Skip; Back goes back', async () => {
@@ -190,11 +199,13 @@ describe('the questions after the four', () => {
     localStorage.setItem('setup-profile:started:u1', 'create');
     localStorage.setItem('setup-profile:not-now:u1', '["languages"]');
     mount();
+    // "You're in" comes before the ones that can be skipped.
+    fireEvent.click(await screen.findByRole('button', { name: 'Add more' }));
     expect(await screen.findByText('Say a little about you')).toBeTruthy();
     expect(screen.getByText('Extra 1 of 1')).toBeTruthy();
     localStorage.clear();
   });
-  it('sign-up poster on: any member gets the ones that can be skipped too, minus the skipped; "Skip the rest" ends it for good', async () => {
+  it('sign-up poster on: any member gets the ones that can be skipped too, minus the skipped; "Skip" on each ends it for good', async () => {
     h.poster = true;
     h.completion = DONE;
     localStorage.setItem('setup-profile:not-now:u1', '["languages"]');
@@ -202,7 +213,7 @@ describe('the questions after the four', () => {
     mount();
     expect(await screen.findByText('Say a little about you')).toBeTruthy();
     expect(screen.getByText('Extra 1 of 2')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Skip the rest' }));
+    await skipAll();
     await waitFor(() => expect(path).toBe('/event/e1'));
     cleanup();
     mount();

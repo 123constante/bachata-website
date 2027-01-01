@@ -1,21 +1,31 @@
-import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
+import { APP_WELCOME_PATH, RETURN_TO_PARAM, onboardingEnd, onboardingEndLabel } from '@/lib/accountRouting';
+import { posterInFlowMarkKey } from '@/lib/auth-otp-routing';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { sendGoingIntentNow } from '@/modules/going/goingIntent';
 import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
-import { TeachList } from '@/modules/teacher-way-in/views/Journey';
 import { PartnerIdeal } from '@/modules/teacher-way-in/views/PartnerIdeal';
 import { Poster } from '@/modules/teacher-way-in/questionsParts';
 import { PosterPartner, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
-import type { PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import { posterReturnTo, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
+import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
+import { CreamPage } from '@/modules/dancer-app/screens/cream/CreamPage';
+import { Badge, Btn, Frame } from '@/modules/dancer-app/screens/cream/parts';
+import { ExtraScreen, type Extra, type Option } from '@/modules/dancer-app/screens/cream/Signup';
 import '@/modules/teacher-way-in/teachWayIn.css';
 import { useCountryMark } from './countryMark';
 import { MoreQuestions } from './MoreQuestions';
 import { COUNT_NAME, FIXED_OPTIONS, NOT_DANCING, WORDS, isLoaded, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
 import { clearMoreDraft, readMoreDraft, writeMoreDraft } from './moreQuestionDraft';
+import { ASK_PARAM, asksWhatIsMissing, readYoureInTap, writeYoureInTap, type YoureInTap } from './questionOrder';
+import { readSetupMarker } from './setupMarker';
 import { rememberSkipped } from './skippedQuestions';
+import { YoureInView, useMyCard } from './YoureIn';
 
 type Props = {
   /** The unanswered must-answer questions, read once when the flow opens. No "Skip". */
@@ -52,13 +62,61 @@ const restore = (userId: string | undefined, keys: readonly MoreKey[]): Typed =>
   return t;
 };
 
+/** What the cream screen says on top of WORDS: the gap on the badge, and a line where the drawing has its own. */
+const SLOT: Record<ExtraKey, string> = {
+  languages: 'languages', styles: 'styles', bio: 'bio', instagram: 'instagram', surname: 'surname', phone: 'phone', display: 'page name',
+  songs: 'songs', achievements: 'achievements', facebook: 'facebook', website: 'website',
+};
+const KIND = { list: 'search', chips: 'chips', long: 'area', lines: 'adds', text: 'text' } as const;
+const extraOf = (key: ExtraKey): Extra => {
+  const w = WORDS[key];
+  const sub = key === 'surname' ? 'You can hide it later in Edit my profile.' : w.lead;
+  return { k: key, title: w.title, sub, ph: w.input?.placeholder, kind: w.input?.type === 'tel' ? 'tel' : KIND[w.kind], slot: SLOT[key] };
+};
+/** Every dance, one list. "Class skills" are things a teacher teaches, not dances. */
+const styleOptions = (picked: readonly string[]): Option[] =>
+  styleGroups(picked).filter((g) => g.name !== 'Class skills').flatMap((g) => g.options).map((n) => ({ id: n, name: ALSO_CALLED[n] ? `${n} (${ALSO_CALLED[n]})` : n }));
+
+/** Is this the end of a sign-up (the page shows "You're in" when the questions are over), not a top-up asked for later? */
+const joining = (pathname: string, search: string, user: { id: string; created_at?: string } | null | undefined): boolean => {
+  if (!user) return false;
+  if (pathname !== APP_WELCOME_PATH) return readSetupMarker(user.id) !== null;
+  if (asksWhatIsMissing(new URLSearchParams(search).get(ASK_PARAM), user.created_at)) return false;
+  try {
+    return localStorage.getItem(posterInFlowMarkKey(user.id)) === '1';
+  } catch {
+    return false;
+  }
+};
+/** Where "Not now" goes. /finish-profile goes back to the exact page, and to the calendar when there is none. */
+const leaveLabel = (pathname: string, end: string): string => {
+  if (/^\/event\//.test(end)) return 'Back to the event';
+  const label = onboardingEndLabel(end);
+  return pathname !== APP_WELCOME_PATH && label === 'Go to Home' ? 'Carry on' : label;
+};
+/** The drawn boxes carry no name for a screen reader and no autofill: the live ones have both, so they are put on here. */
+const nameBox = (el: HTMLElement | null, name: string, autoComplete = 'off') => {
+  const box = el?.querySelector('.box');
+  box?.setAttribute('aria-label', name);
+  box?.setAttribute('autocomplete', autoComplete);
+  box?.setAttribute('autocapitalize', box.tagName === 'TEXTAREA' ? 'sentences' : 'none');
+};
+
+/** "You're in" stands between the musts and the questions that can be skipped. */
+const IN = 'youre_in';
+
 /** The questions after the first four, one per screen. Each Continue saves its own answer, so a reload asks only what is left. */
 export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeave, teacher = false, after = 0, extraBefore = 0 }: Props) {
   const { user } = useAuth();
   const userId = user?.id;
+  const { pathname, search } = useLocation();
+  const qc = useQueryClient();
   const [musts, setMusts] = useState<readonly MustKey[]>(() => [...missing]);
   const [start] = useState(() => ({ extras: [...extras], before }));
   const [idx, setIdx] = useState(0);
+  const [joins] = useState(() => extras.length > 0 && joining(pathname, search, user));
+  // A reload after "Add more" goes on with the question, not with "You're in" again.
+  const [gate, setGate] = useState(() => joins && (missing.length > 0 || readYoureInTap(userId) === null));
   // The ref is what a save reads: Continue adds a half-typed song and saves in the same tap.
   const [typed, setTyped] = useState<Typed>(() => restore(userId, [...missing, ...extras]));
   const latest = useRef<Typed>(typed);
@@ -66,9 +124,17 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
   const sent = useRef<Partial<Record<MoreKey, string>>>({});
-  const steps: readonly MoreKey[] = [...musts, ...start.extras];
-  const key = steps[idx];
+  const steps: readonly (MoreKey | typeof IN)[] = [...musts, ...(gate ? [IN] as const : []), ...start.extras];
+  const at = steps[idx];
+  const atIn = at === IN;
+  const key: MoreKey = atIn ? start.extras[0] : at;
   const must = idx < musts.length;
+  const firstExtra = musts.length + (gate ? 1 : 0);
+  const { card, onPhotoError } = useMyCard();
+  // Kept with its question: on another one the search starts empty.
+  const [searched, setSearch] = useState({ of: key, text: '' });
+  const query = searched.of === key ? searched.text : '';
+  const setQuery = (text: string) => setSearch({ of: key, text });
   const options = useQuery({
     queryKey: ['more-question-options', key], queryFn: () => loadOptions(key), enabled: isLoaded(key), staleTime: Infinity, retry: false, networkMode: 'always',
   });
@@ -85,13 +151,18 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     counted.current.add(id);
     trackAuthStep({ step: COUNT_NAME[question], outcome });
   };
-  useEffect(() => { count(key, 'shown'); }, [key]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    // Shown again (phone Back): what was pressed before no longer counts.
+    if (atIn) writeYoureInTap(userId, null);
+    else count(key, 'shown');
+  }, [key, atIn, userId]);
 
   // Browser Back = the arrow, one history entry per question (the same as PosterQuestions).
   // `smq` counts every entry these questions added, a reload's included, so the caller can take them all away again.
   const [base] = useState(() => ((window.history.state as { smq?: number } | null)?.smq ?? -1) + 1);
-  const live = useRef({ idx, onLeave, musts, detail: false });
-  useEffect(() => { live.current = { idx, onLeave, musts, detail: key === 'partner' && ideal && typed.picks.partner?.[0] === 'yes' }; });
+  const live = useRef({ idx, onLeave, musts, detail: false, atIn, backToIn: false });
+  useEffect(() => { live.current = { idx, onLeave, musts, atIn, backToIn: joins && !gate && idx === 0, detail: key === 'partner' && ideal && typed.picks.partner?.[0] === 'yes' }; });
   useEffect(() => {
     window.history.pushState({ smq: base }, '');
     const onPop = () => {
@@ -99,12 +170,16 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
       setError(null);
       // "Your ideal partner" is the second half of the partner question: back to the yes or no, not past it.
       if (live.current.detail) { setIdeal(false); window.history.pushState({ smq: base + live.current.idx }, ''); return; }
-      if (live.current.idx > 0) setIdx(live.current.idx - 1);
-      else live.current.onLeave(live.current.musts.every((k) => sent.current[k] !== undefined));
+      // After a reload "You're in" is not one of the steps: the first question's Back puts it there.
+      if (live.current.backToIn) { setGate(true); window.history.pushState({ smq: base }, ''); return; }
+      if (live.current.idx > 0) { setIdx(live.current.idx - 1); return; }
+      // Back on "You're in" with nothing before it: the same way out as "Not now", with nothing marked as skipped.
+      if (live.current.atIn) writeYoureInTap(userId, 'seen');
+      live.current.onLeave(live.current.musts.every((k) => sent.current[k] !== undefined));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, [base]);
+  }, [base, userId]);
 
   const change = (next: Partial<Typed>) => {
     latest.current = { ...latest.current, ...next };
@@ -121,7 +196,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     setError(null);
     if (idx + 1 >= total) { onDone(); return; }
     // Past the last must: a remembered Going tap does not wait for the optional ones (D16).
-    if (start.extras.length > 0 && idx + 1 === total - start.extras.length) void sendGoingIntentNow(userId);
+    if (start.extras.length > 0 && idx + 1 === total - start.extras.length - (gate ? 1 : 0)) void sendGoingIntentNow(userId);
     window.history.pushState({ smq: base + idx + 1 }, '');
     setIdx(idx + 1);
   };
@@ -172,19 +247,30 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
     forward(steps.length);
   };
 
-  /** "Skip the rest": every optional question from this one on is remembered as skipped, and the questions end. */
-  const skipRest = () => {
-    if (busy.current) return;
-    count(key, 'skipped');
-    rememberSkipped(userId, ...steps.slice(idx));
-    onDone();
-  };
-
   const words = WORDS[key];
   const picked = typed.picks[key] ?? [];
   const loaded = isLoaded(key);
-  const count_ = must ? `${start.before + idx + 1} of ${start.before + musts.length + after}` : `Extra ${extraBefore + idx - musts.length + 1} of ${extraBefore + start.extras.length}`;
+  const count_ = must ? `${start.before + idx + 1} of ${start.before + musts.length + after}` : `Extra ${extraBefore + idx - firstExtra + 1} of ${extraBefore + start.extras.length}`;
   const goBack = () => window.history.back();
+  if (atIn) {
+    const leave = (tap: YoureInTap) => {
+      // "Not now": these questions are not asked at the next sign-in. Edit my profile has them all.
+      rememberSkipped(userId, ...start.extras);
+      writeYoureInTap(userId, tap);
+      onDone();
+    };
+    // A teacher or an organiser may go on to their own set-up, so their way out names no place.
+    const has = qc.getQueryData<MyDancerEdit>(myDancerEditKey(userId))?.buyer_roles?.some((r) => r !== 'dancer');
+    const end = onboardingEnd(posterReturnTo(new URLSearchParams(search).get(RETURN_TO_PARAM)));
+    return (
+      <YoureInView
+        leaveLabel={has ? 'Carry on' : leaveLabel(pathname, end)}
+        onAdd={() => { writeYoureInTap(userId, 'seen'); forward(steps.length); }}
+        onLeave={() => leave('seen')}
+        onOrganiser={has ? undefined : () => leave('organiser')}
+      />
+    );
+  }
   if (key === 'start_year') {
     const id = picked[0];
     return (
@@ -211,16 +297,47 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
       </Poster></div>
     );
   }
-  // Styles: the teacher journey's grouped list. "Class skills" are things a teacher teaches, not dances.
-  if (key === 'styles') {
+  if (!must) {
+    const extra = extraOf(key as ExtraKey);
+    const adds = extra.kind === 'adds';
+    const text = typed.texts[key] ?? '';
+    const setText = (v: string) => change({ texts: { ...latest.current.texts, [key]: v } });
+    const addLine = () => {
+      const line = (latest.current.texts[key] ?? '').trim();
+      if (line && !(latest.current.picks[key] ?? []).includes(line)) pick(line);
+      setText('');
+    };
+    const go = () => { if (busy.current) return; if (adds) addLine(); void next(); };
+    const onEnter = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement) || busy.current) return;
+      if (adds) addLine();
+      else if (extra.kind !== 'search' && text.trim()) go();
+    };
+    const all = key === 'styles' ? styleOptions(picked) : options.data ?? [];
+    const wanted = query.trim().toLowerCase();
+    const unsaved = error === finishSaveError(null);
+    const noList = loaded && !options.data;
     return (
-      <div key={key} className="teach-way"><TeachList
-        n={count_} title={words.title} line={`${words.lead} You can skip this.`} options={[]}
-        groups={styleGroups(picked).filter((g) => g.name !== 'Class skills')} also={ALSO_CALLED}
-        picked={picked} busy={saving} extra={error ? <p className="poster-signup-err" role="alert">{error}</p> : null}
-        onToggle={pick} onBack={() => window.history.back()} onNext={() => (picked.length > 0 ? void next() : skip())}
-        onSkip={skip} onSkipRest={skipRest}
-      /></div>
+      <CreamPage key={key} locked={saving} testId="extra-question">
+        <div ref={(el) => nameBox(el, extra.kind === 'search' ? words.search! : extra.title, words.input?.autoComplete)} data-step={key} style={{ display: 'contents' }} onKeyDown={onEnter} onErrorCapture={onPhotoError}>
+          {noList ? (
+            <Frame onBack={goBack} count={count_} foot={options.isFetching ? <Btn cls="line" onClick={skip}>Skip</Btn> : <div className="two"><Btn cls="line" onClick={skip}>Skip</Btn><Btn onClick={() => void options.refetch()}>Try again</Btn></div>}>
+              <Badge card={card} slot={`+ ${extra.slot}`} />
+              <h1>{extra.title}</h1>
+              {options.isFetching ? <p className="wait" role="status">Loading&hellip;</p> : <p className="sub" role="alert">We couldn&rsquo;t load the list. Check your connection and try again.</p>}
+            </Frame>
+          ) : (
+            <ExtraScreen
+              extra={extra} card={card} count={count_} text={text} onText={setText}
+              options={wanted ? all.filter((o) => o.name.toLowerCase().includes(wanted)) : all} picked={[...picked]} onPick={pick} query={query} onQuery={setQuery}
+              added={[...picked]} onAdd={addLine} onRemove={pick} problem={error && !unsaved ? error : ''} error={unsaved}
+              onBack={goBack} onSkip={skip} onNext={go}
+            />
+          )}
+          {error && !unsaved && <p className="cream-say" role="alert">{error}</p>}
+          {saving && <p className="reason cream-rest" role="status">Saving&hellip;</p>}
+        </div>
+      </CreamPage>
     );
   }
   return (
@@ -228,7 +345,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
       key={key}
       step={key}
       {...words}
-      lead={teacher && key === 'whatsapp' ? 'Students see this number on your page.' : must ? words.lead : `${words.lead} You can skip this.`}
+      lead={teacher && key === 'whatsapp' ? 'Students see this number on your page.' : words.lead}
       count={count_}
       mark={key === 'nationality' ? countryMark : undefined}
       options={loaded ? options.data : FIXED_OPTIONS[key]}
@@ -246,9 +363,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
         </>
       ) : undefined}
       toggle={key === 'whatsapp' && !teacher ? { label: 'Show my WhatsApp on my page', on: typed.showWhatsApp, onToggle: () => change({ showWhatsApp: !latest.current.showWhatsApp }) } : undefined}
-      onBack={() => window.history.back()}
-      onSkip={must ? undefined : skip}
-      onSkipRest={must ? undefined : skipRest}
+      onBack={goBack}
       onContinue={() => void next()}
       saving={saving}
       error={error}

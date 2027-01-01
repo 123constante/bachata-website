@@ -201,7 +201,7 @@ describe('every answer step survives a reload', () => {
 
   /** The four are answered: only the questions after them are left. */
   const afterFour = () => at('later', { avatar_url: 'https://x.test/a.jpg' });
-  const styleBox = (name: string) => screen.getByRole('checkbox', { name });
+  const styleBox = (name: string) => screen.getAllByRole('button').find((b) => b.classList.contains('chip') && b.textContent!.replace(/^\u2713\u00a0/, '') === name) as HTMLElement;
 
   it('styles: the picked chips; a good save clears the draft', async () => {
     localStorage.setItem(`poster_in_flow_v1:${FAKE_USER_ID}`, '1');
@@ -214,14 +214,15 @@ describe('every answer step survives a reload', () => {
     });
     const auth = { id: FAKE_USER_ID, created_at: new Date().toISOString() };
     const r = renderInShell({ path: '/app/welcome', auth, backend: { shape: 'emptyStub', profile: afterFour() } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add more' }));
     await screen.findByText('Which styles do you dance?');
     fireEvent.click(styleBox('Zouk'));
     cleanup();
     renderInShell({ path: '/app/welcome', auth, backend: r.backend });
     await screen.findByText('Which styles do you dance?');
-    expect(styleBox('Zouk').getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    await screen.findByTestId('youre-in');
+    expect(styleBox('Zouk').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(screen.queryByText('Which styles do you dance?')).toBeNull());
     expect(styles).toEqual(['Zouk']);
     expect(sessionStorage.getItem(`da-poster-draft:more:${FAKE_USER_ID}:styles`)).toBeNull();
   });
@@ -233,7 +234,7 @@ describe('every answer step survives a reload', () => {
     fireEvent.click(screen.getAllByTestId('poster-year').find((b) => b.textContent === '3 years ago') as HTMLElement);
     reload(r.backend);
     await screen.findAllByTestId('poster-year');
-    expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.textContent).toBe('3 years ago');
+    expect(screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-checked') === 'true')?.getAttribute('aria-label')).toBe('3 years ago');
   });
 
   it('partner: yes, and what was typed on "Your ideal partner"', async () => {

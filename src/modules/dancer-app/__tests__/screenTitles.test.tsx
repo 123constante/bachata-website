@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, screen, within, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/goingCheckin', () => ({ GOING_CHECKIN_ENABLED: true })); // S8 renders the Nights lists (behind the going switch)
 vi.mock('@/hooks/useAuth', async (importOriginal) =>
@@ -41,7 +41,6 @@ afterEach(() => { cleanup(); resetShell(); });
 
 describe('S6: every dancer screen titles itself through ScreenTitle (28px/800)', () => {
   it.each([
-    ['/app/me', 'Me', 'fourFieldComplete'],
     ['/app/me/edit', 'Edit my profile', 'fourFieldComplete'],
     ['/app/options', 'Options', 'fourFieldComplete'],
     ['/app/page', 'My page', 'fourFieldComplete'],
@@ -56,11 +55,21 @@ describe('S6: every dancer screen titles itself through ScreenTitle (28px/800)',
   });
 });
 
+describe('S6: Me in the cream look has no screen title (the name badge is the head); its Settings page does', () => {
+  it('no h1 on Me, one h1 "Settings" after the row', async () => {
+    renderInShell({ path: '/app/me', backend: { shape: 'fourFieldComplete' } });
+    await screen.findByTestId('me-card');
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Settings/ }));
+    expect((await screen.findAllByRole('heading', { level: 1 })).map((h) => h.textContent)).toEqual(['Settings']);
+  });
+});
+
 describe('S6: the photo screen titles itself once (face-photo3 drawing)', () => {
-  it('one h1 "Add your photo"', async () => {
+  it('one h1 "Show us your face"', async () => {
     renderInShell({ path: '/app/me/photo', backend: { shape: 'fourFieldComplete' } });
     await screen.findByTestId('face-pick');
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Add your photo']);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Show us your face']);
   });
 });
 
@@ -73,11 +82,6 @@ describe('S8: section labels are sentence case 15px/700 (SectionTitle), not the 
       expect(label.hasAttribute('data-section-title'), text).toBe(true);
       expect(label.className).not.toContain('uppercase');
     }
-  });
-  it('Me: My profile', async () => {
-    renderInShell({ path: '/app/me' });
-    const label = await screen.findByText('My profile');
-    expect(label.hasAttribute('data-section-title')).toBe(true);
   });
 });
 
