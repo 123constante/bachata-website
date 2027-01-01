@@ -29,7 +29,7 @@ export const COVER = poster('Bachata', 'for beginners', '#b9481a', '#5a1538');
 const NAME = { name: 'Bachata for Beginners', venue: { id: VENUES[0].id, name: VENUES[0].name, place: 'Camden', cityName: 'London' }, cover: COVER, description: 'Start from zero. We go step by step, and you practise with everyone in the room.' };
 const DATES = { pattern: 'week' as const, first: FIRST, count: 8, start: '19:30', end: '20:30' };
 const LEVEL = { level: 'beginner' as const, teachers: TEACHERS.slice(0, 2) };
-const PRICE = { price: '80', onePrice: '12', pay: ['bank_transfer' as const, 'cash' as const], link: 'https://example.com/book' };
+const PRICE = { price: '80', onePrice: '12', pay: ['bank_transfer' as const, 'cash' as const], link: 'https://example.com/book', rule: 'sign_up_first' as const };
 
 export const blank = blankCourse();
 const named: CourseMake = { ...blank, ...NAME };
@@ -119,6 +119,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'name-empty', label: '1 Name: empty', screen: 'name', course: blank },
   { id: 'name-filled', label: '1 Name: filled', screen: 'name', course: named },
   { id: 'name-error', label: '1 Name: photo refused', screen: 'name', course: { ...named, cover: null }, badPicture: true },
+  { id: 'name-full', label: '1 Name: at the limit', screen: 'name', course: { ...named, name: 'Bachata Sensual for Absolute Beginners and Returners, eight Tuesdays of partnerwork, musicality and body movement Camden' } },
   { id: 'name-missing', label: '1 Name: no name typed', screen: 'name', course: { ...named, name: '' }, tried: true },
   { id: 'name-saving', label: '1 Name: saving', screen: 'name', course: named, status: 'saving' },
   { id: 'name-no-signal', label: '1 Name: no signal', screen: 'name', course: named, status: 'offline' },
@@ -167,6 +168,7 @@ export const SCENES: readonly Scene[] = [
   { id: 'price-late-some', label: '4 Price: join until class 3', screen: 'price', course: { ...full, late: 'upto', upTo: 3 } },
   { id: 'price-error', label: '4 Price: wrong price and link', screen: 'price', course: { ...full, price: '80 pounds', link: 'example book' }, tried: true },
   { id: 'price-ended', label: '4 Price: sign-in ends on the next save (tap Save as draft)', screen: 'price', course: full, reply: 'signedout' },
+  { id: 'price-no-choice', label: '4 Price: Next with no "book first" choice', screen: 'price', course: { ...full, rule: '' }, tried: true },
   { id: 'price-turn-up', label: '4 Price: no booking, just turn up', screen: 'price', course: { ...full, link: '', rule: 'drop_in' } },
   { id: 'price-raffle-on', label: '4 Price: raffle on', screen: 'price', course: { ...full, raffle: true } },
   { id: 'price-raffle-manager', label: '4 Price: a manager, not the owner', screen: 'price', course: full, role: 'manager' },

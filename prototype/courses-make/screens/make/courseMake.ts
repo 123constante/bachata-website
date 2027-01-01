@@ -23,7 +23,7 @@ export interface CourseMake {
   /** Dates I pick: chosen in the date box, not on the list yet. */
   adding: string;
   level: LevelKey | null; teachers: Teacher[];
-  price: string; onePrice: string; late: Late; upTo: number; pay: PaymentMethod[]; link: string; rule: Rule;
+  price: string; onePrice: string; late: Late; upTo: number; pay: PaymentMethod[]; link: string; rule: Rule | '';
   /** The app's raffle switch: starts Off, as on every new event. */
   raffle: boolean;
 }
@@ -35,7 +35,7 @@ export const SKIP_MAX = 20;
 
 export const blankCourse = (): CourseMake => ({
   name: '', venue: null, cover: null, description: '', pattern: null, first: '', count: 8, start: '', end: '', skipped: [], picked: [], adding: '',
-  level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '', rule: 'sign_up_first', raffle: false,
+  level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '', rule: '', raffle: false,
 });
 
 export const WORDS = {
@@ -172,6 +172,11 @@ export const withAdding = (c: CourseMake, now: Now): CourseMake =>
 
 export const timesBad = (c: CourseMake): boolean => !!c.start && !!c.end && c.end <= c.start;
 
+/** "\u00a360", "12,50" and "1,000" read as 60, 12.50 and 1000; anything else stays as typed. */
+export const readPrice = (s: string): string => {
+  const t = s.replace(/[\u00a3\s]/g, '').replace(/^(\d{1,3}),(\d{3})$/, '$1$2').replace(/^(\d+),(\d{1,2})$/, '$1.$2');
+  return /^\d{1,4}(\.\d{1,2})?$/.test(t) ? t : s;
+};
 export const isPrice = (t: string): boolean => /^\d{1,3}([.]\d{1,2})?$/.test(t.trim()) && Number(t) > 0 && Number(t) <= PRICE_MAX;
 /** 0 is not a price: Free is its own choice. */
 export const isZero = (t: string): boolean => /^0+([.]0*)?$/.test(t.trim());
@@ -244,6 +249,7 @@ export function missingFor(c: CourseMake, now: Now): Missing[] {
   if (!c.start || !c.end) out.push({ words: WORDS.noTimes.slice(0, -1), step: 'dates', field: onDates(c.start ? 'cm-end' : 'cm-start') });
   else if (timesBad(c)) out.push({ words: 'Fix the end time', step: 'dates', field: onDates('cm-end') });
   if (c.pay.length === 0) out.push({ words: 'Pick how dancers pay', step: 'price', field: 'cm-pay' });
+  if (!c.rule) out.push({ words: 'Pick if dancers book first', step: 'price', field: 'cm-rule' });
   if (ticketLinkMissing(c)) out.push({ words: WORDS.ticketLink.slice(0, -1), step: 'price', field: 'cm-link' });
   return out;
 }
