@@ -22,7 +22,7 @@ export const Go = ({ onClick, disabled, children }: { onClick?: () => void; disa
 export const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
-export const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
+const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
   <label style={{ display: 'block', marginBottom: 12 }}>
     <span style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>{label}</span>
     <input className="poster-signup-f" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />

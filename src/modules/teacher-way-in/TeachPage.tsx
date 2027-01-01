@@ -347,7 +347,8 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
 
   const screen = () => {
     if (!authReady) return loading;
-    if (shown && !MENDABLE.includes(shown)) {
+    // The report keeps its words on screen and offers "Try again" after any refusal.
+    if (shown && !MENDABLE.includes(shown) && step !== 'told') {
       return <Refused text={refusalLine(shown)} help={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} onBack={() => { setProblem(null); if (step === 'code') navigate(hrefOf(originOf(st.intent)), { replace: true }); }} />;
     }
     if (step === 'find') return find();
@@ -382,7 +383,7 @@ export default function TeachPage({ role = 'teaching' }: { role?: ListedRole }) 
     }
     if (step === 'told') {
       if (st.toldFor === id) return <TellSentScreen onDone={() => navigate('/')} />;
-      return <TellUs words={st.words} onWords={(words) => patch({ words })} busy={busy} error={line} offline={offline} help={HELP} onSend={() => proceed('report')} onBack={() => back(hrefOf('you'))} />;
+      return <TellUs words={st.words} onWords={(words) => patch({ words })} busy={busy} error={line} offline={!!shown} help={HELP} onSend={() => proceed('report')} onBack={() => back(hrefOf('you'))} />;
     }
     return (
       <IsThisYou

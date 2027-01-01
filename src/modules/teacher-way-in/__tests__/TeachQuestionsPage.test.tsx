@@ -224,7 +224,7 @@ describe('a claimed page', () => {
     await screen.findByTestId('partner-sheet');
     fireEvent.click(screen.getByTestId('partner-pill-Classes')); fireEvent.click(screen.getByTestId('partner-pill-Either')); fireEvent.click(screen.getByTestId('partner-pill-Any'));
     tap('Save');
-    await heading('Show us your face');
+    await heading('A photo of your face');
     expect(fake.current()).toMatchObject({ looking_for_partner: true, partner_search_role: 'Lead and Follow' });
     await goBack();
     await heading('Looking for a dance partner?');
@@ -234,14 +234,14 @@ describe('a claimed page', () => {
 
 describe('not listed', () => {
   const answerAll = async () => {
-    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('What\u2019s your name?'); tap('Next');
     await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
     await heading('What do you teach?'); tap('Skip for now');
     await heading('Private lessons?'); tap('Skip for now');
     await heading('Lead, follow, or both?'); fireEvent.click(screen.getByTestId('poster-lead-both')); tap('Continue');
     await heading('How long have you danced?'); fireEvent.click(screen.getAllByTestId('poster-year')[5]); tap('Continue');
     await heading('Looking for a dance partner?'); fireEvent.click(screen.getByTestId('poster-partner-no')); tap('Continue');
-    await heading('Show us your face');
+    await heading('A photo of your face');
     expect(roleSaves()).toEqual([]);
     await act(async () => { tap('Send photo'); });
   };
@@ -275,12 +275,12 @@ describe('not listed', () => {
   });
   it('Sign in again on the photo keeps every answer for the same person', async () => {
     person({ ...DONE, avatar_url: null }); draft(false); open();
-    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('What\u2019s your name?'); tap('Next');
     await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
     await heading('What do you teach?'); tap('Skip for now');
     await heading('Private lessons?'); tap('Skip for now');
     await heading('Looking for a dance partner?'); fireEvent.click(screen.getByTestId('poster-partner-no')); tap('Continue');
-    await heading('Show us your face');
+    await heading('A photo of your face');
     await act(async () => { tap('Sign in again'); });
     expect(kept()).toMatchObject({ uid: 'u1', q: { years: '4' } });
   });
@@ -298,7 +298,7 @@ describe('not listed', () => {
     h.teacher.mockRejectedValue(new Error('Teacher not found'));
     const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
     person(DONE); draft(false); open();
-    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('What\u2019s your name?'); tap('Next');
     await skipTeacher();
     await heading('Nearly there');
     tap('Message us');

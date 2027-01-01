@@ -15,14 +15,14 @@ export const faultOf = (e: unknown): Fault => {
   if (NO_SIGNAL.test(known.raw ?? '')) return { text: refusalLine('offline'), plain: false };
   return { text: known.message, plain: known.field !== null };
 };
-export const messageUs = (words: string) => window.open(dancerMessageUsUrl(words), '_blank', 'noopener,noreferrer');
+const messageUs = (words: string) => window.open(dancerMessageUsUrl(words), '_blank', 'noopener,noreferrer');
 export const flip = (all: readonly string[], v: string) => (all.includes(v) ? all.filter((x) => x !== v) : [...all, v]);
 
 export const Poster = ({ n, onBack, onChangeCapture, children }: { n?: number | string; onBack?: () => void; onChangeCapture?: FormEventHandler; children: ReactNode }) => (
   <div className="dancer-app" data-look="poster" onChangeCapture={onChangeCapture}><PosterFrame n={n} onBack={onBack}>{children}</PosterFrame></div>
 );
 export const Loading = () => <div className="dancer-app" data-look="poster"><PosterLoading /></div>;
-export const Quiet = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
+const Quiet = ({ onClick, disabled, children }: { onClick: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
 
