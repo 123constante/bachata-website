@@ -211,12 +211,15 @@ describe('"Saving" always ends', () => {
     ['save', 20_000, /^Your photo uploaded but we could not save it to your profile\./],
   ] as const)('%s never answers: the failed words after the limit; it lands late: no redirect, and Try again does not send it twice', async (step, ms, words) => {
     let land = () => {};
+    let asked = false;
     const real = flowOf()[step] as (...a: unknown[]) => Promise<unknown>;
-    (flowOf() as unknown as Record<string, unknown>)[step] = (...a: unknown[]) => new Promise((ok) => { land = () => void real(...a).then(ok); });
+    (flowOf() as unknown as Record<string, unknown>)[step] = (...a: unknown[]) => new Promise((ok) => { asked = true; land = () => void real(...a).then(ok); });
     const r = await open();
     await toPreview();
     vi.useFakeTimers();
     fireEvent.click(use());
+    // The limit starts when the step is asked; a busy runner asks late, so wait for that before moving time.
+    await act(async () => { await vi.waitFor(() => expect(asked).toBe(true), { timeout: 4000 }); });
     await act(async () => { await vi.advanceTimersByTimeAsync(ms - 1000); });
     expect(use().textContent).toBe('Saving\u2026');
     await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
@@ -260,7 +263,7 @@ describe('the cream badge', () => {
   it('the title follows the steps: move, ready, failed; the cut-out is the one saved', async () => {
     const sent: Blob[] = [];
     flowOf().upload = async (b) => { sent.push(b); return NEW; };
-    await open();
+    const r = await open();
     await pick();
     await screen.findByTestId('face-next');
     expect(title()).toEqual(['Move the photo']);
@@ -277,6 +280,8 @@ describe('the cream badge', () => {
     expect(screen.getByText('This is how people will see you.')).toBeTruthy();
     fireEvent.click(use());
     await waitFor(() => expect(sent).toEqual([good]));
+    // Wait for the save to finish: a save still running is counted by the next test.
+    await waitFor(() => expect(r.location()).toBe('/app/me/edit'));
   });
   it.each([[EDIT, '/app/me/edit'], [SIGNUP, '/app/welcome']])('Back while the background is being removed leaves and saves nothing (%s)', async (path, to) => {
     cut.mockReturnValue(new Promise(() => undefined));
@@ -329,8 +334,9 @@ describe('sign-up (return starts with /app/welcome)', () => {
     photoScreenDeps.decode = async () => fakeDecoded;
     await toPreview();
     fireEvent.click(use());
-    await waitFor(() => expect(r.location()).toContain('/app/welcome'));
-    expect(r.backend.writes).toBe(1);
+    // The start address holds "/app/welcome" too, so wait for the save and for the photo screen to be left.
+    await waitFor(() => expect(r.backend.writes).toBe(1));
+    await waitFor(() => expect(r.location()).not.toContain('/app/me/photo'));
   });
   it('no signal: says so, can still pick and move the photo, and nothing is lost when it is back', async () => {
     await open(SIGNUP, 'nameCityOnly');
