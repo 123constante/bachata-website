@@ -20,7 +20,7 @@ import { SHAPES } from './shapes';
 import { mapDancerPublicProfile } from '@/modules/profile/dancerPublicProfile';
 
 const NOW = new Date().getFullYear();
-const YEARS: Array<number | null> = [2026, 2025, 2024, 1996, null, 1949, 2027];
+const YEARS: Array<number | null> = [2026, 2025, 2024, 1996, null, 1949, NOW + 1];
 const viewOf = (y: number | null) =>
   mapDancerPublicProfile({ ...(SHAPES.photoless as object), dancing_role_details: y === null ? {} : { dance_started_year: y } } as never);
 const m1Text = (y: number | null): string | null => {
@@ -53,7 +53,7 @@ describe('flag ON: page model + M1 print the one wording', () => {
 describe('flag OFF: today byte-for-byte', () => {
   beforeEach(() => { flag.yearsLadder = false; });
   it.each([
-    [NOW, '0 years'], [NOW - 1, '1 year'], [NOW - 4, '4 years'], [1996, `${NOW - 1996} years`], [2027, null], [null, null],
+    [NOW, '0 years'], [NOW - 1, '1 year'], [NOW - 4, '4 years'], [1996, `${NOW - 1996} years`], [NOW + 1, null], [null, null],
   ] as Array<[number | null, string | null]>)('stored %s', (y, want) => {
     expect(buildPublicDancerPage(viewOf(y), NO_EXTRAS).facts.dancing).toBe(want);
   });

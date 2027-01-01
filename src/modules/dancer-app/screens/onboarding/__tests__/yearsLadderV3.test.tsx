@@ -67,7 +67,7 @@ describe('onboarding years step, ladder on', () => {
     expect(cont().disabled).toBe(false);
   });
 
-  it.each([0, 1949, 2027])('junk stored year %s on resume: no crash, nothing selected, Continue disabled', async (junk) => {
+  it.each([0, 1949, new Date().getFullYear() + 1])('junk stored year %s on resume: no crash, nothing selected, Continue disabled', async (junk) => {
     // A stored year (even junk) counts as answered, so resume skips ahead; Back from the photo step reopens it.
     open({ dance_started_year: junk, avatar_url: null });
     fireEvent.click(await screen.findByTestId('onboarding-back'));
