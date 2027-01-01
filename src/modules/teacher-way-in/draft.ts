@@ -110,10 +110,20 @@ export const cityDraft = {
 
 /** The invite or claim link whose button was tapped signed out: coming back signed in, the claim runs without a second tap. */
 const INVITE_TAP_KEY = 'teach.tap';
+const tappedLinks = (): string[] => {
+  try {
+    const kept: unknown = JSON.parse(sessionStorage.getItem(INVITE_TAP_KEY) ?? '[]');
+    return Array.isArray(kept) ? kept.filter((l) => typeof l === 'string') : [];
+  } catch {
+    return [];
+  }
+};
+const keepTapped = (links: string[]) => { try { sessionStorage.setItem(INVITE_TAP_KEY, JSON.stringify(links)); } catch { /* blocked storage: one more tap */ } };
+/** Several links can be open in one tab: each keeps its own tap. */
 export const inviteTap = {
-  read(): string | null { try { return sessionStorage.getItem(INVITE_TAP_KEY); } catch { return null; } },
-  write(link: string): void { try { sessionStorage.setItem(INVITE_TAP_KEY, link); } catch { /* blocked storage: one more tap */ } },
-  clear(): void { try { sessionStorage.removeItem(INVITE_TAP_KEY); } catch { /* nothing kept */ } },
+  has: (link: string): boolean => tappedLinks().includes(link),
+  add: (link: string): void => keepTapped([...tappedLinks().filter((l) => l !== link), link]),
+  drop: (link: string): void => { if (inviteTap.has(link)) keepTapped(tappedLinks().filter((l) => l !== link)); },
 };
 
 /** The last step of a class invite, for this account and this invite only. */

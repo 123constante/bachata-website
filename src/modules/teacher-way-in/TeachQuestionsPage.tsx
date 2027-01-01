@@ -317,7 +317,7 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
       return (
         <TeachCity
           busy={busy} uid={uid} saved={profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null} onBack={back}
-          extra={fault ? <p className="tj-err" role="alert">{fault.text}</p> : null}
+          problem={(again) => <Problem fault={fault} busy={busy} again={again} />}
           onSubmit={(id) => void answer({ based_city_id: id }, 'city')}
         />
       );

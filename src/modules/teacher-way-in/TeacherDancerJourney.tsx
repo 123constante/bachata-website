@@ -351,7 +351,10 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   const countries = useCountries(step === 'nation');
   /** "No, I do not teach": kept with the account, and nothing was made. */
   const [declined, setDeclined] = useState(false);
+  /** The No did not save: "Try again" sends the No, never the ticked styles. */
+  const sayingNo = useRef(false);
   const decline = () => void run(async () => {
+    sayingNo.current = true;
     await answerDoYou('teacher', false);
     const mine = fresh();
     if (mine.buyer_roles.includes('teacher')) {
@@ -411,7 +414,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       return (
         <TeachCity
           n={n} busy={busy} uid={uid} saved={profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null} onBack={back}
-          extra={<Problem {...failed} again={() => go()} />}
+          problem={(again) => <Problem {...failed} again={again} />}
           onSubmit={(id) => go({ dancer: { based_city_id: id }, done: cityDraft.clear })}
         />
       );
@@ -419,8 +422,8 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       const picked = j.styles ?? [];
       // Only while nothing was made: with a page or the role on, "we have not made a teacher area" would be untrue.
       const mayDecline = !draft.listed && !draft.hasRole && !j.role;
-      const onNext = () => (picked.length ? go() : refuse('Tick at least one style.'));
-      return <TeachStyles {...shell} extra={<Problem {...failed} again={onNext} />} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNo={mayDecline ? decline : undefined} onNext={onNext} />;
+      const onNext = () => { sayingNo.current = false; return picked.length ? go() : refuse('Tick at least one style.'); };
+      return <TeachStyles {...shell} extra={<Problem {...failed} again={() => (sayingNo.current ? decline() : onNext())} />} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNo={mayDecline ? decline : undefined} onNext={onNext} />;
     }
     case 'lead':
       return <Poster n={n} onBack={back}><PosterLead {...card} profile={profile} draftUser={uid} onSubmit={(d) => go({ dancer: d, done: () => clearPosterDraft(uid, 'lead') })} /></Poster>;

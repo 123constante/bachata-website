@@ -67,6 +67,7 @@ const gone = (view: { unmount: () => void }) => {
 
 beforeEach(() => {
   h.auth.user = null;
+  sessionStorage.clear();
   h.auth.authStatus = 'ready';
   h.anyone = false;
   h.orgRedeem.mockResolvedValue({ kind: 'success', organiserId: null, aboutYouNeeded: false });
@@ -134,6 +135,12 @@ describe('/claim/teacher/:token', () => {
     await screen.findByText('This link doesn’t work any more');
     expect(chrome()).toBe('site');
   });
+  it('hides the nav on the email step after the tap', async () => {
+    mount(path, '/claim/teacher/:token', <TeacherClaimPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim my profile' }));
+    await screen.findByText('Your email');
+    expect(chrome()).toBe('focus');
+  });
   it('keeps the nav once it is claimed', async () => {
     h.classPeek.mockResolvedValue({ valid: true, status: 'linked', displayName: 'Ana', eventName: null, nightDate: null });
     mount(path, '/claim/teacher/:token', <TeacherClaimPage />);
@@ -166,7 +173,7 @@ describe.each([['teacher only', false], ['anyone', true]])('/claim/teacher-link/
     h.linkPeek.mockResolvedValue({ status: 'expired', displayName: null, city: null });
     h.anyonePeek.mockResolvedValue({ status: 'expired', displayName: null, city: null, roles: [], photoUrl: null, djName: null });
     page();
-    await screen.findByTestId('claim-dead');
+    await screen.findByText('Link not working');
     expect(chrome()).toBe('site');
     cleanup();
     h.linkPeek.mockRejectedValue(new Error('x'));

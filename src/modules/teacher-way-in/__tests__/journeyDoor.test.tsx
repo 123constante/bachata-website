@@ -253,21 +253,38 @@ describe('the next visit', () => {
 });
 
 describe('the teacher area', () => {
-  const mount = async () => {
+  const mount = async (at = '/account/t') => {
     const { JourneyFirst } = await import('../JourneyFirst');
     render(
-      <MemoryRouter initialEntries={['/account/t']}>
+      <MemoryRouter initialEntries={[at]}>
         <Routes>
-          <Route path="/account/t" element={<JourneyFirst wait={<p>wait</p>}><p>teacher area</p></JourneyFirst>} />
+          <Route path="/account/t/*" element={<JourneyFirst wait={<p>wait</p>}><p>teacher area</p></JourneyFirst>} />
           <Route path="*" element={<p>questions</p>} />
         </Routes>
       </MemoryRouter>,
     );
   };
-  it('a compulsory blank opens the questions first', async () => {
+  it('a compulsory blank: says so first, and "Answer" opens the questions', async () => {
     await mount();
+    await screen.findByText(/^Answer .* then your teacher area opens\.$/);
+    expect(screen.queryByText('teacher area')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Answer (it|them)$/ }));
     expect(await screen.findByText('questions')).toBeTruthy();
-    expect(draft().back).toBe('/account/areas');
+    expect(draft()).toMatchObject({ back: '/account/t', next: '/account/t' });
+  });
+  it('P979: the screen they asked for, with its own way back, is kept over the questions', async () => {
+    const asked = '/account/t/details/styles?returnTo=%2Fevent%2Fe1#top';
+    await mount(asked);
+    fireEvent.click(await screen.findByRole('button', { name: /^Answer (it|them)$/ }));
+    await screen.findByText('questions');
+    expect(draft()).toMatchObject({ back: asked, next: asked });
+  });
+  it('Back on the gate goes to Your areas and starts nothing', async () => {
+    await mount();
+    await screen.findByRole('button', { name: /^Answer (it|them)$/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByText('questions'); // any other address
+    expect(sessionStorage.getItem('teach.draft')).toBeNull();
   });
   it('asked already this visit: the area, no loop', async () => {
     door.markVisit('u1');

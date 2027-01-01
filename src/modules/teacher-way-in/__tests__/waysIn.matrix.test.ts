@@ -26,10 +26,10 @@ const WAYS: WayIn[] = [
   { name: '"Do you teach?" on the area page (J5)', file: 'src/modules/areas/shared/useRoleHome.ts', way: 'add', back: '/account/areas' },
   { name: '"Add your styles" on /teachers (J5)', file: 'src/modules/teacher-way-in/TeachQuestionsPage.tsx', way: 'add', back: '/teachers' },
   { name: 'any-person claim link (J6)', file: 'src/modules/teacher-claim/ClaimAnyonePage.tsx', way: 'link', back: '/account/t', next: '/account/t' },
-  { name: 'teacher claim link (J6)', file: 'src/modules/teacher-claim/TeacherLinkClaimPage.tsx', way: 'link', back: '/account/t', next: '/account/t' },
+  { name: 'teacher claim link (J6), the same screens', file: 'src/modules/teacher-claim/ClaimAnyonePage.tsx', way: 'link', back: '/account/t', next: '/account/t' },
   { name: 'reminder email button (J8)', file: 'src/modules/dancer-app/screens/onboarding/FromReminder.tsx', way: 'visit', back: '/app' },
   { name: 'next visit (J4, J7, J8)', file: 'src/modules/teacher-way-in/JourneyGate.tsx', way: 'visit', back: '/' },
-  { name: 'the teacher area', file: 'src/modules/teacher-way-in/JourneyFirst.tsx', way: 'visit', back: '/account/areas' },
+  { name: 'the teacher area', file: 'src/modules/teacher-way-in/JourneyFirst.tsx', way: 'visit', back: '/account/t', next: '/account/t' },
 ];
 const TEACH_PAGE = 'src/modules/teacher-way-in/TeachPage.tsx';
 const QUESTIONS = '/teach/questions';
@@ -139,5 +139,5 @@ it('no caller skips this table', () => {
     .map((f) => `src/${f.replace(/\\/g, '/')}`)
     .filter((f) => /\.tsx?$/.test(f) && !/__tests__|\.test\./.test(f) && !f.endsWith('/journeyDoor.ts'));
   const callers = files.filter((f) => /\b(openJourney|startJourney|startFromTeach)\(/.test(readFileSync(join(root, f), 'utf8')));
-  expect(callers.sort()).toEqual([...WAYS.map((w) => w.file), TEACH_PAGE].sort());
+  expect(callers.sort()).toEqual([...new Set([...WAYS.map((w) => w.file), TEACH_PAGE])].sort());
 });

@@ -62,7 +62,7 @@ function ClassJoin({ token }: { token: string }) {
   // What they type on the details step is kept over a reload or an expired session.
   useEffect(() => {
     if (step === 'details' && uid) classDraft.write(uid, link, { first, surname, levels });
-    if (step === 'done' || step === 'closed' || step === 'off') { classDraft.clear(); inviteTap.clear(); }
+    if (step === 'done' || step === 'closed' || step === 'off') { classDraft.clear(); inviteTap.drop(link); }
   }, [step, uid, link, first, surname, levels]);
 
   useEffect(() => {
@@ -125,7 +125,7 @@ function ClassJoin({ token }: { token: string }) {
         const typed = uid ? classDraft.read(uid, link) : null;
         if (empty) { setFirst(typed?.first ?? s.first); setSurname(typed?.surname ?? s.surname); }
         if (typed) setLevels(typed.levels);
-        inviteTap.write(link); // a reload comes straight back here
+        inviteTap.add(link); // a reload comes straight back here
         setStep('details');
       } else {
         fail(e);
