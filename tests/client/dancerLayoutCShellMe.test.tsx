@@ -116,32 +116,40 @@ describe('layout C Me', () => {
 
   it('renders profile rows, Settings, Back to website; no My page, no Share, no Sign out', async () => {
     renderInShell({ path: '/app/me', backend: { profile: COMPLETE } });
+    // Cream Me: one Settings row; the rows and Back to website sit on the Settings page.
+    await screen.findByTestId('me-public-page');
+    expect(screen.queryByTestId('me-settings')).toBeNull();
+    expect(screen.queryByTestId('me-my-page')).toBeNull();
+    expect(screen.queryByText('Sign out')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Settings/ }));
     await screen.findByTestId('me-settings');
-    expect(screen.getByTestId('me-settings-head').textContent).toBe('Settings');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Settings');
     const ids = Array.from(screen.getByTestId('me-settings').querySelectorAll('[data-testid^="me-set-"]')).map((e) => e.getAttribute('data-testid'));
     expect(ids).toEqual(ME_SETTINGS_ORDER.map((id) => `me-set-${id}`));
-    expect(screen.getByTestId('me-public-page')).toBeTruthy();
-    expect(screen.getByTestId('me-back-to-site').getAttribute('href')).toBe('/');
+    expect(screen.getByTestId('me-back-to-site').textContent).toContain('Back to the Bachata Calendar website');
     expect(screen.getByTestId('me-set-areas').getAttribute('href')).toBe('/account/areas');
     expect(screen.getByTestId('me-set-account').getAttribute('href')).toMatch(/^\/account/);
     expect(screen.queryByTestId('me-my-page')).toBeNull();
     expect(screen.queryByText('Share my page')).toBeNull();
     expect(screen.queryByText('Sign out')).toBeNull();
-    // Section order: Settings after the profile rows, Back to website last.
-    const all = Array.from(document.querySelectorAll('[data-testid="me-public-page"], [data-testid="me-settings"], [data-testid="me-back-to-site"]')).map((e) => e.getAttribute('data-testid'));
-    expect(all).toEqual(['me-public-page', 'me-settings', 'me-back-to-site']);
+    // Back to website comes after the rows.
+    expect(screen.getByTestId('me-settings').lastElementChild).toBe(screen.getByTestId('me-back-to-site'));
   });
 
   it('Send feedback and Add to home screen open their sheets', async () => {
     renderInShell({ path: '/app/me', backend: { profile: COMPLETE } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Settings/ }));
     fireEvent.click(await screen.findByTestId('me-set-install'));
-    expect(await screen.findByTestId('opt-install-sheet')).toBeTruthy();
+    expect(await screen.findByText(/iPhone or iPad/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Back$/ }));
+    fireEvent.click(await screen.findByTestId('me-set-feedback'));
+    expect(await screen.findByPlaceholderText(/What is missing/)).toBeTruthy();
   });
 
   it('a hidden profile keeps See my public page disabled', async () => {
     renderInShell({ path: '/app/me', backend: { profile: { ...COMPLETE, is_active: false } } });
-    await screen.findByTestId('me-settings');
-    expect(screen.getByTestId('me-public-page-reason')).toBeTruthy();
+    expect((await screen.findByTestId('me-public-page-reason')).textContent).toMatch(/hidden/);
+    expect((screen.getByTestId('me-public-page') as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('no profile: Me keeps the way out (Account settings, Sign out)', async () => {

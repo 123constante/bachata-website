@@ -13,19 +13,6 @@ import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
 
 /** Shared bits of the Me and Edit screens (sizes in px, never rem: the phone html font-size is ~13.5px). */
 
-export const StrengthBar = ({ pct }: { pct: number }) => (
-  <div
-    role="progressbar"
-    aria-label="Profile strength"
-    aria-valuemin={0}
-    aria-valuemax={100}
-    aria-valuenow={pct}
-    className="h-[8px] overflow-hidden rounded-full bg-[var(--card2)]"
-  >
-    <div className="da-bar-fill" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: '100%' }} />
-  </div>
-);
-
 /** The dancer's own avatar: the ONE PersonAvatar, named by the public name (no name yet -> a person glyph). */
 export const Avatar = ({
   profile,

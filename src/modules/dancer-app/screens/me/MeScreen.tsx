@@ -1,23 +1,31 @@
-import { Link } from 'react-router-dom';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { flags } from '@/lib/featureFlags';
-import { Suspense, useState, type ReactNode } from 'react';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
 import { BUYER_ONBOARDING_ENABLED } from '@/lib/buyerOnboardingFlag';
 import { POSTPAY_TICKETS_TAB_ENABLED } from '@/lib/postpayTicketsTabFlag';
 import { Card, SummaryRow } from '@/modules/organiser/ui';
 import { APP_ACCOUNT_SETTINGS_PATH } from '@/lib/accountRouting';
+import { isEmail } from '@/modules/tickets/pickerModel';
 import { mainAction, nextStepCopy, profileName, roleCityLine } from './model';
 import { useMyDancerEdit } from '../../api/useMyDancerEdit';
-import { ACCOUNT_SETTINGS_LABEL, HIDDEN_STATE_LINE, HIDDEN_STATE_WORD } from '../../copy/sharedCopy';
-import { DisabledRow, LINK_GHOST_SM, LINK_PRIMARY, LinkRow, ScreenTitle, SectionTitle } from '../blocks';
-import { Avatar, QueryGate, StrengthBar } from './ui';
+import { ACCOUNT_SETTINGS_LABEL } from '../../copy/sharedCopy';
+import { LinkRow, SectionTitle } from '../blocks';
+import { QueryGate } from './ui';
 import './posterMe.css';
+import '../cream/me.css';
+import { FeedbackScreen, InstallScreen, LinkScreen, MeHome, type LinkState } from '../cream/Me';
 import { DANCER_LAYOUT_C_ENABLED } from '../home/layoutCFlag';
-import { ACCOUNT_SETTINGS_PATH, INSTALL_STEPS, SITE_HOME_PATH, detectPlatform, installOrder, optionsRows } from '../options/optionsModel';
-import { Sheet } from '../options/optionsUi';
-import FeedbackSheet from '../options/FeedbackSheet';
+import { ACCOUNT_SETTINGS_PATH, SITE_HOME_PATH, detectPlatform, optionsRows, shareOrCopy, shareUrlFor } from '../options/optionsModel';
+import { FEEDBACK_KIND_CHIPS, FEEDBACK_OFFLINE, FEEDBACK_THANKS, feedbackErrorCopy, sendDisabledReason } from '../options/feedbackModel';
 import NoProfileWayOut from '../options/NoProfileWayOut';
+import { unlinkConfirmLine } from '../tickets/AccountLinkPanel';
+import { SENT_LINE, confirmAccountLink, fetchAccountLinks, linkErrorLine, linkedLine, requestAccountLink, unlinkAccount, type LinkedAccount } from '../../api/accountLink';
 import { toDancerError } from '../../api/errors';
+import { submitFeedback } from '../../api/rpc';
+import type { FeedbackKind, MyDancerEdit } from '../../api/types';
+import { trackDancerEvent } from '../../analytics/events';
+import { loadGigPosterFonts } from '../../shell/gigPosterFlag';
 
 /**
  * Layout C (brief dancer-layout-c-s2): Me carries the old Options rows under "Settings", in this
@@ -40,145 +48,356 @@ export const meSettingsRows = (otherRoles: readonly string[]): MeSettingsRow[] =
 /** The preview twin (TICKET_TEASER) draws these two rows as its locked ghosts; everything else stays live. */
 export type MeSettingsGhost = (row: { id: 'feedback' | 'install'; label: string }) => ReactNode;
 
-/** "Settings" head, its rows, then the "Back to the Bachata Calendar website" card. Shared by Me and the preview Me. */
-export const MeSettings = ({ otherRoles, ghost }: { otherRoles: readonly string[]; ghost?: MeSettingsGhost }) => {
-  const [sheet, setSheet] = useState<'install' | 'feedback' | null>(null);
-  const platform = detectPlatform(typeof navigator === 'undefined' ? '' : navigator.userAgent, typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints);
-  return (
-    <>
-      <div data-testid="me-settings">
-        <SectionTitle as="p" testId="me-settings-head" className="me-poster-h">Settings</SectionTitle>
-        <Card className="me-poster-list">
-          {meSettingsRows(otherRoles).map((row) => {
-            const testId = `me-set-${row.id}`;
-            if (row.id === 'feedback' || row.id === 'install') {
-              if (ghost) return <div key={row.id} data-testid={testId} data-locked="true">{ghost({ id: row.id, label: row.label })}</div>;
-              const id = row.id;
-              return <SummaryRow key={row.id} label={row.label} onPress={() => setSheet(id)} testId={testId} />;
-            }
-            return /^https?:/.test(row.href ?? '') ? (
-              <LinkRow key={row.id} href={row.href} external label={row.label} testId={testId} />
-            ) : (
-              <LinkRow key={row.id} to={row.href} label={row.label} sublabel={row.sublabel} testId={testId} />
-            );
-          })}
-        </Card>
-      </div>
-      <Card className="me-poster-back">
-        <LinkRow to={SITE_HOME_PATH} label={<>&larr; Back to the Bachata Calendar website</>} testId="me-back-to-site" />
+/** The preview Me's "Settings" head, its rows, then the "Back to the Bachata Calendar website" card. */
+export const MeSettings = ({ otherRoles, ghost }: { otherRoles: readonly string[]; ghost: MeSettingsGhost }) => (
+  <>
+    <div data-testid="me-settings">
+      <SectionTitle as="p" testId="me-settings-head" className="me-poster-h">Settings</SectionTitle>
+      <Card className="me-poster-list">
+        {meSettingsRows(otherRoles).map((row) => {
+          const testId = `me-set-${row.id}`;
+          if (row.id === 'feedback' || row.id === 'install') {
+            return <div key={row.id} data-testid={testId} data-locked="true">{ghost({ id: row.id, label: row.label })}</div>;
+          }
+          return /^https?:/.test(row.href ?? '') ? (
+            <LinkRow key={row.id} href={row.href} external label={row.label} testId={testId} />
+          ) : (
+            <LinkRow key={row.id} to={row.href} label={row.label} sublabel={row.sublabel} testId={testId} />
+          );
+        })}
       </Card>
-      {sheet === 'feedback' && <FeedbackSheet onClose={() => setSheet(null)} />}
-      {sheet === 'install' && (
-        <Sheet title="Add to my phone's home screen" testId="opt-install-sheet" onClose={() => setSheet(null)}>
-          {installOrder(platform).map((k) => (
-            <div key={k} data-testid={`opt-install-${k}`} className="mb-[10px]">
-              <h3 className="mb-[4px] mt-0 text-[15px] font-bold">{INSTALL_STEPS[k].title}</h3>
-              <ol className="m-0 pl-[20px] text-[14px]">
-                {INSTALL_STEPS[k].steps.map((st) => <li key={st}>{st}</li>)}
-              </ol>
-            </div>
-          ))}
-        </Sheet>
-      )}
-    </>
-  );
-};
-
-// Lazy: the panel is flag-gated and must not add a first-load chunk to the app shell.
-const AccountLinkPanel = lazyWithRetry(() => import('../tickets/AccountLinkPanel').then((m) => ({ default: m.AccountLinkPanel })));
+    </div>
+    <Card className="me-poster-back">
+      <LinkRow to={SITE_HOME_PATH} label={<>&larr; Back to the Bachata Calendar website</>} testId="me-back-to-site" />
+    </Card>
+  </>
+);
 
 const TicketsEmailEntry = lazyWithRetry(() => import('../tickets/TicketsEmailEntry'));
 
+type Page = 'me' | 'settings' | 'link' | 'feedback' | 'install';
+/** Per page load: history state outlives a reload, and a reload must show Me again. */
+const BOOT = Math.random();
+
+/** Sub-pages are history entries on the same URL, so the phone's Back returns to Me. */
+const useMePage = () => {
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
+  const s = (state as { cream?: { boot: number; page: Page } } | null)?.cream;
+  const page: Page = s?.boot === BOOT ? s.page : 'me';
+  useEffect(() => { window.scrollTo?.(0, 0); }, [page]);
+  return {
+    page,
+    push: (next: Page) => navigate(`${pathname}${search}`, { state: { cream: { boot: BOOT, page: next } } }),
+    back: () => navigate(-1),
+    navigate,
+  };
+};
+
+/** Typed text kept for this tab across leave, Back, reload and any failure; cleared only by a success. */
+const useDraft = (key: string) => {
+  const [value, setValue] = useState(() => {
+    try { return sessionStorage.getItem(key) ?? ''; } catch { return ''; }
+  });
+  const set = useCallback((v: string) => {
+    setValue(v);
+    try { sessionStorage.setItem(key, v); } catch { /* private mode: memory only */ }
+  }, [key]);
+  return [value, set] as const;
+};
+
+/** The app's test and analytics hooks on the show-only home (its file is frozen, so they are set from here). */
+const HOOKS: ReadonlyArray<[selector: string, testId: string]> = [
+  ['.warn', 'me-paused'],
+  ['.badge', 'me-card'],
+  ['.badge .name', 'me-name'],
+  ['.badge .role', 'me-role-city'],
+  ['.meter span:last-child', 'me-strength-pct'],
+  ['.badge .next', 'me-next-step'],
+  ['.badge .btn', 'me-main-action'],
+  ['.send .two .btn:first-child', 'me-public-page'],
+  ['.badge .face img', 'me-photo'],
+];
+const tagHome = (root: HTMLElement, hidden: boolean) => {
+  for (const [selector, testId] of HOOKS) root.querySelector(selector)?.setAttribute('data-testid', testId);
+  root.querySelector('.warn')?.setAttribute('role', 'status');
+  root.querySelector('.badge .face img')?.setAttribute('data-face', 'photo');
+  const why = root.querySelector('.send > p:not(.msg)');
+  if (hidden) why?.setAttribute('data-testid', 'me-public-page-reason');
+  else why?.removeAttribute('data-testid');
+  for (const row of root.querySelectorAll('.card:not(.extra) .row')) {
+    if (row.textContent?.startsWith('Edit my profile')) row.setAttribute('data-testid', 'me-edit');
+    else row.removeAttribute('data-testid');
+  }
+};
+
+const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+
+/** The cream Me screen and its sub-pages: data, saves and navigation for the show-only parts in ../cream. */
+const CreamMe = ({ p }: { p: MyDancerEdit }) => {
+  const { page, push, back, navigate } = useMePage();
+  const { pathname } = useLocation();
+  const action = mainAction(p);
+  const hidden = !p.is_active;
+  const hasName = Boolean(p.display_name?.trim() || p.first_name?.trim());
+  const [badPhoto, setBadPhoto] = useState<string | null>(null);
+  const [share, setShare] = useState('');
+  const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { if (page === 'me' && root.current) tagHome(root.current, hidden); });
+
+  // One lock for Send, Done, Unlink and feedback: a second tap while in flight does nothing.
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const once = async (work: () => Promise<void>) => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try { await work(); } finally { lock.current = false; setBusy(false); }
+  };
+
+  /* ---- linked accounts: as today, the entry shows only once the list answers (flag off = hidden) ---- */
+  const linkingOn = BUYER_ONBOARDING_ENABLED && POSTPAY_TICKETS_TAB_ENABLED;
+  const ownList = linkingOn && !flags.severalEmails;
+  const [links, setLinks] = useState<LinkedAccount[] | null>(null);
+  const [linksState, setLinksState] = useState<'loading' | 'ok' | 'off' | 'failed'>('loading');
+  const loadLinks = useCallback(async () => {
+    const r = await fetchAccountLinks();
+    if (r.ok) { setLinks(r.value ?? []); setLinksState('ok'); }
+    else if (r.code === 'disabled') setLinksState('off');
+    else setLinksState((prev) => (prev === 'ok' ? prev : 'failed'));
+  }, []);
+  useEffect(() => { if (ownList) void loadLinks(); }, [ownList, loadLinks]);
+  const [email, setEmail] = useDraft(`cream-me:${p.profile_id}:email`);
+  const [step, setStep] = useState<1 | 2>(1);
+  const [code, setCode] = useState('');
+  const [message, setMessage] = useState('');
+  const [unlinking, setUnlinking] = useState<LinkedAccount | null>(null);
+  const linkOff = () => { setLinksState('off'); back(); };
+
+  const sendCode = () => once(async () => {
+    const to = email.trim();
+    if (!isEmail(to)) { setMessage(linkErrorLine('invalid_email')); return; }
+    setMessage('Sending\u2026');
+    const r = await requestAccountLink(to);
+    if (r.code === 'disabled') { linkOff(); return; }
+    if (!r.ok) { setMessage(linkErrorLine(r.code)); return; }
+    setEmail(to);
+    setStep(2);
+    setCode('');
+    setMessage(SENT_LINE);
+  });
+
+  const checkCode = () => once(async () => {
+    const typed = code.trim();
+    if (!/^\d{6}$/.test(typed)) { setMessage('Type the 6 numbers from the email.'); return; }
+    setMessage('Checking\u2026');
+    const r = await confirmAccountLink(typed);
+    if (r.code === 'disabled') { linkOff(); return; }
+    if (!r.ok) { setMessage(linkErrorLine(r.code)); return; }
+    setMessage(linkedLine(email.trim()));
+    setStep(1);
+    setEmail('');
+    setCode('');
+    await loadLinks();
+  });
+
+  const unlink = (userId: string) => once(async () => {
+    const r = await unlinkAccount(userId);
+    if (r.code === 'disabled') { linkOff(); return; }
+    if (!r.ok) { setMessage(linkErrorLine(r.code)); return; }
+    setUnlinking(null);
+    setMessage('');
+    // Drop the row now: a failed re-read must not leave an unlinked email listed.
+    setLinks((prev) => prev?.filter((x) => x.userId !== userId) ?? prev);
+    await loadLinks();
+  });
+
+  /* The show-only link screen reports every change here; its "Send a new code" arrives as that message. */
+  const setLink = (v: Partial<LinkState>) => {
+    if (v.message === 'We sent a new code.') { void sendCode(); return; }
+    if (v.email !== undefined) setEmail(v.email);
+    if (v.code !== undefined) setCode(v.code);
+    if (v.step !== undefined) setStep(v.step);
+    setMessage('');
+  };
+
+  /* ---- feedback (submit_feedback_v1): the text clears only after a send ---- */
+  const [text, setText] = useDraft(`cream-me:${p.profile_id}:feedback`);
+  const latestText = useRef(text);
+  latestText.current = text;
+  const [kind, setKind] = useState<FeedbackKind>('general');
+  const [fbMessage, setFbMessage] = useState('');
+  const sendFeedback = () => once(async () => {
+    const why = sendDisabledReason(text, false);
+    if (why) { setFbMessage(why); return; }
+    if (!isOnline()) { setFbMessage(FEEDBACK_OFFLINE); return; }
+    setFbMessage('Sending\u2026');
+    try {
+      await submitFeedback(text.trim(), kind, pathname);
+      trackDancerEvent('feedback_sent', { channel: 'in_app' });
+      // Words typed while it was sending are not the ones that were sent: keep them.
+      if (latestText.current === text) setText('');
+      setFbMessage(FEEDBACK_THANKS);
+    } catch (e) {
+      setFbMessage(feedbackErrorCopy(e, isOnline()));
+    }
+  });
+
+  const doShare = async () => {
+    const url = shareUrlFor(p.profile_id);
+    const out = await shareOrCopy(url, 'My dancer page');
+    setShare(out === 'copied' ? 'Link copied' : out === 'manual' ? `Copy this link: ${url}` : '');
+  };
+
+  const open = (next: Page) => { setShare(''); setMessage(''); setFbMessage(''); setUnlinking(null); push(next); };
+
+  const onEnter = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+    void (step === 1 ? sendCode() : checkCode());
+  };
+
+  const rows = meSettingsRows(p.other_roles);
+  const android = typeof navigator !== 'undefined' && detectPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'android';
+
+  return (
+    <section
+      ref={root}
+      data-testid="dancer-screen-me"
+      className="cream-me"
+      data-page={page}
+      data-link={ownList && linksState === 'ok' ? 'on' : 'off'}
+      data-settings={DANCER_LAYOUT_C_ENABLED ? 'on' : 'off'}
+      data-platform={android ? 'android' : undefined}
+      data-busy={busy || undefined}
+      // A photo that will not load falls back to the initial, as PersonAvatar does today.
+      onErrorCapture={() => setBadPhoto(p.avatar_url)}
+    >
+      <div className="me">
+        {page !== 'me' && <button type="button" className="back" onClick={back}>&larr; Back</button>}
+        <div className="screen" aria-live={page === 'link' || page === 'feedback' ? 'polite' : undefined} onKeyDown={page === 'link' ? onEnter : undefined}>
+          {page === 'me' && (
+            <>
+              <MeHome
+                card={{ name: profileName(p), line: roleCityLine(p), photo: p.avatar_url && p.avatar_url !== badPhoto ? p.avatar_url : undefined }}
+                hidden={hidden}
+                pct={p.strength.pct}
+                next={nextStepCopy(p)}
+                action={action.label}
+                done={action.isEdit}
+                shareNote={share}
+                onMain={() => navigate(action.href)}
+                onPublic={() => navigate(`/dancers/${p.profile_id}`)}
+                onShare={() => void doShare()}
+                onEdit={() => navigate('/app/me/edit')}
+                onLink={() => open('link')}
+                onSettings={() => open('settings')}
+                onAccount={() => navigate(APP_ACCOUNT_SETTINGS_PATH)}
+              />
+              {!hasName && <p className="note">People will not find your page by name until you add one.</p>}
+              {/* Layout C moved My page to Home; without it the row stays here. */}
+              {!DANCER_LAYOUT_C_ENABLED && (
+                <div className="card extra">
+                  <button type="button" className="row" data-testid="me-my-page" onClick={() => navigate('/app/page')}>
+                    <span>My page: how it looks and who visited</span><span>&rsaquo;</span>
+                  </button>
+                </div>
+              )}
+              {ownList && linksState === 'failed' && (
+                <div data-testid="account-link-failed">
+                  <p className="note">Couldn&rsquo;t check your linked accounts.</p>
+                  <button type="button" className="btn line" onClick={() => void loadLinks()}>Try again</button>
+                </div>
+              )}
+              {linkingOn && flags.severalEmails && <Suspense fallback={null}><TicketsEmailEntry onLinked={() => undefined} /></Suspense>}
+            </>
+          )}
+          {page === 'settings' && (
+            <div className="settings" data-testid="me-settings">
+              <h1>Settings</h1>
+              <div className="card">
+                {rows.map((row) => {
+                  const id = row.id;
+                  const inner = <><span>{row.label}{row.sublabel && <small>{row.sublabel}</small>}</span><span>&rsaquo;</span></>;
+                  if (id === 'feedback' || id === 'install') {
+                    return <button key={id} type="button" className="row" data-testid={`me-set-${id}`} onClick={() => open(id)}>{inner}</button>;
+                  }
+                  return /^https?:/.test(row.href ?? '') ? (
+                    <a key={id} className="row" data-testid={`me-set-${id}`} href={row.href} target="_blank" rel="noreferrer">{inner}</a>
+                  ) : (
+                    <a
+                      key={id}
+                      className="row"
+                      data-testid={`me-set-${id}`}
+                      href={row.href}
+                      onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate(row.href!); }}
+                    >
+                      {inner}
+                    </a>
+                  );
+                })}
+              </div>
+              <button type="button" className="btn line" data-testid="me-back-to-site" onClick={() => navigate(SITE_HOME_PATH)}>
+                &larr; Back to the Bachata Calendar website
+              </button>
+            </div>
+          )}
+          {page === 'link' && (
+            <>
+              {links && links.length > 0 && (
+                <div className="links" data-testid="account-link-list">
+                  <b>Linked accounts</b>
+                  <div className="card">
+                    {links.map((l) => (
+                      <div className="row" key={l.userId}>
+                        <span>{l.email}</span>
+                        <button type="button" className="chip" onClick={() => { setMessage(''); setUnlinking(l); }}>Unlink</button>
+                      </div>
+                    ))}
+                  </div>
+                  {unlinking && (
+                    <div className="card warn">
+                      <b>{unlinkConfirmLine(unlinking.email)}</b>
+                      <button type="button" className="btn" disabled={busy} onClick={() => void unlink(unlinking.userId)}>Unlink</button>
+                      <button type="button" className="btn line" disabled={busy} onClick={() => { setUnlinking(null); setMessage(''); }}>Keep</button>
+                    </div>
+                  )}
+                </div>
+              )}
+              <LinkScreen v={{ step, email, code, linked: '', sure: false, message }} set={setLink} onSend={() => void sendCode()} onCheck={() => void checkCode()} onUnlink={() => undefined} />
+            </>
+          )}
+          {page === 'feedback' && (
+            <FeedbackScreen
+              kind={FEEDBACK_KIND_CHIPS.find((c) => c.kind === kind)!.label}
+              onKind={(label) => setKind(FEEDBACK_KIND_CHIPS.find((c) => c.label === label)?.kind ?? 'general')}
+              text={text}
+              onText={(v) => { setText(v); setFbMessage(''); }}
+              message={fbMessage}
+              onSend={() => void sendFeedback()}
+            />
+          )}
+          {page === 'install' && <InstallScreen />}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 /**
- * /app/me (mockup "5 Me"). Everything here is read from the server's own shape:
+ * /app/me in the cream look (docs/briefs/cream-me.md). Everything is read from the server's own shape:
  * strength, next step and role/city line come from ./model (the same mapping Edit uses).
- * Badges and year-in-review render nothing in release 1a.
  */
 const MeScreen = () => {
   const q = useMyDancerEdit();
   const gate = QueryGate({ q, id: 'me' });
+  useEffect(() => { loadGigPosterFonts(); }, []);
   if (gate) {
     // Layout C: Options (where the no-profile way out lived) is gone, so Me keeps it: never trapped.
     const code = q.isError ? toDancerError(q.error).code : null;
     const stuck = DANCER_LAYOUT_C_ENABLED && (code === 'no_profile' || code === 'profile_mismatch');
     return <>{gate}{stuck && <NoProfileWayOut />}</>;
   }
-  const p = q.data!;
-  const action = mainAction(p);
-  const hasName = Boolean(p.display_name?.trim() || p.first_name?.trim());
-
-  return (
-    <section data-testid="dancer-screen-me" className="me-poster grid gap-[12px]">
-      <ScreenTitle>Me</ScreenTitle>
-
-      {!p.is_active && (
-        <Card variant="padded" role="status" testId="me-paused" className="border-[var(--danger)]">
-          <p className="m-0 text-[15px] font-bold">Your profile is {HIDDEN_STATE_WORD}</p>
-          <p className="mb-[8px] mt-[4px] text-[14px] text-[var(--mut)]">
-            {HIDDEN_STATE_LINE} You can show it again in {ACCOUNT_SETTINGS_LABEL}.
-          </p>
-          <Link to={APP_ACCOUNT_SETTINGS_PATH} className={LINK_GHOST_SM}>
-            Open account settings
-          </Link>
-        </Card>
-      )}
-
-      <Card variant="padded" testId="me-card" className="grid gap-[10px]">
-        <div className="flex items-center gap-[12px]">
-          <span className="da-ring-avatar"><Avatar profile={p} size={64} /></span>
-          <div className="min-w-0">
-            <p data-testid="me-name" className="m-0 break-words text-[20px] font-extrabold">
-              {profileName(p)}
-            </p>
-            <p data-testid="me-role-city" className="mb-0 mt-[2px] text-[14px] text-[var(--mut)]">
-              {roleCityLine(p)}
-            </p>
-          </div>
-        </div>
-
-        <div className="me-poster-meter">
-          <div className="me-poster-meter-l mb-[6px] flex justify-between text-[14px] font-semibold">
-            <span>Profile strength</span>
-            <span data-testid="me-strength-pct">{p.strength.pct}%</span>
-          </div>
-          <StrengthBar pct={p.strength.pct} />
-          <p data-testid="me-next-step" className="mb-0 mt-[8px] text-[14px] text-[var(--mut)]">
-            {nextStepCopy(p)}
-          </p>
-          {/* Audit M24 / Going P2: no "unlock at 70%" line. Saying I'm going needs a FINISHED
-              profile (set_my_going_v1 refuses profile_incomplete), and the event page's going tile
-              names what is missing and links to it; the next step above already leads there. */}
-        </div>
-
-        <Link to={action.href} className={LINK_PRIMARY} data-testid="me-main-action">
-          {action.label}
-        </Link>
-      </Card>
-
-      {BUYER_ONBOARDING_ENABLED && POSTPAY_TICKETS_TAB_ENABLED && <Suspense fallback={null}>{flags.severalEmails ? <TicketsEmailEntry onLinked={() => undefined} /> : <AccountLinkPanel onLinked={() => undefined} />}</Suspense>}
-
-      <div>
-        <SectionTitle as="p" className="me-poster-h">My profile</SectionTitle>
-        <Card className="me-poster-list">
-          {!action.isEdit && <LinkRow to="/app/me/edit" label="Edit my profile" testId="me-edit" />}
-          {/* Layout C: My page moved to Home "Be found" (slice S1). */}
-          {!DANCER_LAYOUT_C_ENABLED && <LinkRow to="/app/page" label="My page: how it looks and who visited" testId="me-my-page" />}
-          {p.is_active ? (
-            <LinkRow href={`/dancers/${p.profile_id}`} label="See my public page" testId="me-public-page" />
-          ) : (
-            <DisabledRow label="See my public page" reason="Your profile is hidden, so there is no public page to see." testId="me-public-page" reasonTestId="me-public-page-reason" />
-          )}
-        </Card>
-        {!hasName && (
-          <p className="me-poster-note mb-0 mt-[8px] text-[13px] text-[var(--mut)]">
-            People will not find your page by name until you add one.
-          </p>
-        )}
-      </div>
-
-      {DANCER_LAYOUT_C_ENABLED && <MeSettings otherRoles={p.other_roles} />}
-    </section>
-  );
+  return <CreamMe p={q.data!} />;
 };
 
 export default MeScreen;

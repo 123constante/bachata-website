@@ -152,7 +152,8 @@ describe('sheet surface and naming', () => {
     for (const f of ['src/modules/dancer-app/screens/home/HomeScreen.tsx', 'src/modules/dancer-app/screens/me/MeScreen.tsx']) {
       const src = readFileSync(path.resolve(__dirname, '../../../../..', f), 'utf8');
       expect(src).not.toMatch(/<a\s+href=\{?["'`]?(\/account\/settings|\{ACCOUNT_SETTINGS_PATH)/);
-      expect(src).toMatch(/<Link to=\{APP_ACCOUNT_SETTINGS_PATH\}/);
+      // Cream Me: the frozen screen draws a button, so it navigates in-app instead of rendering a Link.
+      expect(src).toMatch(/<Link to=\{APP_ACCOUNT_SETTINGS_PATH\}|navigate\(APP_ACCOUNT_SETTINGS_PATH\)/);
     }
   });
 

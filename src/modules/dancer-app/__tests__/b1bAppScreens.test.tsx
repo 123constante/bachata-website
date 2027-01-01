@@ -99,7 +99,9 @@ describe('My page (/app/page): every profile shape', () => {
 
   it('Me and Options both reach it', async () => {
     renderInShell({ path: '/app/me' });
-    expect((await screen.findByTestId('me-my-page')).getAttribute('href')).toBe('/app/page');
+    // Cream Me: a row button, not a link; tapping it opens My page.
+    fireEvent.click(await screen.findByTestId('me-my-page'));
+    expect(await screen.findByTestId('page-view')).toBeTruthy();
     cleanup(); resetShell();
     renderInShell({ path: '/app/options' });
     expect((await screen.findByTestId('opt-page')).getAttribute('href')).toBe('/app/page');
