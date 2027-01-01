@@ -3,6 +3,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { reportClientErrorLazy } from '@/lib/reportClientErrorLazy';
 import { PENDING_ROLE_INTENT_KEY, ROLE_INTENT_META_KEY, SET_MY_ROLE_INTENT_RPC, isFirstSignIn, parseRoleIntentResult } from '@/lib/auth-otp-routing';
+import { signupDoorData } from '@/lib/signupDoor';
 import { previewOrganiserInvite, redeemOrganiserInvite } from '../adminApi';
 import { INVITE_PATH } from '../inviteModel';
 import { JOIN_ROLES, NEXT_GET_PAID, failureTag, interpretBind, interpretJoinRedeem, parseJoinPreview, type BindOutcome, type JoinPreview, type JoinRedeemOutcome } from './joinModel';
@@ -46,7 +47,7 @@ export function sendJoinCode(email: string, token: string, getPaid = false) {
   }
   return supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true, emailRedirectTo: callbackUrl.toString(), data: { [ROLE_INTENT_META_KEY]: [...JOIN_ROLES], user_type: 'organiser' } },
+    options: { shouldCreateUser: true, emailRedirectTo: callbackUrl.toString(), data: { [ROLE_INTENT_META_KEY]: [...JOIN_ROLES], user_type: 'organiser', ...signupDoorData('organiser_invite') } },
   });
 }
 

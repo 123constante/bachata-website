@@ -9,6 +9,7 @@ import { currencySign } from '@/modules/organiser/shared/currencies';
 import { FLYER_ACCEPT } from '@/modules/organiser/shared/flyerModel';
 import { DoorPanel } from '@/components/auth/DoorPanel';
 import { flags } from '@/lib/featureFlags';
+import type { SignupDoor } from '@/lib/signupDoor';
 import { ConsentLine } from '@/components/auth/ConsentLine';
 import { WHATSAPP_GET_LISTED_URL } from '@/lib/contactLinks';
 import { ADD_EVENTS_PATH } from '@/lib/accountRouting';
@@ -142,14 +143,14 @@ export function Frame({ p, id, back, foot, children }: { p: Pick<P, 'dir' | 'bac
 }
 
 /** The code step, shared by the door (04, 05) and the sent link (36, 37). `err`: a line under the box, as drawn in 37. */
-export function CodeStep({ p, id, email, code, returnTo, createUser = true, err }: { p: Parameters<typeof Frame>[0]['p']; id: string; email: string; code: P['code']; returnTo: string; createUser?: boolean; err?: string }) {
+export function CodeStep({ p, id, email, code, returnTo, createUser = true, door, err }: { p: Parameters<typeof Frame>[0]['p']; id: string; email: string; code: P['code']; returnTo: string; createUser?: boolean; door: SignupDoor; err?: string }) {
   const terms = <ConsentLine lead="Entering the code confirms you agree to our" />;
   return (
     <Frame p={p} id={id} back>
       {!flags.signinDoors && <T>Check your email</T>}
       {/* A tap on Confirm leaves the cursor in the code box: after a wrong code the box still has its focus ring, as drawn, and the keyboard stays up. */}
       <div className="d-code" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
-        <EmailCodeProof email={email.trim()} createUser={createUser} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={DOOR_CODE_LOOK} cream={flags.signinDoors ? (createUser ? { title: 'What\u2019s your email?', onOtherEmail: p.back } : {}) : undefined} returnTo={returnTo} onProven={code.onProven} />
+        <EmailCodeProof email={email.trim()} createUser={createUser} door={door} autoSend={code.autoSend} alreadySent={code.sent} onAutoSent={code.onAutoSent} onSendFailed={code.onSend} look={DOOR_CODE_LOOK} cream={flags.signinDoors ? (createUser ? { title: 'What\u2019s your email?', onOtherEmail: p.back } : {}) : undefined} returnTo={returnTo} onProven={code.onProven} />
       </div>
       {err && <Err>{err}</Err>}
       {/* On the white page the site's pale grey is hard to read: the terms colour of SignInPanel. */}
@@ -192,7 +193,7 @@ export function Screen({ id, p }: { id: DoorStep | 'wait'; p: P }) {
         </Frame>
       );
     case 'code':
-      return <CodeStep p={p} id={id} email={a.email} code={p.code} returnTo={ADD_EVENTS_PATH} />;
+      return <CodeStep p={p} id={id} email={a.email} code={p.code} returnTo={ADD_EVENTS_PATH} door="organiser_setup" />;
     case 'name':
       return (
         <Frame p={p} id={id} back foot={<Main busy={p.busy} onClick={p.next}>Next</Main>}>

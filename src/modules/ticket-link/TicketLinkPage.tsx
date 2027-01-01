@@ -207,7 +207,7 @@ function TicketLink({ raw }: { raw: string }) {
 
   const here = `/t/${encodeURIComponent(raw)}`;
   const signIn = flags.signinDoors
-    ? <CardSignInDoor returnTo={here} surface="door_invite" mode="signin" signUpRole={null} onChecking={setSigningIn} />
+    ? <CardSignInDoor returnTo={here} surface="door_invite" door="ticket_link" mode="signin" signUpRole={null} onChecking={setSigningIn} />
     : <Link className="tl-btn tl-btn-main" to={buildSignInHref(here)}>Sign in</Link>;
   return <TicketLinkView state={stateOf()} signIn={signIn} onCheckIn={(id) => void checkIn(id)} onRetry={onRetry} onUndo={() => void onUndo()} />;
 }

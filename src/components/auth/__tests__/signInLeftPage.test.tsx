@@ -27,7 +27,7 @@ function Page({ box }: { box: 'door' | 'popup' }) {
   const [shown, setShown] = useState(true);
   if (!shown) return <p>signing in</p>;
   const door = box === 'door'
-    ? <SignInDoor place="inline" title="Sign in" returnTo="/box" surface="t" />
+    ? <SignInDoor place="inline" title="Sign in" returnTo="/box" surface="auth_page" />
     : <SignInPopup door="going" returnTo="/box" onClose={noop} onSignedInElsewhere={noop} onSignedIn={(href) => navigate(href, { replace: true })} />;
   return <>{door}<button type="button" onClick={() => setShown(false)}>take the box down</button></>;
 }

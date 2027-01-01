@@ -141,7 +141,7 @@ export default function ClaimDoor({ token }: { token: string }) {
   const dead = (heading: string, body: string) => draw(<Frame p={p} id="deadlink" foot={<Main onClick={whatsapp}>Message us on WhatsApp</Main>}><T>{heading}</T><M>{body}</M></Frame>);
   const codeStep = (err?: string) => draw(
     <ResendClock.Provider value={clock}><CodeStep
-      p={p} id="sentcode" email={kept.email} returnTo={`/claim/${token}`} createUser={!user} err={err}
+      p={p} id="sentcode" email={kept.email} returnTo={`/claim/${token}`} createUser={!user} door="organiser_claim" err={err}
       code={{
         autoSend: kept.sentTo !== same(kept.email), sent: kept.sentTo === same(kept.email),
         onAutoSent: () => setKept((k) => ({ ...k, sentTo: same(k.email) })),

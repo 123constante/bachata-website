@@ -381,7 +381,7 @@ function SignupFlow() {
   if (step === 'code' && flags.signinDoors) {
     return shell(
       <EmailCodeProof
-        email={address} returnTo="/start-organiser" createUser autoSend={sendNow} onAutoSent={() => setSendNow(false)}
+        email={address} returnTo="/start-organiser" createUser door="organiser_setup" autoSend={sendNow} onAutoSent={() => setSendNow(false)}
         cream={user ? {} : { title: 'What\u2019s your email?', onOtherEmail: () => setStep('email') }}
         onProven={() => { recordStartOrganiserTerms(address); setStep('who'); }}
       />,
@@ -392,7 +392,7 @@ function SignupFlow() {
     return shell(
       <>
         <h1 className="text-[22px] font-bold leading-tight">Check your email</h1>
-        <EmailCodeProof email={address} returnTo="/start-organiser" createUser autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => { recordStartOrganiserTerms(address); setStep('who'); }} />
+        <EmailCodeProof email={address} returnTo="/start-organiser" createUser door="organiser_setup" autoSend={sendNow} onAutoSent={() => setSendNow(false)} onProven={() => { recordStartOrganiserTerms(address); setStep('who'); }} />
         <button type="button" className={GHOST} key="back" onClick={() => setStep('email')} data-testid="signup-back">Back</button>
       </>,
       true,
