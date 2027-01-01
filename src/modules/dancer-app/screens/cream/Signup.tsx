@@ -121,8 +121,8 @@ export const WhatsAppScreen = ({ step, value, onChange, shown, onShown }: { step
   </Question>
 );
 
-export type PhotoState = 'none' | 'busy' | 'ok' | 'failed' | 'move';
-export const PhotoScreen = ({ step, state, tries, had, onUpload, onAsIs, onKeepOld, onMove, onMoved }: { step: Step; state: PhotoState; tries: number; had: boolean; onUpload: () => void; onAsIs: () => void; onKeepOld: () => void; onMove: () => void; onMoved: () => void }) => {
+type PhotoState = 'none' | 'busy' | 'ok' | 'failed' | 'move';
+const PhotoScreen = ({ step, state, tries, had, onUpload, onAsIs, onKeepOld, onMove, onMoved }: { step: Step; state: PhotoState; tries: number; had: boolean; onUpload: () => void; onAsIs: () => void; onKeepOld: () => void; onMove: () => void; onMoved: () => void }) => {
   if (state === 'move') {
     return (
       <Frame onBack={step.onBack} count={step.count} foot={<Btn onClick={onMoved}>Use this photo</Btn>}>
