@@ -159,6 +159,9 @@ const Flyer = ({ scan, url }: { scan?: boolean; url?: string }) => (url
   <span className={`ce-fly${scan ? ' scan' : ''}`} aria-label="Example flyer"><small>Example flyer</small><b>Bachata for Beginners</b><span>6 Tuesdays &middot; 7:30pm<br />Example Dance Studio<br />&pound;60</span></span>
 );
 
+/** Card tickets for courses are paused (P946), so the live screen offers no Stripe box. */
+const COURSE_CARD_SELLING: boolean = false;
+
 function CourseCard({ a, full, url }: { a: Answers; full?: boolean; url?: string }) {
   return (
     <Card variant="padded" className="ce-card">
@@ -170,7 +173,7 @@ function CourseCard({ a, full, url }: { a: Answers; full?: boolean; url?: string
       {a.level && <span>{a.level}</span>}
       {a.teachers.length > 0 && <span>With {a.teachers.join(' and ')}</span>}
       <b>{COST(a)}</b>
-      {full && !a.free && a.pay.length > 0 && <span>Pay: {a.pay.join(', ')}{a.link && a.pay.includes('Booking link') ? ` \u00b7 ${a.link}` : ''}</span>}
+      {full && !a.free && a.pay.length > 0 && <span>{a.pay[0] === 'Pay at the door' ? '' : 'Pay: '}{a.pay.join(', ')}{a.link && a.pay.includes('Booking link') ? ` \u00b7 ${a.link}` : ''}</span>}
     </Card>
   );
 }
@@ -537,7 +540,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
         <H>Two quick extras</H>
         <Row label="Level" sub={p.a.level || 'Helps dancers pick'} value={p.a.level ? 'Change' : 'Add'} act="go" v="level" send={p.send} />
         <Row label="Who teaches" sub={p.a.teachers.join(' and ') || 'Show the teacher'} value={p.a.teachers.length ? 'Change' : 'Add'} act="go" v="teacher" send={p.send} />
-        {!p.a.free && <Card variant="padded" className="ce-card"><b>Get paid by card</b><M>See who paid, scan them in, send refunds.</M><Btn act="sheet" v="stripe" line send={p.send}>Take card payments</Btn></Card>}
+        {COURSE_CARD_SELLING && !p.a.free && <Card variant="padded" className="ce-card"><b>Get paid by card</b><M>See who paid, scan them in, send refunds.</M><Btn act="sheet" v="stripe" line send={p.send}>Take card payments</Btn></Card>}
       </>}
     </Frame>
   ),
