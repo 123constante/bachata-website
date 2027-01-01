@@ -31,7 +31,14 @@ vi.mock('@/integrations/supabase/client', () => {
     };
     return b;
   };
-  return { supabase: { from: (t: string) => builder(t), rpc: () => Promise.resolve({ data: [], error: null }) } };
+  // city_nearby_v1 answers "nothing on in 90 days" for Manchester only.
+  const rpc = (fn: string, args?: { p_slug?: string }) => Promise.resolve({
+    data: fn === 'city_nearby_v1'
+      ? { city: { slug: args?.p_slug }, has_events_90d: args?.p_slug !== 'manchester-gb', near: [], festivals: [] }
+      : [],
+    error: null,
+  });
+  return { supabase: { from: (t: string) => builder(t), rpc } };
 });
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 
@@ -44,6 +51,13 @@ async function teacherLocs(): Promise<string[]> {
 describe('sitemap: teachers directory per active city', () => {
   it('one URL per active city, no bare /teachers, no inactive city', async () => {
     expect(await teacherLocs()).toEqual(['/city/london-gb/teachers', '/city/manchester-gb/teachers']);
+  });
+
+  it('a listed city with nothing on in 90 days has no home URL', async () => {
+    const { loader } = await import('../app/routes/sitemap');
+    const xml = await (await loader()).text();
+    expect(xml).not.toContain('/city/manchester-gb</loc>');
+    expect(xml).toContain('/city/manchester-gb/teachers</loc>');
   });
 
 });

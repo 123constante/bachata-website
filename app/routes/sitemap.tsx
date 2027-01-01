@@ -1,3 +1,4 @@
+import { cityNearby } from "@/lib/cityValidity";
 import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 import { allRows } from "@/lib/allRows";
 import { withPublicNames } from "@/lib/publicDancerNames";
@@ -287,6 +288,19 @@ async function fetchActiveCities(): Promise<CityRow[]> {
   return allRows<CityRow>((from, to) => db.from("cities").select("slug, name").eq("is_active", true).order("slug").range(from, to));
 }
 
+// A listed city with nothing on in 90 days renders its home page noindex
+// (app/routes/home.tsx), so it must not be submitted. A failed or unknown read
+// keeps the URL. London is listed in STATIC_ROUTES and is not asked.
+async function fetchQuietCitySlugs(cities: CityRow[]): Promise<Set<string>> {
+  const quiet = await Promise.all(cities
+    .filter(({ slug }) => slug !== HOME_ROOT_CITY_SLUG)
+    .map(({ slug }) => cityNearby({ slug }).then(
+      (found) => (found && found.has_events_90d === false ? slug : null),
+      () => null,
+    )));
+  return new Set(quiet.filter((slug): slug is string => slug !== null));
+}
+
 export const loader = withSsrLoaderTimeout("sitemap-loader", async function loaderImpl() {
   let xml: string;
   try {
@@ -303,7 +317,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
     if (flags.rafflesPage) staticRoutes.push({ path: "/raffles", changefreq: "weekly", priority: "0.5" });
 
     const citiesRead = fetchActiveCities();
-    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities, djRows, hiddenDancerIds] = await Promise.all([
+    const [events, venueUrls, dancerRows, organiserUrls, teacherRows, activeCities, djRows, hiddenDancerIds, quietCities] = await Promise.all([
       fetchEvents(),
       fetchVenues(),
       fetchDancerProfiles(),
@@ -312,6 +326,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       citiesRead,
       fetchDjRows(),
       fetchDancerDirectoryHiddenIds(db),
+      citiesRead.then(fetchQuietCitySlugs),
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
@@ -319,7 +334,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
     // Every switched-on city's home page is its own canonical. London is already in
     // STATIC_ROUTES (as "/" under HOME_ON_ROOT).
     for (const { slug } of [...activeCities].sort((a, b) => a.slug.localeCompare(b.slug))) {
-      if (slug !== HOME_ROOT_CITY_SLUG) staticRoutes.push({ path: `/city/${slug}`, changefreq: "daily", priority: "0.8" });
+      if (slug !== HOME_ROOT_CITY_SLUG && !quietCities.has(slug)) staticRoutes.push({ path: `/city/${slug}`, changefreq: "daily", priority: "0.8" });
     }
 
     // Thin profiles (no photo) render noindex, so they stay out of the sitemap.
