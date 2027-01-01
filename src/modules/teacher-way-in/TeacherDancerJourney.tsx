@@ -356,6 +356,8 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   const decline = () => void run(async () => {
     sayingNo.current = true;
     await answerDoYou('teacher', false);
+    // The No is stored now, even if the rest of this fails: a later "yes" must be sent again.
+    keep({ intent: false });
     const mine = fresh();
     if (mine.buyer_roles.includes('teacher')) {
       const rest = mine.buyer_roles.filter((r) => r !== 'teacher');

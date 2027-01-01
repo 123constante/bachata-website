@@ -78,9 +78,9 @@ export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
   const redeeming = useRef(false);
   const [outcome, setOutcome] = useState<RedeemStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Own used link: 'refused' is a real refusal answer, 'error' a thrown call (retryable, never "Link not working"),
+  // Used link, signed in: 'refused' = not theirs, so it has an owner; 'error' a thrown call (retryable, never "Link not working"),
   // 'unproven' a session without an email code (Google or password): prove the email, then redeem again.
-  const [mine, setMine] = useState<'wait' | 'refused' | 'error' | 'unproven'>('wait');
+  const [mine, setMine] = useState<'wait' | 'refused' | 'many' | 'error' | 'unproven'>('wait');
   const [mineTry, setMineTry] = useState(0);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -100,7 +100,7 @@ export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
       .then((r) => {
         if (!alive.current) return;
         if (r.status === 'already_linked' && r.ok) void goArea(r.roles);
-        else setMine(r.status === 'email_unproven' ? 'unproven' : 'refused');
+        else setMine(r.status === 'email_unproven' ? 'unproven' : r.status === 'rate_limited' ? 'many' : 'refused');
       })
       .catch(() => { if (alive.current) setMine('error'); });
   }, [usedByMe, token, goArea, mineTry, redeemLink]);
@@ -136,7 +136,7 @@ export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
 
   if (failed) return <InviteBroke onAgain={() => setAttempt((n) => n + 1)} />;
   if (!peek || resolving) return <InviteWait />;
-  if (usedByMe) return mine === 'error' ? <InviteBroke onAgain={mineAgain} /> : mine === 'unproven' ? <CheckEmail token={token} email={user?.email} onProven={mineAgain} /> : mine === 'refused' ? ended(null) : <InviteWait />;
+  if (usedByMe) return mine === 'error' ? <InviteBroke onAgain={mineAgain} /> : mine === 'unproven' ? <CheckEmail token={token} email={user?.email} onProven={mineAgain} /> : mine === 'refused' ? <AlreadyClaimed /> : mine === 'many' ? <TooManyTries /> : <InviteWait />;
   if (link === 'sign_in') return <LinkUsed signIn={authHref('signin')} />;
   if (peek.status !== 'open') return ended(null);
   if (outcome === 'email_unproven') return <CheckEmail token={token} email={user?.email} onProven={() => { setOutcome(null); void redeem(); }} />;

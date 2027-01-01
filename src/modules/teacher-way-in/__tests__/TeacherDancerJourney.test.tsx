@@ -372,6 +372,22 @@ describe('the end', () => {
     expect(sent('set_my_role_declined_v1').at(-1)).toEqual({ p_role: 'teacher', p_declined: true });
     expect(sent('ensure_my_teaching_role_v2')).toEqual([]);
   });
+  it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
+    h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: [] });
+    person({ ...CASE, buyer_roles: ['dancer', 'teacher'] }); draft(false);
+    writeTeachDraft({ ...kept(), j: { intent: true } }); open();
+    await heading('What do you teach?'); tick('Salsa');
+    h.answers.set_my_role_declined_v1 = ok({ roles: ['dancer', 'teacher'], declined: ['teacher'], changed: true });
+    const save = vi.spyOn(fake, 'setMyBuyerRoles').mockRejectedValueOnce(new Error('Failed to fetch'));
+    tap('No, I do not teach');
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(kept().j.intent).toBe(false);
+    h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: ['teacher'] });
+    tap('Next'); await heading('How long have you taught?');
+    expect(sent('set_my_role_declined_v1').at(-1)).toEqual({ p_role: 'teacher', p_declined: false });
+    expect(kept().j.intent).toBe(true);
+  });
 });
 
 describe('already listed under the same name', () => {

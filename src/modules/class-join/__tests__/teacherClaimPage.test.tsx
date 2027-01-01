@@ -45,6 +45,15 @@ describe('TeacherClaimPage', () => {
     expect(screen.getByText('Ask the organiser to send you a new one.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Bachata Calendar' }).getAttribute('href')).toBe('/');
   });
+  it.each([['signed out', null], ['signed in', { id: 'u' }]])('a link whose profile is taken says Already claimed (%s)', async (_who, user) => {
+    auth.user = user;
+    peekAnswer = { valid: false, status: 'taken' };
+    mount();
+    expect(await screen.findByText('Already claimed')).toBeTruthy();
+    expect(screen.getByText('This profile already has an owner.')).toBeTruthy();
+    expect(screen.queryByText('This link doesn’t work any more')).toBeNull();
+    expect(calls('redeem_teacher_claim_link_v1')).toHaveLength(0);
+  });
   it('peek error offers Try again, and the retry peeks again', async () => {
     peekError = { message: 'boom' };
     mount();

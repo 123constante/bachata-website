@@ -160,12 +160,12 @@ describe('claim page', () => {
     render(at());
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', { replace: true }));
   });
-  it('signed-in non-owner on a used link sees dead copy', async () => {
+  it('signed-in non-owner on a used link sees Already claimed', async () => {
     auth.user = { id: 'u', email: 'a@b.co' };
     api.peek.mockResolvedValue({ status: 'used', displayName: 'Ana' });
     api.redeem.mockResolvedValue({ status: 'used', ok: false, profileId: null });
     render(at());
-    expect(await screen.findByText('Link not working')).toBeTruthy();
+    expect(await screen.findByText('Already claimed')).toBeTruthy();
     expect(nav).not.toHaveBeenCalled();
   });
   it('no 6-digit promise in the copy', async () => {

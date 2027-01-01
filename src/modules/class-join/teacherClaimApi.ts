@@ -1,7 +1,7 @@
 // Teacher claim landing page: the two database calls and their typed answers. No React.
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 
-type ClaimPeekStatus = 'open' | 'expired' | 'revoked' | 'linked' | 'requested' | 'invalid';
+type ClaimPeekStatus = 'open' | 'expired' | 'revoked' | 'linked' | 'requested' | 'taken' | 'invalid';
 export type ClaimPeek = {
   valid: boolean;
   status: ClaimPeekStatus;
@@ -12,7 +12,7 @@ export type ClaimPeek = {
 export type ClaimRedeemStatus = 'linked' | 'requested' | 'invalid' | 'expired' | 'revoked' | 'taken';
 export type ClaimRedeemed = { status: ClaimRedeemStatus; profileId: string | null };
 
-const PEEK: ClaimPeekStatus[] = ['open', 'expired', 'revoked', 'linked', 'requested', 'invalid'];
+const PEEK: ClaimPeekStatus[] = ['open', 'expired', 'revoked', 'linked', 'requested', 'taken', 'invalid'];
 const REDEEM: ClaimRedeemStatus[] = ['linked', 'requested', 'invalid', 'expired', 'revoked', 'taken'];
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);

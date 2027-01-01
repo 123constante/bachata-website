@@ -15,7 +15,8 @@ const GENERIC = 'Something went wrong. Try again.';
 
 type Step = 'loading' | 'retry' | 'closed' | 'open' | 'linked' | 'requested' | 'taken';
 
-const stepOfRedeem = (s: ClaimRedeemStatus): Step => (s === 'linked' || s === 'requested' || s === 'taken' ? s : 'closed');
+/** The same endings whether the link said so when it was opened or when it was tapped. */
+const stepOfAnswer = (s: ClaimRedeemStatus): Step => (s === 'linked' || s === 'requested' || s === 'taken' ? s : 'closed');
 
 /** /claim/teacher/:token, the organiser's invite. key: another link starts clean. */
 export default function TeacherClaimPage() {
@@ -44,7 +45,7 @@ function TeacherClaim({ token }: { token: string }) {
       .then((p) => {
         if (!live) return;
         setPeek(p);
-        setStep(p.status === 'open' || p.status === 'linked' || p.status === 'requested' ? p.status : 'closed');
+        setStep(p.status === 'open' ? 'open' : stepOfAnswer(p.status));
       })
       .catch(() => { if (live) setStep('retry'); });
     return () => { live = false; };
@@ -56,7 +57,7 @@ function TeacherClaim({ token }: { token: string }) {
     setBusy(true); setError(null);
     try {
       const r = await redeemTeacherClaim(token);
-      setStep(stepOfRedeem(r.status));
+      setStep(stepOfAnswer(r.status));
     } catch {
       setError(GENERIC);
     } finally { claiming.current = false; setBusy(false); }

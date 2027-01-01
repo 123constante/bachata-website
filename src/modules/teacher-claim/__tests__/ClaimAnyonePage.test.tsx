@@ -188,12 +188,21 @@ describe('failures', () => {
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
     expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
   });
-  it('used link signed in, redeem refused (not mine): Link not working', async () => {
+  // Was "Link not working": the link did work, for the owner it already has.
+  it('used link signed in, redeem refused (not mine): Already claimed', async () => {
     api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
     api.redeem.mockResolvedValue({ status: 'used', ok: false, roles: [] });
     signIn(); page();
-    expect(await screen.findByRole('heading', { name: 'Link not working' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Already claimed' })).toBeTruthy();
+    expect(screen.queryByText('Link not working')).toBeNull();
     expect(nav).not.toHaveBeenCalled();
+  });
+  it('used link signed in, too many tries: says so, never Already claimed', async () => {
+    api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
+    api.redeem.mockResolvedValue({ status: 'rate_limited', ok: false, roles: [] });
+    signIn(); page();
+    expect(await screen.findByText('Try again in an hour.')).toBeTruthy();
+    expect(screen.queryByText('Already claimed')).toBeNull();
   });
   it('used link signed in, redeem throws: retryable error, never Link not working, retry reaches the area', async () => {
     api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
