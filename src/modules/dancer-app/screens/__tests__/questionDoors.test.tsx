@@ -237,15 +237,15 @@ describe('sent here at sign-in', () => {
   it('Back on the first one goes on to the page too', async () => {
     const r = start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=signin', 'optional');
     await screen.findByText('Extra 1 of 2');
-    await tap('Back');
+    fireEvent.click(screen.getByRole('button', { name: /Back$/ }));
     await at(r, '/account/my-tickets');
   });
   it('a failed save: the typed answer stays and it says so', async () => {
     start('/app/welcome?returnTo=%2Faccount%2Fmy-tickets&ask=signin', 'optional');
     fireEvent.change(await screen.findByLabelText('Say a little about you'), { target: { value: 'I love Sensual' } });
     rpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
-    await tap('Continue');
-    expect((await screen.findByRole('alert')).textContent).toBe('We could not save that. Check your connection and try again.');
+    await tap('Next');
+    expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Check your connection and try again.');
     expect((screen.getByLabelText('Say a little about you') as HTMLTextAreaElement).value).toBe('I love Sensual');
   });
 });
