@@ -1,6 +1,6 @@
 // The joining screens: one thing per screen, one orange button. Props only, nothing here reads or saves.
 import type { ReactNode } from 'react';
-import { Chips, JoinBox, JoinErr, JoinGo, JoinQuiet, JoinWait, TeachJoinShell, Tick } from './TeachJoinShell';
+import { Chips, JoinBox, JoinErr, JoinGo, JoinQuiet, JoinWait, TeachJoinShell, Tick, useGoBack } from './TeachJoinShell';
 import type { Found } from './Journey';
 
 export const MessageUs = ({ href }: { href: string }) => (
@@ -131,7 +131,7 @@ export const Finished = ({ name, photo, onContinue }: { name: string; photo?: st
 );
 export const PageOff = ({ line = 'Your teacher page is switched off, so this was not saved.', help, onDone }: { line?: string; help: string; onDone: () => void }) => (
   <TeachJoinShell
-    bar="Not saved" big={line} line="Message us and we will help."
+    bar="Not saved" onBack={useGoBack()} big={line} line="Message us and we will help."
     foot={<><a className="tj-go" href={help} target="_blank" rel="noopener noreferrer">Message us<span className="sr-only"> (opens WhatsApp in a new tab)</span></a><JoinQuiet onClick={onDone}>Done</JoinQuiet></>}
   />
 );

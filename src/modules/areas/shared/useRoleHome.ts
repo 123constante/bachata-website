@@ -18,7 +18,7 @@ import { answerDoYou, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, REAL_
 import { roleErrorMessage } from './errorCopy';
 import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey } from './areaApi';
 import { blockedCode, type BlockedPaths } from './BlockedState';
-import { countDates, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
+import { countDates, djNeedOf, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
 import { HELP_MESSAGE } from './detailsRows';
 import { groupLineup } from './LineupList';
 import type { Role } from './look/words';
@@ -142,8 +142,8 @@ export function useRoleHome(
   const shownName = name ?? noName(role);
   const shownPhoto = typeof photo === 'string' && photo !== '' ? photo : undefined;
   const hiddenWhy = hiddenWhyOf(role, row?.active === true, dancer.data);
+  const djNeed = djNeedOf(role, mine);
   const gigsState = readState(lineup);
-
   return {
     home: {
       role,
@@ -154,7 +154,7 @@ export function useRoleHome(
       hiddenWhy,
       measure: measured,
       detailsFailed: !mine || !dancer.data,
-      djNamed: typeof mine?.dj_name === 'string' && mine.dj_name.trim() !== '',
+      djNeed,
       gigs,
       gigsState,
       dates: countDates(gigs),
@@ -191,7 +191,7 @@ export function useRoleHome(
       name: shownName,
       photo: shownPhoto,
       pageLive: dancer.data && mine ? pageLive : null,
-      hiddenWhy,
+      djNeed,
       hasPhoto: !!dancer.data?.avatar_url,
       hasCity: !!dancer.data?.based_city_id,
       address: address.replace(/^https?:\/\//, ''),

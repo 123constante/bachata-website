@@ -62,7 +62,7 @@ function mount(ui: ReactElement) {
 describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty state with ONE main action', () => {
   it.each([
     ['teacher', <TeacherAreaPage />, 'All my details'],
-    ['dj', <DjAreaPage />, 'Finish your page'],
+    ['dj', <DjAreaPage />, 'Add my DJ name'],
   ] as [string, ReactElement, string][])('%s', async (role, ui, action) => {
     if (role === 'dj') {
       // A DJ chosen at sign-up and not saved: the wizard already lists the DJ steps from the intent.

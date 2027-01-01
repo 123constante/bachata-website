@@ -11,6 +11,8 @@
 .tj-page.tj-under { min-height: calc(100vh - 106px); min-height: calc(100svh - 106px); }
 .tj-page.tj-under-one { min-height: calc(100vh - 60px); min-height: calc(100svh - 60px); }
 .tj p, .tj h1, .tj h2 { margin: 0; font-family: inherit; color: inherit; }
+/* The site's own "p" rule (index.css) sets a smaller rem size and a narrow width on every paragraph. */
+.tj p { max-width: none; font-size: inherit; line-height: inherit; }
 .tj *, .tj *::before { box-sizing: border-box; }
 .tj .tj-bar { display: flex; align-items: center; gap: 10px; min-height: 48px; }
 .tj .tj-bar h1 { flex: 1; min-width: 0; font-size: 22px; line-height: 30.8px; font-weight: 800; letter-spacing: normal; }
@@ -51,6 +53,9 @@
 .tj .tj-row > span { flex: 1; min-width: 0; }
 .tj .tj-row small { display: block; font-size: 13px; line-height: 18px; }
 .tj .tj-row > i { padding-right: 8px; font-style: normal; font-size: 20px; color: #6b645b; }
+.tj .tj-list { max-height: 45vh; min-height: 168px; overflow-y: auto; overscroll-behavior: contain; }
+.tj .tj-row[aria-checked="true"] { color: #b3200f; }
+.tj .tj-row[aria-checked="true"]::after { content: "\2713"; padding-right: 8px; }
 .tj .tj-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .tj .tj-chip { display: inline-flex; align-items: center; max-width: 100%; min-height: 44px; margin: 0; padding: 4px 14px; border: 1.5px solid #151311; border-radius: 999px; background: #fffaf0; color: #151311; font-family: inherit; font-size: 15px; line-height: 21px; font-weight: 600; text-align: left; cursor: pointer; }
 .tj span.tj-chip { cursor: default; }
@@ -59,4 +64,8 @@
 .tj .teach-link::before { content: ""; position: absolute; inset: -14px -4px; }
 .tj button:focus-visible, .tj a:focus-visible, .tj .tj-f:focus-visible { outline: 3px solid #6a36b8; outline-offset: 2px; }
 /* Photo: before one is picked the drawn ring says it all; the uploader only adds what went wrong. */
-.tj .tj-photo-idle [data-testid="face-uploader"] > :not([role]) { display: none; }
+.tj .tj-photo-idle [data-testid="face-uploader"] > :not([role]) { display: none !important; } /* its parts carry inline display */
+/* The code proof (EmailCodeProof): the words, what went wrong, then its button at the bottom. */
+.tj [data-testid="email-code-proof"] { display: flex; flex: 1; flex-direction: column; gap: 16px; }
+.tj [data-testid="email-code-proof"] > .tj-err { order: 1; }
+.tj [data-testid="email-code-proof"] > .tj-go, .tj [data-testid="email-code-proof"] > div { order: 2; margin-top: auto; }

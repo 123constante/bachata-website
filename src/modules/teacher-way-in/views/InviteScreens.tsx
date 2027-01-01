@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
 import { useIsSetupScreen } from '@/lib/focusMode';
 import { USED_SIGNED_OUT } from '@/modules/organiser/shared/singleUseLink';
 import { MessageUs } from './JoinScreens';
-import { JoinGo, JoinQuiet, JoinWait, TeachJoinShell, Tick } from './TeachJoinShell';
+import { JoinGo, JoinQuiet, JoinWait, TeachJoinShell, Tick, useGoBack } from './TeachJoinShell';
 
 const help = <MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />;
 const CALENDAR = <JoinGo to="/">Go to Bachata Calendar</JoinGo>;
@@ -26,7 +26,7 @@ export const InviteEmail = ({ authHref, busy, onBack, ...door }: Omit<ComponentP
 
 export const InviteWait = () => <TeachJoinShell><JoinWait /></TeachJoinShell>;
 export const InviteBroke = ({ onAgain }: { onAgain: () => void }) => (
-  <TeachJoinShell big="Something went wrong" line="Check your signal and try again." foot={<><JoinGo onClick={onAgain}>Try again</JoinGo>{help}</>} />
+  <TeachJoinShell onBack={useGoBack()} big="Something went wrong" line="Check your signal and try again." foot={<><JoinGo onClick={onAgain}>Try again</JoinGo>{help}</>} />
 );
 /** line = who can send a new one. */
 export const LinkDead = ({ line }: { line: string }) => <TeachJoinShell bar="Link not working" big={<>This link doesn&rsquo;t work any more</>} line={line} foot={CALENDAR} />;

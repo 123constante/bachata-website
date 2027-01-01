@@ -20,10 +20,9 @@ import type { DancerDelta, MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
 import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
-import { clearPosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
-import { PosterLead, PosterPartner, PosterYears } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import { clearPosterDraft, readPosterDraft, writePosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
 import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
-import { MoreQuestions, type Choice } from '@/modules/setup-profile/MoreQuestions';
+import type { Choice } from '@/modules/setup-profile/MoreQuestions';
 import { WORDS, loadOptions } from '@/modules/setup-profile/moreQuestionData';
 import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/profileFinishApi';
 import { ensureTeachingRole, searchUnclaimedTeachers } from './api';
@@ -36,13 +35,12 @@ import { TEACH_PATH, teachYouHref, teacherPageKey } from './paths';
 import { askedExtras, keepStyles, keptStyles, markExtra } from './phoneMemory';
 import { ASK_WAYS, askHref } from './privateAsk';
 import { YEARS_PROBLEM, nameDelta, parseTeachYears, savedYears } from './questionsState';
-import { Loading, NoAnswer, Poster, Problem, faultOf, flip, type Entry, type Fault } from './questionsParts';
+import { Loading, NoAnswer, Problem, faultOf, flip, type Entry, type Fault } from './questionsParts';
 import { readMissingV3, saveTeacherLessons } from './teacherDancerApi';
 import { keepTeachState, readTeachState } from './teachState';
 import { TeachCity, TeachPhoto } from './views/CityAndPhoto';
 import { Finished, MessageUs, NotATeacher, PageOff, TeachName, TeachStyles } from './views/JoinScreens';
-import { TeachYears } from './views/Journey';
-import { PartnerIdeal } from './views/PartnerIdeal';
+import { TeachCountry, TeachDanced, TeachIdealPartner, TeachLead, TeachPartner, TeachWhatsapp, TeachYears } from './views/JoinQuestions';
 import { refusalLine } from './words';
 
 /** The answer itself is refused: say why, no "Try again". */
@@ -391,12 +389,13 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   }
 
   const n = counterOf(step!, j);
-  const card = { busy, error: fault?.text ?? null, plain: fault?.plain };
+
   /** For the teacher screens: a refused answer in their own error line, a failed save with "Try again". */
   const shell = { n, busy, onBack: back };
   const failed = { fault, busy };
   const change = (p: Partial<JourneyAnswers>) => { if (fault) setFault(null); keep(p); };
-  const again = fault && !fault.plain ? <button type="button" className="q" style={{ minHeight: 44, width: '100%' }} disabled={busy} onClick={() => go()}>Try again</button> : null;
+  /** A failed save also offers "Message us". */
+  const trouble = (next: () => void) => <><Problem {...failed} again={next} />{fault && !fault.plain ? HELP : null}</>;
   switch (step) {
     case 'name': {
       const typed = j.name ?? name;
@@ -427,45 +426,37 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       const onNext = () => { sayingNo.current = false; return picked.length ? go() : refuse('Tick at least one style.'); };
       return <TeachStyles {...shell} extra={<Problem {...failed} again={() => (sayingNo.current ? decline() : onNext())} />} groups={styleGroups([])} also={ALSO_CALLED} picked={picked} onToggle={(v) => { const styles = flip(picked, v); change({ styles }); keepStyles(uid, styles); }} onNo={mayDecline ? decline : undefined} onNext={onNext} />;
     }
-    case 'lead':
-      return <Poster n={n} onBack={back}><PosterLead {...card} profile={profile} draftUser={uid} onSubmit={(d) => go({ dancer: d, done: () => clearPosterDraft(uid, 'lead') })} /></Poster>;
+    case 'lead': {
+      const lead = readPosterDraft(uid, 'lead', profile.dance_role) ?? profile.dance_role;
+      const onNext = () => (lead ? go({ dancer: { dance_role: lead }, done: () => clearPosterDraft(uid, 'lead') }) : refuse('Pick Leader, Follower or Both to continue.'));
+      return <TeachLead {...shell} extra={trouble(onNext)} value={lead} onPick={(r) => { writePosterDraft(uid, 'lead', r, profile.dance_role); change({}); }} onNext={onNext} />;
+    }
     case 'nation': {
       const picked = j.nation ?? profile.nationality;
-      return (
-        <MoreQuestions
-          step="nationality" {...WORDS.nationality} count={`${n} of 9`} options={countries.options} loading={countries.loading} onReload={countries.onReload} mark={countries.mark}
-          picked={picked ? [picked] : []} onPick={(id) => change({ nation: id })} below={again} saving={busy} error={fault?.text} onBack={back} onContinue={() => go()}
-        />
-      );
+      const { title, lead: line, reason } = WORDS.nationality;
+      const onNext = () => (picked ? go() : refuse(reason));
+      return <TeachCountry {...shell} {...countries} title={title} line={line} extra={trouble(onNext)} picked={picked} onPick={(id) => change({ nation: id })} onNext={onNext} />;
     }
     case 'dyears': {
       const year = j.dyear ?? validStartYear(profile.dance_started_year);
-      return <Poster n={n} onBack={back}><PosterYears {...card} year={j.notDancing ? null : year} onPick={(y) => change({ dyear: y, notDancing: false })} notYet={!!j.notDancing} onNotYet={() => change({ notDancing: true })} onContinue={() => go({ dancer: year === null || j.notDancing ? {} : { dance_started_year: year } })} /></Poster>;
+      const onNext = () => (j.notDancing ? go({ dancer: {} }) : year === null ? refuse('Pick one to continue.') : go({ dancer: { dance_started_year: year } }));
+      return <TeachDanced {...shell} extra={trouble(onNext)} year={year} notYet={!!j.notDancing} onPick={(y) => change({ dyear: y, notDancing: false })} onNotYet={() => change({ notDancing: true })} onNext={onNext} />;
     }
     case 'partner': {
       const partner = j.partner ?? partnerPosterBase(profile);
-      return <Poster n={n} onBack={back}><PosterPartner {...card} answer={partner.answer} onAnswer={(a) => change({ partner: { ...partner, answer: a } })} onContinue={() => { keep({ partner }); go(); }} /></Poster>;
+      const onNext = () => { if (!partner.answer) return refuse('Pick one to continue.'); keep({ partner }); go(); };
+      return <TeachPartner {...shell} extra={trouble(onNext)} answer={partner.answer} onAnswer={(a) => change({ partner: { ...partner, answer: a } })} onNext={onNext} />;
     }
     case 'wa': {
       const wa = j.wa ?? profile.whatsapp ?? '';
       const insta = j.insta ?? profile.instagram ?? '';
-      const onContinue = () => {
+      const onNext = () => {
         if (!askHref('whatsapp', wa)) return refuse(ASK_WAYS[0].bad);
         // A name saved before is not judged again; a typed one is.
         if (j.insta !== undefined && insta.trim() && !askHref('instagram', insta)) return refuse(ASK_WAYS[1].bad);
         go();
       };
-      return (
-        <MoreQuestions
-          step="whatsapp" {...WORDS.whatsapp} lead="Students see this number on your page." count={`${n} of 9`} text={wa} onText={(v) => change({ wa: v })} saving={busy} error={fault?.text} onBack={back} onContinue={onContinue}
-          below={<>
-            <p style={{ margin: '14px 0 8px', fontSize: 15, lineHeight: '21px', fontWeight: 700, color: '#151311' }}>Instagram (optional)</p>
-            <input className="f" type="text" autoCapitalize="none" autoComplete="off" aria-label="Instagram name (optional)" placeholder="@yourname" value={insta} onChange={(e) => change({ insta: e.target.value })} />
-            <p style={{ margin: '8px 0 0', fontSize: 13, lineHeight: '18px', color: '#6b645b' }}>Students see it on your page.</p>
-            {again}
-          </>}
-        />
-      );
+      return <TeachWhatsapp {...shell} title={WORDS.whatsapp.title} extra={trouble(onNext)} whatsapp={wa} instagram={insta} onWhatsapp={(v) => change({ wa: v })} onInstagram={(v) => change({ insta: v })} onNext={onNext} />;
     }
     case 'years': {
       const typed = j.years ?? savedYears(details);
@@ -479,7 +470,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       return <LessonStep step={step} j={j} details={details} contacts={profile} {...shell} fault={fault} onChange={change} onRefuse={refuse} onSave={() => go()} onSkip={() => go({ skip: true, after: 'p3' })} />;
     case 'psheet': {
       const partner = j.partner ?? partnerPosterBase(profile);
-      return <PartnerIdeal {...shell} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
+      return <TeachIdealPartner {...shell} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
     }
     default:
       return (

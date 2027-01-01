@@ -13,6 +13,8 @@ export type HomeMain = 'finish' | 'tell' | 'needed' | 'page' | 'wait';
 
 /** Why the page is hidden: the photo or city is missing, the role was chosen but its details are not saved yet, or both. */
 export type HiddenWhy = 'photo' | 'role' | 'both';
+/** What a DJ page misses first. null = both are saved (or not a DJ); undefined = the details are not read, so nothing is said. */
+export type DjNeed = 'dj-name' | 'music' | null | undefined;
 
 /** What the states that stand in for a whole screen need. */
 export interface AreaGateProps {
@@ -37,8 +39,8 @@ export interface TeacherHomeProps extends AreaGateProps {
   measure: { filled: number; total: number };
   /** true = the details did not load. */
   detailsFailed?: boolean;
-  /** DJ only: a DJ name is saved. */
-  djNamed?: boolean;
+  /** DJ only: what the page misses first. */
+  djNeed?: DjNeed;
   gigs: Gig[];
   gigsState: 'ready' | 'loading' | 'error';
   /** How many dates in all (the My classes door). */
@@ -52,6 +54,12 @@ export interface TeacherHomeProps extends AreaGateProps {
   onClasses: () => void;
   onOpenGig: (g: Gig) => void;
 }
+
+/** A DJ page is switched on by saving a DJ detail (save_my_role_v1), never by the photo or the city. */
+export const DJ_NEED = {
+  'dj-name': { what: 'your DJ name', button: 'Add my DJ name' },
+  music: { what: 'the music you play', button: 'Add my music' },
+} as const;
 
 const areaWord = (role: TeachRole) => (role === 'dj' ? 'DJ' : 'teacher');
 const listTitle = (role: TeachRole) => (role === 'dj' ? 'My events' : 'My classes');
@@ -129,9 +137,11 @@ export function TeacherHome(p: TeacherHomeProps) {
   const next = p.gigs[0];
   const later = p.gigs.find((g) => g.hasPage);
   const noDetails = p.pageLive === null || !!p.detailsFailed;
-  const finish = p.main === 'finish';
+  // A DJ whose details did not load: no advice, only Try again.
+  const finish = p.main === 'finish' && !(dj && p.djNeed === undefined);
+  const need = p.djNeed ? DJ_NEED[p.djNeed] : null;
   // A teacher with no photo or city: All my details. Only the role unsaved: saving the city again shows the page.
-  // A DJ page is shown by a DJ detail, never by the city: the list says which.
+  // A DJ: the detail that is missing. Nothing missing: the role itself is off, which only we can see.
   const needsPhoto = finish && !dj && p.hiddenWhy !== 'role';
   const tellQuiet = later ? <Quiet center onClick={p.onTell} testid="tell-quiet">{w.tell}</Quiet> : null;
 
@@ -146,9 +156,10 @@ export function TeacherHome(p: TeacherHomeProps) {
       <>
         <div data-testid="hidden-line">
           <h1 className="th3-big th3-left">Your page is hidden.</h1>
-          <p className="th3-line th3-under">{needsPhoto ? `Add your photo and city, so ${w.people} can find you.` : `Check your city and save it again, so ${w.people} can find you.`}</p>
+          <p className="th3-line th3-under">{needsPhoto ? `Add your photo and city, so ${w.people} can find you.` : need ? `Add ${need.what}, so ${w.people} can find you.` : dj ? 'Change one DJ detail and save it. Still hidden? Message us.' : `Check your city and save it again, so ${w.people} can find you.`}</p>
         </div>
-        <Go onClick={needsPhoto || dj ? p.onDetails : () => p.onRow('city')} testid="main">{needsPhoto ? 'All my details' : 'Finish your page'}</Go>
+        <Go onClick={p.djNeed ? () => p.onRow(p.djNeed!) : needsPhoto || dj ? p.onDetails : () => p.onRow('city')} testid="main">{need ? need.button : needsPhoto ? 'All my details' : 'Finish your page'}</Go>
+        {dj && !need ? <Quiet center onClick={p.onMessage}>Message us</Quiet> : null}
         {tellQuiet}
       </>
     );
@@ -199,11 +210,11 @@ export function TeacherHome(p: TeacherHomeProps) {
     // The button on this screen already shares the page.
     if (!next.hasPage) shareDoor = false;
   } else if (p.main === 'needed') {
-    const title = !dj ? 'Add the styles you teach' : p.djNamed ? 'Add the music you play' : 'Add your DJ name and music';
+    const title = !dj ? 'Add the styles you teach' : p.djNeed === 'music' ? 'Add the music you play' : 'Add your DJ name and music';
     body = (
       <>
         <Hero ring={dj ? <>&#127911;</> : <>&#128131;</>} title={title} line={dj ? 'So organisers can book you.' : 'So students know what you teach.'} />
-        <Go onClick={() => p.onRow(!dj ? 'styles' : p.djNamed ? 'music' : 'dj-name')} testid="main">{!dj ? 'Add my styles' : p.djNamed ? 'Add my music' : 'Add my DJ name'}</Go>
+        <Go onClick={() => p.onRow(p.djNeed ?? (dj ? 'dj-name' : 'styles'))} testid="main">{need ? need.button : dj ? 'Add my DJ name' : 'Add my styles'}</Go>
       </>
     );
   } else {

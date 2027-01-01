@@ -59,6 +59,7 @@ describe('TeacherClaimPage', () => {
     mount();
     const again = await screen.findByRole('button', { name: 'Try again' });
     expect(screen.queryByText('This link doesn’t work any more')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     peekError = null;
     fireEvent.click(again);
     expect(await screen.findByText('Hi Ana')).toBeTruthy();

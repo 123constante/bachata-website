@@ -37,7 +37,8 @@ import { TeacherDancerJourney } from './TeacherDancerJourney';
 import { keepTeachState, readTeachState } from './teachState';
 import { TeachCity, TeachPhoto } from './views/CityAndPhoto';
 import { Finished, MessageUs, PageOff, TeachName } from './views/JoinScreens';
-import { TeachList, TeachYears } from './views/Journey';
+import { TeachList } from './views/Journey';
+import { TeachYears } from './views/JoinQuestions';
 import { ALSO_CALLED, styleGroups } from '@/modules/areas/shared/teachingStyles';
 import { refusalLine } from './words';
 

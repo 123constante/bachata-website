@@ -24,12 +24,19 @@ export interface TeacherDetailsProps {
   /** What a hidden page needs, said above the photo and city. */
   hiddenLine: string;
   saved: boolean;
+  /** Their letters stand in the ring. null = not known. */
+  name: string | null;
   measure: { filled: number; total: number; line: string };
   groups: readonly (readonly MenuRow[])[];
   email: string | null;
   onBack: () => void;
   wait: WaitProps | null;
 }
+
+const initials = (name: string | null) => {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return [words[0], words.length > 1 ? words[words.length - 1] : undefined].map((w) => (w ? [...w][0].toUpperCase() : '')).join('');
+};
 
 export function TeacherDetails(p: TeacherDetailsProps) {
   const tag = p.wait || p.pageLive === null ? null : p.pageLive ? <Tag tone="ok">Live</Tag> : <Tag tone="warn">Hidden</Tag>;
@@ -39,7 +46,7 @@ export function TeacherDetails(p: TeacherDetailsProps) {
       {p.wait ? <DetailsWait {...p.wait} /> : (
         <>
           {p.saved ? <p role="status" className="te-center"><Tag tone="ok">Saved</Tag></p> : null}
-          <div className="te-meter"><Ring filled={p.measure.filled} total={p.measure.total} size={44} /><p className="te-line" data-testid="measure">{p.measure.line}</p></div>
+          <div className="te-meter"><Ring filled={p.measure.filled} total={p.measure.total} size={44}><span className="te-initials" aria-hidden="true" data-testid="initials">{initials(p.name)}</span></Ring><p className="te-line" data-testid="measure">{p.measure.line}</p></div>
           {p.pageLive === false ? <p className="te-lab" data-testid="hidden-line">{p.hiddenLine}</p> : null}
           {p.groups.map((rows) => <Menu key={rows[0].key} rows={rows} />)}
           {p.email ? <p className="te-line">Email: <span data-testid="account-email">{p.email}</span><br />The email you sign in with. It is never shown on your page.</p> : null}
@@ -79,11 +86,12 @@ function ListField({ f, value, onChange, held, onTyped }: { f: Field; value: str
           {value.map((x) => <span key={x} className="th-item">{x}<button type="button" aria-label={`Remove ${x}`} onClick={() => onChange(value.filter((y) => y !== x))}><X size={16} aria-hidden="true" /></button></span>)}
         </div>
       ) : null}
+      {f.picks ? <div className="th-chips" style={{ marginBottom: 16 }}>{f.picks.filter((x) => !value.includes(x)).map((x) => <button key={x} type="button" className="th-chip" onClick={() => add(x)}><Plus size={16} aria-hidden="true" />{x}</button>)}</div> : null}
+      <label className="te-label" htmlFor={`f-${f.key}`}>{f.label}</label>
       <div className="th-addrow">
-        <input className="th-input" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(typed); } }} aria-label={f.label} data-testid={`in-${f.key}`} />
+        <input id={`f-${f.key}`} className="th-input" placeholder="Add your own" value={typed} onChange={(e) => setTyped(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(typed); } }} data-testid={`in-${f.key}`} />
         <button type="button" className="th-add" disabled={!typed.trim()} onClick={() => add(typed)}>Add</button>
       </div>
-      {f.picks ? <div className="th-chips" style={{ marginTop: 10 }}>{f.picks.filter((x) => !value.includes(x)).map((x) => <button key={x} type="button" className="th-chip" onClick={() => add(x)}><Plus size={16} aria-hidden="true" />{x}</button>)}</div> : null}
       {why ? <p className="th-err" role="alert">{why}</p> : null}
     </div>
   );

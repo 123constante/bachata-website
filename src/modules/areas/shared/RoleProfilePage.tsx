@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { CityPicker } from '@/components/ui/city-picker';
+
 import { useAuth } from '@/hooks/useAuth';
 import { buildSignInHref, sanitizeReturnTo } from '@/lib/authRouting';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
@@ -16,6 +16,7 @@ import { RoleAreaFrame } from './RoleAreaFrame';
 import { LessonRows } from './screens/LessonRows';
 import { RowEditor, saveWords } from './screens/RowEditor';
 import { DetailControl, DetailsWait, TeacherDetails, type WaitProps } from './screens/TeacherDetails';
+import { CityRow } from './screens/CityRow';
 import { PHOTO_LINE, PHOTO_TITLE, YourPhoto } from './screens/YourPhoto';
 import { useLessonsRow } from './useLessonsRow';
 import { useRoleDetailsForm } from './useRoleDetailsForm';
@@ -115,6 +116,7 @@ function RoleDetailsPage({ role, areaPath, blocked, row }: RoleProfilePageProps 
           pageLive={form.measure.pageLive}
           hiddenLine={role === 'dj' ? 'Add one DJ detail, such as your DJ name, to show your page' : has('photo') && has('city') ? 'Check your city and save to show your page' : 'Needed before your page is live'}
           saved={justSaved}
+          name={form.name ?? null}
           measure={{ ...form.measure, line: mainLine(form.measure) }}
           groups={ROW_GROUPS[role].map((rows) => rows.map((r) => {
             const { text, need } = rowValue(r, role, form.draft, more);
@@ -155,9 +157,7 @@ function RoleDetailsPage({ role, areaPath, blocked, row }: RoleProfilePageProps 
     if (row === 'city') {
       return (
         <div className="th-field">
-          <p className="te-label">Choose your city</p>
-          <CityPicker anyCity value={text('city') || undefined} onChange={(id) => form.change('city', id)} aria-label="Your city" placeholder="Start typing your city" className="th-input" />
-          <p className="te-small" style={{ marginTop: 6 }}>Type your city, then pick it from the list.</p>
+          <CityRow value={text('city')} savedName={form.dirty ? null : form.cityName} onChange={(id) => form.change('city', id)} />
           <p className="te-line" style={{ marginTop: 10 }}>{ROW.city.help}</p>
           {form.errors.city ? <p className="te-err" role="alert" id="err-city" data-testid="err-city">{form.errors.city}</p> : null}
           <a className="th-quiet" href={dancerMessageUsUrl(ADD_CITY_MESSAGE)} target="_blank" rel="noreferrer">Cannot find your city? Message us</a>

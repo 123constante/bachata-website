@@ -1,5 +1,5 @@
-// The teacher way in, the parts kept in the live sign-up look: the home popup, years teaching, and the tick list the
-// dancer questions use too (setup-profile/MoreQuestionsFlow). The joining screens are in JoinScreens.
+// The teacher way in, the parts kept in the live sign-up look: the home popup, and the tick list the
+// dancer questions use too (setup-profile/MoreQuestionsFlow). The joining screens are in JoinScreens and JoinQuestions.
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { PosterFrame } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
@@ -22,12 +22,7 @@ export const Go = ({ onClick, disabled, children }: { onClick?: () => void; disa
 export const Quiet = ({ onClick, disabled, children }: { onClick?: () => void; disabled?: boolean; children: ReactNode }) => (
   <button type="button" className="poster-signup-q" disabled={disabled} onClick={onClick}>{children}</button>
 );
-const Box = ({ label, value, onChange, ...rest }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string }) => (
-  <label style={{ display: 'block', marginBottom: 12 }}>
-    <span style={{ display: 'block', fontSize: 13, marginBottom: 6 }}>{label}</span>
-    <input className="poster-signup-f" value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
-  </label>
-);
+
 export const Note = ({ children }: { children: ReactNode }) => <p className="poster-signup-err" role="alert">{children}</p>;
 
 /** S1: a popup over the live home page, in the sign-up look. Closed = home as today. */
@@ -47,15 +42,6 @@ export const HomePopup = ({ onJoin, onTeach, onClose }: { onJoin: () => void; on
   </div>
 );
 
-/** S5 */
-export const TeachYears = ({ n, value, busy, extra, onChange, onNext, onSkip, onBack }: { n?: number | string; value: string; busy?: boolean; extra?: ReactNode; onChange: (v: string) => void; onNext: () => void; onSkip: () => void; onBack: () => void }) => (
-  <Shell n={n} onBack={onBack} title="How long have you taught?" line="Students see this on your page.">
-    <Box label="Years teaching" value={value} onChange={onChange} inputMode="numeric" />
-    {extra}
-    <Go onClick={onNext} disabled={busy}>Continue</Go>
-    <Quiet onClick={onSkip} disabled={busy}>Skip for now</Quiet>
-  </Shell>
-);
 
 /**
  * A tick list. Plain: one full row per option. With groups (the teaching styles): a small heading per group and

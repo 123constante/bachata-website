@@ -108,7 +108,7 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s',
     const main = await screen.findByTestId('main');
     if (!live) {
       expect(screen.queryByTestId('measure')).toBeNull();
-      expect(main.textContent).toMatch(/^(All my details|Finish your page)$/);
+      expect(main.textContent).toMatch(role === 'dj' ? /^(Add my DJ name|Add my music|Finish your page)$/ : /^(All my details|Finish your page)$/);
       return;
     }
     const line = (await screen.findByTestId('measure')).textContent!;

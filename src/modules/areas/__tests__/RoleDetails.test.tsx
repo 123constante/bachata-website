@@ -898,6 +898,15 @@ describe('photo and city', () => {
     await open('city');
     expect(screen.getByTestId('stub-city').getAttribute('data-any')).toBe('true');
   });
+  it('a saved city shows as picked; Change city opens the search', async () => {
+    dancer = { ...dancer, city_name: 'London' };
+    await open('city');
+    expect(screen.getByTestId('city-picked').textContent).toBe('London');
+    expect(screen.queryByTestId('stub-city')).toBeNull();
+    tap('Change city');
+    expect(screen.getByTestId('stub-city')).toBeTruthy();
+    expect(saveBtn().disabled).toBe(true);
+  });
   it('a city typed and not picked is not an answer, and the screen says to pick one; a picked one is saved', async () => {
     dancer = { ...dancer, based_city_id: null };
     await openList();

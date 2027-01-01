@@ -182,18 +182,45 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, left, name) => {
     answers.my_dancer_edit_v1 = ok(dancer);
     answers.my_lineup_appearances_v1 = ok([gig('a')]);
     const needsPhoto = role === 'teacher' && (!dancer.avatar_url || !dancer.based_city_id);
+    // The server switches a DJ page on when a DJ detail is saved (save_my_role_v1): the city never does.
+    if (role === 'dj') answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: { ...DETAILS.dj, dj_name: null, genres: [] } });
     mount();
-    expect((await main()).textContent).toBe(needsPhoto ? 'All my details' : 'Finish your page');
+    expect((await main()).textContent).toBe(role === 'dj' ? 'Add my DJ name' : needsPhoto ? 'All my details' : 'Finish your page');
     await screen.findByTestId('tell-quiet');
     expect(screen.getByTestId('hidden-line').textContent).toBe(needsPhoto
       ? `Your page is hidden.Add your photo and city, so ${w.people} can find you.`
-      : `Your page is hidden.Check your city and save it again, so ${w.people} can find you.`);
+      : `Your page is hidden.${role === 'dj' ? 'Add your DJ name' : 'Check your city and save it again'}, so ${w.people} can find you.`);
     expect(screen.queryByTestId('door-share')).toBeNull();
     expect(screen.queryByTestId('edit')).toBeNull();
     expect(screen.queryByTestId('door-classes') !== null).toBe(needsPhoto);
     fireEvent.click(await main());
-    // Saving the city again shows a teacher page; a DJ page needs a DJ detail, which the list names.
-    expect(await where()).toBe(needsPhoto || role === 'dj' ? `${at}/details` : `${at}/details/city`);
+    // Saving the city again shows a teacher page; a DJ page needs a DJ detail.
+    expect(await where()).toBe(role === 'dj' ? `${at}/details/dj-name` : needsPhoto ? `${at}/details` : `${at}/details/city`);
+  });
+
+  if (role === 'dj') it.each([
+    ['no DJ name', { dj_name: ' ', genres: ['Bachata'] }, 'Add your DJ name, so', 'Add my DJ name', 'details/dj-name', 'Add your DJ name first.'],
+    ['no music', { genres: [] }, 'Add the music you play, so', 'Add my music', 'details/music', 'Add the music you play first.'],
+    ['both there', {}, 'Change one DJ detail and save it. Still hidden? Message us.', 'Finish your page', 'details', 'Save your DJ details first.'],
+  ] as const)('hidden DJ page, %s: the words and the button name what is missing, never the city', async (_n, over, line, button, to, shareLine) => {
+    chosenNotSaved();
+    answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: { ...DETAILS.dj, ...over } });
+    mount(`${at}/share`);
+    expect((await screen.findByTestId('hidden-line')).textContent).toBe(`Your page is hidden. ${shareLine}`);
+    cleanup();
+    mount();
+    expect((await screen.findByTestId('hidden-line')).textContent).toContain(line);
+    expect(screen.getByTestId('hidden-line').textContent).not.toMatch(/city|students/);
+    expect((await main()).textContent).toBe(button);
+    fireEvent.click(await main());
+    expect(await where()).toBe(`${at}/${to}`);
+  });
+  if (role === 'dj') it('hidden DJ page whose details did not load: Try again, no advice', async () => {
+    chosenNotSaved();
+    answers.my_role_details_v1 = fail();
+    mount();
+    expect((await main()).textContent).toBe('Try again');
+    expect(screen.queryByTestId('hidden-line')).toBeNull();
   });
 
   it('hidden page: the step shows at once, before the line-ups', async () => {

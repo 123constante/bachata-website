@@ -374,6 +374,9 @@
 :where(.th) .th3-err { color: var(--bad); font-weight: 700; font-size: 14px; text-align: center; }
 :where(.th) .th3-address { user-select: all; -webkit-user-select: all; max-width: 100%; }
 :where(.th) .th3-tag { align-self: center; }
+/* A tag that is a <p> lost its padding to ".th p". */
+.th .th3-tag { padding: 3px 10px; }
+.th[data-look] .th3-door .th-ring-fill { stroke: var(--role); filter: none; }
 :where(.th) .th3-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 :where(.th) .th3-eye { font-size: 12px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: var(--role); }
 :where(.th) .th3-when { font-size: 56px; line-height: 56px; font-weight: 800; letter-spacing: -1.5px; }

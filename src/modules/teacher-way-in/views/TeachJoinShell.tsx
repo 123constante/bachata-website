@@ -1,8 +1,14 @@
 // The one frame of every joining screen (find yourself, the questions, the invites and the claim links): a title bar, one
 // big line, one main thing, and the buttons at the bottom. Props only. Drawn in docs/design/teacher-area-redraw/journey.html.
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './teachJoin.css';
+
+/** Back on a screen that is an end: the page before, or the calendar when the link was the first page opened. */
+export const useGoBack = () => {
+  const navigate = useNavigate();
+  return () => (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0 ? navigate(-1) : navigate('/'));
+};
 
 type ShellProps = {
   /** The title bar. Empty = the big line is the page's heading. */
@@ -63,7 +69,7 @@ export const JoinWait = ({ label = 'Loading' }: { label?: string }) => (
   <div className="tj-card" role="status" aria-label={label}><div className="tj-row" /><div className="tj-row" /><div className="tj-row" /></div>
 );
 
-export const JoinBox = ({ label, value, onChange, error, ...rest }: { label: string; value: string; onChange: (v: string) => void; error?: string | null; placeholder?: string; inputMode?: 'numeric' | 'email'; autoComplete?: string; maxLength?: number; onEnter?: () => void }) => {
+export const JoinBox = ({ label, value, onChange, error, ...rest }: { label: string; value: string; onChange: (v: string) => void; error?: string | null; placeholder?: string; inputMode?: 'numeric' | 'email' | 'tel'; autoComplete?: string; maxLength?: number; 'data-testid'?: string; onEnter?: () => void }) => {
   const { onEnter, ...box } = rest;
   return (
     <div>
