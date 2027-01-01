@@ -124,8 +124,3 @@ export function clearMistakes(patch: Readonly<Record<string, unknown>>): Record<
   };
 }
 
-/** The dancer profile is not finished, so the teacher page cannot open: the needed answers this form can mark. */
-export const missingNeeded = (p: Pick<FinishPerson, 'avatar_url' | 'based_city_id'>): Record<string, string> => ({
-  ...(p.avatar_url ? {} : { photo: MSG.photo_required.text }),
-  ...(p.based_city_id ? {} : { city: MSG.city_required.text }),
-});

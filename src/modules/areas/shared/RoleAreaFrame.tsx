@@ -32,6 +32,8 @@ export interface RoleAreaFrameProps {
   testId?: string;
   /** A screen one step in: the bar is Back and the screen's name, nothing else. */
   back?: { title: string; onBack: () => void };
+  /** area = the calendar link, bell and Switch pill. site = the calendar link by name and the bell. none = the screen's own Back is the way out. */
+  bar?: 'area' | 'site' | 'none';
 }
 
 /**
@@ -64,7 +66,7 @@ function PlainDancerBar({ bell, switcher }: { bell: ReactNode; switcher: ReactNo
  * and the "Discard changes?" sheet every way out of an unsaved form goes through. The site header is off on these paths
  * (isRoleAreaPath in AppChrome); the site footer stays below. Other areas pages keep AreaFrame.
  */
-export function RoleAreaFrame({ role, children, testId, back }: RoleAreaFrameProps) {
+export function RoleAreaFrame({ role, children, testId, back, bar = 'area' }: RoleAreaFrameProps) {
   const { user } = useAuth();
   const signedIn = Boolean(user && !user.is_anonymous);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -106,7 +108,13 @@ export function RoleAreaFrame({ role, children, testId, back }: RoleAreaFramePro
 
   const page = (
     <div className="th" data-look="pale" data-role={role} data-testid={role === 'dancer' ? undefined : testId}>
-      {role === 'dancer' ? null : (
+      {role !== 'dancer' && bar === 'site' ? (
+        <header className="te-topbar" data-testid="area-bar">
+          <GuardedLink to="/" className="te-site" data-testid="site-home-link"><Calendar size={18} aria-hidden="true" />Bachata Calendar</GuardedLink>
+          {bell}
+        </header>
+      ) : null}
+      {role === 'dancer' || bar !== 'area' ? null : (
         <header className="th-bar" data-testid="area-bar">
           {back ? (
             <div className="th-bar-in">

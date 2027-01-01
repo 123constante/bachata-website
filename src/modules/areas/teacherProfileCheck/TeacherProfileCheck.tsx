@@ -1,46 +1,51 @@
-// Teacher onboarding S2b: the profile check INSIDE the teacher area.
-// No redirect, no Skip. Saved with the
-// one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
+// The profile check INSIDE the teacher area: only the missing things, one per screen, one save at the end.
+// No redirect, no Skip. Saved with the one self-serve write path (lib/saveMyDancerProfile), only the fields that were missing.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { CityPicker } from '@/components/ui/city-picker';
-import { AvatarUpload } from '@/components/profile/AvatarUpload';
-import { DanceRolePicker } from '@/components/profile/DanceRolePicker';
+import { useAuth } from '@/hooks/useAuth';
 import type { DanceRoleValue } from '@/lib/auth-otp-routing';
 import { ADD_CITY_MESSAGE, PROFILE_HELP_MESSAGE, TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
-import {
-  PROFILE_FIELDS, finishScreenNotice, type ProfileField,
-} from '@/lib/profileCompletion';
+import { finishScreenNotice, type ProfileField } from '@/lib/profileCompletion';
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from '@/lib/saveMyDancerProfile';
 import { useProfileCompletion } from '@/hooks/useProfileCompletion';
-import { isRoleAreaPath } from '@/lib/areaPaths';
+import { AREA_PATHS, isRoleAreaPath } from '@/lib/areaPaths';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { cleanFirstName, firstNameProblem } from '@/modules/dancer-app/firstNameRule';
+import { loadEmberFont } from '@/modules/organiser/ui';
 import { useSetupScreen } from '@/lib/focusMode';
 import SetupPromptCard from '@/modules/setup-profile/SetupPromptCard';
+import { Go, Quiet } from '../shared/look/parts';
 import { RoleAreaWait } from '../shared/RoleAreaWait';
+import { readRowDraft, writeRowDraft } from '../shared/rowDraft';
+import { Bar, Chips } from '../shared/screens/RowEditor';
+import { PHOTO_LINE, PHOTO_TITLE, YourPhoto } from '../shared/screens/YourPhoto';
+import '../shared/look/teacherArea.css';
+import '../shared/look/editDetails.css';
 import { ensureMyTeachingRole, type TeachingRoleStatus } from './ensureMyTeachingRole';
 // Same reset the dancer gate uses; inlined so this area never imports the dancer-app module (isolation rule c).
 const resetDancerGate = (client: QueryClient): void => {
   void client.resetQueries({ queryKey: ['profile-completion'] });
 };
 
-const NEW_TEACHER_NOTE = 'Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.';
-// One missing field: the note names it (F4). Keyed by the real `missing` entry, so it can never say "photo" for a city.
-const EXISTING_TEACHER_ASK: Record<ProfileField, string> = {
-  avatar_url: 'Add your photo',
-  based_city_id: 'Add your city',
-  first_name: 'Add your first name',
-  dance_role: 'Choose your role',
-};
-const existingTeacherNote = (field: ProfileField): string => `One thing is missing. ${EXISTING_TEACHER_ASK[field]} to keep using your teacher area.`;
 const SAVE_ERROR = 'We could not save. Your answers are kept. Try again.';
-const LABEL: Record<ProfileField, string> = { first_name: 'First name', based_city_id: 'City', dance_role: 'Role', avatar_url: 'Photo' };
-const PILL = 'min-h-[44px] w-full rounded-full text-sm font-semibold';
+const TITLE = 'Your profile';
+/** The order the things are asked in. */
+const ORDER: readonly ProfileField[] = ['first_name', 'avatar_url', 'based_city_id', 'dance_role'];
+const QUESTION: Record<ProfileField, string> = {
+  first_name: 'What is your first name?',
+  avatar_url: PHOTO_TITLE,
+  based_city_id: 'Which city are you in?',
+  dance_role: 'What do you dance?',
+};
+const ROLES: readonly { value: DanceRoleValue; label: string }[] = [
+  { value: 'Leader', label: 'Leader' }, { value: 'Follower', label: 'Follower' }, { value: 'Lead and Follow', label: 'Both' },
+];
+/** Which thing is asked now (?check=), so the phone's Back and a reload stay in the check. */
+const STEP_PARAM = 'check';
+const DRAFT_SLOT = 'check';
 
 type Answers = { first_name: string; based_city_id: string; dance_role: DanceRoleValue | ''; avatar_url: string };
 const EMPTY: Answers = { first_name: '', based_city_id: '', dance_role: '', avatar_url: '' };
@@ -53,23 +58,34 @@ const fetchStoredFirstName = async (profileId: string): Promise<string> => {
   return data?.first_name ?? '';
 };
 
-/** Blurred, inert stand-ins for the area cards: the area is not usable until the check is saved. */
-function Teaser() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none grid select-none grid-cols-3 gap-2 blur-sm" data-testid="teacher-check-teaser">
-      {['Your events', 'Your page', 'Your students'].map((t) => (
-        <div key={t} className="rounded-xl border border-border bg-card p-3 text-sm">{t}</div>
-      ))}
-    </div>
-  );
-}
+const Page = ({ children, testid }: { children: ReactNode; testid?: string }) => (
+  <div className="th te-full" data-look="pale" data-role="teacher"><div className="te-page" data-testid={testid}>{children}</div></div>
+);
+const Help = ({ words, message }: { words: string; message: string }) => (
+  <a className="th-quiet" href={dancerMessageUsUrl(message)} target="_blank" rel="noreferrer">{words}</a>
+);
+const Head = ({ title, line }: { title: string; line?: string }) => (
+  <div><h2 className="te-big">{title}</h2>{line ? <p className="te-line" style={{ marginTop: 6 }}>{line}</p> : null}</div>
+);
 
-function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boolean; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
+interface Typed { answers: Answers; cityName: string | null; nameTouched: boolean }
+
+function Form({ missing, onSaved }: { missing: ProfileField[]; onSaved: (cityName: string | null, status: TeachingRoleStatus) => void }) {
   const qc = useQueryClient();
+  const uid = useAuth().user?.id;
+  const navigate = useNavigate();
+  const { pathname, search, state } = useLocation();
+  const [params] = useSearchParams();
   const completion = useProfileCompletion();
-  const [typed, setA] = useState<Answers>(EMPTY);
-  // Until the box is touched it shows the stored name; a late read never replaces what was typed.
-  const [nameTouched, setNameTouched] = useState(false);
+  // Kept in this tab, so a reload loses nothing.
+  const [typed, setTyped] = useState<Typed>(() => {
+    const kept = readRowDraft<Typed>(uid, DRAFT_SLOT);
+    return { answers: { ...EMPTY, ...kept?.answers }, cityName: kept?.cityName ?? null, nameTouched: kept?.nameTouched === true };
+  });
+  const put = (p: Partial<Answers>, more: Partial<Omit<Typed, 'answers'>> = {}) => setTyped((t) => ({ ...t, ...more, answers: { ...t.answers, ...p } }));
+  useEffect(() => {
+    writeRowDraft(uid, DRAFT_SLOT, typed.nameTouched || Object.values(typed.answers).some(Boolean) ? typed : null);
+  }, [uid, typed]);
   const [nameTried, setNameTried] = useState(false);
   const stored = useQuery({
     queryKey: ['teacher-check-first-name', completion.profileId],
@@ -77,42 +93,51 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
     enabled: missing.includes('first_name') && Boolean(completion.profileId),
     retry: false,
   });
-  const a: Answers = nameTouched ? typed : { ...typed, first_name: stored.data ?? '' };
-  const [cityName, setCityName] = useState<string | null>(null);
+  // Until the box is touched it shows the stored name; a late read never replaces what was typed.
+  const a: Answers = typed.nameTouched ? typed.answers : { ...typed.answers, first_name: stored.data ?? '' };
   const [photoBusy, setPhotoBusy] = useState(false);
   const [zoomWait, setZoomWait] = useState(false);
-  // The photo block went idle without a photo (refused, cancelled): offer Message us. It says itself what went wrong.
-  const [photoHelp, setPhotoHelp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   // The re-check after a save did not say complete: the form stays, with what is left.
   const [recheck, setRecheck] = useState('');
-  const gotUrl = useRef(false);
   const inFlight = useRef(false);
-  const need = (f: ProfileField) => missing.includes(f);
-  const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((p) => ({ ...p, [k]: v }));
-  const nameProblem = need('first_name') && a.first_name.trim() ? firstNameProblem(a.first_name) : null;
-  const nameError = nameTried || !nameTouched ? nameProblem : null;
-  const ready = PROFILE_FIELDS.every((f) => !need(f) || a[f].trim().length > 0);
 
-  const onBusy = (busy: boolean) => {
-    setPhotoBusy(busy);
-    if (busy) { gotUrl.current = false; setPhotoHelp(false); return; }
-    // Its url arrives (onChange) before it reports idle, so a late check is not needed.
-    if (!gotUrl.current) setPhotoHelp(true);
+  const steps = ORDER.filter((f) => missing.includes(f));
+  const nameProblem = a.first_name.trim() ? firstNameProblem(a.first_name) : null;
+  const answered = (f: ProfileField) => a[f].trim().length > 0 && (f !== 'first_name' || !nameProblem);
+  // Never past a question that has no answer yet (an old link, or an answer that went away).
+  const open = steps.findIndex((f) => !answered(f));
+  const reach = open === -1 ? steps.length - 1 : open;
+  const i = Math.max(0, Math.min(steps.indexOf(params.get(STEP_PARAM) as ProfileField), reach));
+  const step = steps[i];
+  const last = i === steps.length - 1;
+  const nameError = nameTried || !typed.nameTouched ? nameProblem : null;
+  const filled = a[step].trim().length > 0;
+
+  const at = (f: ProfileField) => {
+    const q = new URLSearchParams(search);
+    q.set(STEP_PARAM, f);
+    return `${pathname}?${q}`;
+  };
+  const back = () => {
+    if (inFlight.current || photoBusy) return;
+    setSaveError(false);
+    if ((state as { checked?: boolean } | null)?.checked) navigate(-1);
+    else if (i > 0) navigate(at(steps[i - 1]), { replace: true });
+    else navigate(AREA_PATHS.areas);
   };
 
   const save = async () => {
     // The ref, not only `saving`: two taps in one tick both see saving=false.
-    if (!ready || inFlight.current || photoBusy) return;
-    setNameTried(true);
-    if (nameProblem) return;
+    if (inFlight.current || photoBusy || !steps.every(answered)) return;
     inFlight.current = true;
     setSaving(true);
     setSaveError(false);
     setRecheck('');
     try {
       const body: SaveMyDancerProfileInput = {};
+      const need = (f: ProfileField) => missing.includes(f);
       if (need('first_name')) body.first_name = cleanFirstName(a.first_name);
       if (need('based_city_id')) body.based_city_id = a.based_city_id;
       if (need('dance_role')) body.dance_role = a.dance_role;
@@ -124,7 +149,8 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       resetDancerGate(qc);
       // Open the area only on a re-check that says complete; otherwise keep the typed answers.
       if (fresh.status === 'complete') {
-        onSaved(cityName, status);
+        writeRowDraft(uid, DRAFT_SLOT, null);
+        onSaved(typed.cityName, status);
       }
       else setRecheck(finishScreenNotice(fresh, true));
     } catch {
@@ -134,73 +160,79 @@ function Form({ missing, isNew, onSaved }: { missing: ProfileField[]; isNew: boo
       setSaving(false);
     }
   };
+  const next = () => {
+    setNameTried(true);
+    if (!answered(step) || photoBusy || inFlight.current) return;
+    if (last) void save();
+    else navigate(at(steps[i + 1]), { state: { checked: true } });
+  };
 
-  const tick = (f: ProfileField) => (
-    <div key={f} className="flex items-center gap-2 text-sm text-muted-foreground"><Check className="h-4 w-4" aria-hidden="true" />{LABEL[f]} done</div>
-  );
+  const count = steps.length > 1 ? `${i + 1} of ${steps.length}. ` : '';
+  const line = `${count}${step === 'avatar_url' ? PHOTO_LINE : i > 0 ? '' : 'Then you can use your teacher area.'}`.trim();
+  const label = saving ? 'Saving\u2026'
+    : photoBusy ? (zoomWait ? 'Finish choosing your photo first.' : 'Wait for your photo to finish uploading.')
+      : step === 'avatar_url' && !filled ? 'Add a photo to go on' : last ? 'Save and open my teacher area' : 'Next';
 
   return (
-    <form className="space-y-3 rounded-xl border border-border bg-card p-3" data-testid="teacher-check" onSubmit={(e) => { e.preventDefault(); void save(); }}>
-      <p className="text-sm text-foreground">{isNew ? NEW_TEACHER_NOTE : existingTeacherNote(missing[0])}</p>
-      {need('first_name') ? (
-        <>
-        <Input aria-label="First name" aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'teacher-check-name-error' : undefined} placeholder="First name" autoComplete="given-name" className="min-h-[44px] text-[16px]" value={a.first_name} onChange={(e) => { setNameTouched(true); setNameTried(false); set('first_name', e.target.value); }} />
-        {nameError && <p role="alert" id="teacher-check-name-error" className="text-sm text-destructive" data-testid="teacher-check-name-error">{nameError}</p>}
-        </>
-      ) : tick('first_name')}
-      {need('based_city_id') ? (
-        <CityPicker
-          anyCity
-          aria-label="City"
-          placeholder="Choose your city"
-          value={a.based_city_id || undefined}
-          onChange={(id, c) => { set('based_city_id', id); setCityName(c?.name ?? null); }}
-          notFoundSlot={<a className="mt-2 block text-xs underline" href={dancerMessageUsUrl(ADD_CITY_MESSAGE)} target="_blank" rel="noreferrer">Cannot find your city? Message us</a>}
-        />
-      ) : tick('based_city_id')}
-      {need('dance_role') ? (
-        <>
-          <p id="teacher-check-role" className="sr-only">Dance role</p>
-          <DanceRolePicker labelId="teacher-check-role" value={a.dance_role} onChange={(v) => set('dance_role', v)} />
-        </>
-      ) : tick('dance_role')}
-      {need('avatar_url') ? (
-        <div className="space-y-2">
-          <AvatarUpload value={a.avatar_url || null} onChange={(url) => { gotUrl.current = true; set('avatar_url', url); setPhotoHelp(false); }} onBusyChange={onBusy} onZoomWaitChange={setZoomWait} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} allowCouple />
-          {!a.avatar_url && !photoBusy && <p className="text-sm text-muted-foreground">+ Add a photo of your face</p>}
-          {photoHelp && (
-            <a className="inline-block text-sm text-muted-foreground underline" href={dancerMessageUsUrl(PROFILE_HELP_MESSAGE)} target="_blank" rel="noreferrer">Cannot add a photo? Message us</a>
-          )}
+    <div className="th te-full" data-look="pale" data-role="teacher">
+      <form className="te-page" data-testid="teacher-check" data-step={step} onSubmit={(e) => { e.preventDefault(); next(); }}>
+        <Bar title={TITLE} onBack={back} backDisabled={saving || photoBusy} backTestid={i > 0 ? 'checkback' : 'back'} />
+        <Head title={QUESTION[step]} line={line} />
+        {step === 'first_name' ? (
+          <div>
+            <label className="te-label" htmlFor="teacher-check-name">First name</label>
+            <input id="teacher-check-name" className="th-input" autoComplete="given-name" maxLength={80} aria-invalid={nameError ? true : undefined} aria-describedby={nameError ? 'teacher-check-name-error' : undefined} value={a.first_name} onChange={(e) => { setNameTried(false); put({ first_name: e.target.value }, { nameTouched: true }); }} />
+            {nameError ? <p role="alert" id="teacher-check-name-error" className="te-err" style={{ marginTop: 6 }} data-testid="teacher-check-name-error">{nameError}</p> : null}
+          </div>
+        ) : null}
+        {step === 'avatar_url' ? <YourPhoto value={a.avatar_url || null} onChange={(url) => put({ avatar_url: url })} onBusy={setPhotoBusy} onWaiting={setZoomWait} userId={completion.profileId ?? ''} name={a.first_name.trim() || null} disabled={saving} /> : null}
+        {step === 'based_city_id' ? (
+          <div>
+            <p className="te-label">Choose your city</p>
+            <CityPicker anyCity aria-label="City" placeholder="Start typing your city" className="th-input" value={a.based_city_id || undefined} onChange={(id, c) => put({ based_city_id: id }, { cityName: c?.name ?? null })} />
+          </div>
+        ) : null}
+        {step === 'dance_role' ? <Chips label="Dance role" options={ROLES} picked={[a.dance_role]} onPick={(v) => put({ dance_role: v as DanceRoleValue })} /> : null}
+        {saveError ? <p role="alert" className="te-err" data-testid="teacher-check-save-error">{SAVE_ERROR}</p> : null}
+        {recheck ? <p role="status" className="te-line" data-testid="teacher-check-recheck">{recheck}</p> : null}
+        <div className="te-foot">
+          <Go onClick={next} disabled={!filled || saving || photoBusy} testid="teacher-check-next">{label}</Go>
+          {step === 'avatar_url' ? <Help words="Cannot add a photo? Message us" message={PROFILE_HELP_MESSAGE} /> : null}
+          {step === 'based_city_id' ? <Help words="Cannot find your city? Message us" message={ADD_CITY_MESSAGE} /> : null}
         </div>
-      ) : tick('avatar_url')}
-      <Button type="submit" className={PILL} disabled={!ready || saving || photoBusy} aria-disabled={!ready || saving || photoBusy}>
-        {photoBusy && !zoomWait ? 'Uploading...' : 'Save and open my teacher area'}
-      </Button>
-      {saveError && <p role="alert" className="text-sm text-destructive" data-testid="teacher-check-save-error">{SAVE_ERROR}</p>}
-      {recheck && <p role="status" className="text-sm text-foreground" data-testid="teacher-check-recheck">{recheck}</p>}
-    </form>
+      </form>
+    </div>
   );
 }
 
-const DUPLICATE_NOTICE = 'Your profile is saved. We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.';
-const NOT_LISTED_NOTICE = 'Your profile is saved, but we could not put you on the Teachers page yet. Message us and we will sort it.';
-const NOTICE = 'mx-3 mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900';
+const SAVED = 'Your profile is saved.';
+const DUPLICATE_LINE = 'We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.';
+const NOT_LISTED_LINE = 'We could not put you on the Teachers page yet. Message us and we will sort it.';
 
-/** After the check saves. */
-function SavedNotice({ city, status }: { city: string | null; status: TeachingRoleStatus }) {
-  if (status === 'not_teacher') return null;
+/** After the check saves: what happened, then the area. */
+function SavedScreen({ city, status, onGo }: { city: string | null; status: TeachingRoleStatus; onGo: () => void }) {
   if (status === 'created' || status === 'exists') {
     return (
-      <p role="status" className="mx-3 mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-800" data-testid="teacher-check-saved">
-        {city ? `You are on the Teachers page. ${city}, with your photo.` : 'You are on the Teachers page, with your photo.'}
-      </p>
+      <Page testid="teacher-check-saved">
+        <Bar title={TITLE} />
+        <div className="te-one" role="status">
+          <span className="te-ring" aria-hidden="true"><Check size={44} /></span>
+          <h2 className="te-big">You are on the Teachers page.</h2>
+          <p className="te-line">{city ? `${city}, with your photo.` : 'With your photo.'}</p>
+        </div>
+        <div className="te-foot"><Go onClick={onGo}>Continue</Go></div>
+      </Page>
     );
   }
   return (
-    <p role="status" className={NOTICE} data-testid="teacher-check-listing-notice">
-      {status === 'possible_duplicate' ? DUPLICATE_NOTICE : NOT_LISTED_NOTICE}{' '}
-      <a className="inline-block font-semibold underline" href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>
-    </p>
+    <Page testid="teacher-check-listing-notice">
+      <Bar title={TITLE} />
+      <div role="status"><Head title={SAVED} line={status === 'possible_duplicate' ? DUPLICATE_LINE : NOT_LISTED_LINE} /></div>
+      <div className="te-foot">
+        <a className="th-go" href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} target="_blank" rel="noreferrer">Message us</a>
+        <Quiet center onClick={onGo}>Done</Quiet>
+      </div>
+    </Page>
   );
 }
 
@@ -208,19 +240,21 @@ function SavedNotice({ city, status }: { city: string | null; status: TeachingRo
 export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   const completion = useProfileCompletion();
   const client = useQueryClient();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   // A failed read opens the area. The Switch pill in it then asks the same read again, which reads "loading": the area
   // stays open meanwhile, or it would close, fail and open again for ever.
   const [openedOnError, setOpenedOnError] = useState(false);
   if (completion.status === 'error' && !openedOnError) setOpenedOnError(true);
-  const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus } | null>(null);
+  const [savedCity, setSavedCity] = useState<{ name: string | null; status: TeachingRoleStatus; seen: boolean } | null>(null);
   // F1: a profile finished elsewhere opens the area complete and the check never runs, so ask for the
   // teaching role once per mount. Never when the check was shown (its save() already asked). Result ignored; never throws.
+  useEffect(() => { loadEmberFont(); }, []);
   const checkShown = useRef(false);
   const roleAsked = useRef(false);
   if (completion.status === 'incomplete' || completion.status === 'no_profile') checkShown.current = true;
   // No site nav while the form (or the no-profile card) is showing; back after the save and on leaving the route.
-  useSetupScreen((completion.status === 'incomplete' || completion.status === 'no_profile') && !savedCity);
+  useSetupScreen((completion.status === 'incomplete' || completion.status === 'no_profile' || savedCity?.seen === false) && !savedCity?.seen);
   useEffect(() => {
     if (completion.status !== 'complete' || checkShown.current || roleAsked.current) return;
     roleAsked.current = true;
@@ -237,28 +271,22 @@ export function TeacherAreaWithCheck({ children }: { children: ReactNode }) {
   if (completion.status === 'loading' && !openedOnError) return <div className="org-theme min-h-[100dvh]" aria-busy="true" data-testid="teacher-check-loading" />;
   // No dancer profile: a save here can never succeed (no persona to write to), so no form. The area stays closed on the set-up card only.
   if (completion.status === 'no_profile' && !savedCity) {
-    return (
-      <div className="org-theme min-h-[100dvh] space-y-3 p-3">
-        <Teaser />
-        <div data-testid="teacher-check-no-profile">
-          <SetupPromptCard />
-        </div>
-      </div>
-    );
+    return <Page><div data-testid="teacher-check-no-profile"><SetupPromptCard /></div></Page>;
   }
   if (completion.status === 'incomplete' && !savedCity) {
-    const isNew = completion.missing.length > 1;
     return (
-      <div className="org-theme min-h-[100dvh] space-y-3 p-3">
-        <Teaser />
-        <Form missing={completion.missing} isNew={isNew} onSaved={(name, status) => setSavedCity({ name, status })} />
-      </div>
+      <Form
+        missing={completion.missing}
+        onSaved={(name, status) => {
+          // The question leaves the address, so Back or a reload never opens it again. Not a teacher: nothing to tell.
+          const q = new URLSearchParams(search);
+          q.delete(STEP_PARAM);
+          navigate(`${pathname}${q.size > 0 ? `?${q}` : ''}`, { replace: true });
+          setSavedCity({ name, status, seen: status === 'not_teacher' });
+        }}
+      />
     );
   }
-  return (
-    <>
-      {savedCity && <SavedNotice city={savedCity.name} status={savedCity.status} />}
-      {children}
-    </>
-  );
+  if (savedCity && !savedCity.seen) return <SavedScreen city={savedCity.name} status={savedCity.status} onGo={() => setSavedCity({ ...savedCity, seen: true })} />;
+  return <>{children}</>;
 }

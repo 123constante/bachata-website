@@ -69,8 +69,9 @@ export function useRegisterLeaveAsk(open: (go: () => void) => void): void {
 /** A form reports whether it holds unsaved edits. Also warns on closing the tab while dirty. */
 export function useLeaveGuard(isDirty: boolean): void {
   useEffect(() => {
-    dirty = isDirty;
+    // A clean form says nothing: a page and a part inside it may both hold a guard, and the clean one must not hide the other.
     if (!isDirty) return undefined;
+    dirty = true;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       // Safari and older Chromium show the prompt only when returnValue is set.
