@@ -112,6 +112,7 @@ const App = () => {
           {CASES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         <button type="button" style={{ minHeight: 44, fontSize: 16, padding: '0 10px', background: '#fff', color: '#111' }} onClick={() => setRole(role === 'dj' ? 'teacher' : 'dj')}>{role === 'dj' ? 'DJ' : 'Teacher'}</button>
+        <button type="button" id="next" style={{ minHeight: 44, fontSize: 16, padding: '0 10px', background: '#fff', color: '#111' }} onClick={() => go(CASES[(CASES.findIndex(([k]) => k === at) + 1) % CASES.length][0])}>Next &rsaquo;</button>
       </div>
       <QueryClientProvider client={new QueryClient()}>
         {JOIN_CASES.some(([k]) => k === at)
