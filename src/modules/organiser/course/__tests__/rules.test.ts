@@ -22,7 +22,7 @@ const HALL = venue('v1', 'Example Hall', 'E1 6AN');
 const FLYER = {
   kind: 'course', event_count_on_flyer: 1, title: 'Bachata for Beginners', organiser_text: null, start_time: '19:30', end_time: null, ends_after_midnight: false,
   dates: [{ date_start: '2027-01-12', date_end: null, year_printed: true, weekday_printed: 'Tuesday', recurrence_text: 'every week' }],
-  venue_name: 'Example Hall', venue_address: null, sessions: [], price: { amount_pence: 6000, currency: 'GBP' }, ticket_url_visible: 'https://example.com/printed', doubtful_fields: [], notes: null,
+  venue_name: 'Example Hall', venue_address: null, sessions: [], price: { amount_pence: 6000, currency: 'GBP' }, ticket_url_visible: 'https://example.com/printed', doubtful_fields: [], notes: null, class_count: null,
 };
 const flyer = (patch: object = {}, venues = [HALL]) => flyerResult({ status: 200, body: { ok: true, read: { ...FLYER, ...patch } } }, venues, TODAY);
 const dates = (...keys: string[]) => keys.map((k) => ({ ...FLYER.dates[0], date_start: k, weekday_printed: null, recurrence_text: null }));
@@ -77,6 +77,15 @@ describe('the read answers', () => {
     expect(r).toMatchObject({ kind: 'found', fill: { n: 6, start: '2027-01-12', link: 'https://example.com/your-course', venueId: 'v1', pay: ['Booking link'] } });
     expect(r.fill.desc).toContain('Bring');
     expect(r.fill).not.toHaveProperty('amt');
+  });
+  it('a course that has begun still gives the count its page says, with no old start date', () => {
+    const parsed = { title: 'Course', format: 'course', date_iso: '2026-01-06', recurrence: { mode: 'weekly', weekday: 'TU', session_count: 6 } };
+    const r = linkResult({ status: 200, body: { ok: true, parsed } }, 'https://example.com/your-course', [HALL], TODAY) as { fill: Answers; oldDates: boolean };
+    expect(r).toMatchObject({ oldDates: true, fill: { n: 6 } });
+    expect(r.fill).not.toHaveProperty('start');
+  });
+  it.each([[6, 6], [1, undefined], [40, undefined], [null, undefined]])('a flyer saying %s classes', (said, want) => {
+    expect((flyer({ class_count: said }) as { fill: Answers }).fill.n).toBe(want);
   });
 });
 

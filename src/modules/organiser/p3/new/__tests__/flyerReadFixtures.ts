@@ -4,7 +4,7 @@ import type { VenueOption } from '../../../shared/publicVenues';
 /** The eleven reference flyers, summarised (values only; no live reader output). */
 const base: FlyerRead = {
   kind: 'one_off', event_count_on_flyer: 1, title: null, organiser_text: null, dates: [], start_time: null, end_time: null,
-  ends_after_midnight: false, venue_name: null, venue_address: null, sessions: [], price: null, ticket_url_visible: null, doubtful_fields: [], notes: null,
+  ends_after_midnight: false, venue_name: null, venue_address: null, sessions: [], price: null, ticket_url_visible: null, doubtful_fields: [], notes: null, class_count: null,
 };
 const d = (date_start: string | null, date_end: string | null = null, weekday_printed: number | null = null, year_printed = true, recurrence_text: string | null = null) =>
   ({ date_start, date_end, year_printed, weekday_printed, recurrence_text });

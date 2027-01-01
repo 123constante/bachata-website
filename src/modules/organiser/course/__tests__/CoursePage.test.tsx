@@ -23,7 +23,7 @@ import { newDraft, step, type CourseDraft } from '../step';
 const READ = {
   kind: 'course', event_count_on_flyer: 1, title: 'Flyer name', organiser_text: null, start_time: '19:30', end_time: null, ends_after_midnight: false,
   dates: [{ date_start: '2099-01-13', date_end: null, year_printed: true, weekday_printed: 2, recurrence_text: null }],
-  venue_name: null, venue_address: null, sessions: [], price: null, ticket_url_visible: null, doubtful_fields: [], notes: null,
+  venue_name: null, venue_address: null, sessions: [], price: null, ticket_url_visible: null, doubtful_fields: [], notes: null, class_count: null,
 };
 const GOOD = { data: { ok: true, read: READ }, error: null };
 const FULL: Partial<Answers> = { name: 'Typed name', days: [1], t1s: '19:30', t1e: '20:30', n: 6, start: '2099-01-13', venue: 'Example Hall', venueId: 'v1', amt: '60', pay: ['Cash'], photo: true };

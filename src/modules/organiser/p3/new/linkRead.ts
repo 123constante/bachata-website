@@ -100,6 +100,7 @@ export function asFlyerRead(p: Raw, venueName: string | null): FlyerRead {
     start_time: start, end_time: end, ends_after_midnight: !!start && !!end && end < start,
     venue_name: venueName, venue_address: null, sessions: start && end ? [{ type, start, end, label }] : [],
     price: null, ticket_url_visible: text(p.ticket_url), doubtful_fields: [], notes: null,
+    class_count: typeof rec.session_count === 'number' && Number.isInteger(rec.session_count) ? rec.session_count : null,
   };
 }
 
