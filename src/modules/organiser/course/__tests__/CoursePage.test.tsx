@@ -18,7 +18,7 @@ vi.mock('../phoneDraft', async (real) => ({ ...(await real<object>()), keptPhoto
 import CoursePage from '../CoursePage';
 import { BLANK, type Answers } from '../answers';
 import { loadDraft, saveDraft } from '../phoneDraft';
-import { newDraft, type CourseDraft } from '../step';
+import { newDraft, step, type CourseDraft } from '../step';
 
 const READ = {
   kind: 'course', event_count_on_flyer: 1, title: 'Flyer name', organiser_text: null, start_time: '19:30', end_time: null, ends_after_midnight: false,
@@ -285,5 +285,24 @@ describe('/add-course', () => {
     pickFlyer();
     await screen.findByText('That file is empty.');
     expect(loadDraft()?.a.photo ?? false).toBe(false);
+  });
+  it.each([['signed in', { id: 'u1' }, 1], ['signed out', null, 0]] as const)('Throw away, %s: the account copy is emptied only for a signed-in person', async (_n, user, calls) => {
+    h.user = user;
+    keep({ s: 'drafts', hist: ['type'] }, { name: 'Sunday Steps' });
+    const { key } = loadDraft()!;
+    render(page());
+    await on('drafts');
+    tap('Throw away'); tap('Yes, throw it away');
+    const sent = h.rpc.mock.calls.filter(([f]) => f === 'course_everyone_discard_v1');
+    expect(sent).toHaveLength(calls);
+    if (calls) expect(sent[0][1]).toEqual({ p_draft_key: key });
+    expect(loadDraft()?.a.name ?? '').toBe('');
+  });
+  it('typing after a flyer read and Back no longer says it came from the flyer (P968)', () => {
+    let v = step({ d: { ...newDraft(), s: 'start', hist: ['type'], a: BLANK }, sheet: '', one: '' }, 'flyer', {});
+    v = step(v, 'begin', { to: 'read', from: 'flyer' });
+    v = step(step(v, 'found', { fill: { name: 'One' }, oldDates: false }), 'back');
+    expect(v.d.s).toBe('start');
+    expect(step(v, 'hand').d.from).toBe('');
   });
 });

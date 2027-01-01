@@ -30,6 +30,8 @@ export const saveCourse = (key: string, draft: Record<string, unknown> | null, p
   ask('course_everyone_save_v1', { p_draft_key: key, p_draft: draft, p_publish: publish });
 export const saveDetails = (seriesId: string, details: Record<string, unknown>): Promise<Answer> =>
   ask('course_everyone_details_v1', { p_series_id: seriesId, p_details: details });
+/** "Throw away": empties the copy kept on the account. Best effort. */
+export const discardDraft = (key: string): Promise<Answer> => ask('course_everyone_discard_v1', { p_draft_key: key });
 
 /** Who is signed in now; '' = nobody. */
 export async function me(): Promise<string> {

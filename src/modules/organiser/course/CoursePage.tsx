@@ -20,7 +20,7 @@ import type { Venue } from './answers';
 import './course.css';
 import { qrLink, shrinkAndKeep } from './photo';
 import { COURSE_DRAFT_KEY, dropPhotos, keptPhoto, loadDraft, readDraft, saveDraft, storedDraft, type Slot } from './phoneDraft';
-import { saveDetails } from './publishApi';
+import { discardDraft, saveDetails } from './publishApi';
 import { LEVEL_KEY, teachWords, type Todo } from './publishModel';
 import { usePublish } from './usePublish';
 import { flyerResult, fullLink, linkResult, loadCourseState, postFlyer, postLink, type ReadResult } from './reads';
@@ -458,6 +458,7 @@ export default function CoursePage() {
       case 'usesame': if (nearNow) same(true); else act('usesame', nearOne); return;
       case 'wipe': case 'thrown':
         if (a === 'thrown' && v.one) { void drop(v.one); return; }
+        if (a === 'thrown' && signedIn.current) void discardDraft(now.current.d.key);
         void dropPhotos();
         showPhoto('flyer', null); showPhoto('own', null); showPhoto('page', null);
         setPhotoKept(true);
