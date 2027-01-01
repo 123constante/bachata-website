@@ -1,4 +1,4 @@
-import { cityNearby } from "@/lib/cityValidity";
+import { rpcLoose } from "@/integrations/supabase/rpcLoose";
 import { isThinDancerProfile } from "@/lib/seo/thinDancerProfile";
 import { allRows } from "@/lib/allRows";
 import { withPublicNames } from "@/lib/publicDancerNames";
@@ -289,19 +289,13 @@ async function fetchActiveCities(): Promise<CityRow[]> {
 }
 
 // A listed city with nothing on in 90 days renders its home page noindex
-// (app/routes/home.tsx), so it must not be submitted. A failed or unknown read
-// keeps the URL. London is listed in STATIC_ROUTES and is not asked.
-const readCity = withSsrLoaderTimeout("sitemap-quiet-city", (slug: string) => cityNearby({ slug }), 4_000);
-
-async function fetchQuietCitySlugs(cities: CityRow[]): Promise<Set<string>> {
-  const quiet = await Promise.all(cities
-    .filter(({ slug }) => slug !== HOME_ROOT_CITY_SLUG)
-    .map(({ slug }) => readCity(slug).then(
-      (found) => (found && found.has_events_90d === false ? slug : null),
-      () => null,
-    )));
-  return new Set(quiet.filter((slug): slug is string => slug !== null));
-}
+// (app/routes/home.tsx), so it must not be submitted. One read answers for every
+// city; a failed read keeps every URL.
+const readQuietCities = withSsrLoaderTimeout("sitemap-quiet-cities", async () => {
+  const { data, error } = await rpcLoose("list_quiet_city_slugs_v1");
+  if (error) throw new Error(`list_quiet_city_slugs_v1 failed: ${error.message}`);
+  return new Set(Array.isArray(data) ? (data as string[]) : []);
+}, 4_000);
 
 export const loader = withSsrLoaderTimeout("sitemap-loader", async function loaderImpl() {
   let xml: string;
@@ -328,7 +322,7 @@ export const loader = withSsrLoaderTimeout("sitemap-loader", async function load
       citiesRead,
       fetchDjRows(),
       fetchDancerDirectoryHiddenIds(db),
-      citiesRead.then(fetchQuietCitySlugs),
+      readQuietCities().catch(() => new Set<string>()),
     ]);
     for (const path of teachersSitemapPaths(activeCities)) {
       staticRoutes.push({ path, changefreq: "weekly", priority: "0.7" });
