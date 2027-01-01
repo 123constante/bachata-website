@@ -1,6 +1,6 @@
 /** Every person shape met on prod (counted 2026-12-27) x which questions are asked and what is sent. */
 import { describe, expect, it } from 'vitest';
-import { nameDelta, pageFacts, parseTeachYears, planSteps, privateOptions, savedPrivate, styleOptions, teacherPatch, type OwnProfile } from '../questionsState';
+import { nameDelta, parseTeachYears, planSteps, privateOptions, savedPrivate, styleOptions, teacherPatch, type OwnProfile } from '../questionsState';
 
 const NEW: OwnProfile = { profile_id: 'p1', display_name: null, first_name: null, surname: null, based_city_id: null, dance_role: null, dance_started_year: null, avatar_url: null, looking_for_partner: false };
 const LISTED = { ...NEW, display_name: 'Carlos Mendes', based_city_id: 'c1', avatar_url: 'a.jpg' };
@@ -53,9 +53,5 @@ describe('teacher answers', () => {
   });
   it('years: 0 to 80, empty is no answer', () => {
     expect(['', '0', ' 80 ', '81', '-1', '2.5', 'ten'].map(parseTeachYears)).toEqual([null, 0, 80, undefined, undefined, undefined, undefined]);
-  });
-  it('facts', () => {
-    expect(pageFacts({ years_teaching: 1, teaching_styles: ['Salsa'] })).toEqual(['Teaching 1 year', 'Salsa']);
-    expect(pageFacts({ years_teaching: null, teaching_styles: null })).toEqual([]);
   });
 });

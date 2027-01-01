@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 /** B-WEB1 screens: dashboard states, diff-first save, refusal copy, wizard routing, 44px targets (both roles). */
+import { RoleSubPage } from '../shared/RoleAreaPage';
+import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactElement } from 'react';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -21,7 +23,8 @@ import { doYouTeachStep, teacherWizardSteps } from '../teacher/wizardSteps';
 import { doYouDjStep } from '../dj/wizardSteps';
 import { submitRoleWizardStep } from '../shared/roleWizard';
 import { ROLE_ERROR_COPY } from '../shared/errorCopy';
-import { WORDS } from '../shared/look/words';
+import { ROW_GROUPS } from '../shared/detailsRows';
+import { DJ_DETAIL_ROWS, TEACHER_DETAIL_ROWS, type DetailRow } from '@/lib/areaPaths';
 import type { Role } from '../shared/fieldRegistry';
 
 const DETAILS: Record<Role, Record<string, unknown>> = {
@@ -38,6 +41,7 @@ const ok = (data: unknown): Answer => ({ data, error: null });
 const fail = (message: string): Answer => ({ data: null, error: { message } });
 
 beforeEach(() => {
+  sessionStorage.clear();
   answers = {};
   h.rpc.mockReset().mockImplementation((fn: string, args: { p_role: Role }) => {
     const a = answers[fn];
@@ -63,20 +67,26 @@ function mount(ui: ReactElement, entry = '/') {
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 
 const AREAS: [Role, () => ReactElement, string][] = [
-  ['teacher', () => <TeacherAreaPage />, '4 of 9 details added'],
-  ['dj', () => <DjAreaPage />, '3 of 7 details added'],
+  ['teacher', () => <TeacherAreaPage />, '5 left'],
+  ['dj', () => <DjAreaPage />, '4 left'],
 ];
-const PROFILES: [Role, () => ReactElement, string, string][] = [
-  ['teacher', () => <TeacherProfilePage />, 'Role you dance when teaching', 'partner_role'],
-  ['dj', () => <DjProfilePage />, 'Pricing', 'pricing'],
+/** The details screens by their address: the list, and one screen per row. */
+const Teacher = () => <Routes><Route path="/details/:row?" element={<TeacherProfilePage />} /><Route path="*" element={null} /></Routes>;
+const Dj = () => <Routes><Route path="/details/:row?" element={<DjProfilePage />} /><Route path="*" element={null} /></Routes>;
+/** role, page, the row with one plain answer, its key, and how to answer it. */
+const PROFILES: [Role, () => ReactElement, DetailRow, string, () => void][] = [
+  ['teacher', () => <Teacher />, 'dance', 'partner_role', () => fireEvent.click(screen.getByRole('button', { name: 'Both' }))],
+  ['dj', () => <Dj />, 'pricing', 'pricing', () => fireEvent.change(screen.getByLabelText('Pricing'), { target: { value: 'Both' } })],
 ];
 
-describe.each(AREAS)('%s dashboard', (role, Page, line) => {
-  it('loading: shimmer rows, no Edit; a slow line-up shows its own shimmer', async () => {
+const Classes = ({ role }: { role: Role }) => <RoleSubPage role={role} screen="classes" paths={{ ...DEFAULT_AREA_PATHS[role], blocked: { dancerProfile: '/finish-profile', signIn: '/auth' } }} />;
+
+describe.each(AREAS)('%s dashboard', (role, Page, left) => {
+  it('loading: the skeleton, no doors; a slow line-up shows its own shimmer', async () => {
     answers.my_role_details_v1 = 'hang';
     answers.my_lineup_appearances_v1 = 'hang';
     mount(<Page />);
-    expect(await screen.findByLabelText(/Loading your .* details/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Loading your .* area/)).toBeTruthy();
     expect(screen.queryByTestId('edit')).toBeNull();
     cleanup();
     delete answers.my_role_details_v1;
@@ -84,15 +94,16 @@ describe.each(AREAS)('%s dashboard', (role, Page, line) => {
     await screen.findByTestId('edit');
     expect(screen.getAllByLabelText('Loading your line-ups').length).toBeGreaterThan(0);
   });
-  it('filled details + empty line-up: completeness, Edit details, empty state says what happens', async () => {
+  it('filled details + empty line-up: what is left, My profile, and what to do next', async () => {
     mount(<Page />);
-    expect((await screen.findByTestId('measure')).textContent).toBe(line);
-    expect((screen.getByTestId('edit')).textContent).toContain('Edit details');
-    expect((await screen.findByTestId('lineup-empty')).textContent).toContain(WORDS[role].emptyDo);
+    expect((await screen.findByTestId('measure')).textContent).toBe(left);
+    expect(screen.getByTestId('edit').textContent).toContain('My profile');
+    // Nothing coming up: one thing to do (send the page, or add what is missing).
+    expect(await screen.findByTestId('main')).toBeTruthy();
   });
   it('line-up rows render in server order and open the event page', async () => {
     answers.my_lineup_appearances_v1 = ok(LINEUP);
-    mount(<Page />);
+    mount(<Classes role={role} />);
     const rows = await screen.findAllByTestId('gig');
     // D33: the row with no slug opens nothing.
     expect(rows.map((r) => within(r).queryAllByRole('button').length)).toEqual([2, 0]);
@@ -107,9 +118,9 @@ describe.each(AREAS)('%s dashboard', (role, Page, line) => {
     answers.my_lineup_appearances_v1 = fail('Could not find the function public.my_lineup_appearances_v1');
     mount(<Page />);
     expect((await screen.findByTestId('details-error')).textContent).toContain('did not load');
-    expect(await screen.findByTestId('lineup-error')).toBeTruthy();
-    fireEvent.click(within(screen.getByTestId('page-card')).getByRole('button', { name: 'Try again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(calls('my_role_details_v1').length).toBe(2));
+    await waitFor(() => expect(calls('my_lineup_appearances_v1').length).toBe(2));
   });
   // The drawn home has one plain line for every failed read; the refusal's own sentence is on the details page.
   it('a pinned refusal on load reads as the plain line, never its code', async () => {
@@ -125,54 +136,60 @@ describe.each(AREAS)('%s dashboard', (role, Page, line) => {
   });
 });
 
-describe.each(PROFILES)('%s profile edit', (role, Page, label, key) => {
-  it('every field but the go-live ones is marked optional; untouched Save is disabled with a visible reason and sends nothing', async () => {
-    mount(<Page />);
-    const save = await screen.findByTestId('save');
-    // W2 walk fix 3: teacher styles, DJ name + music are needed to go live, never "(optional)".
-    // The rest: the role details, the bio, the ways to reach the person and the surname choice.
-    // A DJ page opens without a photo and a city, so for a DJ those two are optional as well.
-    expect(screen.getAllByText(/^\s*\(optional\)$/).length).toBe(role === 'teacher' ? 12 : 10);
-    expect(screen.getAllByText(/Needed before your events can go live\./).length).toBe(role === 'teacher' ? 1 : 2);
-    expect((save) as HTMLButtonElement).toHaveProperty('disabled', true);
-    expect((screen.getByTestId('save-reason')).textContent).toBe('Nothing changed yet'); // D109: the short reason, pinned as a literal
+describe.each(PROFILES)('%s profile edit', (role, Page, row, key, answer) => {
+  it('the list holds every drawn row and calls none of them needed once the photo and city are there', async () => {
+    mount(<Page />, '/details');
+    await screen.findByTestId('measure');
+    const rows = screen.getAllByTestId(/^row-/).map((x) => x.getAttribute('data-testid')!.slice(4));
+    expect(rows).toEqual(ROW_GROUPS[role].flat());
+    expect(document.querySelectorAll('[data-need]')).toHaveLength(0);
+    expect(document.body.textContent).not.toMatch(/optional/i);
+  });
+  it.each(ROW_GROUPS[role].flat())('%s: one orange button; untouched it is off, says why and sends nothing', async (r) => {
+    mount(<Page />, `/details/${r}`);
+    const save = (await screen.findByTestId('save')) as HTMLButtonElement;
+    expect(document.querySelectorAll('.th-go')).toHaveLength(1);
+    expect(save.disabled).toBe(true);
+    expect(save.textContent).toBe('Nothing changed yet'); // D109: the short reason, pinned as a literal
     fireEvent.click(save);
     expect(calls('save_my_role_v1')).toHaveLength(0);
+    expect(calls('save_my_dancer_profile_v2')).toHaveLength(0);
   });
   it('one changed key sends exactly that key', async () => {
     answers.save_my_role_v1 = ok({ role, person_id: 'p1', changed: true, changed_keys: [key], details: { ...DETAILS[role], [key]: 'Both' } });
-    mount(<Page />);
-    fireEvent.change(await screen.findByLabelText(label), { target: { value: 'Both' } });
+    mount(<Page />, `/details/${row}`);
+    await screen.findByTestId('save');
+    answer();
     fireEvent.click(screen.getByTestId('save'));
     await waitFor(() => expect(calls('save_my_role_v1')).toHaveLength(1));
     expect(calls('save_my_role_v1')[0][1]).toEqual({ p_role: role, p_patch: { [key]: 'Both' } });
-    // The form restarts from the saved details: untouched again.
-    await waitFor(() => expect((screen.getByTestId('save')) as HTMLButtonElement).toHaveProperty('disabled', true));
+    // Back on the list, which says so.
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/details'));
+    expect(screen.getByText('Saved')).toBeTruthy();
   });
   it.each(['rate_limited', 'invalid_text', 'not_signed_in'] as const)('server refusal %s shows its sentence', async (code) => {
     answers.save_my_role_v1 = fail(code);
-    mount(<Page />);
-    fireEvent.change(await screen.findByLabelText(label), { target: { value: 'Both' } });
+    mount(<Page />, `/details/${row}`);
+    await screen.findByTestId('save');
+    answer();
     fireEvent.click(screen.getByTestId('save'));
     expect((await screen.findByTestId('save-error')).textContent).toContain(ROLE_ERROR_COPY[code]);
   });
   // A Go live gap link carries ?returnTo= (the event): Back goes there, never to the area page; an off-site one is dropped.
   it.each([
-    ['/account/o/events/s1', '/account/o/events/s1', 'Back'],
-    ['//evil.example', null, null],
-    [null, null, null],
-  ])('returnTo %s -> Back to %s', async (rt, to, name) => {
-    mount(<Page />, rt ? `/x?returnTo=${encodeURIComponent(rt)}` : '/x');
-    await screen.findByTestId('save');
-    const back = screen.getByTestId('back');
-    expect(back.getAttribute('aria-label')).toBe(name ?? (role === 'dj' ? 'Back to DJ' : 'Back to Teacher'));
-    fireEvent.click(back);
+    ['/account/o/events/s1', '/account/o/events/s1'],
+    ['//evil.example', null],
+    [null, null],
+  ])('returnTo %s -> Back to %s', async (rt, to) => {
+    mount(<Page />, rt ? `/details?returnTo=${encodeURIComponent(rt)}` : '/details');
+    await screen.findByTestId('measure');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByTestId('where').textContent).toBe(to ?? (role === 'dj' ? '/account/dj' : '/account/t'));
   });
 });
 
 it('a value over the limit is refused on the phone, and nothing is sent', async () => {
-  mount(<DjProfilePage />);
+  mount(<Dj />, '/details/soundcloud');
   fireEvent.change(await screen.findByLabelText('SoundCloud'), { target: { value: 'https://a b' } });
   fireEvent.click(screen.getByTestId('save'));
   expect(await screen.findByText(ROLE_ERROR_COPY.invalid_link)).toBeTruthy();
@@ -180,7 +197,7 @@ it('a value over the limit is refused on the phone, and nothing is sent', async 
 });
 
 it('list input: add, refuse a duplicate with a reason, remove', async () => {
-  mount(<TeacherProfilePage />);
+  mount(<Teacher />, '/details/lessons');
   const input = await screen.findByLabelText('Kinds of private lesson', { selector: 'input' });
   const items = () => screen.queryAllByRole('button', { name: /^Remove / }).map((b) => b.getAttribute('aria-label'));
   fireEvent.change(input, { target: { value: 'Couples' } });
@@ -197,9 +214,9 @@ it('list input: add, refuse a duplicate with a reason, remove', async () => {
 });
 
 it('styles tick list: add your own, refuse a duplicate with a reason, untick', async () => {
-  mount(<TeacherProfilePage />);
+  mount(<Teacher />, '/details/styles');
   const input = await screen.findByLabelText('Add your own style');
-  const pressed = () => screen.getByRole('group', { name: 'Styles you teach' }).querySelectorAll('[aria-pressed="true"]');
+  const pressed = () => screen.getByRole('group', { name: 'Dance styles' }).querySelectorAll('[aria-pressed="true"]');
   fireEvent.change(input, { target: { value: 'bachata sensual' } });
   fireEvent.keyDown(input, { key: 'Enter' });
   expect(screen.getByText('bachata sensual is already ticked.')).toBeTruthy();
@@ -261,22 +278,34 @@ describe('wizard steps', () => {
 const TARGET = /(?:^|\s)(?:min-)?h-\[(4[4-9]|[5-9]\d|\d{3})px\]/;
 // The drawn home sizes its controls in teacherArea.css, so those heights are read from the file itself.
 const CSS = readFileSync('src/modules/areas/shared/look/teacherArea.css', 'utf8');
-const tall = (cls: string) => TARGET.test(cls) || cls.split(/\s+/).some((c) => c.startsWith('th-') && new RegExp(`^:where\\(\\.th\\) \\.${c} \\{[^}]*?[ ;](?:min-)?height: (4[4-9]|[5-9]\\d|\\d{3})px`, 'm').test(CSS));
+// Edit details and its one-row screens have their own sizes.
+const EDIT_CSS = readFileSync('src/modules/areas/shared/look/editDetails.css', 'utf8');
+const HIGH = '[^}]*?[ ;](?:min-)?height: (4[4-9]|[5-9]\\d|\\d{3})px';
+const tall = (cls: string) => TARGET.test(cls) || cls.split(/\s+/).some((c) =>
+  (/^th3?-/.test(c) && new RegExp(`^(?::where\\(\\.th\\)|\\.th\\[data-look\\]) \\.${c}(?:, [^{]*)? \\{${HIGH}`, 'm').test(CSS))
+  || (/^te-/.test(c) && new RegExp(`^\\.th \\.${c} \\{${HIGH}`, 'm').test(EDIT_CSS)));
+/** The shared photo uploader writes its sizes on the element. */
+const inline = (el: Element) => parseFloat((el as HTMLElement).style.height) >= 44;
+/** A list row is sized through its list (.te-rows button). */
+const inRows = (el: Element) => !!el.closest('.te-rows') && new RegExp(`^\\.th \\.te-rows button \\{${HIGH}`, 'm').test(EDIT_CSS);
 describe.each([
   ['teacher dashboard', () => <TeacherAreaPage />],
   ['dj dashboard', () => <DjAreaPage />],
-  ['teacher profile', () => <TeacherProfilePage />],
-  ['dj profile', () => <DjProfilePage />],
-] as const)('%s: every tap target is at least 44px', (_name, Page) => {
+  ['teacher profile', () => <Teacher />, '/details'],
+  ['dj profile', () => <Dj />, '/details'],
+  ...TEACHER_DETAIL_ROWS.map((r) => [`teacher profile, ${r}`, () => <Teacher />, `/details/${r}`] as [string, () => ReactElement, string]),
+  ...DJ_DETAIL_ROWS.map((r) => [`dj profile, ${r}`, () => <Dj />, `/details/${r}`] as [string, () => ReactElement, string]),
+] as [string, () => ReactElement, string?][])('%s: every tap target is at least 44px', (_name, Page, at) => {
   it('buttons, links and inputs', async () => {
     answers.my_lineup_appearances_v1 = ok(LINEUP);
     answers.my_role_details_v1 = ok({ role: _name.startsWith('dj') ? 'dj' : 'teacher', person_id: 'p1', details: _name.startsWith('dj') ? { ...DETAILS.dj, genres: ['Bachata'] } : DETAILS.teacher });
-    const { container } = mount(<Page />);
+    const { container } = mount(<Page />, at);
     await waitFor(() => expect(container.querySelector('[role="status"]:not([aria-live])')).toBeNull());
-    const targets = Array.from(container.querySelectorAll('button, a, input, textarea'));
+    await waitFor(() => expect(container.querySelectorAll('button, a, input, textarea').length).toBeGreaterThan(1));
+    const targets = Array.from(container.querySelectorAll('button, a, input:not([hidden]), textarea'));
     expect(targets.length).toBeGreaterThan(1);
     // The cross on a list item is sized through its item (.th-item button).
     expect(CSS).toMatch(/^:where\(\.th\) \.th-item button \{ width: 44px; height: 44px;/m);
-    for (const el of targets) expect({ el: el.outerHTML.slice(0, 80), ok: !!el.closest('.th-item') || tall(el.getAttribute('class') ?? '') }).toMatchObject({ ok: true });
+    for (const el of targets) expect({ el: el.outerHTML.slice(0, 80), ok: !!el.closest('.th-item') || inRows(el) || inline(el) || tall(el.getAttribute('class') ?? '') }).toMatchObject({ ok: true });
   });
 });

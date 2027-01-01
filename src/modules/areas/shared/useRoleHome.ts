@@ -1,24 +1,29 @@
 // The data of the teacher and DJ home: the reads the area already had, turned into what the drawn screen shows.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { AREA_PATHS } from '@/lib/areaPaths';
+import { AREA_PATHS, type DetailRow } from '@/lib/areaPaths';
 import { buildSignInHref } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
 import { eventHref } from '@/lib/seo/eventHref';
 import { useProfileProgress } from '@/modules/organiser/shared/profileProgress';
 import { fetchWizardDancer, wizardDancerQueryKey } from '@/modules/organiser/wizard/dancerApi';
 import { openJourney } from '@/modules/teacher-way-in/journeyDoor';
+import { dancerMessageUsUrl } from '@/lib/contactLinks';
 import { teacherPageHref } from '@/modules/teacher-way-in/paths';
 import { areaStatus, isAreaShown } from '../home/areaStatus';
-import { fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey } from '../home/rolesApi';
+import { answerDoYou, fetchMyRoles, myRoleIntentQueryKey, myRolesQueryKey, REAL_ROLE_WRITERS, type RoleWriters } from '../home/rolesApi';
+import { roleErrorMessage } from './errorCopy';
 import { fetchMyLineup, fetchMyRoleDetails, lineupQueryKey, roleDetailsQueryKey } from './areaApi';
 import { blockedCode, type BlockedPaths } from './BlockedState';
-import { countDates, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
+import { countDates, djNeedOf, hiddenWhyOf, homeMain, homeMeasure, homeName, homeState, noName, pageLiveOf, readState, toGigs } from './homeModel';
+import { HELP_MESSAGE } from './detailsRows';
 import { groupLineup } from './LineupList';
 import type { Role } from './look/words';
+import type { MyClassesScreenProps } from './screens/MyClassesScreen';
+import type { SharePageScreenProps } from './screens/SharePageScreen';
 import type { TeacherHomeProps } from './screens/TeacherHome';
 import { nextShareable, shareRolePage, shareSeries } from './teacherShare';
 
@@ -43,11 +48,21 @@ export function useAddRole(role: Role) {
 
 const publicPageHref = (role: Role, personId: string) => (role === 'dj' ? `/djs/${personId}` : teacherPageHref(personId));
 
-export function useRoleHome(role: Role, paths: { profile: string; blocked: BlockedPaths }, onAdd: () => void): TeacherHomeProps {
+export function useRoleHome(
+  role: Role,
+  paths: { profile: string; blocked: BlockedPaths },
+  onAdd: () => void,
+  writers: RoleWriters = REAL_ROLE_WRITERS,
+): { home: TeacherHomeProps; classes: MyClassesScreenProps; share: SharePageScreenProps } {
   const uid = useAuth().user?.id;
   const navigate = useNavigate();
   const here = useLocation();
   const [showAll, setShowAll] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+  // A second tap before the button greys out must not save twice.
+  const skipBusy = useRef(false);
+  const qc = useQueryClient();
 
   const details = useQuery({ queryKey: roleDetailsQueryKey(role, uid), queryFn: () => fetchMyRoleDetails(role) });
   const lineup = useQuery({ queryKey: lineupQueryKey(role, uid), queryFn: () => fetchMyLineup(role) });
@@ -78,19 +93,38 @@ export function useRoleHome(role: Role, paths: { profile: string; blocked: Block
   const photo = dancer.data?.avatar_url;
   const series = lineup.data ? groupLineup(lineup.data) : [];
   const gigs = toGigs(series);
+  const address = personId ? `${window.location.origin}${publicPageHref(role, personId)}` : '';
   const main = homeMain({ pageLive, gigs, gigsState: readState(lineup), detailsLoaded: !!mine, liveMissing: measured.liveMissing });
 
   const retry = () => {
     for (const q of [roles, progress, details, dancer, lineup]) if (readState(q) === 'error') void q.refetch();
   };
   const edit = () => navigate(paths.profile);
+  /** Straight to one row of Edit details: Back and Save both come back here. */
+  const editRow = (to: DetailRow) => navigate(`${paths.profile}/${to}`, { state: { opened: true, fromHome: true } });
+  const area = AREA_PATHS[role];
+  const skip = async () => {
+    if (skipBusy.current) return;
+    skipBusy.current = true;
+    setSkipping(true);
+    try {
+      await answerDoYou(role, false, writers);
+      await Promise.all([myRolesQueryKey(uid), myRoleIntentQueryKey(uid), ['my-profile-progress']].map((queryKey) => qc.invalidateQueries({ queryKey })));
+    } catch (e) {
+      toast.error(roleErrorMessage(e));
+    } finally {
+      skipBusy.current = false;
+      setSkipping(false);
+    }
+  };
   const tell = () => {
     const next = nextShareable(series);
     if (next) shareSeries(next);
   };
   const sharePage = () => {
     if (pageLive && personId) {
-      shareRolePage({ role, name, url: `${window.location.origin}${publicPageHref(role, personId)}` });
+      setCopyFailed(false);
+      shareRolePage({ role, name, url: address }, () => setCopyFailed(true));
       return;
     }
     // Not known to be live: a link that may not open is never sent.
@@ -98,39 +132,76 @@ export function useRoleHome(role: Role, paths: { profile: string; blocked: Block
     retry();
   };
 
+  const openGig = (id: string) => {
+    const s = series.find((x) => x.seriesId === id);
+    if (!s?.slug) return;
+    const href = eventHref({ slug: s.slug, event_id: s.seriesId });
+    if (/^https?:/.test(href)) window.location.assign(href);
+    else navigate(href);
+  };
+  const shownName = name ?? noName(role);
+  const shownPhoto = typeof photo === 'string' && photo !== '' ? photo : undefined;
+  const hiddenWhy = hiddenWhyOf(role, row?.active === true, dancer.data);
+  const djNeed = djNeedOf(role, mine);
+  const gigsState = readState(lineup);
   return {
-    role,
-    state,
-    name: name ?? noName(role),
-    photo: typeof photo === 'string' && photo !== '' ? photo : undefined,
-    pageLive,
-    hiddenWhy: hiddenWhyOf(role, row?.active === true, dancer.data),
-    measure: measured,
-    detailsFailed: !mine || !dancer.data,
-    gigs,
-    gigsState: readState(lineup),
-    dates: countDates(gigs),
-    showAll,
-    main,
-    onMain: main === 'tell' ? tell : main === 'page' ? sharePage : edit,
-    onTell: tell,
-    onEdit: edit,
-    onSeePage: () => { if (personId) navigate(publicPageHref(role, personId)); },
-    onShareGig: (g) => {
-      const s = series.find((x) => x.seriesId === g.id);
-      if (s) shareSeries(s);
+    home: {
+      role,
+      state,
+      name: shownName,
+      photo: shownPhoto,
+      pageLive,
+      hiddenWhy,
+      measure: measured,
+      detailsFailed: !mine || !dancer.data,
+      djNeed,
+      gigs,
+      gigsState,
+      dates: countDates(gigs),
+      main,
+      onTell: tell,
+      onDetails: edit,
+      onRow: editRow,
+      onShare: () => navigate(`${area}/share`),
+      onClasses: () => navigate(`${area}/classes`),
+      onOpenGig: (g) => openGig(g.id),
+      onRetry: retry,
+      onSignIn: () => navigate(buildSignInHref(`${here.pathname}${here.search}`)),
+      onFinishDancer: () => navigate(paths.blocked.dancerProfile),
+      onMessage: () => window.open(dancerMessageUsUrl(HELP_MESSAGE[role]), '_blank', 'noopener,noreferrer'),
+      onAdd,
+      onSkip: () => void skip(),
+      skipping,
     },
-    onOpenGig: (g) => {
-      const s = series.find((x) => x.seriesId === g.id);
-      if (!s?.slug) return;
-      const href = eventHref({ slug: s.slug, event_id: s.seriesId });
-      if (/^https?:/.test(href)) window.location.assign(href);
-      else navigate(href);
+    classes: {
+      role,
+      gigs,
+      gigsState,
+      showAll,
+      onOpenGig: (g) => openGig(g.id),
+      onShareGig: (g) => {
+        const s = series.find((x) => x.seriesId === g.id);
+        if (s) shareSeries(s);
+      },
+      onShowAll: () => setShowAll(true),
+      onRetry: retry,
     },
-    onShowAll: () => setShowAll(true),
-    onRetry: retry,
-    onSignIn: () => navigate(buildSignInHref(`${here.pathname}${here.search}`)),
-    onFinishDancer: () => navigate(paths.blocked.dancerProfile),
-    onAdd,
+    share: {
+      role,
+      name: shownName,
+      photo: shownPhoto,
+      pageLive: dancer.data && mine ? pageLive : null,
+      djNeed,
+      hasPhoto: !!dancer.data?.avatar_url,
+      hasCity: !!dancer.data?.based_city_id,
+      address: address.replace(/^https?:\/\//, ''),
+      copyFailed,
+      onShare: sharePage,
+      onSeePage: () => { if (personId) navigate(publicPageHref(role, personId)); },
+      onDetails: edit,
+      onRow: editRow,
+      onRetry: retry,
+      loading: readState(details) === 'loading' || readState(dancer) === 'loading',
+    },
   };
 }

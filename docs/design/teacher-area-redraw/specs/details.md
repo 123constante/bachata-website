@@ -1,0 +1,65 @@
+# Spec: journey/details (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.pg @ 0,0,390,997.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- div.scr @ 0,0,390,951: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px solid rgb(203, 211, 206); radius 30px; pad 14px 16px 20px; gap 16px; display flex; align start
+- div.bar @ 17,15,356,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.chip "📅 Bachata Calendar" @ 17,17,172.8,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- span @ 329,17,44,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 8px; display flex; align start
+- button.rb "🔔" @ 329,17,44,44: font 20px/28px w800 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align center
+- div.bar @ 17,79,356,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.rb "‹" @ 17,81,44,44: font 20px/28px w800 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align center
+- b "Edit details" @ 71,87.6,249.6,30.8: font 22px/30.8px w800 ls normal; color rgb(27, 35, 32); display block; align start
+- span.tag.ok "Live" @ 330.6,91.6,42.4,22.8: font 12px/16.8px w700 ls normal; color rgb(18, 92, 49); bg rgb(207, 230, 215); radius 999px; pad 3px 10px; display block; align start
+- div @ 17,143,356,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- span @ 17,143,44,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align start
+- span "ME" @ 23,149,32,32: font 11px/15.4px w800 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 50%; display grid; align start
+- p.line "2 of 6 main details added" @ 71,154.5,167.9,21: font 15px/21px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- div.card @ 17,203,356,112: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 26px; pad 0px 6px 0px 18px; display block; align start
+- button.row @ 35,203,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); pad 6px 0px; gap 10px; display flex; align start
+- span "Photo" @ 35,219.8,255,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Added" @ 300,221.2,42.2,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,217,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,259,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "City" @ 35,276.3,248.8,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "London" @ 293.8,277.7,48.3,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,273.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- div.card @ 17,331,356,336: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 26px; pad 0px 6px 0px 18px; display block; align start
+- button.row @ 35,331,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); pad 6px 0px; gap 10px; display flex; align start
+- span "WhatsApp" @ 35,347.8,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,349.2,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,345,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,387,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Dance styles" @ 35,404.3,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,405.7,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,401.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,443,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Years teaching" @ 35,460.3,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,461.7,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,457.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,499,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Private lessons" @ 35,516.3,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,517.7,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,513.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,555,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Bio" @ 35,572.3,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,573.7,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,569.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,611,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Leader or follower" @ 35,628.3,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,629.7,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,625.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- div.card @ 17,683,356,168: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 26px; pad 0px 6px 0px 18px; display block; align start
+- button.row @ 35,683,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); pad 6px 0px; gap 10px; display flex; align start
+- span "Instagram" @ 35,699.8,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,701.2,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,697,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,739,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Website" @ 35,756.3,229,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "Not added" @ 274,757.7,68.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,753.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- button.row @ 35,795,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Hide my surname on my public page" @ 35,812.3,278,22.4: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- em "No" @ 323,813.7,19.1,19.6: font 14px/19.6px w600 ls normal; color rgb(74, 84, 80); display block; align start
+- i "›" @ 352.1,809.5,14.9,28: font 20px/28px w700 ls normal; color rgb(74, 84, 80); pad 0px 8px 0px 0px; display block; align start
+- p.line "Email: maria@example.com The email you sign in with. It is n" @ 17,867,356,63: font 15px/21px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- p.note "Made-up names and dates. The boxes at the top are only for t" @ 4,961,382,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); margin 10px 4px 0px; display block; align start

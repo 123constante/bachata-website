@@ -7,6 +7,11 @@ import { ROLE_NOUN, type Role } from './fieldRegistry';
 import { RoleAreaFrame } from './RoleAreaFrame';
 import { TeacherHome } from './screens/TeacherHome';
 import { useAddRole, useRoleHome } from './useRoleHome';
+import { AREA_PATHS } from '@/lib/areaPaths';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { MyClassesScreen } from './screens/MyClassesScreen';
+import { SharePageScreen } from './screens/SharePageScreen';
+import { areaGate } from './screens/TeacherHome';
 
 export interface RoleAreaPaths {
   /** This role's details edit page. */
@@ -39,11 +44,32 @@ export function NotAddedCard({ role, status, writers }: { role: 'teacher' | 'dj'
 /** The teacher / DJ home: the drawn screen on the person's own data. */
 export function RoleAreaPage({ role, paths, writers = REAL_ROLE_WRITERS }: { role: Role; paths: RoleAreaPaths; writers?: RoleWriters }) {
   const { asking, ask, close, done } = useAddRole(role);
-  const home = useRoleHome(role, paths, ask);
+  const { home } = useRoleHome(role, paths, ask, writers);
+  const navigate = useNavigate();
+  // Not a teacher yet, or no dancer profile: the drawn bar is Back and what the screen is about.
+  const title = home.state === 'noProfile' ? 'One thing first' : home.state === 'notAdded' || home.state === 'saidNo' ? ROLE_TITLE[role] : null;
   return (
-    <RoleAreaFrame role={role} testId={`${role}-area`}>
+    <RoleAreaFrame role={role} testId={`${role}-area`} back={title ? { title, onBack: () => navigate(paths.back) } : undefined}>
       <TeacherHome {...home} />
       {asking && <DoYouSheet role={role} writers={writers} onDone={done} onClose={close} />}
+    </RoleAreaFrame>
+  );
+}
+
+const ROLE_TITLE: Record<Role, string> = { teacher: 'Teacher', dj: 'DJ' };
+
+/** My classes / Share my page: their own addresses, on the same reads as the home. */
+export function RoleSubPage({ role, screen, paths }: { role: Role; screen: 'classes' | 'share'; paths: RoleAreaPaths }) {
+  const { home, classes, share } = useRoleHome(role, paths, () => {});
+  const navigate = useNavigate();
+  const area = AREA_PATHS[role];
+  const title = screen === 'share' ? 'Share my page' : role === 'dj' ? 'My events' : 'My classes';
+  // Nothing of this role to show here: the home says why and offers the way on.
+  const nothing = home.state === 'notAdded' || home.state === 'saidNo' || (screen === 'classes' && home.state === 'ready' && classes.gigsState === 'ready' && classes.gigs.length === 0);
+  if (nothing) return <Navigate to={area} replace />;
+  return (
+    <RoleAreaFrame role={role} testId={`${role}-${screen}`} back={{ title, onBack: () => navigate(area) }}>
+      {areaGate(home) ?? (screen === 'classes' ? <MyClassesScreen {...classes} /> : <SharePageScreen {...share} />)}
     </RoleAreaFrame>
   );
 }

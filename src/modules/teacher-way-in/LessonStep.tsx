@@ -20,14 +20,15 @@ type Props = {
   onRefuse: (text: string) => void;
   /** The screen passed its check: save it and go on. */
   onSave: () => void;
+  /** "Skip for now" on the three screens after "yes". */
   onSkip: () => void;
   onBack: () => void;
 };
 
 export function LessonStep({ step, j, details, contacts, n, busy, fault, onChange, onRefuse, onSave, onSkip, onBack }: Props) {
-  const shell = { n, busy, onBack };
+  const shell = { n, busy, onBack, onSkip };
   if (step === 'private') {
-    return <PrivateYesNo {...shell} extra={<Problem fault={fault} busy={busy} again={onSave} />} answer={lessonsAnswer(j, details)} onAnswer={(a) => onChange({ priv: a })} onNext={onSave} onSkip={onSkip} />;
+    return <PrivateYesNo n={n} busy={busy} onBack={onBack} extra={<Problem fault={fault} busy={busy} again={onSave} />} answer={lessonsAnswer(j, details)} onAnswer={(a) => onChange({ priv: a })} onNext={onSave} />;
   }
   const f = lessonFields(j, details);
   if (step === 'p1') {

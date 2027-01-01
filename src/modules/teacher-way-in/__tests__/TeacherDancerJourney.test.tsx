@@ -134,7 +134,7 @@ describe('what the phone remembers after the tab is closed', () => {
     closeTab(); draft(false); open();
     await heading('What do you teach?');
     expect(screen.getByRole('checkbox', { name: 'Salsa' }).getAttribute('aria-checked')).toBe('true');
-    tap('Continue'); await heading('How long have you taught?');
+    tap('Next'); await heading('How long have you taught?');
     expect(lessons()).toEqual([{ teaching_styles: ['Salsa'] }]);
   });
   it('years skipped and "No" to private lessons are not asked again', async () => {
@@ -153,7 +153,7 @@ describe('what the phone remembers after the tab is closed', () => {
     await heading('What is your WhatsApp?'); expect(mark()).not.toBeNull();
     // The basics are done: the role is made, the server's list is enough from here.
     fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } }); h.missing = []; tap('Continue');
-    await heading('What do you teach?'); tick('Salsa'); tap('Continue');
+    await heading('What do you teach?'); tick('Salsa'); tap('Next');
     await heading('How long have you taught?');
     expect(sent('ensure_my_teaching_role_v2')).toHaveLength(1);
     expect(mark()).toBeNull();
@@ -180,7 +180,7 @@ describe('the whole journey of a new person', () => {
   it('nine must-answer questions, then the extras; each answer is saved when its question is left', async () => {
     h.missing = ['first_name', 'dance_role', 'photo', 'nationality', 'start_year', 'partner'];
     person(NEW); draft(false); open();
-    await heading('What\u2019s your name?'); noSkip(); counter(/1 of 9/); h.missing = []; tap('Continue');
+    await heading('What\u2019s your name?'); noSkip(); counter(/1 of 9/); h.missing = []; tap('Next');
     await heading('Lead, follow, or both?'); noSkip(); counter(/3 of 9/);
     expect(sent('set_my_role_intent_v1')).toHaveLength(1);
     expect(fake.current()).toMatchObject({ first_name: 'Carlos', surname: 'Mendes' });
@@ -188,8 +188,8 @@ describe('the whole journey of a new person', () => {
     // No teaching role yet: nothing about teaching is sent, and no page is made.
     expect(lessons()).toEqual([]); expect(sent('ensure_my_teaching_role_v2')).toHaveLength(0);
     pick('poster-lead-both'); tap('Continue');
-    await heading('Show us your face'); noSkip(); counter(/4 of 9/);
-    await act(async () => { tap('Send photo'); });
+    await heading('A photo of your face'); noSkip(); counter(/4 of 9/);
+    await act(async () => { tap('+ Add a photo of your face'); });
     await heading('Where are your roots?'); noSkip(); counter(/5 of 9/);
     expect(sent('ensure_my_teaching_role_v2')).toEqual([{ p_not_me: false }]);
     fireEvent.click(await screen.findByText('Spain')); tap('Continue');
@@ -203,7 +203,7 @@ describe('the whole journey of a new person', () => {
     await screen.findByText('Type the number with its country code, like +44 7700 900123.');
     fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } });
     type('Instagram name (optional)', '@carlos.m'); tap('Continue');
-    await heading('What do you teach?'); noSkip(); counter(/9 of 9/); tick('Salsa'); tap('Continue');
+    await heading('What do you teach?'); noSkip(); counter(/9 of 9/); tick('Salsa'); tap('Next');
     await heading('How long have you taught?'); counter(/Extra 1 of 3/);
     expect(lessons()).toEqual([{ teaching_styles: ['Salsa'] }]);
     // The public switch of the dancer page is never written.
@@ -211,9 +211,9 @@ describe('the whole journey of a new person', () => {
     type('Years teaching', '4'); tap('Continue');
     await heading('Private lessons?'); counter(/Extra 2 of 3/); pick('private-yes'); tap('Continue');
     await heading('Who and where?'); counter(/Extra 2 of 3/); tick('Couple'); tick('Your home'); tap('Lead'); tap('Continue');
-    await heading('Area and price'); type('Area you cover', 'Leeds'); tap('5 miles'); type('From, in pounds an hour (optional)', '60'); tap('Continue');
-    await heading('How do students ask?'); expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+44 7700 900123');
-    pick('ask-whatsapp'); tap('Continue');
+    await heading('Area and price'); type('Area you cover', 'Leeds'); tap('5'); type('From, in pounds an hour (optional)', '60'); tap('Continue');
+    await heading('How do students ask?'); pick('ask-whatsapp');
+    expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+44 7700 900123'); tap('Continue');
     await heading('Your ideal partner'); counter(/Extra 3 of 3/); pick('partner-pill-Classes'); tap('Continue');
     await heading('Your page is live');
     expect(lessons().slice(1)).toEqual([
@@ -223,10 +223,9 @@ describe('the whole journey of a new person', () => {
     ]);
     expect(finishSaves()).toHaveLength(3);
     expect(fake.current()?.partner_practice_goals).toHaveLength(1);
-    // One role, asked for once; the real public page is under the buttons.
+    // One role, asked for once.
     expect(sent('ensure_my_teaching_role_v2')).toHaveLength(1);
     expect(sent('set_my_role_intent_v1')).toHaveLength(1);
-    await screen.findByTestId('restore-teacher-page');
     await goBack(); await screen.findByText('teach page');
   }, 20000);
 });
@@ -244,7 +243,7 @@ describe('"I don\u2019t dance yet"', () => {
 
 describe('a journey kept half-done in the old order (teach was the third question)', () => {
   const OLD: JourneyStep[] = ['name', 'city', 'styles', 'lead', 'face', 'nation', 'wa', 'years', 'private'];
-  it.each<[JourneyStep, string]>([['styles', 'Lead, follow, or both?'], ['lead', 'Lead, follow, or both?'], ['face', 'Show us your face'], ['wa', 'What is your WhatsApp?']])('stopped at %s: on from the first one not passed', async (far, want) => {
+  it.each<[JourneyStep, string]>([['styles', 'Lead, follow, or both?'], ['lead', 'Lead, follow, or both?'], ['face', 'A photo of your face'], ['wa', 'What is your WhatsApp?']])('stopped at %s: on from the first one not passed', async (far, want) => {
     h.missing = ['dance_role', 'photo', 'nationality']; person({ ...MINE, dance_role: null, avatar_url: null }); draft(false);
     writeTeachDraft({ ...kept(), uid: 'u1', q: NO_ANSWERS, j: { plan: OLD, far, intent: true, styles: ['Salsa'] } });
     open(`/teach/questions?step=${far}`);
@@ -259,9 +258,11 @@ describe('a claimed page', () => {
     await heading('What is your WhatsApp?'); counter(/8 of 9/);
     fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } }); h.missing = []; tap('Continue');
     await heading('How long have you taught?'); counter(/Extra 1 of 2/); type('Years teaching', '7'); tap('Skip for now');
-    await heading('Private lessons?'); pick('private-yes'); tap('Skip for now');
+    await heading('Private lessons?'); noSkip(); pick('private-yes'); tap('Continue');
+    // "Skip for now" on a part jumps past all three: only the Yes was sent.
+    await heading('Who and where?'); tick('Couple'); tap('Skip for now');
     await heading('Your page is live');
-    expect(lessons()).toEqual([]);
+    expect(lessons()).toEqual([{ offers_private: true }]);
     expect(sent('ensure_my_teaching_role_v2')).toHaveLength(0);
   });
   it('nothing left to ask: the finished page', async () => {
@@ -334,7 +335,65 @@ describe('a claimed page', () => {
     h.answers.my_teacher_lessons_save_v1 = refused('no_teacher_role'); h.answers.ensure_my_teaching_role_v2 = ok({ ok: true, status: 'incomplete' });
     person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'] }; draft(true); open();
     await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
-    await heading('Nearly there');
+    await heading('Not saved');
+  });
+});
+
+describe('the end', () => {
+  const CASE = { ...MINE, whatsapp: '+44 7700 900123' };
+  it('P979: back to the screen they asked for, with its return address, and the draft is gone', async () => {
+    person(CASE); h.details = { teaching_styles: ['Salsa'], years_teaching: 3 };
+    const asked = '/account/t/details/styles?returnTo=%2Fevent%2Fe1';
+    const href = startJourney({ uid: 'u1', way: 'visit', back: asked, next: asked }, { hasRole: true, missing: [] });
+    window.history.pushState(null, '', href); mount();
+    await heading('Private lessons?'); pick('private-no'); tap('Continue');
+    await screen.findByText('another page');
+    expect(window.location.pathname + window.location.search).toBe(asked);
+    expect(kept()).toBeNull();
+  });
+  it.each([['part 1', 'p1', 'Who and where?'], ['part 2', 'p2', 'Area and price'], ['part 3', 'p3', 'How do students ask?']])('"Skip for now" on %s jumps past all three and sends nothing', async (_n, step, title) => {
+    person(CASE); h.details = { teaching_styles: ['Salsa'], years_teaching: 3, offers_private: true, private_lesson_types: ['Couple'], private_lesson_locations: ['Online'] }; draft(true);
+    writeTeachDraft({ ...kept(), uid: 'u1', q: NO_ANSWERS, j: { plan: ['private'], far: step as JourneyStep, intent: true, priv: 'yes' } });
+    open(`/teach/questions?step=${step}`);
+    await heading(title); tap('Skip for now');
+    await heading('Your page is live');
+    expect(lessons()).toEqual([]);
+  });
+  it('"No, I do not teach": the No is saved, no role is made, and it says so', async () => {
+    h.answers.my_role_intent_v1 = ok({ roles: ['dancer'], declined: [] });
+    h.answers.set_my_role_declined_v1 = OFFLINE;
+    person(CASE); draft(false); open();
+    await heading('What do you teach?'); tick('Salsa'); tap('No, I do not teach');
+    await screen.findByRole('button', { name: 'Try again' });
+    h.answers.set_my_role_declined_v1 = ok({ roles: ['dancer'], declined: ['teacher'], changed: true });
+    tap('Try again'); // sends the No again, never the ticked style
+    await heading('Not a teacher');
+    expect(lessons()).toEqual([]);
+    expect(sent('set_my_role_declined_v1').at(-1)).toEqual({ p_role: 'teacher', p_declined: true });
+    expect(sent('ensure_my_teaching_role_v2')).toEqual([]);
+  });
+  it('lead or follow with nothing picked: says so and saves nothing', async () => {
+    h.missing = ['dance_role'];
+    person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
+    await heading('Lead, follow, or both?'); tap('Continue');
+    await screen.findByText('Pick Leader, Follower or Both to continue.');
+    expect(fake.writes).toBe(0);
+  });
+  it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
+    h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: [] });
+    person({ ...CASE, buyer_roles: ['dancer', 'teacher'] }); draft(false);
+    writeTeachDraft({ ...kept(), j: { intent: true } }); open();
+    await heading('What do you teach?'); tick('Salsa');
+    h.answers.set_my_role_declined_v1 = ok({ roles: ['dancer', 'teacher'], declined: ['teacher'], changed: true });
+    const save = vi.spyOn(fake, 'setMyBuyerRoles').mockRejectedValueOnce(new Error('Failed to fetch'));
+    tap('No, I do not teach');
+    await screen.findByRole('button', { name: 'Try again' });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(kept().j.intent).toBe(false);
+    h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: ['teacher'] });
+    tap('Next'); await heading('How long have you taught?');
+    expect(sent('set_my_role_declined_v1').at(-1)).toEqual({ p_role: 'teacher', p_declined: false });
+    expect(kept().j.intent).toBe(true);
   });
 });
 
@@ -343,7 +402,7 @@ describe('already listed under the same name', () => {
     h.answers.ensure_my_teaching_role_v2 = ok({ ok: true, status: 'possible_duplicate' });
     h.missing = ['photo', 'nationality'];
     person({ ...MINE, avatar_url: null, whatsapp: '+44 7700 900123' }); draft(false); open();
-    await heading('Show us your face'); await act(async () => { tap('Send photo'); });
+    await heading('A photo of your face'); await act(async () => { tap('+ Add a photo of your face'); });
     await screen.findByText('teach page');
     expect(window.location.search).toContain('t9');
     expect(kept().q.dup).toBe('t9'); expect(lessons()).toEqual([]);
@@ -354,7 +413,7 @@ describe('already listed under the same name', () => {
     await heading('Where are your roots?');
     expect(sent('ensure_my_teaching_role_v2').at(-1)).toEqual({ p_not_me: true });
     fireEvent.click(await screen.findByText('Spain')); tap('Continue');
-    await heading('What do you teach?'); tick('Salsa'); tap('Continue');
+    await heading('What do you teach?'); tick('Salsa'); tap('Next');
     await heading('How long have you taught?');
     expect(lessons()).toEqual([{ teaching_styles: ['Salsa'] }]);
   });

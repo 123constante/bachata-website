@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const rpc = vi.hoisted(() => vi.fn());
@@ -24,7 +24,7 @@ const calls = (fn: string) => rpc.mock.calls.filter((c) => c[0] === fn);
 
 beforeEach(() => {
   peekAnswer = OPEN; peekError = null; redeemAnswer = { data: { status: 'linked', profile_id: 'p' } };
-  auth.user = null; auth.isLoading = false;
+  auth.user = null; auth.isLoading = false; sessionStorage.clear();
   rpc.mockImplementation(async (fn: string) => {
     if (fn === 'peek_teacher_claim_link_v1') return peekError ? { data: null, error: peekError } : { data: peekAnswer, error: null };
     if (fn === 'redeem_teacher_claim_link_v1') return { data: redeemAnswer.data ?? null, error: redeemAnswer.error ?? null };
@@ -45,11 +45,21 @@ describe('TeacherClaimPage', () => {
     expect(screen.getByText('Ask the organiser to send you a new one.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Bachata Calendar' }).getAttribute('href')).toBe('/');
   });
+  it.each([['signed out', null], ['signed in', { id: 'u' }]])('a link whose profile is taken says Already claimed (%s)', async (_who, user) => {
+    auth.user = user;
+    peekAnswer = { valid: false, status: 'taken' };
+    mount();
+    expect(await screen.findByText('Already claimed')).toBeTruthy();
+    expect(screen.getByText('This profile already has an owner.')).toBeTruthy();
+    expect(screen.queryByText('This link doesn’t work any more')).toBeNull();
+    expect(calls('redeem_teacher_claim_link_v1')).toHaveLength(0);
+  });
   it('peek error offers Try again, and the retry peeks again', async () => {
     peekError = { message: 'boom' };
     mount();
     const again = await screen.findByRole('button', { name: 'Try again' });
     expect(screen.queryByText('This link doesn’t work any more')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     peekError = null;
     fireEvent.click(again);
     expect(await screen.findByText('Hi Ana')).toBeTruthy();
@@ -59,8 +69,7 @@ describe('TeacherClaimPage', () => {
     peekAnswer = { valid: true, status: 'linked' };
     mount();
     expect(await screen.findByText('It’s yours')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'See my teacher area' }).getAttribute('href')).toBe('/account/t');
-    expect(screen.getByRole('link', { name: 'Done' }).getAttribute('href')).toBe('/');
+    expect(screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Continue', '/account/t']]);
     cleanup();
     peekAnswer = { valid: true, status: 'requested' };
     mount();
@@ -68,24 +77,26 @@ describe('TeacherClaimPage', () => {
     expect(screen.getByText('We’ll check it’s you and link it within a day.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Done' }).getAttribute('href')).toBe('/');
   });
-  it('signed out open: auth links carry returnTo, no redeem', async () => {
+  it('signed out open: one button; after the tap the auth links carry returnTo, no redeem', async () => {
     mount();
     expect(await screen.findByText('Hi Ana')).toBeTruthy();
-    expect(screen.getByText(/You’re teaching at Friday Social on Thursday 26 November\./)).toBeTruthy();
-    const up = screen.getByRole('link', { name: 'Create an account to claim it' }).getAttribute('href') ?? '';
+    expect(screen.getByText(/You’re teaching at Friday Social on Thu 26 Nov\./)).toBeTruthy();
+    expect(screen.getByText('Use the email the organiser has for you, so we can match you.')).toBeTruthy();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Claim my profile' }));
+    const up = screen.getByRole('link', { name: 'Create account' }).getAttribute('href') ?? '';
     const inn = screen.getByRole('link', { name: 'I already have an account' }).getAttribute('href') ?? '';
     expect(up).toBe(claimAuthHref('tok', 'signup'));
     expect(up).toContain('mode=signup');
     expect(up).toContain('returnTo=%2Fclaim%2Fteacher%2Ftok');
     expect(inn).toContain('mode=signin');
     expect(inn).toContain('returnTo=%2Fclaim%2Fteacher%2Ftok');
-    expect(screen.getByText('Use the email or Instagram the organiser has for you, so we can match you.')).toBeTruthy();
     expect(calls('redeem_teacher_claim_link_v1')).toHaveLength(0);
   });
   it.each([
     ['linked', 'It’s yours'],
     ['requested', 'Thanks'],
-    ['taken', 'This link doesn’t work any more'],
+    ['taken', 'Already claimed'],
     ['expired', 'This link doesn’t work any more'],
   ])('signed in redeem %s', async (status, heading) => {
     auth.user = { id: 'u' };
@@ -102,6 +113,23 @@ describe('TeacherClaimPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Claim my profile' }));
     expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Try again.');
     await waitFor(() => expect((screen.getByRole('button', { name: 'Claim my profile' }) as HTMLButtonElement).disabled).toBe(false));
+  });
+  it('back from the sign-in: the claim they tapped runs once, by itself', async () => {
+    const out = mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim my profile' }));
+    out.unmount();
+    auth.user = { id: 'u' };
+    mount();
+    await screen.findByText('It’s yours');
+    expect(calls('redeem_teacher_claim_link_v1')).toHaveLength(1);
+  });
+  it('two taps are one claim', async () => {
+    auth.user = { id: 'u' };
+    mount();
+    const button = await screen.findByRole('button', { name: 'Claim my profile' });
+    act(() => { fireEvent.click(button); fireEvent.click(button); });
+    await screen.findByText('It’s yours');
+    expect(calls('redeem_teacher_claim_link_v1')).toHaveLength(1);
   });
   it('never creates a profile or saves', async () => {
     auth.user = { id: 'u' };

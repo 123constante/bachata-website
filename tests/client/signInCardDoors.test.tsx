@@ -73,12 +73,14 @@ type Door = {
   roles: string[] | null;
   /** The door's own write, and the tap that runs it (null: it runs by itself once signed in). */
   write: string; tap: string | null; anyone?: boolean;
+  /** Its one button comes before the email box: that tap is kept, and the write runs by itself once they are back signed in. */
+  first?: true;
 };
 const DOORS: Door[] = [
-  { name: 'class invite', at: '/join/class/tok', heading: 'Hi Ana', says: /You\u2019re teaching Bachata 1 at Friday Social/, mode: 'signup', roles: ['dancer'], write: 'redeem_class_invite_v1', tap: 'Show me on the class' },
-  { name: 'teacher claim', at: '/claim/teacher/tok', heading: 'Hi Ana', says: /This is your teacher profile on Bachata Calendar/, mode: 'signup', roles: ['dancer'], write: 'redeem_teacher_claim_link_v1', tap: 'Claim my profile' },
-  { name: 'teacher link', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /^Add your email\. We send you a code\. This link works once\.$/, mode: 'signup', roles: ['dancer', 'teacher'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me' },
-  { name: 'claim anyone', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /This link works once\.$/, mode: 'signup', roles: ['dancer', 'dj'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me', anyone: true },
+  { name: 'class invite', at: '/join/class/tok', heading: 'Hi Ana', says: /You\u2019re teaching Bachata 1 at Friday Social/, mode: 'signup', roles: ['dancer'], write: 'redeem_class_invite_v1', tap: 'Show me on the class', first: true },
+  { name: 'teacher claim', at: '/claim/teacher/tok', heading: 'Hi Ana', says: /This is your teacher profile on Bachata Calendar/, mode: 'signup', roles: ['dancer'], write: 'redeem_teacher_claim_link_v1', tap: 'Claim my profile', first: true },
+  { name: 'teacher link', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /^Add your email\. We send you a code\. This link works once\.$/, mode: 'signup', roles: ['dancer', 'teacher'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me', first: true },
+  { name: 'claim anyone', at: '/claim/teacher-link/tok', heading: 'Is this you?', says: /This link works once\.$/, mode: 'signup', roles: ['dancer', 'dj'], write: 'redeem_teacher_admin_claim_link_v1', tap: 'This is me', anyone: true, first: true },
   { name: 'ambassador link', at: '/join/a/KIKI', heading: 'Kiki invited you to London', says: /^Add your email, then join London\. You stay on this page\.$/, mode: 'signin', roles: ['dancer'], write: 'record_ambassador_link_join_v1', tap: 'Join London' },
   { name: 'door invite', at: `/door/join/${'a'.repeat(64)}`, heading: 'Door invite', says: /Add your email and you stay on this page\.$/, mode: 'signin', roles: null, write: 'ticket_door_seat_accept_v1', tap: null },
 ];
@@ -125,8 +127,10 @@ const open = (at: string) => render(
   </QueryClientProvider>,
 );
 const use = (d: Door) => { h.sw.anyone = d.anyone === true; };
+const first = async (d: Door) => { if (d.first) fireEvent.click(await screen.findByRole('button', { name: d.tap! })); };
 const fill = async () => fireEvent.change(await screen.findByLabelText('Your email'), { target: { value: EMAIL } });
-const send = async () => {
+const send = async (d: Door) => {
+  await first(d);
   await fill();
   fireEvent.click(screen.getByRole('button', { name: 'Send my code' }));
   await screen.findByText('Check your email');
@@ -135,8 +139,8 @@ const type = (c: string) => fireEvent.change(screen.getByLabelText('Digit 1'), {
 const stored = () => [localStorage.getItem('pending_profile_role'), localStorage.getItem('pending_role_intent')];
 const link = () => { const u = new URL(h.send.mock.calls[0][0].options.emailRedirectTo); return `${u.pathname}${u.search}`; };
 /** Back on the door, signed in: its own step still works, and its write runs once. */
-const finishes = async (d: Door) => {
-  if (d.tap) {
+const finishes = async (d: Door, tapped = d.first === true) => {
+  if (d.tap && !tapped) {
     await waitFor(() => expect(where()).toBe(`REPLACE ${d.at}`));
     expect(calls(d.write)).toHaveLength(0);
     const button = await screen.findByRole('button', { name: d.tap });
@@ -145,6 +149,7 @@ const finishes = async (d: Door) => {
   }
   await waitFor(() => expect(calls(d.write)).toHaveLength(1));
   if (!d.tap) await waitFor(() => expect(where()).toBe(`REPLACE /door/${SERIES}`));
+  else if (tapped) expect(where()).toMatch(/^REPLACE \/(join|claim|account)\//);
   await act(async () => { await Promise.resolve(); });
   expect(calls(d.write)).toHaveLength(1);
 };
@@ -168,9 +173,11 @@ describe.each(DOORS)('$name', (d) => {
 
   it('signed out: its own information, then the one box, and no other way in', async () => {
     open(d.at);
-    await screen.findByText('Enter your email');
-    screen.getByRole('heading', { name: d.heading });
+    await screen.findByRole('heading', { name: d.heading });
     screen.getByText(d.says);
+    expect(screen.queryByTestId('signin-panel') === null).toBe(d.first === true);
+    await first(d);
+    await screen.findByText('Enter your email');
     screen.getByText('Free, with no password. We email you a code.');
     screen.getByRole('button', { name: 'Send my code' });
     expect(document.body.textContent).not.toMatch(/sign in|already have an account|so we can match you/i);
@@ -194,7 +201,7 @@ describe.each(DOORS)('$name', (d) => {
     localStorage.setItem('pending_profile_role', 'organiser');
     localStorage.setItem('pending_role_intent', '["organiser"]');
     open(d.at);
-    await send();
+    await send(d);
     expect(h.send.mock.calls[0][0].options.shouldCreateUser).toBe(true);
     expect(h.send.mock.calls[0][0].options.data).toBeUndefined();
     expect(stored()).toEqual(d.roles ? ['dancer', JSON.stringify(d.roles)] : [null, null]);
@@ -208,14 +215,14 @@ describe.each(DOORS)('$name', (d) => {
 
   it.each([['new', true, {}], ['returning organiser', false, { user_type: 'organiser' }]] as const)('a %s account by the emailed link in another browser: the same link', async (_n, fresh, meta) => {
     const view = open(d.at);
-    await send();
+    await send(d);
     expect(link()).toBe(`/auth/callback?mode=${d.mode}&returnTo=${encodeURIComponent(d.at)}`);
     view.unmount();
     localStorage.clear();
     sessionStorage.clear();
     h.user = account(fresh, meta);
     open(link());
-    await finishes(d);
+    await finishes(d, false); // another browser: no tap is kept there
     expect(calls('set_my_role_intent_v1')).toHaveLength(0);
   });
 
@@ -224,7 +231,7 @@ describe.each(DOORS)('$name', (d) => {
     h.rpc.mockImplementation(async (fn: string) => ({ data: fn === 'profile_completion_v1' || fn === 'my_profile_completion_v1' ? { complete: false, missing: ['first_name'] } : ANSWERS[fn] ?? null, error: null }));
     h.verify.mockImplementation(async () => { signIn(account(true)); return { data: { user: h.user }, error: null }; });
     open(d.at);
-    await send();
+    await send(d);
     type('12345678');
     await waitFor(() => expect(where()).toMatch(/^REPLACE \/app\/welcome\?/));
     expect(new URL(`https://x${where()?.split(' ')[1]}`).searchParams.get('returnTo')).toBe(d.at);
@@ -235,7 +242,7 @@ describe.each(DOORS)('$name', (d) => {
 
   it('a reload opens the code step again: nothing re-sent, no new history entry', async () => {
     const view = open(d.at);
-    await send();
+    await send(d);
     view.unmount();
     open(d.at);
     await screen.findByText('Check your email');
@@ -248,6 +255,7 @@ describe.each(DOORS)('$name', (d) => {
 
   it('a double tap sends one email', async () => {
     open(d.at);
+    await first(d);
     await fill();
     const button = screen.getByRole('button', { name: 'Send my code' });
     fireEvent.click(button);
@@ -268,6 +276,7 @@ describe.each(DOORS)('$name', (d) => {
     h.flags.signinDoors = false;
     open(d.at);
     await screen.findByRole('heading', { name: d.heading });
+    await first(d);
     const hrefs = [...document.querySelectorAll('a[href^="/auth"]')].map((a) => a.getAttribute('href'));
     const to = encodeURIComponent(d.at);
     const [up, inn] = [`/auth?mode=signup&returnTo=${to}`, `/auth?mode=signin&returnTo=${to}`];
@@ -281,9 +290,10 @@ describe('two doors in one tab', () => {
   it('the second door asks for the email; the first one still has its code step', async () => {
     use(CLASS);
     open(CLASS.at);
-    await send();
+    await send(CLASS);
     await act(async () => { await go(CLAIM.at); });
     await screen.findByText(CLAIM.says);
+    await first(CLAIM);
     await screen.findByText('Enter your email');
     expect(screen.queryByText('Check your email')).toBeNull();
     await act(async () => { await go(-1); });
@@ -297,6 +307,7 @@ describe('the box between the email and the way back', () => {
     const offline = { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 };
     h.send.mockResolvedValueOnce({ error: offline });
     open(CLASS.at);
+    await first(CLASS);
     await fill();
     fireEvent.click(screen.getByRole('button', { name: 'Send my code' }));
     await screen.findByRole('alert');
@@ -313,7 +324,7 @@ describe('the box between the email and the way back', () => {
   it('a wrong code leaves the door as it was', async () => {
     h.verify.mockResolvedValue({ data: {}, error: { message: 'Token has expired or is invalid', code: 'otp_expired', status: 403 } });
     open(DOOR.at);
-    await send();
+    await send(DOOR);
     type('12345678');
     await screen.findByRole('alert');
     screen.getByText('Open the door for this night.');
@@ -332,6 +343,7 @@ describe('the box between the email and the way back', () => {
   it('an invite-only refusal has the WhatsApp link its words point to', async () => {
     h.send.mockResolvedValue({ error: { status: 403, message: 'Sign-up is limited to approved organisers.' } });
     open(CLAIM.at);
+    await first(CLAIM);
     await fill();
     fireEvent.click(screen.getByRole('button', { name: 'Send my code' }));
     expect((await screen.findByRole('link', { name: 'Message us on WhatsApp' })).getAttribute('href')).toContain('wa.me');

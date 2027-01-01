@@ -84,9 +84,3 @@ export function teacherPatch(q: Pick<TeachAnswers, 'years' | 'styles' | 'priv'>,
   }
   return patch;
 }
-
-/** The lines under the name on the finished page. */
-export function pageFacts(d: Details): string[] {
-  const n = d.years_teaching;
-  return [typeof n === 'number' && n > 0 ? `Teaching ${n} ${n === 1 ? 'year' : 'years'}` : '', savedStyles(d).join(', ')].filter(Boolean);
-}

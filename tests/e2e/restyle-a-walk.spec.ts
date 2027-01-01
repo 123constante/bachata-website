@@ -26,6 +26,8 @@ async function open(page: Page, path: string, o: { signedOut?: boolean; roles?: 
   await page.route('**/rest/v1/rpc/my_role_details_v1', (r) => json(r, { role: r.request().postDataJSON()?.p_role, person_id: 'p1', details: r.request().postDataJSON()?.p_role === 'dj' ? DJ : TEACHER }));
   await page.route('**/rest/v1/rpc/my_dancer_edit_v1', (r) => json(r, { profile_id: 'persona-1', first_name: 'Diego', avatar_url: null, based_city_id: CITY.id, favorite_styles: [] }));
   await page.route('**/rest/v1/rpc/my_lineup_appearances_v1', (r) => json(r, []));
+  await page.route('**/rest/v1/rpc/my_profile_missing_v2', (r) => json(r, { missing: [], steps: [] }));
+  await page.route('**/rest/v1/rpc/ensure_my_teaching_role_v1', (r) => json(r, { ok: true, status: 'exists' }));
   await page.route('**/rest/v1/dancer_profiles**', (r) => {
     const single = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const out = { id: 'persona-1', is_active: true, first_name: 'Diego', dance_role: 'Lead', avatar_url: 'https://media.bachatacalendar.co.uk/diego.jpg', based_city_id: CITY.id, city: { name: CITY.name }, hide_surname_publicly: false };
@@ -44,15 +46,18 @@ async function solid(page: Page, testId: string) {
 
 // `crumbs`: the screen sits under GlobalLayout breadcrumbs, whose Home crumb is its one way home (F2).
 const DJ_HELD = ROLES.map((r) => ({ ...r, active: r.active || r.role === 'dj', complete: r.complete || r.role === 'dj' }));
-const ROUTES: { name: string; path: string; ready: string; primary?: string; signedOut?: boolean; crumbs?: boolean; roles?: typeof ROLES }[] = [
+const ROUTES: { name: string; path: string; ready: string; primary?: string; signedOut?: boolean; crumbs?: boolean; roles?: typeof ROLES; back?: boolean }[] = [
   { name: 'account-home', path: '/account/dancer', ready: 'account-areas-row', crumbs: true },
   { name: 'account-settings', path: '/account/settings', ready: 'settings-signout', crumbs: true },
   { name: 'account-delete', path: '/account/settings/delete', ready: 'delete-back', crumbs: true },
   { name: 'your-areas', path: '/account/areas', ready: 'area-row-dj' },
-  { name: 'teacher-area', path: '/account/t', ready: 'measure', primary: 'edit' },
-  { name: 'teacher-details', path: '/account/t/details', ready: 'save', primary: 'save' },
-  { name: 'dj-area', path: '/account/dj', ready: 'measure', primary: 'edit', roles: DJ_HELD },
-  { name: 'dj-details', path: '/account/dj/details', ready: 'save', primary: 'save', roles: DJ_HELD },
+  // The made-up dancer has no photo: the teacher page is hidden, and the home's one step is the orange button.
+  { name: 'teacher-area', path: '/account/t', ready: 'main', primary: 'main' },
+  { name: 'teacher-share', path: '/account/t/share', ready: 'share-page', primary: 'main', back: true },
+  { name: 'teacher-details', path: '/account/t/details', ready: 'measure', primary: 'row-photo' },
+  { name: 'dj-area', path: '/account/dj', ready: 'main', primary: 'main', roles: DJ_HELD },
+  { name: 'dj-share', path: '/account/dj/share', ready: 'share-page', primary: 'main', roles: DJ_HELD, back: true },
+  { name: 'dj-details', path: '/account/dj/details', ready: 'measure', primary: 'row-photo', roles: DJ_HELD },
 ];
 
 for (const vp of [{ width: 390, height: 844, tag: '390' }, { width: 1280, height: 800, tag: '1280' }]) {
@@ -69,6 +74,9 @@ for (const vp of [{ width: 390, height: 844, tag: '390' }, { width: 1280, height
         if (r.crumbs) {
           await expect(page.getByTestId('site-home-link')).toHaveCount(0);
           await expect(page.locator('nav[aria-label="breadcrumb"]').getByText('Home', { exact: true }).first()).toBeVisible();
+        } else if (r.back) {
+          // One step in: the bar is Back and the screen's name.
+          await expect(page.getByTestId('area-back')).toBeVisible();
         } else {
           await expect(page.getByTestId('site-home-link')).toHaveCount(1);
         }
@@ -98,12 +106,12 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   test('not-added teacher opening /account/t', async ({ page }) => {
     const dancerOnly = ROLES.map((r) => ({ ...r, active: r.role === 'dancer' }));
     await open(page, '/account/t', { roles: dancerOnly });
-    await expect(page.getByTestId('not-added')).toContainText('Not added');
+    await expect(page.getByTestId('not-added')).toContainText('You have no teacher area yet');
     await expect(page.getByTestId('measure')).toHaveCount(0);
     await expect(page.getByTestId('edit')).toHaveCount(0);
     await page.screenshot({ path: 'docs/people-arc/restyle-a/teacher-not-added-390.png' });
     await page.getByTestId('add-area').click();
-    await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+    await expect(page.getByTestId('do-you-teacher-skip')).toBeVisible();
     await page.goto('/account/t/details');
     await expect(page).toHaveURL(/\/account\/t$/);
   });
@@ -124,19 +132,18 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
     await page.screenshot({ path: 'docs/people-arc/restyle-a/signout-all-sheet-390.png' });
   });
   test('discard sheet', async ({ page }) => {
-    await open(page, '/account/t/details');
-    await page.getByLabel(/years/i).fill('9');
-    await page.getByTestId('site-home-link').click();
+    await open(page, '/account/t/details/years');
+    await page.getByTestId('in-years_teaching').fill('9');
+    await page.getByTestId('back').click();
     await expect(page.getByTestId('discard-keep')).toBeVisible();
     await page.screenshot({ path: 'docs/people-arc/restyle-a/discard-sheet-390.png' });
   });
-  // Review B3: after Save at the end of the form the page sits on the orange footer; the toast must read over it.
-  test('saved toast over the footer', async ({ page }) => {
-    await open(page, '/account/t/details');
+  // Review B3: after Save the list says Saved, and it must be readable.
+  test('Saved on the list after a save', async ({ page }) => {
+    await open(page, '/account/t/details/years');
     await page.route('**/rest/v1/rpc/save_my_role_v1', (r) => json(r, { role: 'teacher', person_id: 'p1', changed: true, changed_keys: ['years_teaching'], details: { ...TEACHER, years_teaching: 9 } }));
-    await page.getByLabel(/years/i).fill('9');
+    await page.getByTestId('in-years_teaching').fill('9');
     await page.getByTestId('save').click();
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const pill = page.getByRole('status').filter({ hasText: 'Saved' }).locator('span').first();
     await expect(pill).toBeVisible();
     const ratio = await pill.evaluate((el) => {
@@ -157,17 +164,18 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   // Review B4: browser Back on the real (data) router asks first; Keep editing keeps the edits.
   test('browser back with edits asks first', async ({ page }) => {
     await open(page, '/account/t');
-    await page.getByTestId('edit').click();
-    await page.getByLabel(/years/i).fill('9');
+    await page.getByTestId('main').click();
+    await page.getByTestId('row-years').click();
+    await page.getByTestId('in-years_teaching').fill('9');
     await page.evaluate(() => window.history.back());
     await expect(page.getByTestId('discard-keep')).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/account/t/details');
+    expect(new URL(page.url()).pathname).toBe('/account/t/details/years');
     await page.screenshot({ path: 'docs/people-arc/restyle-a/discard-back-390.png' });
     await page.getByTestId('discard-keep').click();
-    await expect(page.getByLabel(/years/i)).toHaveValue('9');
+    await expect(page.getByTestId('in-years_teaching')).toHaveValue('9');
     await page.evaluate(() => window.history.back());
     await page.getByTestId('discard-leave').click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe('/account/t');
+    await expect.poll(() => new URL(page.url()).pathname).toBe('/account/t/details');
   });
   test('sign-up roles step', async ({ page }) => {
     const errors: string[] = [];

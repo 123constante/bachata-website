@@ -353,3 +353,65 @@
 .th.th-hintwrap { position: absolute; right: 0; top: 0; background: transparent; }
 .th-hintwrap .th-hint { display: flex; top: 57.5px; right: 0; width: 232px; max-width: none; --ink: #17161a; }
 .th-hintwrap .th-hint::before { right: 34px; }
+
+/* Teacher area "three doors" (drawing docs/design/teacher-area-redraw/journey.html). New class names: the Switch
+   sheet of the dancer and organiser headers is dressed by the rules above and is left alone. */
+:where(.th) .th3-body { padding-top: 14px; padding-bottom: 20px; display: flex; flex-direction: column; gap: 16px; }
+:where(.th) .th3-stack { display: flex; flex-direction: column; gap: 16px; }
+:where(.th) .th3-fill { display: flex; flex-direction: column; gap: 16px; min-height: calc(100dvh - 96px); }
+:where(.th) .th3-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+:where(.th) .th3-one { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 6px; text-align: center; }
+:where(.th) .th3-ring { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; border: 2px solid #a8400f; overflow: hidden; }
+:where(.th) .th3-ring-add { border-style: dashed; color: #a8400f; }
+:where(.th) .th3-face, :where(.th) .th3-face-s { display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--inset, #d9dfdb); color: var(--ink); font-weight: 800; }
+:where(.th) .th3-face { width: 100%; height: 100%; font-size: 36px; }
+:where(.th) .th3-face-s { width: 36px; height: 36px; font-size: 14px; }
+:where(.th) .th3-big { font-size: 28px; font-weight: 800; line-height: 33px; letter-spacing: -0.4px; text-align: center; max-width: 100%; }
+:where(.th) .th3-big.th3-left { text-align: left; }
+:where(.th) .th3-line { font-size: 15px; color: var(--mut); }
+:where(.th) .th3-under { margin-top: 6px !important; }
+:where(.th) .th3-mid { text-align: center; }
+:where(.th) .th3-err { color: var(--bad); font-weight: 700; font-size: 14px; text-align: center; }
+:where(.th) .th3-address { user-select: all; -webkit-user-select: all; max-width: 100%; }
+:where(.th) .th3-tag { align-self: center; }
+/* A tag that is a <p> lost its padding to ".th p". */
+.th .th3-tag { padding: 3px 10px; }
+.th[data-look] .th3-door .th-ring-fill { stroke: var(--role); filter: none; }
+:where(.th) .th3-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+:where(.th) .th3-eye { font-size: 12px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; color: var(--role); }
+:where(.th) .th3-when { font-size: 56px; line-height: 56px; font-weight: 800; letter-spacing: -1.5px; }
+:where(.th) .th3-evt { min-height: 44px; font-size: 17px; font-weight: 700; text-align: left; }
+:where(.th) .th3-doors { display: grid; gap: 10px; }
+.th[data-look] .th3-door { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 118px; padding: 14px 6px 12px; border-radius: 20px; background: var(--bg); box-shadow: var(--up-s); text-align: center; }
+.th[data-look] .th3-off { box-shadow: none; border: 1.5px dashed var(--edge); }
+:where(.th) .th3-top { height: 48px; display: grid; place-items: center; }
+:where(.th) .th3-num { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -1.5px; }
+:where(.th) .th3-ico { width: 48px; height: 48px; border-radius: 50%; background: var(--inset); display: grid; place-items: center; }
+:where(.th) .th3-door b { display: grid; place-items: center; min-height: 36px; font-size: 15px; line-height: 18px; font-weight: 800; }
+:where(.th) .th3-door small { font-size: 13px; font-weight: 600; color: var(--mut); }
+.th[data-look] .th3-door small.th3-ok { color: #125c31; }
+.th[data-look] .th3-door small.th3-warn { color: #a8400f; font-weight: 800; }
+:where(.th) .th3-lab { font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--mut); }
+.th[data-look] .th3-list { padding: 0 6px 0 18px; margin: 0; }
+:where(.th) .th3-row { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 0; border-top: 1px solid var(--hair); }
+:where(.th) .th3-row:first-child { border-top: 0; }
+.th[data-look] .th3-row-main { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+:where(.th) .th3-row-title { font-size: 15px; font-weight: 700; }
+:where(.th) .th3-row-sub { font-size: 12.5px; font-weight: 700; color: var(--mut); }
+.th[data-look] .th3-chip, .th[data-look] .th3-calchip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--edge); background: var(--inset); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; }
+.th[data-look] .th3-back { flex: none; width: 44px; height: 44px; border-radius: 50%; box-shadow: var(--up-s); display: grid; place-items: center; }
+.th[data-look] .th3-title { flex: 1; min-width: 0; font-size: 22px; font-weight: 800; margin: 0; }
+.th .th3-rolepill { position: relative; flex: none; display: flex; align-items: center; min-height: 46px; padding: 2px 14px; border-radius: 999px; border: 1.5px solid var(--role); box-shadow: var(--up-s, none); line-height: 1.15; color: var(--ink); text-align: center; }
+.th .th3-rolepill .th-pill-words { display: flex; flex-direction: column; align-items: center; }
+.th .th3-rolepill .th-pill-area { font-size: 14px; font-weight: 800; color: var(--role); }
+.th .th3-rolepill .th-pill-do { display: flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--ink); }
+:where(.th) .th3-rows div { min-height: 56px; border-top: 1px solid var(--hair); }
+:where(.th) .th3-rows div:first-child { border-top: 0; }
+:where(.th) .th3-calchip { min-height: 44px; }
+/* "Your dancer profile comes first" wears the dancer's cream, as drawn. */
+.th[data-look]:has(.th3-cream) { --bg: #f2eadb; --inset: #fffaf0; --hair: #d8d0c1; --ink: #151311; --mut: #6b645b; --edge: #151311; }
+.th[data-look] .th3-cream .th-go { background-color: #e23a24 !important; background-image: none !important; color: #fff !important; border: 2px solid #151311 !important; }
+/* `.th button` (font and padding inherit) outranks the :where rules above: said again, on these screens only. */
+.th .th3-body .th-go { padding: 8px 16px; font-size: 17px; font-weight: 800; }
+.th .th3-body .th3-evt { font-size: 17px; font-weight: 700; }
+.th .th3-list .th3-chip { font-size: 15px; font-weight: 600; }

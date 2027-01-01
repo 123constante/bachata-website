@@ -9,9 +9,6 @@ export const DEFAULT_AREA_PATHS: Record<Role, { area: string; profile: string; b
   dj: { area: AREA_PATHS.dj, profile: `${AREA_PATHS.dj}/details`, back: AREA_PATHS.areas },
 };
 
-/** The private lessons picker of the teacher area (flags.teacherDancer). */
-export const LESSONS_PATH = `${AREA_PATHS.teacher}/lessons`;
-
 /** Where a person with no dancer profile finishes it (the real route: /finish-profile, whose no-profile page has the next step). */
 export const DANCER_PROFILE_PATH = FINISH_PROFILE_PATH;
 /** Where a signed-out person signs in. */

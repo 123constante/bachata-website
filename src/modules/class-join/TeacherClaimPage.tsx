@@ -1,26 +1,30 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { CardSignInDoor } from '@/components/auth/CardSignInDoor';
+import { useEffect, useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { flags } from '@/lib/featureFlags';
 import { useSetupScreen } from '@/lib/focusMode';
-import { firstName, longDay } from './classJoinApi';
+import { useInviteTap } from '@/modules/teacher-way-in/useInviteTap';
+import { AlreadyClaimed, InviteBroke, InviteDone, InviteEmail, InvitePage, InviteWait, LinkDead } from '@/modules/teacher-way-in/views/InviteScreens';
+import { JoinErr, JoinGo, TeachJoinShell, Tick } from '@/modules/teacher-way-in/views/TeachJoinShell';
+import { firstName, shortDay } from './classJoinApi';
 import {
   claimAuthHref, claimReturnTo, peekTeacherClaim, redeemTeacherClaim,
   type ClaimPeek, type ClaimRedeemStatus,
 } from './teacherClaimApi';
 
 const GENERIC = 'Something went wrong. Try again.';
-const BTN = 'flex min-h-[48px] w-full items-center justify-center rounded-xl px-4 text-sm font-semibold';
-const PRIMARY = `${BTN} bg-primary text-primary-foreground disabled:opacity-50`;
-const SECONDARY = `${BTN} border border-border text-foreground`;
 
-type Step = 'loading' | 'retry' | 'closed' | 'open' | 'linked' | 'requested';
+type Step = 'loading' | 'retry' | 'closed' | 'open' | 'linked' | 'requested' | 'taken';
 
-const stepOfRedeem = (s: ClaimRedeemStatus): Step => (s === 'linked' ? 'linked' : s === 'requested' ? 'requested' : 'closed');
+/** The same endings whether the link said so when it was opened or when it was tapped. */
+const stepOfAnswer = (s: ClaimRedeemStatus): Step => (s === 'linked' || s === 'requested' || s === 'taken' ? s : 'closed');
 
+/** /claim/teacher/:token, the organiser's invite. key: another link starts clean. */
 export default function TeacherClaimPage() {
   const { token = '' } = useParams();
+  return <InvitePage><TeacherClaim key={token} token={token} /></InvitePage>;
+}
+
+function TeacherClaim({ token }: { token: string }) {
   // Sign-in doors (flag): the email box signed out, kept up while its own code signs in (it leaves through /auth/callback).
   const [signingIn, setSigningIn] = useState(false);
   const { user, isLoading } = useAuth();
@@ -29,6 +33,8 @@ export default function TeacherClaimPage() {
   const [peek, setPeek] = useState<ClaimPeek | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Two taps can land before the button greys out.
+  const claiming = useRef(false);
 
   const [attempt, setAttempt] = useState(0);
 
@@ -39,83 +45,47 @@ export default function TeacherClaimPage() {
       .then((p) => {
         if (!live) return;
         setPeek(p);
-        setStep(p.status === 'open' ? 'open' : p.status === 'linked' ? 'linked' : p.status === 'requested' ? 'requested' : 'closed');
+        setStep(p.status === 'open' ? 'open' : stepOfAnswer(p.status));
       })
       .catch(() => { if (live) setStep('retry'); });
     return () => { live = false; };
   }, [token, attempt]);
 
-  const onClaim = async () => {
+  const claim = async () => {
+    if (claiming.current) return;
+    claiming.current = true;
     setBusy(true); setError(null);
     try {
       const r = await redeemTeacherClaim(token);
-      setStep(stepOfRedeem(r.status));
+      setStep(stepOfAnswer(r.status));
     } catch {
       setError(GENERIC);
-    } finally { setBusy(false); }
+    } finally { claiming.current = false; setBusy(false); }
   };
 
-  // Setup state: the open claim screen only (not loading, retry, closed, linked or requested).
-  useSetupScreen(step === 'open' && !authLoading);
+  const open = step === 'open' && !authLoading;
+  const door = useInviteTap({ link: claimReturnTo(token), signedIn: !!user && !signingIn, open, run: () => void claim() });
+  // Setup state: the open claim screen and its email step only (not loading, retry, closed, linked or requested).
+  useSetupScreen(open);
 
-  let body: JSX.Element;
-  if (step === 'loading' || authLoading) {
-    body = <div role="status" aria-label="Loading" className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />;
-  } else if (step === 'retry') {
-    body = (
-      <>
-        <h1 className="text-lg font-bold">Something went wrong</h1>
-        <p className="text-sm text-muted-foreground">Check your signal and try again.</p>
-        <button type="button" className={PRIMARY} onClick={() => setAttempt((n) => n + 1)}>Try again</button>
-      </>
-    );
-  } else if (step === 'closed') {
-    body = (
-      <>
-        <h1 className="text-lg font-bold">This link doesn&rsquo;t work any more</h1>
-        <p className="text-sm text-muted-foreground">Ask the organiser to send you a new one.</p>
-        <Link to="/" className={PRIMARY}>Go to Bachata Calendar</Link>
-      </>
-    );
-  } else if (step === 'linked') {
-    body = (
-      <>
-        <h1 className="text-lg font-bold">It&rsquo;s yours</h1>
-        <p className="text-sm text-muted-foreground">Your teacher profile is now on your account.</p>
-        <Link to="/account/t" className={PRIMARY}>See my teacher area</Link>
-        <Link to="/" className={SECONDARY}>Done</Link>
-      </>
-    );
-  } else if (step === 'requested') {
-    body = (
-      <>
-        <h1 className="text-lg font-bold">Thanks</h1>
-        <p className="text-sm text-muted-foreground">We&rsquo;ll check it&rsquo;s you and link it within a day.</p>
-        <Link to="/" className={SECONDARY}>Done</Link>
-      </>
-    );
-  } else {
-    body = (
-      <>
-        <h1 className="text-lg font-bold">Hi {firstName(peek?.displayName ?? null)}</h1>
-        <p className="text-sm text-muted-foreground">
-          You&rsquo;re teaching at {peek?.eventName ?? 'the event'} on {longDay(peek?.nightDate ?? null)}. This is your teacher profile on Bachata Calendar.
-        </p>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {user && !signingIn ? (
-          <button type="button" className={PRIMARY} disabled={busy} onClick={onClaim}>Claim my profile</button>
-        ) : flags.signinDoors ? (
-          <CardSignInDoor returnTo={claimReturnTo(token)} surface="teacher_claim" mode="signup" onChecking={setSigningIn} />
-        ) : (
-          <>
-            <Link to={claimAuthHref(token, 'signup')} className={PRIMARY}>Create an account to claim it</Link>
-            <Link to={claimAuthHref(token, 'signin')} className="block py-3 text-center text-xs text-muted-foreground underline">I already have an account</Link>
-            <p className="text-center text-xs text-muted-foreground">Use the email or Instagram the organiser has for you, so we can match you.</p>
-          </>
-        )}
-      </>
-    );
-  }
-
-  return <main className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center gap-3 p-3">{body}</main>;
+  if (step === 'loading' || authLoading) return <InviteWait />;
+  if (step === 'retry') return <InviteBroke onAgain={() => setAttempt((n) => n + 1)} />;
+  if (step === 'closed') return <LinkDead line="Ask the organiser to send you a new one." />;
+  if (step === 'taken') return <AlreadyClaimed />;
+  if (step === 'linked') return <InviteDone big={<>It&rsquo;s yours</>} line="Your teacher profile is now on your account." />;
+  if (step === 'requested') return <TeachJoinShell icon={<Tick />} big="Thanks" line={<>We&rsquo;ll check it&rsquo;s you and link it within a day.</>} foot={<JoinGo to="/">Done</JoinGo>} />;
+  if (door.asking) return <InviteEmail returnTo={claimReturnTo(token)} surface="teacher_claim" onChecking={setSigningIn} authHref={(mode) => claimAuthHref(token, mode)} busy={signingIn} onBack={door.forget} />;
+  const name = firstName(peek?.displayName ?? null);
+  const day = shortDay(peek?.nightDate ?? null);
+  return (
+    <TeachJoinShell
+      bar="Your invite" face={{ name }} big={`Hi ${name}`}
+      line={<>You&rsquo;re teaching at {peek?.eventName ?? 'the event'}{day ? ` on ${day}` : ''}. This is your teacher profile on Bachata Calendar.</>}
+      foot={<>
+        <JoinErr>{error}</JoinErr>
+        <JoinGo onClick={door.tap} disabled={busy}>Claim my profile</JoinGo>
+        <p className="tj-small tj-c">Use the email the organiser has for you, so we can match you.</p>
+      </>}
+    />
+  );
 }

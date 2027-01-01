@@ -60,15 +60,15 @@ const goBack = () => act(async () => { window.history.back(); await new Promise(
 const kept = () => JSON.parse(sessionStorage.getItem('teach.draft') ?? 'null');
 
 type Case = {
-  step: JourneyStep; title: string; plan: JourneyStep[]; answer: () => unknown; shown: () => void;
+  step: JourneyStep; title: string; /** Its button (default Continue). */ next?: string; plan: JourneyStep[]; answer: () => unknown; shown: () => void;
   j?: JourneyAnswers; details?: Record<string, unknown>; profile?: Parameters<typeof makeProfile>[0];
 };
 const YES = { answer: 'yes' as const, kinds: [], role: null, years: null, details: '' };
 const LESSONS = { offers_private: true, private_lesson_types: ['Couple'], private_lesson_locations: ['Your home'] };
 const CASES: Case[] = [
-  { step: 'name', title: 'What\u2019s your name?', plan: ['name', 'years'], profile: { first_name: null, surname: null }, answer: () => type('Your name', 'Marina Vale'), shown: () => expect(box('Your name').value).toBe('Marina Vale') },
-  { step: 'city', title: 'Where do you dance?', plan: ['city', 'years'], answer: async () => fireEvent.click(await screen.findByRole('radio', { name: 'Madrid' })), shown: () => on(screen.getByRole('radio', { name: 'Madrid' })) },
-  { step: 'styles', title: 'What do you teach?', plan: ['styles', 'years'], answer: () => fireEvent.click(screen.getByRole('checkbox', { name: 'Salsa' })), shown: () => on(screen.getByRole('checkbox', { name: 'Salsa' })) },
+  { step: 'name', title: 'What\u2019s your name?', next: 'Next', plan: ['name', 'years'], profile: { first_name: null, surname: null }, answer: () => type('Your name', 'Marina Vale'), shown: () => expect(box('Your name').value).toBe('Marina Vale') },
+  { step: 'city', title: 'Where do you live?', next: 'Next', plan: ['city', 'years'], answer: async () => { tap('Change city'); fireEvent.click(await screen.findByRole('button', { name: 'Madrid' })); }, shown: () => expect(screen.getByTestId('teach-city-picked').textContent).toBe('Madrid') },
+  { step: 'styles', title: 'What do you teach?', next: 'Next', plan: ['styles', 'years'], answer: () => fireEvent.click(screen.getByRole('checkbox', { name: 'Salsa' })), shown: () => on(screen.getByRole('checkbox', { name: 'Salsa' })) },
   { step: 'lead', title: 'Lead, follow, or both?', plan: ['lead', 'years'], answer: () => pick('poster-lead-both'), shown: () => on(screen.getByTestId('poster-lead-both')) },
   { step: 'nation', title: 'Where are your roots?', plan: ['nation', 'years'], answer: async () => fireEvent.click(await screen.findByText('Spain')), shown: () => expect(kept().j.nation).toBe('ES') },
   { step: 'dyears', title: 'How long have you danced?', plan: ['dyears', 'years'], answer: () => fireEvent.click(screen.getAllByTestId('poster-year')[3]), shown: () => on(screen.getAllByTestId('poster-year')[3]) },
@@ -113,7 +113,7 @@ const failOnce = async (c: Case) => {
   await heading(c.title);
   await c.answer();
   h.offline = true;
-  tap('Continue');
+  tap(c.next ?? 'Continue');
   await screen.findByText('No signal. Your text is kept.');
   expect(screen.getByRole('heading', { name: c.title })).toBeTruthy();
   c.shown();
@@ -128,7 +128,7 @@ describe.each(CASES)('$step: $title', (c) => {
     await gone(c.title);
     expect(h.saves).toHaveLength(1);
     if (c.step === 'psheet') return; // the last question: the finished page is next
-    await goBack(); await heading(c.title); tap('Continue'); await gone(c.title);
+    await goBack(); await heading(c.title); tap(c.next ?? 'Continue'); await gone(c.title);
     // The partner answer always goes: a stored "no" is also the default of a person never asked. The same answer, twice, is safe.
     expect(h.saves).toHaveLength(c.step === 'partner' ? 2 : 1);
   });
@@ -137,7 +137,7 @@ describe.each(CASES)('$step: $title', (c) => {
     cleanup(); mount();
     await heading(c.title);
     await waitFor(c.shown);
-    tap('Continue'); await gone(c.title);
+    tap(c.next ?? 'Continue'); await gone(c.title);
     expect(h.saves).toHaveLength(1);
   });
 });

@@ -93,6 +93,7 @@ export const MANUAL = {
   'tests/e2e/raffle-photo-failure-walk.spec.ts': { reason: 'mocked 390x844 walk of the winner photo failure; needs the raffleV2 flag and a PRODUCTION BUILD served on 127.0.0.1:4173 (reporter off in dev)', run: PW('tests/e2e/raffle-photo-failure-walk.spec.ts', 'VITE_ENABLE_RAFFLE_V2=true') },
   'tests/e2e/raffle-v3-walk.spec.ts': { reason: 'mocked 390x844 walk of the raffle v3 winner + door screens; needs the raffleV2 flag, kept out of the gate (workflow edits not allowed in this PR)', run: PW('tests/e2e/raffle-v3-walk.spec.ts', 'VITE_ENABLE_RAFFLE_V2=true') },
   'tests/e2e/restyle-a-walk.spec.ts': { reason: WALK, run: PW('tests/e2e/restyle-a-walk.spec.ts') },
+  'tests/e2e/teacher-area-edit-walk.spec.ts': { reason: WALK, run: PW('tests/e2e/teacher-area-edit-walk.spec.ts', 'VITE_ENABLE_TEACHER_DANCER=true VITE_ENABLE_ORGANISER_SELF_SERVE=true') },
   'tests/e2e/walk-claim-first-invite.spec.ts': { reason: WALK, run: PW('tests/e2e/walk-claim-first-invite.spec.ts', 'VITE_ENABLE_CLAIM_FIRST_INVITE=true VITE_ENABLE_ORGANISER_SELF_SERVE=true') },
   'tests/e2e/walk-r4-door-link.spec.ts': { reason: WALK, run: PW('tests/e2e/walk-r4-door-link.spec.ts', 'VITE_ENABLE_ORGANISER_SELF_SERVE=true VITE_ENABLE_ORGANISER_P3=true VITE_ENABLE_ORGANISER_DASH=true VITE_ENABLE_ORGANISER_TICKETING=true') },
   'tests/e2e/walk-r4-door-undo.spec.ts': { reason: WALK, run: PW('tests/e2e/walk-r4-door-undo.spec.ts', 'VITE_ENABLE_ORGANISER_SELF_SERVE=true VITE_ENABLE_ORGANISER_P3=true VITE_ENABLE_ORGANISER_DASH=true VITE_ENABLE_ORGANISER_TICKETING=true VITE_ENABLE_TICKET_DOOR_CODE=true') },
@@ -135,6 +136,8 @@ export const MANUAL = {
   'tests/e2e/walk-ticket-sales-report.spec.ts': { reason: `${WALK}; mounts only with P3 + ticketing flags`, run: PW('tests/e2e/walk-ticket-sales-report.spec.ts', P3T) },
   'tests/e2e/walk-ticket-t3-price-steps.spec.ts': { reason: `${WALK}; mounts only with P3 + ticketing + price-steps flags`, run: PW('tests/e2e/walk-ticket-t3-price-steps.spec.ts', `WALK_OUT=<dir> ${P3T} VITE_ENABLE_TICKET_PRICE_STEPS_EDITOR=true`) },
   'tests/e2e/walk-ticket-t5-course-presets.spec.ts': { reason: `${WALK}; mounts only with P3 + ticketing + course-presets flags`, run: PW('tests/e2e/walk-ticket-t5-course-presets.spec.ts', `WALK_OUT=<dir> ${P3T} VITE_ENABLE_TICKET_PRICE_STEPS_EDITOR=true VITE_ENABLE_TICKET_COURSE_PRESETS=true`) },
+  'tests/e2e/teacher-area-edit-walk.spec.ts': { reason: 'screenshot walk of Edit details and the profile check, made-up data; logs, does not judge yet', run: PW('tests/e2e/teacher-area-edit-walk.spec.ts', 'SHOTS=<dir> VITE_ENABLE_TEACHER_DANCER=true') },
+  'tests/e2e/teacher-join-walk.spec.ts': { reason: 'screenshot walk of the joining screens, made-up data; skips itself unless SHOTS is set', run: PW('tests/e2e/teacher-join-walk.spec.ts', 'SHOTS=<dir> VITE_ENABLE_ORGANISER_CLASS_INVITES=true VITE_ENABLE_TEACHER_ADMIN_CLAIM=true VITE_ENABLE_CLAIM_ANYONE=true VITE_ENABLE_SIGNIN_DOORS=true VITE_ENABLE_TEACHER_WAY_IN=true VITE_ENABLE_TEACHER_DANCER=true') },
 };
 
 /** The `tests/e2e/...spec.ts` tokens a playwright command line names. */

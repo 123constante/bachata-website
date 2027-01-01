@@ -48,13 +48,15 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 const heading = (name: string) => screen.findByRole('heading', { name });
 const enabled = (name: string) => waitFor(() => expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false));
+/** The name, then the button: typing alone searches nothing. */
+const find = (name: string) => { type('Your name', name); tap('Find my page'); };
 const YOU = `/teach?step=you&id=${ID}`;
 
 const toCode = async () => {
   await heading('Is this you?');
   await enabled('Yes, this is me');
   tap('Yes, this is me');
-  await heading('What\u2019s your email?');
+  await heading('What is your email?');
   type('Your email', 'carlos@example.com');
   tap('Email me a code');
   await heading('Enter your code');
@@ -89,21 +91,42 @@ describe('search', () => {
     expect(calls('search_unclaimed_teachers_v1')).toHaveLength(0);
     expect(screen.queryByText('No page with that name yet.')).toBeNull();
   });
-  it('waits for the typing to settle, then sends one search', async () => {
+  it('typing searches nothing; "Find my page" sends one search, also on two taps', async () => {
     open('/teach');
     type('Your name', 'Ca'); type('Your name', 'Car');
-    await screen.findByText('Carlos Mendes');
+    await act(() => new Promise((r) => setTimeout(r, 450)));
+    expect(calls('search_unclaimed_teachers_v1')).toHaveLength(0);
+    act(() => { tap('Find my page'); tap('Find my page'); });
+    await heading('Is one of these you?');
+    expect(screen.getByText('Carlos Mendes')).toBeTruthy();
     expect(calls('search_unclaimed_teachers_v1')).toEqual([['search_unclaimed_teachers_v1', { p_query: 'Car' }]]);
   });
   it('no signal: the text stays and Try again searches again', async () => {
     h.answers.search_unclaimed_teachers_v1 = OFFLINE;
     open('/teach');
-    type('Your name', 'Car');
+    find('Car');
     await screen.findByText('No signal. Your text is kept.');
+    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Car');
     h.answers.search_unclaimed_teachers_v1 = ok([CARLOS]);
     tap('Try again');
     await screen.findByText('Carlos Mendes');
-    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Car');
+    tap('Back');
+    expect(((await screen.findByLabelText('Your name')) as HTMLInputElement).value).toBe('Car');
+  });
+  it.each<[string, () => void]>([
+    ['typed on', () => type('Your name', 'Carl')],
+    ['left for "not listed"', () => tap('I\u2019m not listed')],
+  ])('a late answer moves nobody: %s', async (_n, move) => {
+    let land: (a: Answer) => void = () => undefined;
+    h.answers.search_unclaimed_teachers_v1 = new Promise<Answer>((r) => { land = r; }) as never;
+    open('/teach');
+    find('Car');
+    await screen.findByRole('status', { name: 'Searching' });
+    act(move);
+    const at = window.location.search;
+    await act(async () => { land(ok([CARLOS])); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.location.search).toBe(at);
+    expect(screen.queryByText('Is one of these you?')).toBeNull();
   });
 });
 
@@ -205,8 +228,8 @@ describe('a taken page', () => {
     tap('This is me, someone else has it');
     await heading('Tell us it is you');
     type('A few words (Instagram name helps)', '@carlos');
-    tap('Send');
-    await heading('What\u2019s your email?');
+    tap('Next');
+    await heading('What is your email?');
     expect(calls('report_teacher_page_taken_v2')).toHaveLength(0);
     type('Your email', 'carlos@example.com');
     tap('Email me a code');
@@ -240,10 +263,10 @@ describe('not listed', () => {
   it('signed out: after the code, listed false with the typed name, no claim', async () => {
     h.answers.search_unclaimed_teachers_v1 = ok([]);
     open('/teach');
-    type('Your name', 'Zed Zee');
+    find('Zed Zee');
     await screen.findByText('No page with that name yet.');
     tap('I\u2019m not listed');
-    await heading('What\u2019s your email?');
+    await heading('What is your email?');
     type('Your email', 'z@example.com');
     tap('Email me a code');
     await heading('Enter your code');
@@ -260,34 +283,35 @@ describe('Back and reload', () => {
   it('goes one step back each time, keeps every answer, and a reload stays on its step', async () => {
     window.history.pushState(null, '', '/');
     const first = open('/teach');
-    type('Your name', 'Car');
+    find('Car');
     fireEvent.click(await screen.findByText('Carlos Mendes'));
     await toCode();
     first.unmount();
     mount();
     await heading('Enter your code');
     act(() => window.history.back());
-    await heading('What\u2019s your email?');
+    await heading('What is your email?');
     expect((screen.getByLabelText('Your email') as HTMLInputElement).value).toBe('carlos@example.com');
     tap('Back');
     await heading('Is this you?');
     tap('Back');
-    await heading('Find yourself');
-    expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Car');
+    await heading('Is one of these you?');
     tap('Back');
+    expect(((await screen.findByLabelText('Your name')) as HTMLInputElement).value).toBe('Car');
+    tap('Back to the calendar');
     await screen.findByText('home page');
   });
-  it('a teacher with no city reads "Teacher", not "Teacher in"', async () => {
+  it('a teacher with no city: the name, and no half sentence about a city', async () => {
     h.profile.mockResolvedValue({ id: ID, first_name: 'Ana', surname: null, photo_url: null, city: null });
     open(YOU);
-    await screen.findByText('Ana');
-    expect(screen.getByText('Teacher')).toBeTruthy();
+    await heading('Ana');
+    expect(screen.getByTestId('teacher-join-screen').textContent).not.toMatch(/Teacher in|null|undefined/);
   });
   it('a person who cannot be read goes back to a search that works', async () => {
     h.profile.mockRejectedValue(new Error('Teacher not found'));
     open(YOU);
     await heading('Find yourself');
-    type('Your name', 'Car');
+    find('Car');
     await screen.findByText('Carlos Mendes');
   });
   it('a failed read of the person offers Try again', async () => {
@@ -310,7 +334,7 @@ describe('with the questions (/teach/questions)', () => {
     open(`/teach?step=told&id=${ID}`);
     await heading('Tell us it is you');
     type('A few words (Instagram name helps)', '@carlos');
-    tap('Send');
+    tap('Next');
     await screen.findByRole('button', { name: 'Try again' });
     expect((screen.getByLabelText('A few words (Instagram name helps)') as HTMLInputElement).value).toBe('@carlos');
     h.answers.report_teacher_page_taken_v2 = ok({ ok: true, status: 'reported' });

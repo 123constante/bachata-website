@@ -62,6 +62,7 @@ beforeEach(() => {
     return ok(null);
   });
   localStorage.clear();
+  sessionStorage.clear();
 });
 afterEach(cleanup);
 
@@ -125,6 +126,13 @@ describe('/join/class/:token', () => {
     h.classPeek = { valid: false, status: 'expired' };
     mountClass();
     await screen.findByText('This link doesn’t work any more');
+    expect(chrome()).toBe('site');
+  });
+  it('keeps the nav on the email step after the tap', async () => {
+    h.classPeek = OPEN;
+    mountClass();
+    fireEvent.click(await screen.findByText('Show me on the class'));
+    await screen.findByText('Your email');
     expect(chrome()).toBe('site');
   });
   it('hides the nav on the details step, and brings it back after unmount', async () => {

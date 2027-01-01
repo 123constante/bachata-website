@@ -1,5 +1,5 @@
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Calendar } from 'lucide-react';
+import { ArrowUpRight, Calendar, ChevronLeft } from 'lucide-react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useAuth } from '@/hooks/useAuth';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -30,6 +30,10 @@ export interface RoleAreaFrameProps {
   /** The screen, headings included: the frame draws the area bar and nothing else. */
   children: ReactNode;
   testId?: string;
+  /** A screen one step in: the bar is Back and the screen's name, nothing else. */
+  back?: { title: string; onBack: () => void };
+  /** area = the calendar link, bell and Switch pill. site = the calendar link by name and the bell. none = the screen's own Back is the way out. */
+  bar?: 'area' | 'site' | 'none';
 }
 
 /**
@@ -62,7 +66,7 @@ function PlainDancerBar({ bell, switcher }: { bell: ReactNode; switcher: ReactNo
  * and the "Discard changes?" sheet every way out of an unsaved form goes through. The site header is off on these paths
  * (isRoleAreaPath in AppChrome); the site footer stays below. Other areas pages keep AreaFrame.
  */
-export function RoleAreaFrame({ role, children, testId }: RoleAreaFrameProps) {
+export function RoleAreaFrame({ role, children, testId, back, bar = 'area' }: RoleAreaFrameProps) {
   const { user } = useAuth();
   const signedIn = Boolean(user && !user.is_anonymous);
   const [pending, setPending] = useState<(() => void) | null>(null);
@@ -104,17 +108,36 @@ export function RoleAreaFrame({ role, children, testId }: RoleAreaFrameProps) {
 
   const page = (
     <div className="th" data-look="pale" data-role={role} data-testid={role === 'dancer' ? undefined : testId}>
-      {role === 'dancer' ? null : (
+      {role !== 'dancer' && bar === 'site' ? (
+        <header className="te-topbar" data-testid="area-bar">
+          <GuardedLink to="/" className="te-site" data-testid="site-home-link"><Calendar size={18} aria-hidden="true" />Bachata Calendar</GuardedLink>
+          {bell}
+        </header>
+      ) : null}
+      {role === 'dancer' || bar !== 'area' ? null : (
         <header className="th-bar" data-testid="area-bar">
-          <div className="th-bar-in">
-            <GuardedLink to="/" className="th-home" aria-label="Bachata Calendar" data-testid="site-home-link">
-              <Calendar size={22} aria-hidden="true" />
-              <ArrowUpRight size={14} aria-hidden="true" />
-            </GuardedLink>
-            <span className="th-grow" />
-            {bell}
-            {switcher}
-          </div>
+          {back ? (
+            <div className="th-bar-in">
+              <button type="button" className="th3-back" onClick={back.onBack} aria-label="Back" data-testid="area-back"><ChevronLeft size={22} aria-hidden="true" /></button>
+              <h1 className="th3-title">{back.title}</h1>
+            </div>
+          ) : (
+            <div className="th-bar-in">
+              {role === 'teacher' || role === 'dj' ? (
+                <GuardedLink to="/" className="th3-calchip" aria-label="Bachata Calendar" data-testid="site-home-link">
+                  <Calendar size={18} aria-hidden="true" />Calendar
+                </GuardedLink>
+              ) : (
+                <GuardedLink to="/" className="th-home" aria-label="Bachata Calendar" data-testid="site-home-link">
+                  <Calendar size={22} aria-hidden="true" />
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </GuardedLink>
+              )}
+              <span className="th-grow" />
+              {bell}
+              {switcher}
+            </div>
+          )}
         </header>
       )}
       {children}

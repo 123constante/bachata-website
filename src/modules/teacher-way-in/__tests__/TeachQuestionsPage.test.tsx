@@ -26,9 +26,8 @@ vi.mock('@/modules/dancer-app/screens/photo/useFaceSend', () => ({
     stage: 'idle', setStage: () => undefined, working: false, signInAgain: async () => { sessionStorage.removeItem('teach.draft'); }, signOutFailed: false, section: {},
   }),
 }));
-vi.mock('@/components/profile/FaceUploader', async (orig) => ({ ...(await orig<object>()), FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(null, <><button type="button" onClick={() => void send(new Blob())}>Send photo</button><button type="button" onClick={onSignIn}>Sign in again</button></>) }));
+vi.mock('@/components/profile/FaceUploader', async (orig) => ({ ...(await orig<object>()), FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(<button type="button" onClick={onSignIn}>Sign in again</button>, <button type="button" onClick={() => void send(new Blob())}>Send photo</button>) }));
 
-import { SITE_ORIGIN } from '@/lib/seo';
 import TeachQuestionsPage from '../TeachQuestionsPage';
 import { TEACH_DRAFT_KEY, writeTeachDraft } from '../draft';
 import { createFakeBackend, type FakeDancerBackend } from '@/modules/dancer-app/api/fakeBackend';
@@ -80,7 +79,6 @@ beforeEach(() => {
     set_my_role_intent_v1: ok({ roles: ['dancer', 'teacher'], declined: ['teacher'], changed: true }),
     set_my_role_declined_v1: ok({ roles: ['dancer', 'teacher'], declined: [], changed: true }),
     ensure_my_teaching_role_v2: ok({ ok: true, status: 'created' }),
-    unclaim_my_claim_v1: ok({ ok: true, status: 'undone' }),
     search_unclaimed_teachers_v1: ok([{ id: 't9', name: 'Carlos Mendes', city_name: 'London', photo_url: null }]),
   };
   h.loose.mockReset().mockImplementation(async (fn: string) => { h.order.push(fn); return h.answers[fn] ?? ok([]); });
@@ -136,7 +134,6 @@ describe('a claimed page', () => {
     expect(calls('set_my_role_intent_v1')).toEqual([['set_my_role_intent_v1', { p_roles: ['dancer', 'teacher'] }]]);
     expect(calls('set_my_role_declined_v1')).toEqual([['set_my_role_declined_v1', { p_role: 'teacher', p_declined: false }]]);
     expect(calls('ensure_my_teaching_role_v2')).toHaveLength(0);
-    expect(screen.getByText('Teaching 9 years')).toBeTruthy();
     // One Back leaves the finished page: no dead presses on the old question entries.
     await goBack(); await screen.findByText('teach page');
   });
@@ -224,7 +221,7 @@ describe('a claimed page', () => {
     await screen.findByTestId('partner-sheet');
     fireEvent.click(screen.getByTestId('partner-pill-Classes')); fireEvent.click(screen.getByTestId('partner-pill-Either')); fireEvent.click(screen.getByTestId('partner-pill-Any'));
     tap('Save');
-    await heading('Show us your face');
+    await heading('A photo of your face');
     expect(fake.current()).toMatchObject({ looking_for_partner: true, partner_search_role: 'Lead and Follow' });
     await goBack();
     await heading('Looking for a dance partner?');
@@ -234,16 +231,16 @@ describe('a claimed page', () => {
 
 describe('not listed', () => {
   const answerAll = async () => {
-    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('What\u2019s your name?'); tap('Next');
     await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
     await heading('What do you teach?'); tap('Skip for now');
     await heading('Private lessons?'); tap('Skip for now');
     await heading('Lead, follow, or both?'); fireEvent.click(screen.getByTestId('poster-lead-both')); tap('Continue');
     await heading('How long have you danced?'); fireEvent.click(screen.getAllByTestId('poster-year')[5]); tap('Continue');
     await heading('Looking for a dance partner?'); fireEvent.click(screen.getByTestId('poster-partner-no')); tap('Continue');
-    await heading('Show us your face');
+    await heading('A photo of your face');
     expect(roleSaves()).toEqual([]);
-    await act(async () => { tap('Send photo'); });
+    await act(async () => { tap('+ Add a photo of your face'); });
   };
   it('nothing about teaching is saved before the page exists; no Undo on the finished page', async () => {
     person(NEW); draft(false); open();
@@ -275,12 +272,12 @@ describe('not listed', () => {
   });
   it('Sign in again on the photo keeps every answer for the same person', async () => {
     person({ ...DONE, avatar_url: null }); draft(false); open();
-    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('What\u2019s your name?'); tap('Next');
     await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
     await heading('What do you teach?'); tap('Skip for now');
     await heading('Private lessons?'); tap('Skip for now');
     await heading('Looking for a dance partner?'); fireEvent.click(screen.getByTestId('poster-partner-no')); tap('Continue');
-    await heading('Show us your face');
+    await heading('A photo of your face');
     await act(async () => { tap('Sign in again'); });
     expect(kept()).toMatchObject({ uid: 'u1', q: { years: '4' } });
   });
@@ -290,57 +287,38 @@ describe('not listed', () => {
     await answerAll();
     await screen.findByText('No signal. Your text is kept.');
     h.answers.ensure_my_teaching_role_v2 = ok({ ok: true, status: 'exists' });
-    tap('Use this photo');
+    tap('Try again');
     await heading('Your page is live');
   });
-  it('teacher role switched off = Nearly there, with Message us', async () => {
+  it('teacher role switched off = not saved, with Message us', async () => {
     h.answers.ensure_my_teaching_role_v2 = ok({ ok: true, status: 'exists' });
     h.teacher.mockRejectedValue(new Error('Teacher not found'));
-    const openTab = vi.spyOn(window, 'open').mockReturnValue(null);
     person(DONE); draft(false); open();
-    await heading('What\u2019s your name?'); tap('Continue');
+    await heading('What\u2019s your name?'); tap('Next');
     await skipTeacher();
-    await heading('Nearly there');
-    tap('Message us');
-    expect(String(openTab.mock.calls[0][0])).toContain('wa.me');
-    openTab.mockRestore();
+    await heading('Not saved');
+    expect(screen.getByText('Your teacher page is switched off, so this was not saved.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Message us/ }).getAttribute('href')).toContain('wa.me');
+    expect(screen.queryByText('Your page is live')).toBeNull();
   });
 });
 
 describe('the finished page', () => {
   const finish = async () => { person(DONE); draft(true); open(); await skipTeacher(); await heading('Your page is live'); await act(async () => { await new Promise((r) => setTimeout(r, 30)); }); };
-  it('shares the public link; no share sheet = copied', async () => {
-    const writeText = vi.fn(async () => undefined);
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  it('only confirms: one button, nothing to share or undo here', async () => {
     await finish();
-    tap('Share my page');
-    await screen.findByRole('button', { name: 'Link copied' });
-    expect(writeText).toHaveBeenCalledWith(`${SITE_ORIGIN}/teachers/${PID}`);
+    expect(screen.getAllByRole('button').map((x) => x.textContent)).toEqual(['Continue']);
+    expect(calls('unclaim_my_claim_v1')).toEqual([]);
   });
-  it('a reload stays on it and saves nothing again; See my page ends the journey', async () => {
+  it('a reload stays on it and saves nothing again; Continue goes to the teacher area and clears the draft', async () => {
     await finish();
     const before = h.order.filter((c) => c !== 'my_role_details_v1').length;
     cleanup(); mount();
     await heading('Your page is live');
     expect(h.order.filter((c) => c !== 'my_role_details_v1')).toHaveLength(before);
-    tap('See my page');
+    tap('Continue');
     await screen.findByText('another page');
-    expect(window.location.pathname).toBe(`/teachers/${PID}`);
+    expect(window.location.pathname).toBe('/account/t');
     expect(kept()).toBeNull();
-  });
-  it('"Not me" undoes the claim once and goes back to find yourself', async () => {
-    await finish();
-    act(() => { tap('Not me? Undo this'); tap('Not me? Undo this'); });
-    await screen.findByText('teach page');
-    expect(calls('unclaim_my_claim_v1')).toEqual([['unclaim_my_claim_v1', { p_claim_id: 'c1' }]]);
-    expect(kept()).toBeNull();
-  });
-  it('too late: a plain line with Message us, and the page stays', async () => {
-    h.answers.unclaim_my_claim_v1 = ok({ ok: false, code: 'too_late' });
-    await finish();
-    tap('Not me? Undo this');
-    await screen.findByText('It is too late to undo this here. Message us and we sort it.');
-    expect(screen.getByRole('button', { name: 'Message us' })).toBeTruthy();
-    await waitFor(() => expect(kept()).not.toBeNull());
   });
 });

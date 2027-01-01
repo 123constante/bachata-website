@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher screens: tap through</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1b2320;font-family:Outfit,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.pg{max-width:390px;margin:0 auto;padding:10px 10px 40px}
+.demo{display:flex;gap:6px;margin-bottom:8px}
+.demo select,.demo button{font-size:14px;font-weight:600;font-family:inherit;min-height:44px;border:1.5px solid #6c7973;border-radius:12px;background:#fff;color:#1b2320;padding:0 10px}
+.demo select{flex:1;min-width:0}
+.scr{--bg:#e4e9e6;--inset:#d9dfdb;--hair:#cbd3ce;--ink:#1b2320;--mut:#4a5450;--edge:#6c7973;--card:#e4e9e6;--role:#6a36b8;--bad:#a11c12;
+ --sd:rgba(133,150,142,.55);--sl:rgba(255,255,255,.95);--up:8px 8px 18px var(--sd),-8px -8px 18px var(--sl);--ups:4px 4px 9px var(--sd),-4px -4px 9px var(--sl);--in:inset 3px 3px 7px var(--sd),inset -3px -3px 7px var(--sl);
+ background:var(--bg);color:var(--ink);border-radius:30px;border:1px solid var(--hair);padding:14px 16px 20px;min-height:640px;display:flex;flex-direction:column;gap:16px}
+.scr.cream{--bg:#f2eadb;--inset:#fffaf0;--hair:#d8d0c1;--ink:#151311;--mut:#6b645b;--edge:#151311;--card:#fffaf0;--bad:#b3200f;font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.scr.dj{--role:#0b6a70}
+p,h3{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+.bar{display:flex;align-items:center;gap:10px;min-height:48px}
+.rb{width:44px;height:44px;border-radius:50%;box-shadow:var(--ups);display:grid;place-items:center;flex:none;text-align:center;font-size:20px;font-weight:800}
+.cream .rb{border:2px solid #151311;background:#fffaf0;box-shadow:3px 3px 0 #151311}
+.bar b{font-size:22px;font-weight:800;flex:1;min-width:0}
+.tag{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#f3e3b5;color:#6b4500}
+.tag.ok{background:#cfe6d7;color:#125c31}
+.one{text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px}
+.ring{width:104px;height:104px;border-radius:50%;border:2px dashed #a8400f;display:grid;place-items:center;color:#a8400f;font-size:40px}
+.ring.full{border-style:solid;background:var(--role);color:#fff}
+.big{font-size:28px;font-weight:800;line-height:33px;letter-spacing:-.4px}
+.when{font-size:44px;font-weight:800;line-height:46px;letter-spacing:-1.5px}
+.lab{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)}
+.line{color:var(--mut)}
+.c{text-align:center}
+.err{color:var(--bad);font-weight:700;font-size:14px}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.go{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:8px 16px;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 60%) #f0703a;border:1.5px solid #a8400f;color:#1a1208;font-size:17px;font-weight:800;text-align:center;box-shadow:0 12px 24px -10px rgba(240,112,58,.55),var(--ups)}
+.cream .go{background:#e23a24;border:2px solid #151311;color:#fff;box-shadow:3px 3px 0 #151311}
+.go:disabled,.cream .go:disabled{background:var(--inset);border:1.5px dashed var(--edge);color:#56605c;box-shadow:none;cursor:not-allowed}
+.quiet{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:center}
+.card{border-radius:26px;box-shadow:var(--up);padding:0 6px 0 18px;background:var(--card)}
+.cream .card{border:2px solid #151311;border-radius:14px;box-shadow:3px 3px 0 #151311}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 0;border-top:1px solid var(--hair);font-size:16px;font-weight:700}
+.row:first-child{border-top:0}
+.row>span{flex:1;min-width:0}
+.row em{font-style:normal;font-weight:600;color:var(--mut);font-size:14px;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row em.need{color:#a8400f;font-weight:800}
+.row i{font-style:normal;color:var(--mut);font-size:20px;padding-right:8px}
+label{display:block;font-weight:700;margin-bottom:6px}
+input,select.f,textarea{width:100%;min-height:52px;border-radius:16px;border:1.5px solid var(--edge);background:var(--inset);padding:0 14px;font-size:16px;font-family:inherit;color:var(--ink)}
+textarea{padding:12px 14px;min-height:130px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--edge);background:var(--inset);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.cream .chip[aria-pressed=true]{background:#fde3dd;color:#151311;border:2px solid #e23a24}
+.sheet{margin-top:auto;border:2px solid var(--ink);border-radius:22px;background:var(--card);padding:18px;display:flex;flex-direction:column;gap:10px}
+.note{font-size:13px;color:#4a5450;margin:10px 4px 0}
+.hero{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.eye{font-size:12px;font-weight:800;letter-spacing:1.3px;text-transform:uppercase;color:var(--role)}
+.hero .when{font-size:56px;line-height:56px}
+.evt{min-height:44px;font-size:17px;font-weight:700;text-align:left}
+.pill{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:2px 14px;border-radius:999px;border:1.5px solid var(--role);box-shadow:var(--ups);line-height:1.15}
+.pill b{font-size:14px;color:var(--role)}.pill i{font-style:normal;font-size:12px;font-weight:600}
+.doors{display:grid;gap:10px}
+.door{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:118px;padding:14px 6px 12px;border-radius:20px;background:var(--card);box-shadow:var(--ups);text-align:center}
+.door .top{height:48px;display:grid;place-items:center}
+.door .num{font-size:44px;font-weight:800;line-height:1;letter-spacing:-1.5px}
+.door .ico{width:48px;height:48px;border-radius:50%;background:var(--inset);display:grid;place-items:center;font-size:20px}
+.dring{width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+.dring span{width:36px;height:36px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:11px;font-weight:800}
+.door b{display:grid;place-items:center;min-height:36px;font-size:15px;line-height:18px;font-weight:800}
+.door small{font-size:13px;font-weight:600;color:var(--mut)}
+.door small.ok{color:#125c31}.door small.warn{color:#a8400f;font-weight:800}
+.door.off{box-shadow:none;border:1.5px dashed var(--edge)}
+.steps{display:flex;align-items:center;gap:6px}
+.steps span{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--mut)}
+.steps i{font-style:normal;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--edge);font-size:12px;font-weight:800}
+.steps .on{color:var(--ink)}.steps .on i{background:var(--ink);border-color:var(--ink);color:#fff}
+.steps hr{flex:1;min-width:6px;border:0;border-top:2px dotted var(--edge);margin:0}
+</style>
+</head>
+<body>
+<div class="pg">
+ <div class="demo" data-demo>
+  <select id="jump" aria-label="Jump to a screen"></select>
+  <button id="role" type="button">Show DJ</button>
+  <button id="reset" type="button">Start again</button>
+ </div>
+ <div class="scr" id="s"></div>
+ <p class="note" data-demo>Made-up names and dates. The boxes at the top are only for this drawing.</p>
+</div>
+<script>
+(function(){
+var KEY='tj1',YES='Yes, I give private lessons';
+var base={at:'find',dj:false,back:[],v:{},d:{photo:'',city:'',whatsapp:'',bio:'',dance:'',styles:[],years:0,lessons:'',insta:'',site:'',email:'maria@example.com',hide:'',djname:'',music:'',soundcloud:'',mixcloud:'',pricing:'',who:{kinds:[],places:[],extra:[],lead:[]},area:{area:'',miles:[],price:'',first:[],note:''},ask:{wa:'',ig:''}},styles:[],classes:3,err:'',sheet:'',net:true,flow:'join',nm:'Maria',state:'',ret:'home',miss:['photo','city','dance'],noName:true,adding:'',has:{}};
+var S=load();
+function load(){try{var x=JSON.parse(sessionStorage.getItem(KEY));if(x&&x.d)return x}catch(e){}return JSON.parse(JSON.stringify(base))}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var cities=['Barcelona','Belfast','Birmingham','Brighton','Bristol','Cambridge','Cardiff','Coventry','Dublin','Edinburgh','Glasgow','Leeds','Leicester','Liverpool','London','Madrid','Manchester','Milton Keynes','Newcastle','Nottingham','Oxford','Paris','Reading','Sheffield','Southampton','York'];
+var groups=[['Bachata',['Bachata sensual','Dominican bachata (Traditional)','Moderna','Fusion','Urban','BachaZouk','Influence','ConRi','Bachatango']],['Salsa',['Salsa']],['Other dances',['Kizomba','Zouk']]];
+function word(){return S.dj?'DJ':'Teacher'}
+function bar(title,tag,noback){return '<div class="bar">'+(noback?'':'<button class="rb" data-back aria-label="Back">&lsaquo;</button>')+'<b>'+title+'</b>'+(tag||'')+'</div>'}
+function go(label,act,dis){return '<button class="go" data-act="'+act+'"'+(dis?' disabled':'')+'>'+label+'</button>'}
+function quiet(label,to){return '<button class="quiet" data-go="'+to+'">'+label+'</button>'}
+function row(label,to,val,need){return '<button class="row" data-go="'+to+'"><span>'+label+'</span>'+(val!==undefined?'<em class="'+(need?'need':'')+'">'+esc(val)+'</em>':'')+'<i>&rsaquo;</i></button>'}
+function err(){return S.err?'<p class="err" role="alert">'+S.err+'</p>':''}
+function head(big,line){return '<div><p class="big">'+big+'</p>'+(line?'<p class="line" style="margin-top:6px">'+line+'</p>':'')+'</div>'}
+function one(icon,big,line,full){return '<div class="one"><span class="ring'+(full?' full':'')+'">'+icon+'</span><p class="big">'+big+'</p>'+(line?'<p class="line">'+line+'</p>':'')+'</div>'}
+var LIM={name:80,myname:80,cfirst:40,csur:40,first:40,mail:254,e_djname:60,e_insta:31,e_whatsapp:20,e_soundcloud:300,e_mixcloud:300,e_site:300,area:80,price:3,note:140,wa:20,ig:31};
+function max(id){return ' maxlength="'+(LIM[id]||280)+'"'}
+function field(id,label,val,ph,type){return '<div><label for="'+id+'">'+label+'</label><input id="'+id+'" data-k="'+id+'"'+max(id)+' type="'+(type||'text')+'" value="'+esc(val||'')+'" placeholder="'+(ph||'')+'"></div>'}
+function chips(list,sel,k){return '<div class="chips">'+list.map(function(n){return '<button class="chip" data-chip="'+k+'" data-v="'+esc(n)+'" aria-pressed="'+(sel.indexOf(n)>-1)+'">'+esc(n)+'</button>'}).join('')+'</div>'}
+function styleTicks(sel,k){var extra=sel.filter(function(n){return !groups.some(function(g){return g[1].indexOf(n)>-1})});return groups.map(function(g){return '<div><p class="lab">'+g[0]+'</p>'+chips(g[0]==='Other dances'?g[1].concat(extra):g[1],sel,k)+'</div>'}).join('')+'<div><label for="own">Add your own style</label><div style="display:flex;gap:8px"><input id="own" maxlength="80" data-k="own" value="'+esc(S.v.own||'')+'" placeholder="Type a style name"><button class="chip" data-act="own:'+k+'">Add</button></div><p class="line" style="font-size:13px;margin-top:4px">Not on the list? It is added under Other dances.</p></div>'}
+function cityList(id,q){q=q.trim().toLowerCase();var m=cities.filter(function(c){return c.toLowerCase().indexOf(q)>-1});return m.length?'<div class="chips">'+m.map(function(c){return '<button class="chip" data-city="'+id+'" data-v="'+c+'">'+c+'</button>'}).join('')+'</div>':'<p class="line">No city found.</p>'}
+function citySel(id,val){if(val)return '<div><p class="lab">City</p><div class="chips"><span class="chip" style="display:inline-flex;align-items:center">'+esc(val)+'</span><button class="chip" data-city="'+id+'" data-v="">Change city</button></div></div>';var q=S.v['q_'+id]||'';return '<div><label for="'+id+'">Choose your city</label><input id="'+id+'" data-q="'+id+'" maxlength="80" value="'+esc(q)+'" placeholder="Start typing your city" autocomplete="off"><p class="line" style="font-size:13px;margin-top:4px">Tap your city, or type to find it.</p><div id="cl">'+cityList(id,q)+'</div></div>'}
+function nameBad(n){return !/^[\p{L}\p{M} .'’-]+$/u.test(n)||(n.match(/\p{L}/gu)||[]).length<2}
+function firstBad(n){return nameBad(n)||(n.match(/\p{L}/gu)||[]).length<3||n.length>40}
+function offline(){return S.state==='nonet'?'<p class="err" role="alert">No signal. Your text is kept.</p>':''}
+function act(label,a){return '<button class="quiet" data-act="'+a+'">'+label+'</button>'}
+function later(){return '<div><p class="lab">'+(S.dj?'Your own nights':'Your own classes')+'</p><p class="line">'+(S.dj?'Coming later: add a night you play yourself.':'Coming later: add a class you run yourself.')+' For now, organisers add you to their line-ups.</p></div>'}
+var msg='<button class="quiet" data-go="messaged">Message us</button>';
+function live(){return S.dj||(S.d.photo&&S.d.city)}
+
+function topbar(pill){return '<div class="bar" style="justify-content:space-between"><button class="chip" data-go="calendar">&#128197; '+(pill?'Calendar':'Bachata Calendar')+'</button><span style="display:flex;gap:8px;align-items:center"><button class="rb" data-go="bell" aria-label="Notifications">&#128276;</button>'+(pill?'<button class="pill" data-go="switch"><b>'+word()+'</b><i>Switch &#8964;</i></button>':'')+'</span></div>'}
+function std(title,big,line,foot,noback){return bar(title,'',noback)+head(big,line)+'<div class="foot">'+foot+'</div>'}
+function alertP(t){return '<p class="err" role="alert">'+t+'</p>'}
+function skel(){return '<div class="card" role="status" aria-label="Loading"><div class="row"></div><div class="row"></div><div class="row"></div></div>'}
+function count(){var d=S.d,k=S.dj?['photo','city','djname','music','soundcloud','mixcloud','pricing']:['photo','city','styles','years','dance','lessons'];var f=k.filter(function(x){var v=d[x];return Array.isArray(v)?v.length:!!v}).length;return {f:f,n:k.length,t:f===k.length?'All '+f+' main details added':f+' of '+k.length+' main details added'}}
+function meter(){var c=count(),p=Math.round(100*c.f/c.n);return '<div style="display:flex;align-items:center;gap:10px"><span style="width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--role) '+p+'%,var(--hair) 0)"><span style="width:32px;height:32px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-size:11px;font-weight:800">ME</span></span><p class="line">'+c.t+'</p></div>'}
+var PH={t:'Your photo',h:'A photo of your face',l:'Everyone can see your name, city and photo.',add:'+ Add a photo of your face',chg:'Change photo'};
+function photoBad(){return /^(badphoto|manyfaces|photofail)$/.test(S.state)}
+function photoErr(nomsg){var msg=nomsg?'':'<button class="quiet" data-go="messaged">Message us</button>';if(S.state==='badphoto')return alertP('We can\u2019t see a real face. Choose a clear photo of you.')+act('Choose another photo','goodphoto')+msg;if(S.state==='manyfaces')return alertP(S.v.couple?'Only the two of you, please. Choose another photo.':'We found more than one person. Choose a photo of just you.')+'<button class="chip" data-act="couple" aria-pressed="'+!!S.v.couple+'">'+(S.v.couple?'&#9745;':'&#9744;')+' We are a couple act</button>'+act('Choose another photo','goodphoto')+msg;if(S.state==='photofail')return alertP('Photo upload failed. Check your connection and try again.')+act('Choose another photo','goodphoto')+msg;return ''}
+var refusals=['You already have a page. Message us to move it.','This page cannot be claimed here. Message us and we sort it.','Teacher pages are switched off for this profile. Message us and we sort it.','This claim was undone before. Message us and we sort it.','It is too late to undo this here. Message us and we sort it.','Too many tries today. Message us and we sort it.','That did not work. Message us and we sort it.'];
+
+/* screens: [cream?, render] */
+var P={
+find:[1,function(){var n=S.v.name||'';return bar('Find yourself','',true)+head('What is your name?','Many teachers already have a page here.')+field('name','Your name',n,'For example, Carlos')+err()+offline()+(S.state==='searching'?skel():'')+'<div class="foot">'+go(S.state==='nonet'?'Try again':'Find my page','find')+act('I\u2019m not listed','notlisted')+act('Back to the calendar','to:calendar')+'</div>'}],
+results:[1,function(){var n=S.v.name?S.v.name.trim():'Maria';return bar('Find yourself')+head('Is one of these you?')+'<div class="card">'+row(esc(n)+' Example<br><small>London</small>','confirm')+row(esc(n)+' Sample<br><small>Bristol &middot; someone has this page</small>','taken')+'</div><div class="foot">'+act('I\u2019m not listed','notlisted')+'</div>'}],
+noresult:[1,function(){return bar('Find yourself')+head('No page with that name yet.','We can make one for you.')+'<div class="foot">'+go('I\u2019m not listed','notlisted')+'</div>'}],
+confirm:[1,function(){return bar('Is this you?')+one('ME',esc(S.nm)+' Example','This teacher page is already on the calendar. Make it yours.',1)+'<div class="foot">'+go('Yes, this is me','me')+'<p class="line c" style="font-size:13px">We email you a code. No password.</p>'+quiet('No, not me','results')+'</div>'}],
+taken:[1,function(){return bar('Someone has this page')+one('ME',esc(S.nm)+' Sample','This page already has an owner.',1)+'<div class="foot">'+go('This is me, someone else has it','to:tell')+quiet('No, not me','results')+'</div>'}],
+tell:[1,function(){return bar('')+head('Tell us it is you','We check who the page belongs to.')+'<div><label for="note">A few words (Instagram name helps)</label><textarea id="note" data-k="note">'+esc(S.v.note||'')+'</textarea></div>'+err()+'<div class="foot">'+go('Next','send',!(S.v.note||'').trim())+msg+'</div>'}],
+sent:[1,function(){return bar('','',true)+one('&#10003;','Message sent','We check it and write back by email.')+'<div class="foot">'+go('Back to the calendar','to:calendar')+'</div>'}],
+email:[1,function(){return bar('Your email')+head('What is your email?','We send you a code. No password.')+field('mail','Your email',S.v.mail,'you@example.com','email')+err()+offline()+'<div class="foot">'+go(S.state==='nonet'?'Try again':'Email me a code','mail')+'<p class="line c" style="font-size:13px">'+quiet('Privacy policy and Terms','terms')+'</p>'+msg+'</div>'}],
+terms:[1,function(){return bar('Privacy and Terms')+head('Opens the live Privacy and Terms pages.','What you typed is kept.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+code:[1,function(){return bar('Check your email')+head('Enter your code','We\u2019ve emailed a code to '+esc(S.v.mail||'you@example.com')+'. Check your spam folder too.')+field('code','Code from your email',S.v.code,'6 numbers','tel')+'<p class="line" data-demo><b>Drawing only:</b> no email is sent. Type any 6 numbers.</p>'+err()+offline()+(S.v.sent?'<p class="line">We sent a new code.</p>':'')+'<div class="foot">'+go(S.state==='nonet'?'Try again':'Check my code','code')+(S.v.wait>0?'<button class="quiet" id="wait" disabled style="opacity:.6">Send a new code in '+S.v.wait+'s</button>':act('Send a new code','resend'))+msg+'</div>'}],
+myname:[1,function(){var n=S.v.myname===undefined?(S.v.name||''):S.v.myname;return bar('About you')+head('What\u2019s your name?','The name your students know. It goes on your page.')+field('myname','Your name',n,'For example, Carlos')+err()+'<div class="foot">'+go('Next','myname')+msg+'</div>'}],
+qcity:[1,function(){return bar('About you')+head('Where do you live?')+citySel('qcity',S.v.qcity!==undefined?S.v.qcity:S.d.city)+'<p class="line" style="font-size:13px">Town not in the list? Pick the nearest city for now. You can change it later.</p>'+err()+'<div class="foot">'+go('Next','qcity')+msg+'</div>'}],
+q1:[1,function(){return bar('About you')+head('What do you teach?','Tick everything you teach.')+act('No, I do not teach','noteach')+groups.map(function(g){return '<div><p class="lab">'+g[0]+'</p>'+chips(g[1],S.styles,'styles')+'</div>'}).join('')+err()+'<div class="foot">'+go('Next','q1')+'</div>'}],
+noteach:[1,function(){return bar('Not a teacher')+head('No problem.','We have not made a teacher area. Your dancer area stays as it is.')+'<div class="foot">'+go('Go to my dancer area','to:dancerarea')+msg+'</div>'}],
+q3:[1,function(){return bar(PH.t)+one(S.d.photo?'ME':'&#128247;',PH.h,PH.l,!!S.d.photo)+(photoBad()?'':act(S.d.photo?PH.chg:PH.add,'photo'))+photoErr(1)+err()+'<div class="foot">'+go('Next','q3')+msg+'</div>'}],
+q2:[1,function(){var a=S.v.pl;return bar('About you')+head('Private lessons?','Do you give private lessons? Students can ask you from your page.')+chips(['Yes, I give private lessons','No, not now'],a?[a]:[],'pl')+(a==='Yes, I give private lessons'?'<p class="line">Next: 3 short screens about your lessons.</p>':'')+'<div class="foot">'+go('Continue','q2',!a)+'</div>'}],
+done:[1,function(){return bar('You\u2019re in','',true)+one('ME','Your page is live','',1)+'<div class="foot">'+go('Continue','to:home')+'</div>'}],
+more:[1,function(){return bar('A few more questions')+head('These screens stay as they are.','Lead or follow, nationality, year you started, partner, WhatsApp and years teaching. They got the new design on 28 December. Only blank ones are asked.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+gate:[1,function(){return bar('One question first')+head('Answer one question, then your teacher area opens.','You come straight back.')+'<div class="foot">'+go('Answer it','gatego')+msg+'</div>'}],
+off:[1,function(){return bar('Not saved')+head('Your teacher page is switched off, so this was not saved.','Message us and we will help.')+'<div class="foot">'+go('Message us','to:messaged')+quiet('Done','home')+'</div>'}],
+undo:[1,function(){return bar('','',true)+head('No claim here','This link does not match a claim. Open the newest email again.')+'<div class="foot">'+go('Go to Bachata Calendar','to:calendar')+'</div>'}],
+messaged:[1,function(){return bar('Message us')+head('Opens WhatsApp to us.','What you typed is kept.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+invite:[1,function(){return bar('Your invite','',true)+one('ME','Hi '+esc(S.nm),'You\u2019re teaching at Example Social on Fri 8 Jan. This is your teacher profile on Bachata Calendar.',1)+'<div class="foot">'+go('Claim my profile','flow:invite')+'<p class="line c" style="font-size:13px">Use the email the organiser has for you, so we can match you.</p></div>'}],
+yours:[1,function(){return bar('','',true)+one('&#10003;','It\u2019s yours','Your teacher profile is now on your account.')+'<div class="foot">'+go('Continue','to:home')+'</div>'}],
+classhi:[1,function(){return bar('Your class','',true)+one('ME','Hi '+esc(S.nm),'You\u2019re teaching Example Class at Example Social on Wed 13 Jan and the weeks after.',1)+'<div class="foot">'+go('Show me on the class','flow:class')+'</div>'}],
+classjoin:[1,function(){var l=S.v.levels||[];return bar('Your class')+head('Last step: your teacher details','Example Class &middot; Wednesdays')+(S.noName?field('cfirst','First name',S.v.cfirst===undefined?S.nm:S.v.cfirst)+field('csur','Surname',S.v.csur):'')+'<div><p class="lab">Levels you teach</p>'+chips(['Beginner','Improver','Intermediate','Advanced'],l,'levels')+'</div>'+err()+'<div class="foot">'+(l.length?'':'<p class="line c">Tick a level first.</p>')+go('Save and show me on the class','join',!l.length)+'</div>'}],
+onclass:[1,function(){return bar('Done','',true)+one('&#10003;','You\u2019re on the class','Example Class at Example Social, from Wed 13 Jan.')+'<div class="foot">'+go('Continue','to:home')+'</div>'}],
+adminlink:[1,function(){return bar('Your page','',true)+one('ME','Is this you?','<b>'+esc(S.nm)+' Example</b><br>Teacher &middot; DJ &middot; Dancer &middot; London<br><br>Add your email. We send you a code. This link works once.',1)+'<div class="foot">'+go('This is me','flow:admin')+'</div>'}],
+dead:[1,function(){return bar('Link not working','',true)+head('This link doesn\u2019t work any more','Ask the organiser to send you a new one.')+'<div class="foot">'+go('Go to Bachata Calendar','to:calendar')+'</div>'}],
+hasprofile:[1,function(){return bar('Already linked','',true)+head('Your account already has a profile.','Ask the person who sent the link.')+'<div class="foot">'+go('Go to Bachata Calendar','to:calendar')+msg+'</div>'}],
+toomany:[1,function(){return bar('Too many tries','',true)+head('Too many tries.','Try again in an hour.')+'<div class="foot">'+go('Done','to:calendar')+'</div>'}],
+broke:[1,function(){return std('','Something went wrong','Check your signal and try again.',go('Try again','back')+msg)}],
+used:[1,function(){return std('Link used','This link was already used','Already set this up? Sign in. If that was not you, ask for a new one.',go('Sign in','flow:admin')+msg,true)}],
+claimed:[1,function(){return std('Claimed','Already claimed','This profile already has an owner.',go('Go to Bachata Calendar','to:calendar')+msg,true)}],
+inviteout:[1,function(){return bar('Your invite','',true)+one('ME','Hi '+esc(S.nm),'You\u2019re teaching at Example Social on Fri 8 Jan. This is your teacher profile on Bachata Calendar.',1)+'<div class="foot">'+go('Claim my profile','flow:invite')+'<p class="line c" style="font-size:13px">Use the email the organiser has for you, so we can match you.</p></div>'}],
+popup:[1,function(){return bar('Bachata Calendar','',true)+'<p class="line">The home page, behind the popup.</p><div class="sheet"><p class="big">Dance bachata?</p><p class="line">Get your free dancer profile. Sign up with your email.</p>'+go('Join free','flow:dancer')+quiet('I teach: get my page','find')+act('Close','to:calendar')+'</div>'}],
+noprofile:[1,function(){return std('One thing first','Your dancer profile comes first','Your teacher and DJ details sit on your dancer profile. Finish it, then come back to add them.',go('Finish your dancer profile','to:dancerarea')+msg)}],
+refused:[1,function(){var i=+S.v.why||0;return std('Not done','We could not do that',refusals[i],go('Message us','to:messaged')+quiet('Back to the calendar','calendar'))}],
+undoask:[1,function(){return std('Undo claim','Undo this claim?','maria@example.com now owns '+esc(S.nm)+' Example.',go('Undo the claim','to:undone')+msg,true)}],
+undone:[1,function(){return std('Undo claim',S.state==='already'?'Already undone':'Undone','The page is as it was before the claim.',go('Go to Bachata Calendar','to:calendar'),true)}],
+undoadmin:[1,function(){return std('Undo claim','Not for this account','Sign in with an admin account.',go('Sign in','signin'),true)}],
+
+signedout:[1,function(){return bar('Sign in','',true)+head('You are signed out. Sign in again.','You come back to the same screen.')+'<div class="foot">'+go('Sign in','signin')+'</div>'}],
+
+bell:[0,function(){return std('Notifications','Your dancer notifications open here.','',go('Back','back'))}],
+calendar:[1,function(){return bar('Bachata Calendar')+head('Opens the Bachata Calendar home page.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+check:[0,function(){var m=S.miss,n=m.length,i=Math.min(S.ci||0,n-1),k=m[i],last=i===n-1,city=S.v.ccity!==undefined?S.v.ccity:S.d.city;
+ var ok=k==='photo'?!!S.d.photo:k==='city'?!!city:k==='dance'?!!S.d.dance:!!(S.v.first||'').trim();
+ var top=i?'<div class="bar"><button class="rb" data-act="checkback" aria-label="Back">&lsaquo;</button><b>Your profile</b></div>':bar('Your profile');
+ var t={first:'What is your first name?',city:'Which city are you in?',dance:'What do you dance?',photo:PH.t}[k];
+ var body=k==='first'?field('first','First name',S.v.first):k==='city'?citySel('ccity',city):k==='dance'?chips(['Leader','Follower','Both'],S.d.dance?[S.d.dance]:[],'dance'):(photoBad()||!ok?'':act(PH.chg,'photo'))+photoErr(1);
+ return top+head(t,(n>1?(i+1)+' of '+n+'. ':'')+(k==='photo'?PH.l:i?'':'Then you can use your teacher area.'))+'<div>'+body+'</div>'+(S.state==='checkfail'?alertP('We could not save. Your answers are kept. Try again.'):'')+err()+'<div class="foot">'+(k==='photo'&&!ok&&!photoBad()?go(PH.add,'photo'):go(last?'Save and open my teacher area':'Next','check',!ok))+(k==='photo'||k==='city'?quiet(k==='photo'?'Cannot add a photo? Message us':'Cannot find your city? Message us','messaged'):'')+'</div>'}],
+checked:[0,function(){return bar('Your profile','',true)+one('&#10003;','You are on the Teachers page.',(S.d.city||'London')+', with your photo.')+'<div class="foot">'+go('Continue','to:home')+'</div>'}],
+notlistedyet:[0,function(){return bar('Your profile')+head('Your profile is saved.','We could not put you on the Teachers page yet. Message us and we will sort it.')+'<div class="foot">'+go('Message us','to:messaged')+quiet('Done','home')+'</div>'}],
+dup:[0,function(){return bar('Your profile')+head('Your profile is saved.','We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.')+'<div class="foot">'+go('Message us','to:messaged')+quiet('Done','home')+'</div>'}],
+home:[0,function(){var w=word(),d=S.d,body,profile=false,share=true,classes=true,doors=true;
+ var hidden='<p class="line c">Your page is hidden until you do.</p>';
+ function hero(icon,big,line,btn){return '<div class="one"><span class="ring">'+icon+'</span><p class="big">'+big+'</p><p class="line">'+line+'</p></div>'+btn}
+ if(S.state==='nolineups'){body='<div class="one"><p class="when">&ndash;</p><p class="line">Your line-ups did not load.</p></div>'+go('Try again','to:home');classes=false}
+ else if(S.state==='nodetails'){body=head('Your page details did not load.')+go('Try again','to:home')}
+ else if(S.state==='notsaved'){body=head('Your page is hidden.',S.dj?'Check your city and save it again, so dancers can find you.':'Check your city and save it again, so students can find you.')+go('Finish your page','finishpage')+quiet(S.dj?'Tell my dancers':'Tell my students','shareevent');doors=false}
+ else if(!S.dj&&!live()){body=head('Your page is hidden.','Add your photo and city, so students can find you.')+go('All my details','details');share=false;doors=!!S.classes}
+ else if(S.dj&&!S.classes&&(!d.music||!d.djname))body=hero('&#127911;',d.djname?'Add the music you play':'Add your DJ name and music','So organisers can book you.',go(d.djname?'Add my music':'Add my DJ name',d.djname?'to:r-music':'to:r-djname'));
+ else if(!S.dj&&!S.classes&&!d.styles.length&&S.state==='nostyles')body=hero('&#128131;','Add the styles you teach','So students know what you teach.',go('Add my styles','to:r-styles'));
+ else if(S.state==='nopage'&&S.classes){body='<div class="hero"><p class="eye">'+(S.dj?'Your next event':'Your next class')+'</p><p class="when">Fri 8 Jan</p><p class="evt">Example Social</p><p class="line">No page to share for this one yet.</p></div>'+go('Share Wed 13 Jan: Example Class','to:sharelater')+quiet('Share my page','share');share=false}
+ else if(!S.classes){body=one('ME','Send your page to organisers','No line-ups yet. When an organiser adds you to a line-up, it shows here.',1)+'<p class="tag ok" style="align-self:center">Your page is live</p>'+go('Share my page','to:share');share=false}
+ else body='<div class="hero"><p class="eye">'+(S.dj?'Your next event':'Your next class')+'</p><p class="when">Fri 8 Jan</p><button class="evt" data-go="event">Example Social &rsaquo;</button></div>'+go(S.dj?'Tell my dancers':'Tell my students','to:shareevent');
+ var list='';
+ if(doors){var c=count(),left=c.n-c.f,pc=Math.round(100*c.f/c.n),cl=S.dj?'My events':'My classes';
+  if(classes)list+=S.classes?'<button class="door" data-go="classes"><span class="top"><span class="num">23</span></span><b>'+cl+'</b><small>dates coming up</small></button>':'<div class="door off"><span class="top"><span class="ico">&#128197;</span></span><b>'+cl+'</b><small>None yet</small></div>';
+  if(share)list+='<button class="door" data-go="share"><span class="top"><span class="ico">&#128279;</span></span><b>Share my page</b>'+(S.state==='nodetails'?'':'<small class="ok">'+(live()?'Live':'Hidden')+'</small>')+'</button>';
+  if(S.state!=='nodetails'&&!(!S.dj&&!live()))list+='<button class="door" data-go="details"><span class="top"><span class="dring" style="background:conic-gradient(var(--role) '+pc+'%,var(--hair) 0)"><span>ME</span></span></span><b>My profile</b>'+(left?'<small class="warn">'+left+' left</small>':'<small class="ok">All done</small>')+'</button>';
+  var n=(list.match(/class="door/g)||[]).length;list='<div class="doors" style="grid-template-columns:repeat('+n+',minmax(0,1fr))">'+list+'</div>'}
+ return topbar(true)+body+list}],
+classes:[0,function(){var r=[['Fri 8 Jan','Example Social',1],['Wed 13 Jan &middot; and 2 more dates','Example Class with a very long name that has to fit',1],['Sat 30 Jan','Example Festival',0]];if(S.v.all)for(var n=4;n<=12;n++)r.push(['Feb &middot; and 1 more date','Example night '+n,1]);return bar(S.dj?'My events':'My classes')+'<p class="lab">Where you\u2019re on the line-up</p><div class="card">'+r.map(function(x){var t='<span style="font-size:15px">'+x[1]+'<br><small style="color:var(--mut)">'+x[0]+(x[2]?'':' &middot; No page yet')+'</small></span>';return x[2]?'<div class="row"><button style="flex:1;min-width:0;min-height:44px;font-weight:700" data-go="event">'+t+'</button><button class="chip" data-go="'+(x[1]==='Example Social'?'shareevent':'sharelater')+'" aria-label="Share '+x[1]+'">Share</button></div>':'<div class="row">'+t+'</div>'}).join('')+'</div>'+(S.v.all?'':act('Show all 12','showall'))+'<p class="line">Events marked \u201cNo page yet\u201d have no page to share yet.</p>'+later()}],
+event:[0,function(){return bar('Example Social')+head('Opens the live event page.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+shareevent:[0,function(){return bar('Share this class')+head('Your phone\u2019s share menu opens here.','It sends the name, the date and the link: Example Social, Fri 8 Jan.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+sharelater:[0,function(){return bar('Share this class')+head('Your phone\u2019s share menu opens here.','It sends the name, the date and the link: Example Class, Wed 13 Jan.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+share:[0,function(){return bar('Share my page')+one('ME',esc(S.nm)+' Example','bachatacalendar.com/'+(S.dj?'djs':'teachers')+'/example',1)+(live()?'':'<p class="err c">Your page is hidden. Add '+(S.d.photo?'your city':S.d.city?'a photo':'a photo and city')+' first.</p>')+'<div class="foot">'+(live()?go('Share','shared'):go(S.d.photo?'Add my city':'Add my photo','to:'+(S.d.photo?'r-city':'r-photo')))+(S.state==='nocopy'?'<p class="line c">Copy did not work. Press and hold the link above to copy it.</p>':S.v.shared?'<p class="line c">Your phone\u2019s share menu opens here.</p>':'')+(live()?quiet('See my page','page'):'')+'</div>'}],
+page:[0,function(){return bar('My public page')+head('Opens your public page.','The public page itself does not change in this job.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+switch:[0,function(){var mine={teacher:!S.dj||S.has.teacher,dj:S.dj||S.has.dj};function r(k,l){return mine[k]?'<button class="row" data-act="open:'+k+'"><span>'+l+'</span><i>&rsaquo;</i></button>':''}return bar('Switch area')+'<div class="card">'+row('Dancer','dancerarea')+r('teacher','Teacher')+r('dj','DJ')+(mine.teacher&&mine.dj?'':row('Add another area','addarea'))+'</div><p class="line">The live Switch sheet stays as it is.</p>'}],
+addarea:[0,function(){var o=S.dj?'teacher':'dj';return bar('Add another area')+head('Only if it is you.','Your '+(S.dj?'DJ':'teacher')+' area stays as it is.')+'<div class="card"><button class="row" data-act="area:'+o+'"><span>'+(S.dj?'I teach':'I DJ')+'<br><small style="color:var(--mut)">'+(S.dj?'Teacher area: get booked for classes':'DJ area: get booked for nights')+'</small></span><em>Add</em></button></div>'}],
+doyou:[0,function(){var dj=S.adding==='dj';return bar('Add an area')+head(dj?'Do you DJ?':'Do you teach bachata?',dj?'Yes opens your DJ area. Add your DJ name and music there; they help organisers book you.':'Yes opens your teacher area. You can add your teaching details there.')+'<p class="line">Your dancer area stays as it is.</p><div class="foot">'+go('Yes','add')+quiet('Skip for now','dancerarea')+'</div>'}],
+dancerarea:[0,function(){return bar('Dancer area')+head('Opens your dancer area.')+'<div class="foot">'+go('Back','back')+'</div>'}],
+notyet:[0,function(){return bar(word())+one('+','You have no '+(S.dj?'DJ':'teacher')+' area yet',S.dj?'The DJ area is a separate space for people who play music at events.':'The teacher area is a separate space for people who teach. Your dancer area stays as it is.')+'<div class="foot">'+go('Add my '+(S.dj?'DJ':'teacher')+' area','area:'+(S.dj?'dj':'teacher'))+quiet('Skip for now','said-no')+'</div>'}],
+'said-no':[0,function(){return bar(word())+head('You said no','Not added')+'<div class="foot">'+go('Add my '+(S.dj?'DJ':'teacher')+' area','area:'+(S.dj?'dj':'teacher'))+'</div>'}],
+loading:[0,function(){return topbar(true)+'<div class="one"><p class="line">Loading your '+(S.dj?'DJ':'teacher')+' area</p></div><div class="card"><div class="row"></div><div class="row"></div><div class="row"></div></div>'}],
+loaderr:[0,function(){return topbar(true)+head('This page did not load','Check your connection, then try again.')+'<div class="foot">'+go('Try again','to:home')+'</div>'}],
+classerr:[0,function(){return bar(S.dj?'My events':'My classes')+head('Your line-ups did not load.','Check your connection, then try again.')+'<div class="foot">'+go('Try again','to:classes')+'</div>'}],
+details:[0,function(){var d=S.d;function v(x){return x?x:'Not added'}var need='<div class="card">'+row('Photo','r-photo',d.photo?'Added':(S.dj?'Not added':'Needed'),!d.photo&&!S.dj)+row('City','r-city',d.city||(S.dj?'Not added':'Needed'),!d.city&&!S.dj)+'</div>';
+ var mine=S.dj?row('DJ name','r-djname',v(d.djname))+row('Music you play','r-music',v(d.music))+row('SoundCloud','r-soundcloud',v(d.soundcloud))+row('Mixcloud','r-mixcloud',v(d.mixcloud))+row('Pricing','r-pricing',v(d.pricing)):row('Dance styles','r-styles',d.styles.length?d.styles.join(', '):'Not added')+row('Years teaching','r-years',d.years?String(d.years):'Not added')+row('Private lessons','r-lessons',d.lessons||(S.v.e_lessons===YES?'Not finished':'Not added'));
+ return topbar()+bar('Edit details',live()?'<span class="tag ok">Live</span>':'<span class="tag">Hidden</span>')+(S.saved?'<p class="tag ok c" role="status">Saved</p>':'')+meter()+(live()?'':'<p class="lab">Needed before your page is live</p>')+need+'<div class="card">'+row('WhatsApp','r-whatsapp',v(d.whatsapp))+mine+row('Bio','r-bio',v(d.bio))+row('Leader or follower','r-dance',v(d.dance))+'</div><div class="card">'+row('Instagram','r-insta',v(d.insta))+row('Website','r-site',v(d.site))+row('Hide my surname on my public page','r-hide',d.hide||'No')+'</div><p class="line">Email: '+esc(d.email)+'<br>The email you sign in with. It is never shown on your page.</p>'}]
+};
+
+/* one-row edit screens: id -> [title, data key, kind, help] */
+var R={'r-photo':['Your photo','photo','photo',''],'r-city':['City','city','city','Town not in the list? Pick the nearest city for now.'],'r-whatsapp':['WhatsApp','whatsapp','tel','Students see this on your page.'],'r-bio':['Short bio','bio','area','Up to 280 characters. New lines are fine.'],'r-dance':['Leader or follower','dance','pick',''],'r-styles':['Dance styles','styles','styles','Tick everything you teach.'],'r-years':['Years teaching','years','step',''],'r-lessons':['Private lessons','lessons','lessons','Students can ask you from your page.'],'r-who':['Who and where?','who','who',''],'r-area':['Area and price','area','where',''],'r-ask':['How do students ask?','ask','ask',''],'r-insta':['Instagram','insta','text','Just your name, like yourname.'],'r-site':['Website','site','text','Starts with https://'],'r-hide':['Hide my surname','hide','yesno','Only your first name shows on your public page.'],'r-djname':['DJ name','djname','text','Leave it empty to use your own name. Dancers see it on every line-up where you DJ.'],'r-music':['Music you play','music','music','For example Bachata, Kizomba or Salsa.'],'r-soundcloud':['SoundCloud','soundcloud','text','What is your SoundCloud link?'],'r-mixcloud':['Mixcloud','mixcloud','text','What is your Mixcloud link?'],'r-pricing':['Pricing','pricing','text','How do you price a booking?'],'j-who':['Who and where?','who','who','Private lessons, part 1 of 3. Tick all that fit.'],'j-area':['Area and price','area','where','Private lessons, part 2 of 3.'],'j-ask':['How do students ask?','ask','ask','Private lessons, part 3 of 3.']};
+function clone(x){return x&&typeof x==='object'?JSON.parse(JSON.stringify(x)):x}
+function cur(id){var k=R[id][1];return S.v['e_'+k]!==undefined?S.v['e_'+k]:S.d[k]}
+function changed(id){return JSON.stringify(cur(id))!==JSON.stringify(S.d[R[id][1]])||(id==='r-styles'&&!!(S.v.own||'').trim())}
+function ofield(id,label,val,ph){return '<div><label for="'+id+'">'+label+'</label><input id="'+id+'" data-o="'+id+'"'+max(id)+' value="'+esc(val||'')+'" placeholder="'+(ph||'')+'"></div>'}
+function btn(id){var ch=changed(id);if(S.state==='saving')return ['Saving\u2026',true];if(S.state==='uploading')return ['Wait for your photo to finish uploading.',true];if(S.state==='hidden')return ['Save and show my page',false];return [ch?'Save':'Nothing changed yet',!ch]}
+function editor(id){var r=R[id],k='e_'+r[1],v=cur(id),b;
+ if(r[2]==='photo')b=one(v?'ME':'&#128247;',PH.h,PH.l,!!v)+(photoBad()?'':'<button class="chip c" data-act="ephoto">'+(S.state==='uploading'?'Uploading\u2026':v?PH.chg:PH.add)+'</button>')+photoErr();
+ else if(r[2]==='city')b=citySel(k,v)+'<p class="line">'+r[3]+'</p>'+quiet('Cannot find your city? Message us','messaged');
+ else if(r[2]==='area')b='<div><label for="'+k+'">'+r[0]+'</label><textarea id="'+k+'" data-k="'+k+'">'+esc(v)+'</textarea><p class="line">'+r[3]+' <span id="n">'+v.length+'</span> of 280.</p></div>';
+ else if(r[2]==='pick')b=chips(['Leader','Follower','Both'],v?[v]:[],k);
+ else if(r[2]==='yesno')b='<p class="line">'+r[3]+'</p>'+chips(['Yes','No'],[v||'No'],k);
+ else if(r[2]==='styles')b='<p class="line">'+(v.length>=20?'You have ticked the most this list holds (20).':v.length?v.length+' ticked. Tap one again to untick it.':r[3])+'</p>'+(S.state==='ticked'?'<p class="line">Ticked from your dancer profile. Untick any you do not teach, then save.</p>':'')+styleTicks(v,k);
+ else if(r[2]==='step')b='<div class="one"><p class="when">'+v+'</p><p class="line">years</p><div class="chips"><button class="chip" data-act="less">One year fewer</button><button class="chip" data-act="more">One year more</button></div></div>';
+ else if(r[2]==='lessons')b=(S.d.lessons===YES&&v===YES?'<p class="tag ok c" role="status">Private lessons are on</p>':'')+'<p class="line">'+r[3]+'</p>'+chips(['Yes, I give private lessons','No, not now'],v?[v]:[],k)+(v==='Yes, I give private lessons'?'<div class="card">'+row('Who and where?','r-who')+row('Area and price','r-area')+row('How do students ask?','r-ask')+'</div>':'');
+ else if(r[2]==='who')b=[['Who do you teach?','kinds',['One-to-one','Couple','Small group','Wedding dance']],['Where?','places',['My studio','Your home','Online']],['Good to know (optional)','extra',['Complete beginners welcome','No partner needed']],['I teach (optional)','lead',['Lead','Follow','Both']]].map(function(g){return '<div><p class="lab">'+g[0]+'</p>'+chips(g[2],v[g[1]],'o:'+g[1])+'</div>'}).join('')+(v.kinds.length&&v.places.length?'':'<p class="line">Pick who and where to continue.</p>');
+ else if(r[2]==='where'){var pl=S.d.who.places,online=pl.join()==='Online';b=(online?'':ofield('area','Area you cover',v.area,'For example, North London'))+(pl.indexOf('Your home')>-1?'<div><p class="lab">How far do you travel? (optional), in miles</p>'+chips(['3','5','10','20'],v.miles,'o:miles')+'</div>':'')+ofield('price','From, in pounds an hour (optional)',v.price,'60')+'<p class="line">Leave it empty and your page says \u201cAsk for price\u201d.</p><div><p class="lab">First lesson (optional)</p>'+chips(['Free','Discounted','Normal price'],v.first,'o:first')+'</div>'+ofield('note','What happens in your first lesson? (optional)',v.note,'We chat, I watch you dance, we fix one thing')+'<p class="line"><span id="n">'+v.note.length+'</span> of 140 letters. Students see it on your page.</p>'}
+ else if(r[2]==='ask'){var way=v.way||(v.ig&&!v.wa?'Instagram':v.wa?'WhatsApp':'');b='<p class="line">Your page gets an \u201cAsk about lessons\u201d button. Pick one way.</p>'+chips(['WhatsApp','Instagram'],way?[way]:[],'o:way')+(way==='WhatsApp'?ofield('wa','WhatsApp number for students',v.wa,'+44 7700 900123')+'<p class="line">Students see this number on your page.</p>':way==='Instagram'?ofield('ig','Instagram name',v.ig,'@yourname')+'<p class="line">Students see this name on your page.</p>':'')}
+ else if(r[2]==='music'){var have=String(v).split(',').map(function(x){return x.trim()}).filter(Boolean);b=chips(['Bachata','Kizomba','Salsa'],have,'music')+field(k,r[0],v,'Add your own, with commas between')+'<p class="line">'+r[3]+'</p>'}
+ else b=field(k,r[0],v,'',r[2])+(r[3]?'<p class="line">'+r[3]+'</p>':'');
+ var bt=btn(id);
+ var fail2=S.state==='savefail'?'<p class="err" role="alert">This did not save. Check your connection, then try again. Nothing you typed is lost.</p>'+msg:S.state==='savesignin'?'<p class="err" role="alert">You are signed out. Sign in again.</p>'+act('Sign in','signin'):S.state==='toofast'?alertP('Too many saves in a short time. Wait a minute, then try again.'):S.state==='noton'?alertP('Your '+(S.dj?'DJ':'teacher')+' page is not on yet. Check your connection, then save again.')+msg:S.state==='switchedoff'?alertP('Your '+(S.dj?'DJ':'teacher')+' page is switched off. Message us and we will sort it.')+msg:'';
+ if(id.indexOf('j-')===0)return bar(r[0])+'<p class="line">'+r[3]+'</p>'+b+err()+'<div class="foot">'+go('Continue','jnext',id==='j-who'&&!(v.kinds.length&&v.places.length))+quiet('Skip for now','done')+'</div>'
+ return bar(r[0])+b+err()+fail2+'<div class="foot">'+go(bt[0],'save',bt[1]||(id==='r-who'&&!(v.kinds.length&&v.places.length)))+'</div>'}
+
+function render(){
+ var s=document.getElementById('s'),a=S.at;
+ var cream=(P[a]&&P[a][0])||a.indexOf('j-')===0;
+ s.className='scr'+(cream?' cream':'')+(S.dj?' dj':'');
+ var html=R[a]?editor(a):P[a][1]();
+ if(S.sheet==='discard')html=bar(R[a][0])+'<div class="sheet"><p class="big">Discard changes?</p><p class="line">What you changed is not saved yet. If you leave now, it is lost.</p>'+go('Keep editing','keep')+'<button class="quiet" data-act="discard">Discard</button></div>';
+ s.innerHTML=html;
+ document.getElementById('role').textContent=S.dj?'Show teacher':'Show DJ';
+ save();
+}
+function to(x){if(x==='check'&&S.at!=='check')S.ci=0;if(x!==S.at)S.back.push(S.at);S.at=x;S.saved=0;S.err='';S.state='';S.sheet='';render();window.scrollTo(0,0)}
+function back(){if(S.sheet){S.sheet='';render();return}S.saved=0;if(R[S.at]&&S.at.indexOf('j-')!==0&&changed(S.at)){S.sheet='discard';render();return}var p=S.back.pop()||'find';S.at=p;S.err='';S.state='';render()}
+function fail(m){S.err=m;render()}
+function wa(v){var n=v.replace(/[ .()-]/g,'');if(/^07\d{9}$/.test(n))return '+44'+n.slice(1);return /^\+\d{8,15}$/.test(n)?n:null}
+var WAMSG='Use the number with its country code, like +44 7700 900123.';
+function askBad(v){var way=v.way||(v.ig&&!v.wa?'Instagram':v.wa?'WhatsApp':'');if(!way)return 'Pick one to continue.';if(way==='WhatsApp'){if(!v.wa.trim())return 'Type it to continue.';var n=wa(v.wa);if(!n)return WAMSG;v.wa=n}else{if(!v.ig.trim())return 'Type it to continue.';if(!/^@?[A-Za-z0-9._]{1,30}$/.test(v.ig.trim()))return 'Type your Instagram name, like @yourname. No spaces.'}return ''}
+function known(n,list){var all=list.slice();groups.forEach(function(g){all=all.concat(g[1])});return all.filter(function(x){return x.toLowerCase()===n.toLowerCase()})[0]||n}
+function addOwn(list){var n=known((S.v.own||'').trim(),list);if(!n)return true;if(nameBad(n)||n.length>80)return false;if(list.indexOf(n)<0)list.push(n);S.v.own='';return true}
+function lessonsMissing(){var d=S.d;if(!(d.who.kinds.length&&d.who.places.length))return 'Fill in Who and where? first.';if(!d.area.area&&d.who.places.join()!=='Online')return 'Fill in Area and price first.';if(!d.ask.wa&&!d.ask.ig)return 'Fill in How do students ask first.';return ''}
+var A={
+find:function(){S.state='';var n=(S.v.name||'').trim();if(nameBad(n))return fail('Type your name. Letters only, at least 2.');S.nm=n.split(' ')[0];to('results')},
+notlisted:function(){S.flow='new';to('email')},
+me:function(){S.flow='join';to('email')},
+send:function(){if(!(S.v.note||'').trim())return;S.flow='tell';to('email')},
+signin:function(){S.flow='back';S.retBack=S.back.slice();S.ret=S.at==='signedout'?'home':S.at;to('email')},
+mail:function(){S.state='';if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((S.v.mail||'').trim()))return fail('Check your email address.');S.v.code='';S.v.sent='';S.v.wait=0;to('code')},
+resend:function(){S.v.sent=1;S.v.wait=30;S.v.code='';S.err='';render()},
+code:function(){S.state='';if(!/^\d{6}$/.test((S.v.code||'').replace(/\s/g,'')))return fail('That code did not work. Check it, or send a new one.');if(S.flow==='back'){S.back=(S.retBack||[]).slice();S.at=S.ret;S.err='';return render()}to({join:'qcity','new':'myname',invite:'yours',admin:'home','class':'classjoin',tell:'sent',dancer:'dancerarea'}[S.flow]);if(S.back[S.back.length-1]==='code'){S.back.pop();save()}},
+myname:function(){var n=(S.v.myname===undefined?(S.v.name||''):S.v.myname).trim();if(nameBad(n)||firstBad(n.split(' ')[0]||''))return fail('Type your name. Your first name needs at least 3 letters.');S.nm=n.split(' ')[0];to('qcity')},
+qcity:function(){var c=S.v.qcity!==undefined?S.v.qcity:S.d.city;if(!c)return fail('Choose your city.');S.d.city=c;if(S.flow==='gate'){S.flow='join';S.back=[];S.at='home';return render()}to('q1')},
+gatego:function(){S.flow='gate';to('qcity')},
+q1:function(){if(!S.styles.length)return fail('Tick at least one style.');S.d.styles=S.styles.slice();to('q3')},
+noteach:function(){to('noteach')},
+photo:function(){S.d.photo='yes';S.err='';render()},
+q3:function(){if(!S.d.photo)return fail('Add a photo of your face.');to('q2')},
+q2:function(){if(!S.v.pl)return;if(S.v.pl==='No, not now'){S.d.lessons=S.v.pl;delete S.v.e_lessons;return to('done')}S.v.e_lessons=YES;to('j-who')},
+jnext:function(){var id=S.at,k=R[id][1],v=clone(cur(id));
+ if(id==='j-who'&&!(v.kinds.length&&v.places.length))return fail('Pick who and where to continue.');
+ if(id==='j-area'){if(!v.area.trim()&&S.d.who.places.join()!=='Online')return fail('Type your area to continue.');if(v.price&&!/^([1-9]\d{0,2})$/.test(v.price.trim()))return fail('Type a price from 1 to 999, or leave it empty.');if(v.note.length>140)return fail('Shorten your first lesson note to 140 letters or fewer.')}
+ if(id==='j-ask'){var e=askBad(v);if(e)return fail(e);S.d.lessons=YES;delete S.v.e_lessons}
+ S.d[k]=v;delete S.v['e_'+k];to(id==='j-who'?'j-area':id==='j-area'?'j-ask':'done')},
+showall:function(){S.v.all=1;render()},
+couple:function(){S.v.couple=!S.v.couple;render()},
+goodphoto:function(){S.state='';S.v.couple=0;if(R[S.at])S.v.e_photo='new';else S.d.photo='yes';render()},
+copy:function(){S.v.copied=1;render()},
+unclaim:function(){S.d=JSON.parse(JSON.stringify(base.d));S.styles=[];S.v={};S.back=[];to('find');S.back=[]},
+join:function(){if(S.noName){var f=(S.v.cfirst===undefined?S.nm:S.v.cfirst).trim(),s=(S.v.csur||'').trim();if(firstBad(f))return fail('First name needs at least 3 letters.');if(s&&nameBad(s))return fail('Check your surname. Letters only.');S.nm=f}to('onclass')},
+checkback:function(){S.ci--;S.err='';render()},
+check:function(){var ci=S.ci||0,k=S.miss[ci];if(k==='first'){var f=(S.v.first||'').trim();if(firstBad(f))return fail('First name needs at least 3 letters.');S.nm=f}if(ci<S.miss.length-1){S.ci=ci+1;S.err='';render();return}S.d.city=S.v.ccity||S.d.city||'London';to('checked')},
+add:function(){S.ci=0;S.has[word().toLowerCase()]=true;S.dj=S.adding==='dj';S.has[S.adding]=true;S.back=['dancerarea'];S.miss=base.miss.filter(function(k){return !S.d[k]});if(S.dj||!S.miss.length){S.at='home';return render()}to('check')},
+shared:function(){S.v.shared=1;render()},
+ephoto:function(){S.v.e_photo=S.d.photo==='yes'?'new':'yes';render()},
+less:function(){var v=cur('r-years');S.v.e_years=Math.max(0,v-1);render()},
+more:function(){var v=cur('r-years');S.v.e_years=Math.min(80,v+1);render()},
+finishpage:function(){to('r-city');S.state='hidden';render()},
+keep:function(){S.sheet='';render()},
+discard:function(){delete S.v['e_'+R[S.at][1]];S.v.own='';S.sheet='';S.at=S.back.pop()||'details';render()},
+save:function(){var id=S.at,k=R[id][1],v=clone(cur(id));S.state='';if(typeof v==='string')v=v.trim();
+ if(k==='styles'){if(!addOwn(v))return fail('Type a style name, letters only.');if(!v.length)return fail('Tick at least one style.')}
+ if(k==='whatsapp'&&v){v=wa(v);if(!v)return fail(WAMSG)}
+ if(k==='insta'&&v&&!/^@?[A-Za-z0-9._]{1,30}$/.test(v))return fail('Type your Instagram name, like @yourname. No spaces.');
+ if((k==='site'||k==='soundcloud'||k==='mixcloud')&&v&&!/^https:\/\/[^\s]+\.[^\s]+$/.test(v))return fail('Start your link with https://');
+ if((k==='bio'||k==='pricing')&&v.length>280)return fail('Your text is '+v.length+' characters. Shorten it to 280 or fewer.');
+ if(k==='bio'&&/(https?:|www\.)/i.test(v))return fail('Take links out of your short bio. Put them in the website box.');
+ if(k==='area'){if(!v.area.trim()&&S.d.who.places.join()!=='Online')return fail('Type the area you cover.');if(v.price&&!/^([1-9]\d{0,2})$/.test(v.price.trim()))return fail('Type a price from 1 to 999, or leave it empty.')}
+ if(k==='ask'){var e=askBad(v);if(e)return fail(e)}
+ if(k==='city'&&!v)return fail('Please pick your city.');
+ if(k==='who'&&!(v.kinds.length&&v.places.length))return fail('Pick who and where to continue.');
+ if(k==='area'&&v.note.length>140)return fail('Shorten your first lesson note to 140 letters or fewer.');
+ if(k==='djname'&&v&&(v.length<2||!/\p{L}/u.test(v)))return fail('Add your DJ name. At least 2, with a letter.');
+ if(k==='music'){var l=v.split(',').map(function(x){return x.trim()}).filter(Boolean);if(!l.length||v.length<2||!/\p{L}/u.test(v))return fail('Add the music you play.');if(l.length>20)return fail('You have added the most this list holds (20). Remove one to add another.');if(l.some(function(x){return x.length>80}))return fail('Each item can be up to 80 characters.');var low=l.map(function(x){return x.toLowerCase()}),d=l.filter(function(x,i){return low.indexOf(x.toLowerCase())!==i})[0];if(d)return fail(esc(d)+' is already in the list.')}
+ if(k==='lessons'&&v===YES&&lessonsMissing())return fail(lessonsMissing());
+ S.d[k]=v;delete S.v['e_'+k];
+ if((k==='who'||k==='area'||k==='ask')&&S.v.e_lessons===YES&&!lessonsMissing()){S.d.lessons=YES;delete S.v.e_lessons}
+ S.err='';S.at=S.back.pop()||'details';S.saved=S.at==='details';render()}
+};
+document.getElementById('s').addEventListener('click',function(e){
+ var b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.hasAttribute('data-back'))return back();
+ if(b.dataset.go)return to(b.dataset.go);
+ if(b.dataset.city){S.v[b.dataset.city]=b.dataset.v;S.v['q_'+b.dataset.city]='';S.err='';return render()}
+ if(b.dataset.chip){var k=b.dataset.chip,v=b.dataset.v;
+  if(k==='dance')S.d.dance=v;
+  else if(k==='o:way'){var ak='e_ask';var aw=S.v[ak]||(S.v[ak]=clone(S.d.ask));aw.way=v;if(!aw.wa)aw.wa=S.d.whatsapp;if(!aw.ig)aw.ig=S.d.insta}
+  else if(k==='music'){var ml=String(cur('r-music')).split(',').map(function(x){return x.trim()}).filter(Boolean),mi=ml.indexOf(v);mi>-1?ml.splice(mi,1):ml.push(v);S.v.e_music=ml.join(', ')}
+  else if(k==='pl')S.v.pl=v;
+  else if(k.indexOf('o:')===0){var key='e_'+R[S.at][1],o=S.v[key]||(S.v[key]=clone(S.d[R[S.at][1]])),l=o[k.slice(2)],x=l.indexOf(v),single=k==='o:miles'||k==='o:first'||k==='o:lead';x>-1?l.splice(x,1):(single?l.splice(0,l.length,v):l.push(v))}
+  else if(k.indexOf('e_')===0&&k!=='e_styles')S.v[k]=v;
+  else{var arr=k==='styles'?S.styles:k==='e_styles'?(S.v.e_styles||(S.v.e_styles=S.d.styles.slice())):(S.v[k]||(S.v[k]=[]));var i=arr.indexOf(v);i>-1?arr.splice(i,1):arr.push(v)}
+  S.err='';return render()}
+ var a=b.dataset.act;if(!a)return;
+ if(a==='back')return back();
+ if(a.indexOf('to:')===0)return to(a.slice(3));
+ if(a.indexOf('flow:')===0){S.flow=a.slice(5);return to('email')}
+ if(a.indexOf('area:')===0){S.adding=a.slice(5);return to('doyou')}
+ if(a.indexOf('open:')===0){S.has[word().toLowerCase()]=true;S.dj=a.slice(5)==='dj';S.back=[];S.at='home';S.v={};return render()}
+ if(a.indexOf('own:')===0){var n=(S.v.own||'').trim();if(n.length>80)return fail('Each item can be up to 80 characters.');if(nameBad(n))return fail('Type a style name, letters only.');var key=a.slice(4),list=key==='styles'?S.styles:(S.v.e_styles||(S.v.e_styles=S.d.styles.slice()));n=known(n,list);if(list.indexOf(n)>-1)return fail(esc(n)+' is already ticked.');if(list.length>=20)return fail('You have ticked the most this list holds (20).');list.push(n);S.v.own='';S.err='';return render()}
+ A[a]&&A[a]();
+});
+document.getElementById('s').addEventListener('input',function(e){
+ var el=e.target,k=el.dataset.k,o=el.dataset.o,q=el.dataset.q;
+ if(q){S.v['q_'+q]=el.value;save();document.getElementById('cl').innerHTML=cityList(q,el.value);return}
+ if(o){var key='e_'+R[S.at][1];(S.v[key]||(S.v[key]=clone(S.d[R[S.at][1]])))[o]=el.value}else if(k)S.v[k]=el.value;else return;
+ save();
+ var g=document.querySelector('#s .go');
+ if(R[S.at]&&S.at.indexOf('j-')!==0){var bt=btn(S.at);g.disabled=bt[1];g.textContent=bt[0];var n=document.getElementById('n');if(n&&(el.tagName==='TEXTAREA'||o==='note'))n.textContent=el.value.length}
+ else if(S.at==='tell')g.disabled=!el.value.trim();
+ else if(S.at==='check'&&k==='first'){g.disabled=!el.value.trim()}
+ else if(S.at==='check')render();
+});
+var J=[['Joining',[['find','New teacher: find your name'],['noresult','No page with that name'],['invite','Invite from an organiser'],['classhi','Class invite'],['adminlink','Link sent by us'],['more','The other questions'],['gate','One question first'],['sent','Claim asked for'],['popup','Home popup: Dance bachata?'],['inviteout','Invite, signed out'],['j-who','Private lessons, part 1'],['s:searching:find','Searching for your name'],['s:countdown:code','New code countdown'],['s:manyfaces:q3','Photo: two people'],['s:badphoto:q3','Photo: not usable']]],
+['Teacher area',[['h:styles','Home: no styles'],['h:classes','Home: with classes'],['h:nopage','Home: events with no page'],['h:none','Home: no classes yet'],['details','Edit details'],['notyet','Not a teacher yet'],['check','Finish your profile first'],['checked','Profile finished'],['one:photo','Profile check: one thing missing'],['classes','My classes'],['h:nolineups','Home: line-ups did not load'],['h:nodetails','Home: details did not load'],['h:notsaved','Home: hidden, not saved'],['noprofile','Dancer profile comes first']]],
+['Saving',[['s:saving:r-bio','Saving'],['s:savefail:r-bio','Did not save'],['s:savesignin:r-bio','Signed out while saving'],['s:uploading:r-photo','Photo uploading'],['s:hidden:r-photo','Switch a hidden page on'],['s:ticked:r-styles','Styles ticked for you'],['s:toofast:r-bio','Too many saves'],['s:noton:r-bio','Page not on yet'],['s:switchedoff:r-bio','Page switched off while saving'],['s:manyfaces:r-photo','Photo: two people'],['s:badphoto:r-photo','Photo: not usable'],['s:photofail:r-photo','Photo upload failed'],['s:checkfail:check','Profile check did not save'],['s:nocopy:share','Share: copy failed']]],
+['When things go wrong',[['s:nonet:find','No signal: name'],['s:nonet:email','No signal: email'],['s:nonet:code','No signal: code'],['dead','Link not working'],['hasprofile','Account already has a profile'],['toomany','Too many tries'],['broke','Something went wrong'],['signedout','Signed out'],['loading','Loading'],['loaderr','Page did not load'],['classerr','Classes did not load'],['off','Page switched off'],['dup','Already listed'],['notlistedyet','Not on the Teachers page yet'],['undo','Old claim link'],['used','Link already used'],['claimed','Already claimed'],['undoask','Undo a claim'],['undone','Claim undone'],['s:already:undone','Already undone'],['undoadmin','Undo: wrong account'],['why:0','Refused: you have a page'],['why:1','Refused: cannot claim here'],['why:2','Refused: pages switched off'],['why:3','Refused: undone before'],['why:4','Refused: too late to undo'],['why:5','Refused: too many tries today'],['why:6','Refused: did not work']]]];
+var sel=document.getElementById('jump');
+sel.innerHTML='<option value="">Jump to a screen&hellip;</option>'+J.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</optgroup>'}).join('');
+sel.addEventListener('change',function(){var x=sel.value;sel.value='';if(!x)return;jump(x)});
+var JOIN=/^(find|noresult|invite|inviteout|classhi|adminlink|more|gate|sent|check|checked|popup|q3|done|j-who|code|used|claimed|refused|undoask|undone|undoadmin)$/;
+function jump(x){S.ci=0;S.back=[];S.sheet='';S.err='';S.v={};S.state='';
+ if(x.indexOf('why:')===0){S.v.why=x.slice(4);S.back=['find'];x='refused'}
+ else if(x.indexOf('one:')===0){S.miss=[x.slice(4)];S.d.photo='';S.d.city='London';S.d.dance='Follower';S.back=['dancerarea'];S.dj=false;S.at='check';return render()}
+ else if(x.indexOf('s:')===0){var p=x.split(':');S.state=p[1];x=p[2];S.back=[R[x]?'details':'find'];if(p[1]==='hidden'){S.d.photo='yes';S.d.city='London'}if(/^sav/.test(p[1]))S.v.e_bio='I teach bachata on Wednesdays.';if(p[1]==='ticked')S.d.styles=['Bachata sensual'];if(R[x]){S.dj=false}}
+ else if(x.indexOf('h:')===0){var t=x.slice(2);if(/^no(lineups|details|page)$|^notsaved$/.test(t))S.state=t;S.d.photo=t==='new'?'':'yes';S.d.city=t==='new'||t==='city'?'':'London';S.classes=t==='none'?0:3;if(t==='styles'){S.state='nostyles';S.d.styles=[]}if(S.dj&&t!=='new'){S.d.djname='DJ Maria';S.d.music='Bachata'}x='home'}
+ if(JOIN.test(x))S.dj=false;
+ if(x==='check'){S.miss=base.miss.slice();S.back=['dancerarea'];if(S.state==='checkfail'){S.miss=['photo'];S.d.photo='yes';S.d.city='London';S.d.dance='Follower'}else{S.d.photo='';S.d.city='';S.d.dance=''}}
+ if(S.state==='countdown')S.v.wait=30;
+ if(S.state==='nocopy'){S.d.photo='yes';S.d.city='London'}
+ if(S.state==='manyfaces'||S.state==='badphoto')S.d.photo='';
+ if(/^(classhi|more|dead|gate|noresult)$/.test(x))S.back=['find'];
+ if(x==='details'||x==='notyet'||x==='classes'||x==='noprofile')S.back=['home'];
+ if(x==='j-who')S.back=['q2'];
+ S.at=x;render()}
+window.jump=jump;
+setInterval(function(){if(S.at!=='code'||!(S.v.wait>0))return;S.v.wait--;save();var w=document.getElementById('wait');if(!w)return;if(S.v.wait>0)w.textContent='Send a new code in '+S.v.wait+'s';else render()},1000);
+document.getElementById('role').addEventListener('click',function(){S.dj=!S.dj;if(!S.dj&&!S.d.photo){S.d.photo='yes';S.d.city='London'}S.has={};S.at='home';S.back=[];S.v={};S.err='';S.sheet='';render()});
+document.getElementById('reset').addEventListener('click',function(){S=JSON.parse(JSON.stringify(base));render()});
+render();
+})();
+</script>
+</body>
+</html>

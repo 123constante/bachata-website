@@ -16,7 +16,6 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: {}, rpc: (.
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import DjAreaPage from '../dj/DjAreaPage';
 import YourAreasPage from '../home/YourAreasPage';
-import { WORDS } from '../shared/look/words';
 import { AREA_ROLES } from '../home/rolesApi';
 import { SwitcherAreas } from '../home/SwitcherAreas';
 import { AREA_HREF, NOT_HELD_WORDS, toFinishWords, OPEN_LABEL } from '../home/areaStatus';
@@ -62,9 +61,9 @@ function mount(ui: ReactElement) {
 
 describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty state with ONE main action', () => {
   it.each([
-    ['teacher', <TeacherAreaPage />, 'No details added yet'],
-    ['dj', <DjAreaPage />, 'No details added yet'],
-  ] as [string, ReactElement, string][])('%s', async (role, ui, line) => {
+    ['teacher', <TeacherAreaPage />, 'All my details'],
+    ['dj', <DjAreaPage />, 'Add my DJ name'],
+  ] as [string, ReactElement, string][])('%s', async (role, ui, action) => {
     if (role === 'dj') {
       // A DJ chosen at sign-up and not saved: the wizard already lists the DJ steps from the intent.
       const base = h.rpc.getMockImplementation()!;
@@ -74,12 +73,10 @@ describe('(a) a new sign-up who chose Teacher / DJ: the area renders an empty st
       ));
     }
     mount(ui);
-    expect((await screen.findByTestId('measure')).textContent).toBe(line);
-    // The one action, in words; the line-up card says what will fill it.
-    expect(within(screen.getByTestId('teacher-home')).getAllByRole('button').map((b) => b.textContent)).toEqual(['Finish your page', 'Edit details']);
-    const words = WORDS[role as 'teacher' | 'dj'];
-    expect(await screen.findByText(words.emptyHead)).toBeTruthy();
-    expect(screen.getByText(words.emptyDo)).toBeTruthy();
+    // The one action, in words, under the reason the page is hidden. Nothing else on the screen to tap.
+    expect((await screen.findByTestId('main')).textContent).toBe(action);
+    expect(screen.getByTestId('hidden-line').textContent).toContain('Your page is hidden.');
+    expect(within(screen.getByTestId('teacher-home')).getAllByRole('button').map((b) => b.textContent)).toEqual([action]);
     expect(screen.queryByTestId('blocked')).toBeNull();
     expect(screen.queryByTestId('details-error')).toBeNull();
   });

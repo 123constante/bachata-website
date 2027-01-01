@@ -46,10 +46,12 @@ const LOBO = { status: 'open', displayName: 'Carlos', djName: 'Dj Lobo', city: '
 const ARIF = { status: 'open', displayName: 'Arif', djName: null, city: null, roles: ['teaching'] as ClaimRole[], photoUrl: null };
 const signIn = () => { auth.user = { id: 'u', email: 'a@b.c' }; };
 const press = async () => { signIn(); page(); fireEvent.click(await screen.findByRole('button', { name: 'This is me' })); };
-const dead = async () => (await screen.findByTestId('claim-dead')).textContent;
+/** The refusal on screen: its title bar, its big line and the line under it. */
+const dead = async (big: string) => { await screen.findByRole('heading', { name: big }); return [...document.querySelectorAll('h1, h2, .tj-line')].map((e) => e.textContent); };
+const DEAD = ['Link not working', 'This link doesn’t work any more', 'Ask the person who sent it for a new one.'];
 
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); sw.on = true; auth.user = null; route.token = TOKEN; proof.onProven = null; api.peek.mockResolvedValue(LOBO); });
+beforeEach(() => { vi.clearAllMocks(); sw.on = true; auth.user = null; route.token = TOKEN; proof.onProven = null; sessionStorage.clear(); api.peek.mockResolvedValue(LOBO); });
 
 describe('card lines', () => {
   it.each([
@@ -74,35 +76,37 @@ describe('screens', () => {
   it('out: signed out with photo', async () => {
     page();
     expect(await screen.findByText('Is this you?')).toBeTruthy();
-    expect(screen.getByTestId('claim-photo').getAttribute('src')).toBe(LOBO.photoUrl);
+    expect(document.querySelector('img.tj-ring')?.getAttribute('src')).toBe(LOBO.photoUrl);
     expect(screen.getByTestId('claim-name').textContent).toBe('Dj Lobo');
     expect(screen.getByTestId('claim-sub').textContent).toBe('Carlos');
-    expect(screen.getByText('Create an account to take over this page. This link works once.')).toBeTruthy();
+    expect(screen.getByText(/Add your email\. We send you a code\. This link works once\.$/)).toBeTruthy();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'This is me' }));
+    expect(api.redeem).not.toHaveBeenCalled();
     expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toBe(`/auth?mode=signup&returnTo=${RETURN}`);
     expect(screen.getByRole('link', { name: /I already have an account/ }).getAttribute('href')).toBe(`/auth?mode=signin&returnTo=${RETURN}`);
     expect(seo).toHaveBeenCalledWith(expect.objectContaining({ description: 'Claim your profile on Bachata Calendar.' }));
   });
-  it('nophoto: dashed circle, photo-next line', async () => {
+  it('no photo: the first letter', async () => {
     api.peek.mockResolvedValue(ARIF);
     page();
-    expect(await screen.findByTestId('claim-nophoto')).toBeTruthy();
-    expect(screen.queryByTestId('claim-photo')).toBeNull();
-    expect(screen.getByText('Create an account to take over this page. You can add your photo next. This link works once.')).toBeTruthy();
+    await screen.findByText('Is this you?');
+    expect(document.querySelector('img')).toBeNull();
+    expect(document.querySelector('.tj-ring')?.textContent).toBe('A');
   });
-  it('sign-in doors on: the signed-out line asks for an email, not a new account', async () => {
-    const f = flags as { signinDoors: boolean };
-    const was = f.signinDoors;
-    f.signinDoors = true;
-    try {
-      page();
-      expect(await screen.findByText('Add your email. We send you a code. This link works once.')).toBeTruthy();
-      expect(document.body.textContent).not.toMatch(/Create an account/);
-    } finally { f.signinDoors = was; }
+  it('back from the sign-in: the tap they made claims once, by itself', async () => {
+    api.redeem.mockResolvedValue({ status: 'redeemed', ok: true, roles: ['djing'] });
+    const out = page();
+    fireEvent.click(await screen.findByRole('button', { name: 'This is me' }));
+    out.unmount();
+    signIn(); page();
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
+    expect(api.redeem).toHaveBeenCalledTimes(1);
   });
-  it('wait: one moment while the peek loads', () => {
+  it('wait: the pale rows while the peek loads', () => {
     api.peek.mockReturnValue(new Promise(() => {}));
     page();
-    expect(screen.getByRole('status').textContent).toMatch(/One moment/);
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
   });
   it('in: signed in shows This is me and no Create account', async () => {
     signIn(); page();
@@ -131,12 +135,14 @@ describe('screens', () => {
 });
 
 describe('failures', () => {
-  it('net: peek throws', async () => {
-    api.peek.mockRejectedValue(new Error('net'));
+  it('net: peek throws, Try again reads it again', async () => {
+    api.peek.mockRejectedValueOnce(new Error('net'));
     page();
     expect(await screen.findByText('Something went wrong')).toBeTruthy();
-    expect(screen.getByText('Check your connection and open the link again.')).toBeTruthy();
-    expect(screen.queryByText('Create account')).toBeNull();
+    expect(screen.getByText('Check your signal and try again.')).toBeTruthy();
+    expect(screen.queryByText('This is me')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Is this you?')).toBeTruthy();
   });
   it('err: redeem throws, error shown, button usable again', async () => {
     api.redeem.mockRejectedValueOnce(new Error('net'));
@@ -149,31 +155,30 @@ describe('failures', () => {
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dancer', REPLACE));
   });
   it.each([
-    ['taken', false, 'Already claimed', 'This profile already has an owner.'],
-    ['already_linked', false, 'Profile already linked', 'Your account already has a profile. Ask the person who sent the link.'],
-    ['rate_limited', false, 'Link not working', 'Too many tries. Try again in an hour.'],
-    ['used', false, 'Link not working', 'This link doesn’t work any more. Ask the person who sent it for a new one.'],
-    ['expired', false, 'Link not working', 'This link doesn’t work any more. Ask the person who sent it for a new one.'],
-  ])('redeem %s', async (status, ok, title, text) => {
-    api.redeem.mockResolvedValue({ status, ok, roles: [] });
+    ['taken', ['Claimed', 'Already claimed', 'This profile already has an owner.']],
+    ['already_linked', ['Already linked', 'Your account already has a profile.', 'Ask the person who sent the link.']],
+    ['rate_limited', ['Too many tries', 'Too many tries.', 'Try again in an hour.']],
+    ['used', DEAD],
+    ['expired', DEAD],
+  ])('redeem %s', async (status, words) => {
+    api.redeem.mockResolvedValue({ status, ok: false, roles: [] });
     await press();
-    expect(await dead()).toBe(text);
-    expect(screen.getByRole('heading', { name: title })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Go to Bachata Calendar' }).getAttribute('href')).toBe('/');
+    expect(await dead(words[1])).toEqual(words);
+    expect(screen.getByRole('link', { name: status === 'rate_limited' ? 'Done' : 'Go to Bachata Calendar' }).getAttribute('href')).toBe('/');
     expect(nav).not.toHaveBeenCalled();
   });
   it('hunt_w3_b90_fixed: signed out, peek used: sign in with the way back, no name shown', async () => {
     api.peek.mockResolvedValue({ ...ARIF, status: 'used' });
     page();
     expect((await screen.findByRole('link', { name: 'Sign in' })).getAttribute('href')).toMatch(/^\/auth\?mode=signin&returnTo=%2Fclaim%2Fteacher-link%2F/);
-    expect(screen.queryByTestId('claim-dead')).toBeNull();
+    expect(screen.queryByText('Link not working')).toBeNull();
     expect(screen.queryByTestId('claim-name')).toBeNull();
     expect(api.redeem).not.toHaveBeenCalled();
   });
   it.each(['revoked', 'expired', 'invalid'])('signed out, peek %s: Link not working', async (status) => {
     api.peek.mockResolvedValue({ ...ARIF, status });
     page();
-    expect(await dead()).toMatch(/doesn’t work any more/);
+    expect(await dead(DEAD[1])).toEqual(DEAD);
     expect(api.redeem).not.toHaveBeenCalled();
   });
   it('mine: own used link goes to the area', async () => {
@@ -181,21 +186,30 @@ describe('failures', () => {
     api.redeem.mockResolvedValue({ status: 'already_linked', ok: true, roles: ['djing'] });
     signIn(); page();
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/dj', REPLACE));
-    expect(screen.getByRole('status').textContent).toMatch(/One moment/);
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
   });
-  it('used link signed in, redeem refused (not mine): Link not working', async () => {
+  // Was "Link not working": the link did work, for the owner it already has.
+  it('used link signed in, redeem refused (not mine): Already claimed', async () => {
     api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
     api.redeem.mockResolvedValue({ status: 'used', ok: false, roles: [] });
     signIn(); page();
-    expect(await screen.findByRole('heading', { name: 'Link not working' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Already claimed' })).toBeTruthy();
+    expect(screen.queryByText('Link not working')).toBeNull();
     expect(nav).not.toHaveBeenCalled();
+  });
+  it('used link signed in, too many tries: says so, never Already claimed', async () => {
+    api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
+    api.redeem.mockResolvedValue({ status: 'rate_limited', ok: false, roles: [] });
+    signIn(); page();
+    expect(await screen.findByText('Try again in an hour.')).toBeTruthy();
+    expect(screen.queryByText('Already claimed')).toBeNull();
   });
   it('used link signed in, redeem throws: retryable error, never Link not working, retry reaches the area', async () => {
     api.peek.mockResolvedValue({ ...LOBO, status: 'used' });
     api.redeem.mockRejectedValueOnce(new Error('net'));
     signIn(); page();
     expect(await screen.findByRole('heading', { name: 'Something went wrong' })).toBeTruthy();
-    expect(screen.getByTestId('claim-mine-error').textContent).toBe('Check your connection and try again.');
+    expect(screen.getByText('Check your signal and try again.')).toBeTruthy();
     expect(screen.queryByText('Link not working')).toBeNull();
     expect(nav).not.toHaveBeenCalled();
     api.redeem.mockResolvedValueOnce({ status: 'already_linked', ok: true, roles: ['djing'] });
@@ -209,7 +223,7 @@ describe('failures', () => {
     signIn(); page();
     expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeTruthy();
     expect(screen.getByTestId('claim-unproven').textContent).toBe('Please sign in with the email code first, so we know it is you.');
-    expect(proof.look).toEqual({ box: 'plain' });
+    expect(proof.look).toMatchObject({ input: 'tj-f', main: 'tj-go' });
     expect(screen.queryByText('Link not working')).toBeNull();
     expect(nav).not.toHaveBeenCalled();
     api.redeem.mockResolvedValueOnce({ status: 'already_linked', ok: true, roles: ['djing'] });
@@ -233,7 +247,7 @@ describe('failures', () => {
     await press();
     expect((await screen.findByTestId('claim-unproven')).textContent).toBe('Please sign in with the email code first, so we know it is you.');
     expect(screen.getByRole('heading', { name: 'Check your email' })).toBeTruthy();
-    expect(proof.look).toEqual({ box: 'plain' });
+    expect(proof.look).toMatchObject({ input: 'tj-f', main: 'tj-go' });
     api.redeem.mockResolvedValueOnce({ status: 'redeemed', ok: true, roles: ['teaching'] });
     act(() => proof.onProven?.());
     await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', REPLACE));
@@ -253,7 +267,7 @@ describe('failures', () => {
 });
 
 describe('switch off', () => {
-  it('renders today’s teacher page, never the new api', async () => {
+  it('renders the teacher page, never the new api', async () => {
     sw.on = false;
     api.oldPeek.mockResolvedValue({ status: 'open', displayName: 'Carlos', city: null });
     page();

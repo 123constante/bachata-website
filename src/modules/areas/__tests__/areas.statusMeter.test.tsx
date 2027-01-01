@@ -102,15 +102,18 @@ describe.each([['teacher', TeacherAreaPage], ['dj', DjAreaPage]] as const)('%s',
     if (!shown) return;
     serve(role, s);
     mount(<Area />);
-    const line = (await screen.findByTestId('measure')).textContent!;
-    expect(line).not.toMatch(/left/i);
-    if (filled === 0 && !s.complete) expect(line).toBe('No details added yet');
-    else expect(line).toContain(String(filled === total ? `All ${total}` : `${filled} of ${total}`));
-    if (words === 'Complete') expect(line).not.toMatch(/^No details/);
-    if (s.name === 'held not complete, all filled') {
-      expect(line).toBe(`All ${total} details added`);
-      expect(words).toMatch(/left/);
+    // "Three doors": a hidden page has one step and no profile box. A teacher with no photo or city is hidden,
+    // and so is a role chosen at sign-up and not saved.
+    const live = s.held && (role === 'dj' || filled === total);
+    const main = await screen.findByTestId('main');
+    if (!live) {
+      expect(screen.queryByTestId('measure')).toBeNull();
+      expect(main.textContent).toMatch(role === 'dj' ? /^(Add my DJ name|Add my music|Finish your page)$/ : /^(All my details|Finish your page)$/);
+      return;
     }
+    const line = (await screen.findByTestId('measure')).textContent!;
+    expect(line).toBe(filled === total ? 'All done' : `${total - filled} left`);
+    if (s.name === 'held not complete, all filled') expect(words).toMatch(/left/);
   });
 });
 

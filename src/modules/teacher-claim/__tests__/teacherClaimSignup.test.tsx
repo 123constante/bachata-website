@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const api = vi.hoisted(() => ({ peek: vi.fn(), redeem: vi.fn() }));
 vi.mock('../teacherAdminClaimApi', async (orig) => ({
@@ -24,18 +25,19 @@ import { shouldHonorReturnTo } from '@/lib/auth-otp-routing';
 
 const TOKEN = 'a'.repeat(64);
 const RETURN = encodeURIComponent(`/claim/teacher-link/${TOKEN}`);
-const page = () => render(<MemoryRouter><ClaimPage /></MemoryRouter>);
+const page = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ClaimPage /></MemoryRouter></QueryClientProvider>);
 const open = (city: string | null = 'Madrid') => api.peek.mockResolvedValue({ status: 'open', displayName: 'Carlos & Paz', city });
 
 afterEach(cleanup);
-beforeEach(() => { vi.clearAllMocks(); auth.user = null; open(); });
+beforeEach(() => { vi.clearAllMocks(); sessionStorage.clear(); auth.user = null; open(); });
 
 describe('signed out, open link', () => {
   it('shows heading, name, mockup copy, Create account and sign-in link with returnTo', async () => {
     page();
     expect(await screen.findByText('Is this you?')).toBeTruthy();
     expect(screen.getByTestId('claim-name').textContent).toBe('Carlos & Paz');
-    expect(screen.getByText('Create an account to take over this page. You can add your photo next.')).toBeTruthy();
+    expect(screen.getByText(/Add your email\. We send you a code\. This link works once\.$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'This is me' }));
     expect(screen.getByRole('link', { name: 'Create account' }).getAttribute('href')).toBe(`/auth?mode=signup&returnTo=${RETURN}`);
     expect(screen.getByRole('link', { name: /I already have an account/ }).getAttribute('href')).toBe(`/auth?mode=signin&returnTo=${RETURN}`);
     expect(screen.queryByText('Sign in with email code')).toBeNull();
@@ -50,7 +52,6 @@ describe('signed out, open link', () => {
   it('card: city present shows Teacher \u00b7 Madrid', async () => {
     page();
     expect((await screen.findByTestId('claim-role')).textContent).toBe('Teacher \u00b7 Madrid');
-    expect(screen.getByTestId('claim-card')).toBeTruthy();
   });
   it.each([null, ''])('card: city %j shows just Teacher', async (city) => {
     open(city as string | null);
@@ -64,13 +65,13 @@ describe('failures', () => {
     api.peek.mockRejectedValue(new Error('net'));
     page();
     expect(await screen.findByText('Something went wrong')).toBeTruthy();
-    expect(screen.queryByTestId('claim-dead')).toBeNull();
+    expect(screen.queryByText('Link not working')).toBeNull();
     expect(screen.queryByText('Create account')).toBeNull();
   });
   it.each(['revoked', 'expired', 'invalid'])('%s link: dead copy, no Create account', async (status) => {
     api.peek.mockResolvedValue({ status, displayName: null });
     page();
-    expect((await screen.findByTestId('claim-dead')).textContent).toMatch(/doesn’t work any more/);
+    expect(await screen.findByText('This link doesn’t work any more')).toBeTruthy();
     expect(screen.queryByText('Create account')).toBeNull();
   });
   it('already signed in: This is me, no Create account', async () => {
@@ -83,7 +84,7 @@ describe('failures', () => {
   it('after sign-up, redeemed goes to /account/t', async () => {
     api.redeem.mockResolvedValue({ ok: true, status: 'redeemed', profileId: 'p' });
     await press();
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', { replace: true }));
   });
   it('email_unproven shows the email code proof', async () => {
     api.redeem.mockResolvedValue({ ok: false, status: 'email_unproven', profileId: null });
@@ -94,22 +95,23 @@ describe('failures', () => {
   it('taken', async () => {
     api.redeem.mockResolvedValue({ ok: false, status: 'taken', profileId: null });
     await press();
-    expect((await screen.findByTestId('claim-dead')).textContent).toBe('This profile already has an owner.');
+    expect(await screen.findByText('Already claimed')).toBeTruthy();
+    expect(screen.getByText('This profile already has an owner.')).toBeTruthy();
   });
   it('already_linked ok true repeat goes to /account/t', async () => {
     api.redeem.mockResolvedValue({ ok: true, status: 'already_linked', profileId: 'p' });
     await press();
-    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t'));
+    await waitFor(() => expect(nav).toHaveBeenCalledWith('/account/t', { replace: true }));
   });
   it('already_linked ok false shows the profile-linked copy', async () => {
     api.redeem.mockResolvedValue({ ok: false, status: 'already_linked', profileId: 'x' });
     await press();
-    expect((await screen.findByTestId('claim-dead')).textContent).toMatch(/already has a profile/);
+    expect(await screen.findByText('Your account already has a profile.')).toBeTruthy();
   });
   it('rate_limited', async () => {
     api.redeem.mockResolvedValue({ ok: false, status: 'rate_limited', profileId: null });
     await press();
-    expect((await screen.findByTestId('claim-dead')).textContent).toMatch(/Too many tries/);
+    expect(await screen.findByText('Too many tries.')).toBeTruthy();
   });
   it('a thrown redeem keeps the button and says try again', async () => {
     api.redeem.mockRejectedValue(new Error('net'));
@@ -119,19 +121,18 @@ describe('failures', () => {
   });
 });
 
-describe('create-account line follows the signed-in state', () => {
-  const CREATE = 'Create an account to take over this page. You can add your photo next.';
-  const SIGNED_IN = 'Sign in with your email. We send you a code. This link works once.';
-  it('signed out: create line', async () => {
+describe('the line follows the signed-in state', () => {
+  const ASKS = /Add your email\. We send you a code\./;
+  it('signed out: asks for the email', async () => {
     page();
     await screen.findByText('Is this you?');
-    expect(screen.queryByText(CREATE)).toBeTruthy();
+    expect(screen.getByText(ASKS)).toBeTruthy();
   });
-  it('signed in: no create line, signed-in wording', async () => {
+  it('signed in: no email asked for, only that the link works once', async () => {
     auth.user = { id: 'u1', email: 'a@b.co' };
     page();
     await screen.findByText('Is this you?');
-    expect(screen.queryByText(CREATE)).toBeNull();
-    expect(screen.queryByText(SIGNED_IN)).toBeTruthy();
+    expect(screen.queryByText(ASKS)).toBeNull();
+    expect(screen.getByText(/This link works once\.$/)).toBeTruthy();
   });
 });

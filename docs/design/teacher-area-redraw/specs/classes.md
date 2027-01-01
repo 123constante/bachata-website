@@ -1,0 +1,28 @@
+# Spec: journey/classes (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.pg @ 0,0,390,686.4: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- div.scr @ 0,0,390,640: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px solid rgb(203, 211, 206); radius 30px; pad 14px 16px 20px; gap 16px; display flex; align start
+- div.bar @ 17,15,356,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.rb "‹" @ 17,17,44,44: font 20px/28px w800 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align center
+- b "My classes" @ 71,23.6,302,30.8: font 22px/30.8px w800 ls normal; color rgb(27, 35, 32); display block; align start
+- p.lab "Where you’re on the line-up" @ 17,79,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(74, 84, 80); display block; align start; transform uppercase
+- div.card @ 17,111.8,356,193: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); radius 26px; pad 0px 6px 0px 18px; display block; align start
+- div.row @ 35,111.8,332,56.8: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); pad 6px 0px; gap 10px; display flex; align start
+- button @ 35,117.8,251.3,44.8: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- span "Example Social" @ 35,118.8,105.3,42.4: font 15px/21px w700 ls normal; color rgb(27, 35, 32); display inline; align start
+- small "Fri 8 Jan" @ 35,144.2,48.9,16: font 12.5px/17.5px w700 ls normal; color rgb(74, 84, 80); display inline; align start
+- button.chip "Share" @ 296.3,118.2,70.7,44: font 16px/22.4px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- div.row @ 35,168.6,332,80.2: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- button @ 35,175.6,251.3,67.2: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- span "Example Class with a very long name that has to fit" @ 35,176.6,217,64.8: font 15px/21px w700 ls normal; color rgb(27, 35, 32); display inline; align start
+- small "Wed 13 Jan · and 2 more dates" @ 35,224.4,179.9,16: font 12.5px/17.5px w700 ls normal; color rgb(74, 84, 80); display inline; align start
+- button.chip "Share" @ 296.3,187.2,70.7,44: font 16px/22.4px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- div.row @ 35,248.8,332,56: font 16px/22.4px w700 ls normal; color rgb(27, 35, 32); border 1px solid rgb(203, 211, 206); pad 6px 0px; gap 10px; display flex; align start
+- span "Example Festival" @ 35,256.3,332,42: font 15px/21px w700 ls normal; color rgb(27, 35, 32); display block; align start
+- small "Sat 30 Jan · No page yet" @ 35,280.3,141.4,16: font 12.5px/17.5px w700 ls normal; color rgb(74, 84, 80); display inline; align start
+- button.quiet "Show all 12" @ 17,320.8,356,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); display flex; align center
+- p.line "Events marked “No page yet” have no page to share yet." @ 17,380.8,356,42: font 15px/21px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- div @ 17,438.8,356,58.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- p.lab "Your own classes" @ 17,438.8,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(74, 84, 80); display block; align start; transform uppercase
+- p.line "Coming later: add a class you run yourself. For now, organis" @ 17,455.5,356,42: font 15px/21px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- p.note "Made-up names and dates. The boxes at the top are only for t" @ 4,650,382,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); margin 10px 4px 0px; display block; align start

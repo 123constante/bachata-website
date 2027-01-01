@@ -6,7 +6,7 @@ import { pageIsLive } from '../teacher/finish/finishModel';
 import type { LineupSeries } from './LineupList';
 import { SECTIONS, WORDS, measure, type Gig, type Measure, type Role } from './look/words';
 import { completenessLine } from './roleModel';
-import type { HiddenWhy, HomeMain, HomeState } from './screens/TeacherHome';
+import type { DjNeed, HiddenWhy, HomeMain, HomeState } from './screens/TeacherHome';
 
 type Row = Readonly<Record<string, unknown>>;
 /** One read: its answer is here (even if a later refresh failed), it failed, or it is on its way. */
@@ -56,6 +56,14 @@ export function pageLiveOf(role: Role, held: boolean, personId: string | null, d
 export function hiddenWhyOf(role: Role, held: boolean, dancer: Row | undefined): HiddenWhy {
   if (held) return 'photo';
   return pageLiveOf(role, true, 'known', dancer) === false ? 'both' : 'role';
+}
+
+
+export function djNeedOf(role: Role, details: Row | undefined): DjNeed {
+  if (role !== 'dj') return null;
+  if (!details) return undefined;
+  if (!text(details.dj_name)) return 'dj-name';
+  return Array.isArray(details.genres) && details.genres.length > 0 ? null : 'music';
 }
 
 /** The one measure: the role details plus the photo and city. An area the server calls Complete never reads "No details". */

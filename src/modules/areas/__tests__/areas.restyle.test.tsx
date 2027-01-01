@@ -29,6 +29,7 @@ let djAdded = false;
 const details = { years_teaching: 6, teaching_styles: [], offers_private: null, private_lesson_types: [], private_lesson_locations: [], private_travel_distance: null, partner_role: null };
 
 beforeEach(() => {
+  sessionStorage.clear();
   djAdded = false;
   rpc.mockReset().mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
     if (fn === 'my_roles_v1') return { data: djAdded ? ROWS.map((r) => ({ ...r, active: true })) : ROWS, error: null };
@@ -50,6 +51,7 @@ function mount(ui: ReactElement, at = '/here') {
       <MemoryRouter initialEntries={[at]}>
         <Routes>
           <Route path="/here" element={ui} />
+          <Route path="/details/:row?" element={ui} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -69,7 +71,9 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
     mount(page());
     const link = await screen.findByRole('link', { name: 'Bachata Calendar' });
     expect(link.getAttribute('href')).toBe('/');
-    expect(link.className).toContain('th-home');
+    // The teacher / DJ bar wears the drawn Calendar chip (44px in teacherArea.css); the other areas keep theirs.
+    // Edit details draws the calendar link with its name.
+    expect(link.className).toMatch(/th-home|th3-calchip|te-site/);
   });
   // Reached from the dancer area, Your areas draws the dancer's cream bar (drawing), with its live link.
   it('/account/areas', async () => {
@@ -86,28 +90,31 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
 
 describe('Teacher details: Saved toast and Discard changes?', () => {
   const years = () => screen.findByLabelText(/years/i);
-  it('a save shows the Saved toast, read out too', async () => {
-    mount(<TeacherProfilePage />);
+  it('a save goes back to the list, which says Saved, read out too', async () => {
+    mount(<TeacherProfilePage />, '/details/years');
     fireEvent.change(await years(), { target: { value: '9' } });
     fireEvent.click(screen.getByTestId('save'));
     await waitFor(() => expect(screen.getAllByRole('status').some((r) => r.textContent === 'Saved')).toBe(true));
   });
   it('leaving with edits asks first: Keep editing stays, Discard leaves', async () => {
-    mount(<TeacherProfilePage />);
+    mount(<TeacherProfilePage />, '/details/years');
     fireEvent.change(await years(), { target: { value: '9' } });
-    fireEvent.click(screen.getByTestId('site-home-link'));
+    fireEvent.click(screen.getByTestId('back'));
     expect(await screen.findByText('Discard changes?')).toBeTruthy();
-    expect(screen.queryByTestId('where')).toBeNull();
+    expect(screen.queryByTestId('teacher-details')).toBeNull();
     fireEvent.click(screen.getByTestId('discard-keep'));
     await waitFor(() => expect(screen.queryByText('Discard changes?')).toBeNull());
-    expect(screen.queryByTestId('where')).toBeNull();
-    fireEvent.click(screen.getByTestId('site-home-link'));
+    expect((await years() as HTMLInputElement).value).toBe('9');
+    fireEvent.click(screen.getByTestId('back'));
     fireEvent.click(await screen.findByTestId('discard-leave'));
-    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
+    expect(await screen.findByTestId('teacher-details')).toBeTruthy();
   });
   it('with nothing changed there is no sheet: the link just goes', async () => {
-    mount(<TeacherProfilePage />);
+    mount(<TeacherProfilePage />, '/details/years');
     await years();
+    fireEvent.click(screen.getByTestId('back'));
+    expect(await screen.findByTestId('teacher-details')).toBeTruthy();
+    expect(screen.queryByText('Discard changes?')).toBeNull();
     fireEvent.click(screen.getByTestId('site-home-link'));
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('/'));
   });

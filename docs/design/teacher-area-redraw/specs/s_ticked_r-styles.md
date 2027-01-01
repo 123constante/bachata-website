@@ -1,0 +1,39 @@
+# Spec: journey/s_ticked_r-styles (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div.pg @ 0,0,390,819: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- div.scr @ 0,0,390,772.6: font 15px/21px w400 ls normal; color rgb(27, 35, 32); bg rgb(228, 233, 230); border 1px solid rgb(203, 211, 206); radius 30px; pad 14px 16px 20px; gap 16px; display flex; align start
+- div.bar @ 17,15,356,48: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 10px; display flex; align start
+- button.rb "‹" @ 17,17,44,44: font 20px/28px w800 ls normal; color rgb(27, 35, 32); radius 50%; display grid; align center
+- b "Dance styles" @ 71,23.6,302,30.8: font 22px/30.8px w800 ls normal; color rgb(27, 35, 32); display block; align start
+- p.line "1 ticked. Tap one again to untick it." @ 17,79,356,21: font 15px/21px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- p.line "Ticked from your dancer profile. Untick any you do not teach" @ 17,116,356,42: font 15px/21px w400 ls normal; color rgb(74, 84, 80); display block; align start
+- div @ 17,174,356,222.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- p.lab "Bachata" @ 17,174,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(74, 84, 80); display block; align start; transform uppercase
+- div.chips @ 17,196.8,356,200: font 15px/21px w400 ls normal; color rgb(27, 35, 32); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "Bachata sensual" @ 17,196.8,138,44: font 15px/21px w600 ls normal; color rgb(255, 255, 255); bg rgb(27, 35, 32); border 1px solid rgb(27, 35, 32); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Dominican bachata (Traditional)" @ 17,248.8,247.2,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Moderna" @ 272.2,248.8,92,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Fusion" @ 17,300.8,74.4,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Urban" @ 99.4,300.8,71.5,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "BachaZouk" @ 178.9,300.8,104.9,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Influence" @ 17,352.8,92.7,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "ConRi" @ 117.7,352.8,70.3,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Bachatango" @ 196,352.8,110.5,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- div @ 17,412.8,356,66.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- p.lab "Salsa" @ 17,412.8,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(74, 84, 80); display block; align start; transform uppercase
+- div.chips @ 17,435.6,356,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "Salsa" @ 17,435.6,64.2,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- div @ 17,495.6,356,66.8: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- p.lab "Other dances" @ 17,495.6,356,16.8: font 12px/16.8px w700 ls 1.2px; color rgb(74, 84, 80); display block; align start; transform uppercase
+- div.chips @ 17,518.4,356,44: font 15px/21px w400 ls normal; color rgb(27, 35, 32); margin 6px 0px 0px; gap 8px; display flex; align start
+- button.chip "Kizomba" @ 17,518.4,89,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- button.chip "Zouk" @ 114,518.4,64.4,44: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- div @ 17,578.4,356,101.2: font 15px/21px w400 ls normal; color rgb(27, 35, 32); display block; align start
+- label "Add your own style" @ 17,578.4,356,21: font 15px/21px w700 ls normal; color rgb(27, 35, 32); margin 0px 0px 6px; display block; align start
+- div @ 17,605.4,356,52: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 8px; display flex; align start
+- input @ 17,605.4,295.1,52: font 16px/normal w400 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 16px; pad 0px 14px; display block; align start
+- button.chip "Add" @ 320.1,605.4,52.9,52: font 15px/21px w600 ls normal; color rgb(27, 35, 32); bg rgb(217, 223, 219); border 1px solid rgb(108, 121, 115); radius 999px; pad 0px 14px; display block; align start
+- p.line "Not on the list? It is added under Other dances." @ 17,661.4,356,18.2: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); margin 4px 0px 0px; display block; align start
+- div.foot @ 17,695.6,356,56: font 15px/21px w400 ls normal; color rgb(27, 35, 32); gap 8px; display flex; align start
+- button.go "Nothing changed yet" @ 17,695.6,356,56: font 17px/23.8px w800 ls normal; color rgb(86, 96, 92); bg rgb(217, 223, 219); border 1px dashed rgb(108, 121, 115); radius 999px; pad 8px 16px; display flex; align center
+- p.note "Made-up names and dates. The boxes at the top are only for t" @ 4,782.6,382,36.4: font 13px/18.2px w400 ls normal; color rgb(74, 84, 80); margin 10px 4px 0px; display block; align start

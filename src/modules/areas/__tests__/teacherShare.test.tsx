@@ -10,6 +10,8 @@ vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unkno
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => h.success(...a), error: (...a: unknown[]) => h.error(...a) } }));
 
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
+import { RoleSubPage } from '../shared/RoleAreaPage';
+import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import { shareMessage, shareRolePage } from '../shared/teacherShare';
 
 const ok = (data: unknown) => ({ data, error: null });
@@ -35,9 +37,12 @@ afterEach(() => {
   delete (navigator as unknown as Record<string, unknown>).share;
 });
 
-function mount() {
+/** 'classes' = the My classes screen, where the line-up rows and their Share buttons now live. */
+function mount(screenName: 'home' | 'classes' = 'home') {
+  const page = screenName === 'home' ? <TeacherAreaPage />
+    : <RoleSubPage role="teacher" screen="classes" paths={{ ...DEFAULT_AREA_PATHS.teacher, blocked: { dancerProfile: '/finish-profile', signIn: '/auth' } }} />;
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><MemoryRouter><TeacherAreaPage /></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={qc}><MemoryRouter>{page}</MemoryRouter></QueryClientProvider>);
 }
 const setShare = (fn: unknown) => Object.defineProperty(navigator, 'share', { value: fn, configurable: true, writable: true });
 
@@ -48,8 +53,9 @@ describe('shapes', () => {
     lineup = ok([row('a', 'alpha')]);
     mount();
     expect((await screen.findByTestId('count')).textContent).toBe('1');
-    expect(screen.getByText('class coming up')).toBeTruthy();
-    expect(screen.getByTestId('hero-line').textContent).toBe('Next: Event a, Sun 6 Dec');
+    expect(screen.getByText('date coming up')).toBeTruthy();
+    expect(screen.getByTestId('hero').textContent).toContain('Sun 6 Dec');
+    expect(screen.getByTestId('next-event').textContent).toContain('Event a');
     expect(screen.getByTestId('main').textContent).toBe(TELL);
     expect(screen.getAllByTestId('edit')).toHaveLength(1);
   });
@@ -57,31 +63,32 @@ describe('shapes', () => {
     lineup = ok(Array.from({ length: 13 }, (_, i) => row('w', 'weekly', `2026-12-${pad(1 + i)}`)));
     mount();
     expect((await screen.findByTestId('count')).textContent).toBe('13');
-    expect(screen.getAllByTestId('gig')).toHaveLength(1);
+    cleanup();
+    mount('classes');
+    expect(await screen.findAllByTestId('gig')).toHaveLength(1);
     expect(screen.getByText(/and 12 more dates/)).toBeTruthy();
   });
   it('12 series, one slug-less', async () => {
     lineup = ok(Array.from({ length: 12 }, (_, i) => row(`s${pad(i)}`, i === 3 ? null : `slug${pad(i)}`, `2026-12-${pad(1 + i)}`)));
-    mount();
-    expect((await screen.findByTestId('count')).textContent).toBe('12');
-    expect(screen.getAllByTestId('gig')).toHaveLength(10);
+    mount('classes');
+    expect(await screen.findAllByTestId('gig')).toHaveLength(10);
     expect(screen.getAllByTestId('gig-share')).toHaveLength(9);
     fireEvent.click(screen.getByTestId('show-all'));
     expect(screen.getAllByTestId('gig-share')).toHaveLength(11);
     expect(screen.getAllByTestId('gig')[3].querySelector('button')).toBeNull();
   });
-  it('none: 0, no Tell my students, Share my page is the big button', async () => {
+  it('none: no Tell my students, Share my page is the big button', async () => {
     mount();
-    expect((await screen.findByTestId('count')).textContent).toBe('0');
+    expect((await screen.findByTestId('main')).textContent).toBe('Share my page');
+    expect(screen.getByTestId('door-classes').textContent).toContain('None yet');
     expect(screen.queryByText(TELL)).toBeNull();
-    expect(screen.getByTestId('main').textContent).toBe('Share my page');
     expect(screen.getAllByTestId('edit')).toHaveLength(1);
   });
-  it('events without a slug: number, no-page line, no Tell my students', async () => {
+  it('events without a slug: no-page line, no Tell my students', async () => {
     lineup = ok([row('a', null), row('b', null, '2026-12-07')]);
     mount();
     expect((await screen.findByTestId('count')).textContent).toBe('2');
-    expect(screen.getByTestId('hero-line').textContent).toBe('These events have no page to share yet.');
+    expect(screen.getByTestId('hero').textContent).toContain('No page to share for this one yet.');
     expect(screen.queryByText(/No line-ups yet/)).toBeNull();
     expect(screen.queryByText(TELL)).toBeNull();
     expect(screen.getAllByTestId('edit')).toHaveLength(1);
@@ -90,7 +97,7 @@ describe('shapes', () => {
   it('loading: no number, no Tell my students', async () => {
     lineup = 'hang';
     mount();
-    await screen.findByTestId('page-card');
+    await screen.findByTestId('door-share');
     expect(screen.queryByTestId('count')).toBeNull();
     expect(screen.queryByText(TELL)).toBeNull();
     expect(screen.getAllByTestId('edit')).toHaveLength(1);
@@ -99,7 +106,7 @@ describe('shapes', () => {
     lineup = { data: null, error: { message: 'boom' } };
     mount();
     await screen.findByTestId('lineup-error');
-    expect(screen.getByTestId('count').textContent).not.toMatch(/\d/);
+    expect(screen.queryByTestId('count')).toBeNull();
     expect(screen.queryByText(TELL)).toBeNull();
     expect(screen.getAllByTestId('edit')).toHaveLength(1);
     lineup = ok([row('a', 'alpha')]);
@@ -122,10 +129,10 @@ describe('sharing', () => {
     expect(arg.text).toBe('Event a\nSun 6 Dec');
     expect(arg.text).not.toContain(arg.url);
   });
-  it('row icon shares too', async () => {
+  it('a My classes row Share shares too', async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     setShare(share);
-    mount();
+    mount('classes');
     fireEvent.click(await screen.findByTestId('gig-share'));
     await waitFor(() => expect(share).toHaveBeenCalled());
   });
@@ -174,7 +181,7 @@ describe('sharing', () => {
   it('the phone already has a sheet open (InvalidStateError): nothing', async () => {
     const share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'InvalidStateError' }));
     setShare(share);
-    mount();
+    mount('classes');
     fireEvent.click(await screen.findByTestId('gig-share'));
     await new Promise((res) => setTimeout(res, 20));
     expect(share).toHaveBeenCalledTimes(1);

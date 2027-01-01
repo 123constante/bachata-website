@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
-import { TEACHER_LISTING_MESSAGE } from '@/lib/contactLinks';
+import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { fetchMyRoleDetails, roleDetailsQueryKey, type RoleDetails } from '@/modules/areas/shared/areaApi';
 import { DEFAULT_AREA_PATHS } from '@/modules/areas/shared/paths';
 import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
@@ -15,18 +15,17 @@ import type { JourneyAnswers } from './draft';
 import { lessonPatch, lessonsAnswer } from './journeyState';
 import { afterSave, contactToSave } from './lessonSave';
 import { hasLessonPicker, readLessonsDraft, writeLessonsDraft } from './lessonsDraft';
-import { teacherPageKey } from './FinishedTeacherPage';
-import { Loading, NoAnswer, Quiet, faultOf, messageUs, type Fault } from './questionsParts';
+import { teacherPageKey } from './paths';
+import { PageOff } from './views/JoinScreens';
+import { Loading, NoAnswer, faultOf, type Fault } from './questionsParts';
 import { saveTeacherLessons } from './teacherDancerApi';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
 
 const SCREENS: readonly LessonScreen[] = ['private', 'p1', 'p2', 'p3'];
-const PART: Record<LessonScreen, string | undefined> = { private: undefined, p1: '1 of 3', p2: '2 of 3', p3: '3 of 3' };
 const DETAILS = DEFAULT_AREA_PATHS.teacher.profile;
 const ROLE_OFF = /no_teacher_role|whatsapp_not_allowed/;
-const ROLE_OFF_LINE = 'Your teacher page is switched off, so this was not saved. Message us and we will help.';
 
 export default function LessonsPage() {
   const uid = useAuth().user?.id;
@@ -113,7 +112,7 @@ function Picker({ uid }: { uid: string }) {
       else leave();
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
-      if (ROLE_OFF.test(message)) setFault({ on: step, plain: true, off: true, text: ROLE_OFF_LINE });
+      if (ROLE_OFF.test(message)) setFault({ on: step, plain: true, off: true, text: '' });
       else if (/invalid_(whatsapp|instagram)/.test(message)) setFault({ on: step, plain: true, text: finishSaveError(e) });
       else setFault({ ...faultOf(e), on: step });
     } finally {
@@ -122,23 +121,20 @@ function Picker({ uid }: { uid: string }) {
     }
   };
 
+  if (shown?.off) return <PageOff help={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} onDone={leave} />;
   return (
-    <>
-      <LessonStep
-        step={step}
-        n={PART[step]}
-        j={j}
-        details={details}
-        contacts={profile}
-        busy={busy}
-        fault={shown}
-        onChange={change}
-        onRefuse={(text) => setFault({ on: step, plain: true, text })}
-        onSave={() => void save()}
-        onSkip={leave}
-        onBack={back}
-      />
-      {shown?.off ? <div className="dancer-app" data-look="poster" style={{ flex: 'none', minHeight: 0 }}><div className="poster-signup" style={{ minHeight: 0 }}><Quiet onClick={() => messageUs(TEACHER_LISTING_MESSAGE)}>Message us</Quiet></div></div> : null}
-    </>
+    <LessonStep
+      step={step}
+      j={j}
+      details={details}
+      contacts={profile}
+      busy={busy}
+      fault={shown}
+      onChange={change}
+      onRefuse={(text) => setFault({ on: step, plain: true, text })}
+      onSave={() => void save()}
+      onSkip={leave}
+      onBack={back}
+    />
   );
 }
