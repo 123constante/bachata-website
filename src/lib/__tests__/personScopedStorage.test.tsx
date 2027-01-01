@@ -170,19 +170,21 @@ describe('AuthProvider.signOut is the choke point', () => {
 
   // P973: a refused token on "all devices" is not a success until a fresh one is accepted.
   it.each([
-    ['signed-out', true, 2],
-    ['signed-out-locally', false, 1],
-  ] as const)('all devices, token refused: %s (refresh works: %s)', async (want, refreshes, calls) => {
+    ['signed-out', 'u-a', null, ['at', 'fresh']],
+    ['signed-out-locally', 'u-a', { status: 403 }, ['at', 'fresh']],
+    ['signed-out-locally', 'u-b', null, ['at']],
+    ['signed-out-locally', null, null, ['at']],
+  ] as const)('all devices, token refused: %s (refreshed user %s)', async (want, refreshed, second, tokens) => {
     h.signOut.mockResolvedValue({ error: null });
-    h.adminSignOut.mockResolvedValueOnce({ error: { status: 403 } });
-    if (refreshes) h.refreshSession.mockResolvedValue({ data: { session: { access_token: 'fresh' } }, error: null });
+    h.adminSignOut.mockResolvedValueOnce({ error: { status: 403 } }).mockResolvedValue({ error: second });
+    if (refreshed) h.refreshSession.mockResolvedValue({ data: { session: { access_token: 'fresh', user: { id: refreshed } } }, error: null });
     h.session = { access_token: 'at', user: { id: 'u-a' } };
     render(<QueryClientProvider client={new QueryClient()}><AuthProvider><Grab /></AuthProvider></QueryClientProvider>);
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
     let outcome: SignOutOutcome = 'failed';
     await act(async () => { outcome = await signOutFn({ everywhere: true }); });
     expect(outcome).toBe(want);
-    expect(h.adminSignOut).toHaveBeenCalledTimes(calls);
+    expect(h.adminSignOut.mock.calls).toEqual(tokens.map((t) => [t, 'global']));
   });
 
   // D6: an ordinary sign-out is this device; "Sign out of all devices" is the global revoke.

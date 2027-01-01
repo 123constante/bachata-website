@@ -266,6 +266,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
      * D6: an ordinary sign-out is THIS device only (scope "local"); `everywhere` is global. */
     const scope = opts?.everywhere ? "global" : "local";
     const accessToken = session?.access_token;
+    let capped = false; // past the cap: a late retry could sign out whoever signed in since
     const revoke = async (): Promise<boolean> => {
       if (!accessToken) return true; // no session to revoke
       try {
@@ -280,16 +281,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (!first.gone) return false;
         if (scope === "local") return true;
         // Everywhere: a refused token (e.g. expired) says nothing about the OTHER devices. Refresh, retry once.
+        if (capped) return false;
         const { data } = await supabase.auth.refreshSession();
-        const fresh = data.session?.access_token;
-        return !!fresh && (await attempt(fresh)).ok;
+        const fresh = data.session;
+        if (capped || !fresh || fresh.user.id !== session?.user.id) return false;
+        return (await attempt(fresh.access_token)).ok;
       } catch {
         return false;
       }
     };
     const revoked = await Promise.race([
       revoke(),
-      new Promise<boolean>((done) => setTimeout(() => done(false), SIGN_OUT_SERVER_WAIT_MS)),
+      new Promise<boolean>((done) => setTimeout(() => { capped = true; done(false); }, SIGN_OUT_SERVER_WAIT_MS)),
     ]);
 
     // B2: shared-session switch on, this ends the session on every subdomain too (bc_out=1, bc_sess*
