@@ -127,6 +127,8 @@ function tapped(v: View, act: string, val?: unknown): View {
     const got = fillEmpty(a, f.fill);
     return { a: { ...a, ...got }, filled: { ...d.filled, ...got }, oldDates: f.oldDates };
   };
+  // A price typed as "\u00a360" or "1,000" is taken as the number; "7,50" stays as typed, so it is never read as 750.
+  if (act === 'set:amt' || act === 'set:amt1') val = String(val).replace(/[\u00a3\s]/g, '').replace(/^([1-9]\d*),(?=\d{3}(?!\d))/, '$1');
   if (act.startsWith('set:')) return set({ [act.slice(4)]: val } as Partial<Answers>);
   switch (act) {
     case 'go': return go(x, x === 'check' ? { chain: false } : d.live && ['level', 'teacher'].includes(x) ? { live: { ...d.live, was: { level: d.live.a.level, teachers: d.live.a.teachers } } } : {});

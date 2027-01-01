@@ -57,7 +57,8 @@ const clock = (x: string) => {
   const [h, m] = x.split(':');
   return m ? `${+h % 12 || 12}:${m}${+h < 12 ? 'am' : 'pm'}` : x;
 };
-const span = (s: string, e: string) => (s ? (e ? `${clock(s)} to ${clock(e)}` : clock(s)) : '');
+// An end before the start is left out: the line under it already says so.
+const span = (s: string, e: string) => (s ? (e && !badTimes(s, e) ? `${clock(s)} to ${clock(e)}` : clock(s)) : '');
 /** One class day reads "Tuesdays 7:30pm to 8:30pm"; more days give each day its start. */
 const WHEN = (a: Answers) => {
   if (a.often === 'Dates I pick') return span(a.t1s, a.t1e);
