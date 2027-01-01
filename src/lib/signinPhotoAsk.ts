@@ -4,7 +4,7 @@
  */
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { APP_HOME_PATH, sendsUnfinishedBack } from '@/lib/accountRouting';
-import { photoOnly } from '@/lib/authRouting';
+import { eventReturnFromBridge, photoOnly } from '@/lib/authRouting';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
 import { areaOpen, askSkips, beyondSetup, isSetupTask, pathOf, type ResumeKind } from '@/lib/resumeOnSignIn';
 import { questionsHref } from '@/modules/setup-profile/questionOrder';
@@ -41,7 +41,9 @@ export const photoAskLanding = ({ ask, unfinished, othersLeft }: PhotoAskRead, t
   if (othersLeft && sendsUnfinishedBack(target)) return null;
   if (ask === 'redo' && (resume === 'photo' || resume === 'photo-more')) return null;
   const beyond = beyondSetup(target);
-  if (askSkips(beyond)) return null;
+  // An event on its own address rides over the bridge: what it is there for is read from the event itself.
+  const event = eventReturnFromBridge(beyond);
+  if (askSkips(beyond) || (event && askSkips(event.slice(new URL(event).origin.length)))) return null;
   const onward = beyond ?? APP_HOME_PATH;
   const after = resume === 'more' || resume === 'photo-more' ? questionsHref(beyond === '/' ? null : beyond, 'signin') : onward;
   // "Carry on" and "Not now" never open a page that sends them straight back: the calendar instead, as drawn.
