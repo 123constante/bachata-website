@@ -205,7 +205,7 @@ export const runCheck = ({ root = REPO_ROOT, base = process.env.DANCER_ISOLATION
     const protectedSet = new Set(protectedFiles);
     for (const file of changed) {
       if (file.startsWith(rules.DANCER_APP_DIR + '/')) continue;
-      if (rules.TEST_PREFIXES.some((p) => file.startsWith(p))) continue;
+      if (isTestPath(file, rules)) continue;
       if (rules.DOC_PREFIXES.some((p) => file.startsWith(p))) continue;
       if (seams.has(file)) continue;
       if (protectedSet.has(file)) continue; // already reported as protected
