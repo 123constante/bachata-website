@@ -43,7 +43,7 @@ export default function LanguagePicker({ id, value, onChange }: { id: string; va
         </p>
       )}
       {searching && (
-      <div className="max-h-[320px] overflow-y-auto rounded-[var(--r-chip,8px)] border border-[var(--line-strong)] bg-[var(--card2)]" data-testid={`${id}-list`}>
+      <div className="max-h-[320px] overflow-y-auto rounded-[12px] border border-[var(--line-strong)] bg-[var(--card2)]" data-testid={`${id}-list`}>
         {groups.length === 0 ? (
           <p className="m-0 p-[12px] text-[14px] text-[var(--mut)]" data-testid={`${id}-empty`}>
             No language matches &ldquo;{query.trim()}&rdquo;. Check the spelling, or clear the search to see the full list.
