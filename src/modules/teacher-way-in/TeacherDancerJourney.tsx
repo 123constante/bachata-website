@@ -19,7 +19,8 @@ import { saveMyBuyerRoles } from '@/modules/dancer-app/api/rpc';
 import type { DancerDelta, MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { myDancerEditKey, useMyDancerEdit, usePutMyDancerEdit } from '@/modules/dancer-app/api/useMyDancerEdit';
 import { firstNameProblem } from '@/modules/dancer-app/firstNameRule';
-import { partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
+import { ROLE_CHOICES } from '@/modules/dancer-app/screens/onboarding/model';
+import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, partnerDelta, partnerPosterBase, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
 import { clearPosterDraft, readPosterDraft, writePosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
 import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
 import type { Choice } from '@/modules/setup-profile/MoreQuestions';
@@ -52,6 +53,11 @@ const HELP_URL = dancerMessageUsUrl(TEACHER_LISTING_MESSAGE);
 const HELP = <MessageUs href={HELP_URL} />;
 const bare = (instagram: string | null | undefined) => (instagram ?? '').trim().replace(/^@/, '');
 const past = (step: JourneyStep) => ORDER.indexOf(step) > ORDER.indexOf('face');
+
+const PARTNER_LISTS = { kinds: PARTNER_KINDS_V3, roles: PARTNER_ROLES_V3, years: PARTNER_YEARS_V3.map((y) => ({ label: y.id === 'any' ? 'Any' : `${y.label} years`, value: y.id as string })), detailsMax: PARTNER_DETAILS_MAX };
+
+/** What went wrong with a question; a failed save also offers "Message us". */
+const Trouble = (p: { fault: Fault | null; busy: boolean; again: () => void }) => <><Problem {...p} />{p.fault && !p.fault.plain ? HELP : null}</>;
 
 /** missing: the server's list, read once before the first question; null = this journey already has its questions. */
 export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: string; start: TeachDraft; missing: readonly string[] | null }) {
@@ -394,8 +400,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   const shell = { n, busy, onBack: back };
   const failed = { fault, busy };
   const change = (p: Partial<JourneyAnswers>) => { if (fault) setFault(null); keep(p); };
-  /** A failed save also offers "Message us". */
-  const trouble = (next: () => void) => <><Problem {...failed} again={next} />{fault && !fault.plain ? HELP : null}</>;
+
   switch (step) {
     case 'name': {
       const typed = j.name ?? name;
@@ -429,23 +434,23 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     case 'lead': {
       const lead = readPosterDraft(uid, 'lead', profile.dance_role) ?? profile.dance_role;
       const onNext = () => (lead ? go({ dancer: { dance_role: lead }, done: () => clearPosterDraft(uid, 'lead') }) : refuse('Pick Leader, Follower or Both to continue.'));
-      return <TeachLead {...shell} extra={trouble(onNext)} value={lead} onPick={(r) => { writePosterDraft(uid, 'lead', r, profile.dance_role); change({}); }} onNext={onNext} />;
+      return <TeachLead {...shell} roles={ROLE_CHOICES} extra={<Trouble {...failed} again={onNext} />} value={lead} onPick={(r) => { writePosterDraft(uid, 'lead', r, profile.dance_role); change({}); }} onNext={onNext} />;
     }
     case 'nation': {
       const picked = j.nation ?? profile.nationality;
       const { title, lead: line, reason } = WORDS.nationality;
       const onNext = () => (picked ? go() : refuse(reason));
-      return <TeachCountry {...shell} {...countries} title={title} line={line} extra={trouble(onNext)} picked={picked} onPick={(id) => change({ nation: id })} onNext={onNext} />;
+      return <TeachCountry {...shell} {...countries} title={title} line={line} extra={<Trouble {...failed} again={onNext} />} picked={picked} onPick={(id) => change({ nation: id })} onNext={onNext} />;
     }
     case 'dyears': {
       const year = j.dyear ?? validStartYear(profile.dance_started_year);
       const onNext = () => (j.notDancing ? go({ dancer: {} }) : year === null ? refuse('Pick one to continue.') : go({ dancer: { dance_started_year: year } }));
-      return <TeachDanced {...shell} extra={trouble(onNext)} year={year} notYet={!!j.notDancing} onPick={(y) => change({ dyear: y, notDancing: false })} onNotYet={() => change({ notDancing: true })} onNext={onNext} />;
+      return <TeachDanced {...shell} extra={<Trouble {...failed} again={onNext} />} year={year} notYet={!!j.notDancing} onPick={(y) => change({ dyear: y, notDancing: false })} onNotYet={() => change({ notDancing: true })} onNext={onNext} />;
     }
     case 'partner': {
       const partner = j.partner ?? partnerPosterBase(profile);
       const onNext = () => { if (!partner.answer) return refuse('Pick one to continue.'); keep({ partner }); go(); };
-      return <TeachPartner {...shell} extra={trouble(onNext)} answer={partner.answer} onAnswer={(a) => change({ partner: { ...partner, answer: a } })} onNext={onNext} />;
+      return <TeachPartner {...shell} extra={<Trouble {...failed} again={onNext} />} answer={partner.answer} onAnswer={(a) => change({ partner: { ...partner, answer: a } })} onNext={onNext} />;
     }
     case 'wa': {
       const wa = j.wa ?? profile.whatsapp ?? '';
@@ -456,7 +461,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
         if (j.insta !== undefined && insta.trim() && !askHref('instagram', insta)) return refuse(ASK_WAYS[1].bad);
         go();
       };
-      return <TeachWhatsapp {...shell} title={WORDS.whatsapp.title} extra={trouble(onNext)} whatsapp={wa} instagram={insta} onWhatsapp={(v) => change({ wa: v })} onInstagram={(v) => change({ insta: v })} onNext={onNext} />;
+      return <TeachWhatsapp {...shell} title={WORDS.whatsapp.title} extra={<Trouble {...failed} again={onNext} />} whatsapp={wa} instagram={insta} onWhatsapp={(v) => change({ wa: v })} onInstagram={(v) => change({ insta: v })} onNext={onNext} />;
     }
     case 'years': {
       const typed = j.years ?? savedYears(details);
@@ -470,7 +475,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       return <LessonStep step={step} j={j} details={details} contacts={profile} {...shell} fault={fault} onChange={change} onRefuse={refuse} onSave={() => go()} onSkip={() => go({ skip: true, after: 'p3' })} />;
     case 'psheet': {
       const partner = j.partner ?? partnerPosterBase(profile);
-      return <TeachIdealPartner {...shell} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
+      return <TeachIdealPartner {...shell} lists={PARTNER_LISTS} extra={<Problem {...failed} again={() => go()} />} draft={partner} onChange={(d) => change({ partner: d })} onNext={() => go()} onSkip={() => go({ skip: true })} />;
     }
     default:
       return (

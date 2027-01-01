@@ -372,6 +372,13 @@ describe('the end', () => {
     expect(sent('set_my_role_declined_v1').at(-1)).toEqual({ p_role: 'teacher', p_declined: true });
     expect(sent('ensure_my_teaching_role_v2')).toEqual([]);
   });
+  it('lead or follow with nothing picked: says so and saves nothing', async () => {
+    h.missing = ['dance_role'];
+    person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
+    await heading('Lead, follow, or both?'); tap('Continue');
+    await screen.findByText('Pick Leader, Follower or Both to continue.');
+    expect(fake.writes).toBe(0);
+  });
   it('the No saved but the rest of it failed: a later "yes" is still sent', async () => {
     h.answers.my_role_intent_v1 = ok({ roles: ['dancer', 'teacher'], declined: [] });
     person({ ...CASE, buyer_roles: ['dancer', 'teacher'] }); draft(false);

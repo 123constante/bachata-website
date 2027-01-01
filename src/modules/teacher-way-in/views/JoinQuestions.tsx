@@ -1,11 +1,13 @@
 // The joining questions every dancer is asked too (lead, country, years danced, partner, WhatsApp) plus years taught and
 // the ideal partner, in the teacher joining look. The dancer sign-up keeps its own screens. Props only, nothing is saved here.
 import { useState, type ReactNode } from 'react';
-import { ROLE_CHOICES } from '@/modules/dancer-app/screens/onboarding/model';
-import { PARTNER_DETAILS_MAX, PARTNER_KINDS_V3, PARTNER_ROLES_V3, PARTNER_YEARS_V3, type PartnerDraftV3 } from '@/modules/dancer-app/screens/onboarding/modelV3';
-import type { DanceRole } from '@/modules/dancer-app/api/types';
 import { ladderRows } from '@/lib/yearsDancing';
+import type { JourneyAnswers } from '../draft';
 import { Chips, JoinBox, JoinErr, JoinGo, JoinQuiet, TeachJoinShell } from './TeachJoinShell';
+
+type PartnerDraft = NonNullable<JourneyAnswers['partner']>;
+type DanceRole = 'Leader' | 'Follower' | 'Both';
+type Options = readonly { label: string; value: string }[];
 
 type Ask = { n?: number | string; busy?: boolean; /** What went wrong, and the way on. */ extra?: ReactNode; onNext: () => void; onBack: () => void };
 const Frame = ({ n, busy, extra, onNext, onBack, title, line, onSkip, children }: Ask & { title: string; line: string; onSkip?: () => void; children: ReactNode }) => (
@@ -18,9 +20,9 @@ const Frame = ({ n, busy, extra, onNext, onBack, title, line, onSkip, children }
   </TeachJoinShell>
 );
 
-export const TeachLead = ({ value, onPick, ...ask }: Ask & { value: DanceRole | null; onPick: (v: DanceRole) => void }) => (
+export const TeachLead = ({ roles, value, onPick, ...ask }: Ask & { roles: Options; value: DanceRole | null; onPick: (v: DanceRole) => void }) => (
   <Frame {...ask} title="Lead, follow, or both?" line="Helps partners find you.">
-    <Chips hideLabel kind="one" label="How you dance" options={ROLE_CHOICES.map((c) => ({ value: c.value, label: c.label, testId: `poster-lead-${c.label.toLowerCase()}` }))} on={(v) => v === value} pick={(v) => onPick(v as DanceRole)} />
+    <Chips hideLabel kind="one" label="How you dance" options={roles.map((c) => ({ value: c.value, label: c.label, testId: `poster-lead-${c.label.toLowerCase()}` }))} on={(v) => v === value} pick={(v) => onPick(v as DanceRole)} />
   </Frame>
 );
 
@@ -66,7 +68,7 @@ export const TeachDanced = ({ year, notYet, onPick, onNotYet, ...ask }: Ask & { 
   );
 };
 
-export const TeachPartner = ({ answer, onAnswer, ...ask }: Ask & { answer: PartnerDraftV3['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
+export const TeachPartner = ({ answer, onAnswer, ...ask }: Ask & { answer: PartnerDraft['answer']; onAnswer: (a: 'yes' | 'no') => void }) => (
   <Frame {...ask} title="Looking for a dance partner?" line="Say yes and we show you to dancers who want a partner.">
     <Chips hideLabel kind="one" label="Looking for a dance partner" options={[{ value: 'yes', label: 'Yes, I am', testId: 'poster-partner-yes' }, { value: 'no', label: 'No, just social dancing', testId: 'poster-partner-no' }]} on={(v) => v === answer} pick={(v) => onAnswer(v as 'yes' | 'no')} />
   </Frame>
@@ -88,14 +90,13 @@ export const TeachYears = ({ value, onChange, onSkip, ...ask }: Ask & { value: s
   </Frame>
 );
 
-const YEARS = PARTNER_YEARS_V3.map((y) => ({ label: y.id === 'any' ? 'Any' : `${y.label} years`, value: y.id as string }));
-const tagged = (all: readonly { label: string; value: string }[]) => all.map((o) => ({ ...o, testId: `partner-pill-${o.label}` }));
+const tagged = (all: Options) => all.map((o) => ({ ...o, testId: `partner-pill-${o.label}` }));
 /** After "yes" on the partner question. Every answer is optional; a second tap takes a pick off. */
-export const TeachIdealPartner = ({ draft, onChange, onSkip, ...ask }: Ask & { draft: PartnerDraftV3; onChange: (d: PartnerDraftV3) => void; onSkip: () => void }) => (
+export const TeachIdealPartner = ({ lists, draft, onChange, onSkip, ...ask }: Ask & { lists: { kinds: Options; roles: Options; years: Options; detailsMax: number }; draft: PartnerDraft; onChange: (d: PartnerDraft) => void; onSkip: () => void }) => (
   <Frame {...ask} onSkip={onSkip} title="Your ideal partner" line="This shows on your page. Answer what you like.">
-    <Chips kind="press" label="What for? Tick all that fit." options={tagged(PARTNER_KINDS_V3)} on={(v) => draft.kinds.includes(v)} pick={(v) => onChange({ ...draft, kinds: draft.kinds.includes(v) ? draft.kinds.filter((x) => x !== v) : [...draft.kinds, v] })} />
-    <Chips kind="press" label="Their role" options={tagged(PARTNER_ROLES_V3)} on={(v) => draft.role === v} pick={(v) => onChange({ ...draft, role: draft.role === v ? null : v })} />
-    <Chips kind="press" label="How long they have danced" options={tagged(YEARS)} on={(v) => draft.years === v} pick={(v) => onChange({ ...draft, years: draft.years === v ? null : (v as PartnerDraftV3['years']) })} />
-    <JoinBox label="A line to possible partners" data-testid="partner-details" value={draft.details} maxLength={PARTNER_DETAILS_MAX} placeholder="For example, I practise on Tuesdays" onChange={(v) => onChange({ ...draft, details: v })} />
+    <Chips kind="press" label="What for? Tick all that fit." options={tagged(lists.kinds)} on={(v) => draft.kinds.includes(v)} pick={(v) => onChange({ ...draft, kinds: draft.kinds.includes(v) ? draft.kinds.filter((x) => x !== v) : [...draft.kinds, v] })} />
+    <Chips kind="press" label="Their role" options={tagged(lists.roles)} on={(v) => draft.role === v} pick={(v) => onChange({ ...draft, role: draft.role === v ? null : v })} />
+    <Chips kind="press" label="How long they have danced" options={tagged(lists.years)} on={(v) => draft.years === v} pick={(v) => onChange({ ...draft, years: draft.years === v ? null : (v as PartnerDraft['years']) })} />
+    <JoinBox label="A line to possible partners" data-testid="partner-details" value={draft.details} maxLength={lists.detailsMax} placeholder="For example, I practise on Tuesdays" onChange={(v) => onChange({ ...draft, details: v })} />
   </Frame>
 );
