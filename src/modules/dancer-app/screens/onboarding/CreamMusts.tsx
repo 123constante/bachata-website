@@ -63,9 +63,8 @@ export const CreamMusts = ({ onDone, onFailed, target, everyExtra, ...rest }: Cr
   // Read once: a list that changes under the questions never moves them.
   const [asked, setAsked] = useState<{ missing: readonly MustKey[]; extras: boolean } | null>(null);
   const ready = !more.loading && !more.failed;
-  useEffect(() => {
-    if (ready && !asked) setAsked({ missing: more.missing, extras: more.extras.length > 0 });
-  }, [ready, asked, more.missing, more.extras]);
+  // Set while rendering, not in an effect: nothing is drawn in between.
+  if (ready && !asked) setAsked({ missing: more.missing, extras: more.extras.length > 0 });
   useEffect(() => {
     if (more.failed) { onFailed(); return; }
     if (!more.loading) return;
@@ -177,7 +176,8 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   const plain = error !== null && error !== finishSaveError(null);
   const save = { busy: saving, error: error && !plain ? toDancerError(null).message : error, plain };
   const frame = { card: creamCard(profile), count: `${before + idx + 1} of ${before + musts.length}`, onBack: back };
-  const step = (why: string, onNext: () => void = () => void next()) => creamStep(frame, save, why, onNext);
+  const step = (why: string, onNext: () => void = () => void next()): ReturnType<typeof creamStep> => (
+    { card: frame.card, count: frame.count, onBack: back, onNext, why: saving ? 'Saving\u2026' : why, error: Boolean(save.error && !plain) });
   const reason = picked.length ? '' : key === 'nationality' ? 'Pick a country to continue.' : 'Pick one to continue.';
   const note = <SaveNote {...save} />;
 
