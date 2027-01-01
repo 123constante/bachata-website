@@ -7,6 +7,7 @@ import { ObSheet } from '@/modules/organiser/p3/onboarding/ObShell';
 import { Card, EmptyState, ErrorState, LoadingShapes, NoSignalBanner, SlowSignal, SummaryRow } from '@/modules/organiser/ui';
 import { R4_TAB_WORD, r4TabsFor } from '@/modules/organiser/p3/r4/r4Model';
 import { ConsentLine } from '@/components/auth/ConsentLine';
+import { classifyVenueInput } from '../shared/venueAdd';
 import '@/modules/organiser/p3/r4/r4.css';
 import { DAYS, LEVELS, OFTEN, PAY, type Answers, type Page, type Venue } from './answers';
 import { LIMITS, sessionMinutes } from '../shared/programmeModel';
@@ -248,7 +249,10 @@ function Ask({ id, p, title, why, below, children }: { id: string; p: P; title: 
 }
 
 const NEED_EMAIL = 'Type your email, like name@example.com.';
-const VENUE_WHY = (a: Answers) => (a.vname.trim().length < 2 ? 'Type the venue name.' : a.vpost.trim().length < 3 ? 'Add the postcode or a map link.' : '');
+// Loose on purpose: an apostrophe or an accented letter is a real address; 'a@b' and a space are not.
+const isEmailShape = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+// Every postcode and street address has a digit; a map link is taken as it is.
+const VENUE_WHY = (a: Answers) => (a.vname.trim().length < 2 ? 'Type the venue name.' : a.vpost.trim().length < 3 || !(/\d/.test(a.vpost) || classifyVenueInput(a.vpost.trim()) === 'link') ? 'Add the postcode or a map link.' : '');
 const PAGE_WHY = (a: Answers) => (a.pname.trim().length < 2 ? 'Type the name dancers will see.' : a.town.trim().length < 2 ? 'Type the town or city.' : '');
 
 // ---- the screens ----
@@ -293,8 +297,8 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   },
   gate: (p) => (
     <Frame id="gate" p={p} title="First, your email" foot={<>
-      <Btn act="go" v="gcode" send={p.send} off={p.f.off || !p.a.me.includes('@')}>Email me a code</Btn>
-      {!p.a.me.includes('@') && <p className="ce-why">{NEED_EMAIL}</p>}
+      <Btn act="go" v="gcode" send={p.send} off={p.f.off || !isEmailShape(p.a.me)}>Email me a code</Btn>
+      {!isEmailShape(p.a.me) && <p className="ce-why">{NEED_EMAIL}</p>}
     </>}>
       <M>So we can read your {p.f.from || 'flyer'}. Or go back and type it in.</M>
       <Box k="me" label="Your email" p={p} type="email" />
@@ -523,7 +527,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
     );
   },
   email: (p) => (
-    <Frame id="email" p={p} title={'What\u2019s your email?'} foot={<><Btn act="go" v="code" send={p.send} off={p.f.off || p.f.noAccess || !p.a.me.includes('@')} busy={p.f.load}>{p.f.load ? <>Sending&hellip;</> : 'Email me a code'}</Btn>{p.f.off && <p className="ce-why">No signal. This needs internet. Your course is kept.</p>}{!p.a.me.includes('@') && <p className="ce-why">{NEED_EMAIL}</p>}</>}>
+    <Frame id="email" p={p} title={'What\u2019s your email?'} foot={<><Btn act="go" v="code" send={p.send} off={p.f.off || p.f.noAccess || !isEmailShape(p.a.me)} busy={p.f.load}>{p.f.load ? <>Sending&hellip;</> : 'Email me a code'}</Btn>{p.f.off && <p className="ce-why">No signal. This needs internet. Your course is kept.</p>}{!isEmailShape(p.a.me) && <p className="ce-why">{NEED_EMAIL}</p>}</>}>
       {p.f.err ? <State p={p} /> : <>
         <M>We send you a code. No password. Your course is kept.</M>
         <Box k="me" label="Your email" p={p} type="email" />
