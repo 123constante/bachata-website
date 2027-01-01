@@ -388,16 +388,19 @@ describe('the end', () => {
       if (k.startsWith('da-poster-draft')) throw new Error('blocked');
       real.call(this, k, v);
     });
-    pick('poster-lead-both'); tap('Continue');
-    await vi.waitFor(() => expect(fake.current()?.dance_role).toBe('Both'));
-    spy.mockRestore();
-    expect(screen.queryByText('Pick Leader, Follower or Both to continue.')).toBeNull();
+    try {
+      pick('poster-lead-both'); tap('Continue');
+      await vi.waitFor(() => expect(fake.current()?.dance_role).toBe('Lead and Follow'));
+      expect(screen.queryByText('Pick Leader, Follower or Both to continue.')).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
   });
   it('lead or follow saved elsewhere after the pick: the newer one wins', async () => {
     h.missing = ['dance_role'];
     person({ ...CASE, dance_role: null }); draft(true); open('/teach/questions?step=lead');
     await heading('Lead, follow, or both?'); pick('poster-lead-both');
-    await act(async () => { person({ ...CASE, dance_role: 'Follower' }); put!(fake.current()!); });
+    await act(async () => { person({ ...CASE, dance_role: 'Follower' }); put!(fake.current()!); await new Promise((r) => setTimeout(r, 10)); });
     tap('Continue');
     // The question is left only once its save has answered: an earlier check can read the role before it is sent.
     await vi.waitFor(() => expect(screen.queryByTestId('poster-lead-both')).toBeNull());
