@@ -44,14 +44,17 @@ async function solid(page: Page, testId: string) {
 
 // `crumbs`: the screen sits under GlobalLayout breadcrumbs, whose Home crumb is its one way home (F2).
 const DJ_HELD = ROLES.map((r) => ({ ...r, active: r.active || r.role === 'dj', complete: r.complete || r.role === 'dj' }));
-const ROUTES: { name: string; path: string; ready: string; primary?: string; signedOut?: boolean; crumbs?: boolean; roles?: typeof ROLES }[] = [
+const ROUTES: { name: string; path: string; ready: string; primary?: string; signedOut?: boolean; crumbs?: boolean; roles?: typeof ROLES; back?: boolean }[] = [
   { name: 'account-home', path: '/account/dancer', ready: 'account-areas-row', crumbs: true },
   { name: 'account-settings', path: '/account/settings', ready: 'settings-signout', crumbs: true },
   { name: 'account-delete', path: '/account/settings/delete', ready: 'delete-back', crumbs: true },
   { name: 'your-areas', path: '/account/areas', ready: 'area-row-dj' },
-  { name: 'teacher-area', path: '/account/t', ready: 'measure', primary: 'edit' },
+  // The made-up dancer has no photo: the teacher page is hidden, and the home's one step is the orange button.
+  { name: 'teacher-area', path: '/account/t', ready: 'main', primary: 'main' },
+  { name: 'teacher-share', path: '/account/t/share', ready: 'share-page', primary: 'main', back: true },
   { name: 'teacher-details', path: '/account/t/details', ready: 'save', primary: 'save' },
-  { name: 'dj-area', path: '/account/dj', ready: 'measure', primary: 'edit', roles: DJ_HELD },
+  { name: 'dj-area', path: '/account/dj', ready: 'main', primary: 'main', roles: DJ_HELD },
+  { name: 'dj-share', path: '/account/dj/share', ready: 'share-page', primary: 'main', roles: DJ_HELD, back: true },
   { name: 'dj-details', path: '/account/dj/details', ready: 'save', primary: 'save', roles: DJ_HELD },
 ];
 
@@ -69,6 +72,9 @@ for (const vp of [{ width: 390, height: 844, tag: '390' }, { width: 1280, height
         if (r.crumbs) {
           await expect(page.getByTestId('site-home-link')).toHaveCount(0);
           await expect(page.locator('nav[aria-label="breadcrumb"]').getByText('Home', { exact: true }).first()).toBeVisible();
+        } else if (r.back) {
+          // One step in: the bar is Back and the screen's name.
+          await expect(page.getByTestId('area-back')).toBeVisible();
         } else {
           await expect(page.getByTestId('site-home-link')).toHaveCount(1);
         }
@@ -98,12 +104,12 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   test('not-added teacher opening /account/t', async ({ page }) => {
     const dancerOnly = ROLES.map((r) => ({ ...r, active: r.role === 'dancer' }));
     await open(page, '/account/t', { roles: dancerOnly });
-    await expect(page.getByTestId('not-added')).toContainText('Not added');
+    await expect(page.getByTestId('not-added')).toContainText('You have no teacher area yet');
     await expect(page.getByTestId('measure')).toHaveCount(0);
     await expect(page.getByTestId('edit')).toHaveCount(0);
     await page.screenshot({ path: 'docs/people-arc/restyle-a/teacher-not-added-390.png' });
     await page.getByTestId('add-area').click();
-    await expect(page.getByRole('button', { name: 'Skip for now' })).toBeVisible();
+    await expect(page.getByTestId('do-you-teacher-skip')).toBeVisible();
     await page.goto('/account/t/details');
     await expect(page).toHaveURL(/\/account\/t$/);
   });
@@ -157,7 +163,7 @@ test.describe('390x844 sheets and the sign-up roles step', () => {
   // Review B4: browser Back on the real (data) router asks first; Keep editing keeps the edits.
   test('browser back with edits asks first', async ({ page }) => {
     await open(page, '/account/t');
-    await page.getByTestId('edit').click();
+    await page.getByTestId('main').click();
     await page.getByLabel(/years/i).fill('9');
     await page.evaluate(() => window.history.back());
     await expect(page.getByTestId('discard-keep')).toBeVisible();

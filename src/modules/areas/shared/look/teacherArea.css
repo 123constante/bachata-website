@@ -408,3 +408,7 @@
 /* "Your dancer profile comes first" wears the dancer's cream, as drawn. */
 .th[data-look]:has(.th3-cream) { --bg: #f2eadb; --inset: #fffaf0; --hair: #d8d0c1; --ink: #151311; --mut: #6b645b; --edge: #151311; }
 .th[data-look] .th3-cream .th-go { background-color: #e23a24 !important; background-image: none !important; color: #fff !important; border: 2px solid #151311 !important; }
+/* `.th button` (font and padding inherit) outranks the :where rules above: said again, on these screens only. */
+.th .th3-body .th-go { padding: 8px 16px; font-size: 17px; font-weight: 800; }
+.th .th3-body .th3-evt { font-size: 17px; font-weight: 700; }
+.th .th3-list .th3-chip { font-size: 15px; font-weight: 600; }
