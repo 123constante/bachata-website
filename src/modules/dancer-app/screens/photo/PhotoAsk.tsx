@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
 import type { PhotoAskKind } from '../../shell/routes';
 import { CreamPage } from '../cream/CreamPage';
 import { Message } from '../cream/Signup';
-import '../onboarding/posterFonts.css';
+import '../cream/creamFont.css';
 import './photoAsk.css';
 
 /** "Not now" waits this long for its answer to be kept, then goes on all the same. */
