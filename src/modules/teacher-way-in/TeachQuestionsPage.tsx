@@ -27,7 +27,7 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import './teachWayIn.css';
 import { ensureTeachingRole, searchUnclaimedTeachers } from './api';
-import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, readTeachDraft, writeTeachDraft, type TeachAnswers, type TeachDraft, type TeachQuestion } from './draft';
+import { cityDraft, NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, readTeachDraft, writeTeachDraft, type TeachAnswers, type TeachDraft, type TeachQuestion } from './draft';
 import { TEACH_PATH, teachYouHref } from './paths';
 import { YEARS_PROBLEM, nameDelta, parseTeachYears, planSteps, privateOptions, savedPrivate, savedStyles, savedYears, styleOptions, teacherPatch } from './questionsState';
 import { Loading, NoAnswer, Poster, Problem, faultOf, flip, type Entry, type Fault } from './questionsParts';
@@ -236,7 +236,8 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   const saveDancer = (delta: DancerDelta) => own.save(delta, fresh());
   const answer = (delta: DancerDelta, kept?: 'city' | 'lead') => run(async () => {
     await saveDancer(diffDelta(fresh(), delta));
-    if (kept) clearPosterDraft(uid, kept);
+    if (kept === 'city') cityDraft.clear();
+    else if (kept) clearPosterDraft(uid, kept);
     await advance();
   });
   /** A teacher question: a claimed page saves it now, a new page after the "already listed" check. */

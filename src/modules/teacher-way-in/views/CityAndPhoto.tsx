@@ -3,7 +3,7 @@ import { cloneElement, useEffect, useState, type ReactElement, type ReactNode } 
 import { FaceUploader, type FaceStage } from '@/components/profile/FaceUploader';
 import { rpcLoose } from '@/integrations/supabase/rpcLoose';
 import { ADD_CITY_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
-import { readPosterDraft, writePosterDraft } from '@/modules/dancer-app/screens/onboarding/posterDraft';
+import { cityDraft } from '../draft';
 import { JoinErr, JoinGo, JoinQuiet, TeachJoinShell } from './TeachJoinShell';
 import { MessageUs } from './JoinScreens';
 
@@ -19,7 +19,7 @@ type Common = { n?: number | string; busy: boolean; extra?: ReactNode; onBack?: 
 /** The typed search and the pick are kept over a reload, for this account only. */
 export const TeachCity = ({ n, busy, extra, saved, uid, onSubmit, onBack }: Common & { saved: { id: string; name: string } | null; uid: string; onSubmit: (cityId: string) => void }) => {
   const base = saved?.id ?? null;
-  const [kept] = useState(() => readPosterDraft(uid, 'city', base));
+  const [kept] = useState(() => cityDraft.read(uid, base));
   const [query, setQuery] = useState(kept?.query ?? '');
   const [pick, setPick] = useState<City | null>(kept ? kept.pick : saved);
   const [found, setFound] = useState<City[] | 'failed' | null>(null);
@@ -29,7 +29,7 @@ export const TeachCity = ({ n, busy, extra, saved, uid, onSubmit, onBack }: Comm
     setQuery(q);
     setPick(c);
     setWrong(false);
-    writePosterDraft(uid, 'city', { query: q, pick: c }, base);
+    cityDraft.write(uid, base, { query: q, pick: c });
   };
   const choosing = !pick;
   useEffect(() => {

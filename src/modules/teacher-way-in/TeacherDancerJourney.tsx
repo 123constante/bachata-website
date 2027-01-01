@@ -27,7 +27,7 @@ import { MoreQuestions, type Choice } from '@/modules/setup-profile/MoreQuestion
 import { WORDS, loadOptions } from '@/modules/setup-profile/moreQuestionData';
 import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/profileFinishApi';
 import { ensureTeachingRole, searchUnclaimedTeachers } from './api';
-import { NO_ANSWERS, TEACH_QUESTIONS_PATH, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
+import { NO_ANSWERS, TEACH_QUESTIONS_PATH, cityDraft, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
 import { ORDER, counterOf, further, inNewOrder, lessonPatch, lessonsAnswer, planJourney, reach, sequence, stepsFor, stylesPatch } from './journeyState';
 import { clearPending, markPending } from './journeyDoor';
 import { LessonStep } from './LessonStep';
@@ -412,7 +412,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
         <TeachCity
           n={n} busy={busy} uid={uid} saved={profile.based_city_id ? { id: profile.based_city_id, name: profile.city_name ?? 'Your city' } : null} onBack={back}
           extra={<Problem {...failed} again={() => go()} />}
-          onSubmit={(id) => go({ dancer: { based_city_id: id }, done: () => clearPosterDraft(uid, 'city') })}
+          onSubmit={(id) => go({ dancer: { based_city_id: id }, done: cityDraft.clear })}
         />
       );
     case 'styles': {

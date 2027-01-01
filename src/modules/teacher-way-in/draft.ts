@@ -86,6 +86,28 @@ export type TeachAnswers = {
 };
 export const NO_ANSWERS: TeachAnswers = { steps: null, at: 0, name: null, years: null, styles: null, priv: null, dyear: null, partner: null, dup: null, notMe: false, done: null };
 
+/** The city search being typed and the pick (views/CityAndPhoto), for this account and over this saved city only. Cleared at sign-out. */
+const CITY_DRAFT_KEY = 'teach.city';
+type CityDraft = { query: string; pick: { id: string; name: string } | null };
+export const cityDraft = {
+  read(uid: string, base: string | null): CityDraft | null {
+    try {
+      const k = JSON.parse(sessionStorage.getItem(CITY_DRAFT_KEY) ?? 'null') as (CityDraft & { uid: string; base: string | null }) | null;
+      if (!k || k.uid !== uid || k.base !== base || typeof k.query !== 'string') return null;
+      if (k.pick && (typeof k.pick.id !== 'string' || typeof k.pick.name !== 'string')) return null;
+      return { query: k.query, pick: k.pick ?? null };
+    } catch {
+      return null;
+    }
+  },
+  write(uid: string, base: string | null, { query, pick }: CityDraft): void {
+    try { sessionStorage.setItem(CITY_DRAFT_KEY, JSON.stringify({ uid, base, query, pick })); } catch { /* blocked storage: kept on the screen only */ }
+  },
+  clear(): void {
+    try { sessionStorage.removeItem(CITY_DRAFT_KEY); } catch { /* nothing kept */ }
+  },
+};
+
 /** Cleared at sign-out: lib/personScopedStorage holds the same words. */
 export const TEACH_DRAFT_KEY = 'teach.draft';
 export const TEACH_QUESTIONS_PATH = '/teach/questions';
