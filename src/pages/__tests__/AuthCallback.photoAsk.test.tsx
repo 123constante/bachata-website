@@ -251,8 +251,12 @@ describe('review findings', () => {
     h.hint = true;
     h.resume = bringBack;
     localStorage.setItem('auth_pending_return_to', '/dancers');
+    const leave = vi.spyOn(eventExit, 'assign').mockImplementation(() => {});
     mount(cb(url));
-    expect(await landed()).toBe(`/event-return?to=${encodeURIComponent(url)}`);
+    // Bring-back off: a full page load to the event itself. On: over the bridge.
+    if (bringBack) expect(await landed()).toBe(`/event-return?to=${encodeURIComponent(url)}`);
+    else await waitFor(() => expect(leave).toHaveBeenCalledWith(url));
+    leave.mockRestore();
   });
   it('a slow ask while the bring-back shows its photo screen: opened again, no second photo screen', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
