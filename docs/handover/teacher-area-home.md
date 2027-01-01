@@ -59,7 +59,9 @@ areas.{screens,fixpass,notAdded,statusMeter,restyle}, releaseBSeams.empty, teach
 6 n/a. 7 n/a.
 
 ## Checks
-- tsc run on the last code commit: 0 errors in branch files.
+- tsc run on e3f287a: 0 errors in branch files.
+- npm run test:unit: 49767 passed, 17 failed in 5 files this branch does not touch (the database contract tests and
+  integrityCouldNotRun, which need things this cloud box does not have). knip, dancer-area isolation, mojibake: pass.
 - npm run build: ok. restyle-a-walk: 27 passed. Walk at 390 and 320 on made-up data, nothing sideways.
 - npm run lint: 7 links red, all in files this branch does not touch (no-social-word, architecture,
   rpc-typing, years-dancing x2, wallclock-brand, journey-grid). eslint on branch files: 0 errors.
