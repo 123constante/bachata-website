@@ -78,6 +78,15 @@ describe('the read answers', () => {
     expect(r.fill.desc).toContain('Bring');
     expect(r.fill).not.toHaveProperty('amt');
   });
+  it('a course that has begun still gives the count its page says, with no old start date', () => {
+    const parsed = { title: 'Course', format: 'course', date_iso: '2026-01-06', recurrence: { mode: 'weekly', weekday: 'TU', session_count: 6 } };
+    const r = linkResult({ status: 200, body: { ok: true, parsed } }, 'https://example.com/your-course', [HALL], TODAY) as { fill: Answers; oldDates: boolean };
+    expect(r).toMatchObject({ oldDates: true, fill: { n: 6 } });
+    expect(r.fill).not.toHaveProperty('start');
+  });
+  it.each([[6, 6], [1, undefined], [40, undefined], [null, undefined]])('a flyer saying %s classes', (said, want) => {
+    expect((flyer({ class_count: said }) as { fill: Answers }).fill.n).toBe(want);
+  });
 });
 
 describe('the QR link', () => {
