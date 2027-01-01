@@ -17,6 +17,10 @@ const LINES: Record<string, string> = {
 };
 const OTHER = 'That did not work. Message us and we sort it.';
 
+export const BAD_NAME = 'Type your name. Letters only, at least 2.';
+/** Letters, spaces, dots, hyphens and apostrophes, with at least two letters. */
+export const isNameLike = (v: string): boolean => /^[\p{L}\p{M} .'\u2019-]+$/u.test(v.trim()) && (v.match(/\p{L}/gu) ?? []).length >= 2;
+
 export const refusalLine = (code: string): string => LINES[code] ?? OTHER;
 
 /** A refused code. The lock and a run-out code keep the site's own words: they are fixed by a new code, not by waiting. */
