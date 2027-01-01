@@ -354,7 +354,7 @@ describe('resume at sign-in: door x account state x destination', () => {
       cleanup();
     }
   });
-  it('"Skip the rest", signed out, signed in again on this device: no optional question returns; a must still does', async () => {
+  it('"Skip" on each, signed out, signed in again on this device: no optional question returns; a must still does', async () => {
     OPTIONAL();
     rememberSkipped(user.id, 'bio', 'surname');
     clearPersonScopedStorage();

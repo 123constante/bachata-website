@@ -12,7 +12,8 @@ vi.mock('@/lib/featureFlags', async (orig) => {
 });
 
 const profile = { first_name: 'Amara' } as never;
-const name = (error: string | null) => render(<PosterName profile={profile} busy={false} error={error} onSubmit={() => {}} draftUser={null} />);
+const frame = { card: { name: 'Amara', line: '' }, count: '1 of 7' };
+const name = (error: string | null) => render(<PosterName profile={profile} busy={false} error={error} onSubmit={() => {}} draftUser={null} frame={frame} />);
 
 afterEach(cleanup);
 describe('walk fixes G', () => {
@@ -32,7 +33,7 @@ describe('walk fixes G', () => {
     expect(screen.getByTestId('onboarding-finish').textContent).toBe('Finish');
   });
   it('a validation error (plain) has no WhatsApp button and no Try again', () => {
-    render(<PosterName profile={profile} busy={false} error="Display name must be 1 to 40 characters." plain onSubmit={() => {}} draftUser={null} />);
+    render(<PosterName profile={profile} busy={false} error="Display name must be 1 to 40 characters." plain onSubmit={() => {}} draftUser={null} frame={frame} />);
     expect(screen.queryByText('Message us on WhatsApp')).toBeNull();
     expect(screen.getByTestId('onboarding-continue').textContent).toBe('Continue');
   });

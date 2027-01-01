@@ -101,12 +101,12 @@ describe('the reminder email\'s button', () => {
     await at(r, '/app/home');
   });
 
-  it('a broken picture leaves the words and the button', async () => {
+  it('the cream badge says who it is, and the button reads as on every welcome back', async () => {
     open(R, NO_ROLE);
-    const img = (await find('welcome-back')).querySelector('img')!;
-    expect(img.getAttribute('src')).toBe('/reminder-wall.jpg');
-    fireEvent.error(img);
-    expect((screen.getByTestId('welcome-step') as HTMLButtonElement).disabled).toBe(false);
+    const page = await find('welcome-back');
+    expect(page.querySelector('.badge .name')?.textContent).not.toBe('Your name');
+    expect(page.querySelector('.sub')?.textContent).toMatch(/^Your answers are saved\. About 2 minutes\. Left: /);
+    expect(screen.getByTestId('welcome-step').textContent).toBe('Carry on where I was');
   });
 
   it('finished: Home, no welcome', async () => {

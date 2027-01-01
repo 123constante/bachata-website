@@ -70,11 +70,14 @@ const join = () => {
 const open = (profile: MyDancerEdit) => renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile } });
 /** What the questions after the four sent. */
 const saves = () => rpc.fn.mock.calls.filter((c) => c[0] === 'my_profile_finish_save_v2').map((c) => c[1].p_payload);
+/** The cream questions' one drawn line for a save that did not land. */
+const NOT_SAVED_CREAM = 'Something went wrong. Check your connection and try again.';
 const go = () => screen.getByTestId('onboarding-continue') as HTMLButtonElement;
 const why = () => screen.getByTestId('onboarding-why').textContent;
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-const style = (name: string) => screen.getByRole('checkbox', { name });
-const yearRow = (label: string) => screen.getAllByTestId('poster-year').find((b) => b.textContent === label) as HTMLElement;
+const style = (name: string) => screen.getAllByRole('button').find((b) => b.classList.contains('chip') && b.textContent!.replace(/^\u2713\u00a0/, '') === name) as HTMLElement;
+const nextExtra = (name = 'Next') => fireEvent.click(screen.getByRole('button', { name }));
+const yearRow = (label: string) => screen.getAllByTestId('poster-year').find((b) => b.getAttribute('aria-label') === label) as HTMLElement;
 const pill = (label: string) => screen.getByTestId(`partner-pill-${label}`);
 const save = () => screen.getByTestId('partner-sheet-continue') as HTMLButtonElement;
 const finished = () => screen.findByTestId('youre-in');
@@ -87,27 +90,34 @@ describe('styles (can be skipped, after the musts)', () => {
   const styles = async (over: Record<string, unknown> = {}) => {
     values = { ...ALL, dance_styles: [], ...over };
     join();
+    await finished();
+    fireEvent.click(screen.getByRole('button', { name: 'Add more' }));
     if (over.languages) await skipLanguages();
     await screen.findByText('Which styles do you dance?');
   };
-  it('the grouped list, not the class skills; saves only the picked styles', async () => {
+  /** "You're in" came before them, so after the last one the page is left. */
+  const left = () => waitFor(() => { expect(screen.queryByText('Which styles do you dance?')).toBeNull(); expect(screen.queryByTestId('youre-in')).toBeNull(); });
+  it('every dance, not the class skills; saves only the picked styles', async () => {
     await styles();
-    expect(screen.getByRole('group', { name: 'Bachata' })).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Class skills' })).toBeNull();
+    expect(style('Dominican bachata (Traditional)')).toBeTruthy();
+    expect(style('Footwork')).toBeUndefined();
     fireEvent.click(style('Zouk'));
     fireEvent.click(style('Kizomba'));
     fireEvent.click(style('Kizomba'));
-    expect(style('Zouk').getAttribute('aria-checked')).toBe('true');
-    expect(style('Kizomba').getAttribute('aria-checked')).toBe('false');
-    next();
-    await finished();
+    expect(style('Zouk').getAttribute('aria-pressed')).toBe('true');
+    expect(style('Kizomba').getAttribute('aria-pressed')).toBe('false');
+    nextExtra();
+    await left();
     expect(saves()).toEqual([{ dance_styles: ['Zouk'] }]);
   });
 
-  it('nothing picked: Continue is a skip, never an empty save', async () => {
+  it('nothing picked: Next is off and Skip leaves, never an empty save', async () => {
     await styles();
-    next();
-    await finished();
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+    nextExtra();
+    expect(screen.getByText('Which styles do you dance?')).toBeTruthy();
+    nextExtra('Skip');
+    await left();
     expect(saves()).toEqual([]);
   });
 
@@ -119,16 +129,17 @@ describe('styles (can be skipped, after the musts)', () => {
     await styles({ languages: [] });
     fail = answer;
     fireEvent.click(style('Zouk'));
-    next();
-    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED);
-    expect(style('Zouk').getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    nextExtra();
+    expect((await screen.findByRole('alert')).textContent).toBe('Something went wrong. Check your connection and try again.');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+    expect(style('Zouk').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: /Back$/ }));
     await skipLanguages();
     await screen.findByText('Which styles do you dance?');
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(style('Zouk').getAttribute('aria-checked')).toBe('true');
-    next();
-    await finished();
+    expect(style('Zouk').getAttribute('aria-pressed')).toBe('true');
+    nextExtra();
+    await left();
     expect(saves().at(-1)).toEqual({ dance_styles: ['Zouk'] });
   });
 });
@@ -175,7 +186,7 @@ describe('years (question 5 or later)', () => {
     fail = async () => ({ data: null, error: { message: 'invalid_year' } });
     fireEvent.click(yearRow('1 year ago'));
     fireEvent.click(go());
-    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(NOT_SAVED);
+    expect((await screen.findByTestId('onboarding-error')).textContent).toBe(NOT_SAVED_CREAM);
     expect(yearRow('1 year ago').getAttribute('aria-checked')).toBe('true');
   });
 });
@@ -219,7 +230,7 @@ describe('partner (the last must)', () => {
       fireEvent.change(await screen.findByTestId('partner-details'), { target: { value: 'Tuesdays' } });
       next();
     }
-    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED);
+    expect((await screen.findByRole('alert')).textContent).toBe(NOT_SAVED_CREAM);
     if (answer === 'yes') {
       expect((screen.getByTestId('partner-details') as HTMLInputElement).value).toBe('Tuesdays');
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));

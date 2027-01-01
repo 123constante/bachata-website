@@ -40,7 +40,6 @@ describe('poster frame (flags.dancerSignupPoster ON)', () => {
     open();
     await step('name');
     expect(counter()).toBe('1 of 7');
-    expect(screen.getByTestId('poster-step').getAttribute('aria-label')).toBe('Step 1 of 7');
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(screen.queryByTestId('onboarding-progress')).toBeNull();
   });

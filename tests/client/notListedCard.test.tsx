@@ -190,17 +190,17 @@ describe('finishing for the Dancers page', () => {
     const r = start({ ...DONE, first_name: 'D' });
     await screen.findByTestId('onboarding-name');
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Dana' } });
-    fireEvent.click(document.querySelector('.poster-signup-go') as HTMLElement);
+    fireEvent.click(document.querySelector('[data-testid="onboarding-continue"]') as HTMLElement);
     await waitFor(() => expect(r.location()).toBe('/dancers'), { timeout: 3000 });
   });
   it('two missing: one after the other, then /dancers', async () => {
     const r = start({ ...DONE, first_name: null, dance_role: null });
     await screen.findByTestId('onboarding-name');
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Dana' } });
-    fireEvent.click(document.querySelector('.poster-signup-go') as HTMLElement);
+    fireEvent.click(document.querySelector('[data-testid="onboarding-continue"]') as HTMLElement);
     await screen.findByTestId('onboarding-lead');
     fireEvent.click(document.querySelector('[data-testid^="poster-lead-"]') as HTMLElement);
-    fireEvent.click(document.querySelector('.poster-signup-go') as HTMLElement);
+    fireEvent.click(document.querySelector('[data-testid="onboarding-continue"]') as HTMLElement);
     await waitFor(() => expect(r.location()).toBe('/dancers'), { timeout: 3000 });
   });
   it('nothing missing: straight back', async () => {

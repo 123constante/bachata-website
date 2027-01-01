@@ -34,6 +34,9 @@ import { cutOutPhoto } from '@/lib/photoCutout';
 /** Where the uploader is, for the page around it (hide its own Continue, lock its Back...). */
 export type FaceStage = 'idle' | 'move' | 'checking' | 'refused' | 'tomorrow' | 'zoom' | 'preview' | 'saving';
 
+/** What the uploader is showing, for a page that draws the top of the step itself (head). */
+export type FaceStep = 'start' | 'move' | 'refused' | 'tomorrow' | 'zoom' | 'cutting' | 'ready' | 'failed';
+
 /** What a page's send() throws. signed-out: offer sign in. save: uploaded, not saved. upload: nothing went up. */
 export class FaceSendError extends Error {
   kind: 'signed-out' | 'upload' | 'save';
@@ -73,26 +76,32 @@ export interface FaceUploaderProps {
   useOff?: string | null;
   /** The page's own button colours. Left out: ink on the page, like ZoomConfirm. */
   skin?: { primary?: Skin; second?: Skin };
+  /** The page's own picture, title and words, drawn first in every step: the uploader then leaves its own out. photo: the live or new photo, if the step has one. */
+  head?(step: FaceStep, photo: React.ReactNode): React.ReactNode;
   /** Where the page puts the buttons (e.g. a bar pinned to the bottom); actions is null when a step has none. Left out: under the content. */
   frame?(content: React.ReactNode, actions: React.ReactNode): React.ReactNode;
 }
 
 type Phase = 'idle' | 'move' | 'refused' | 'zoom' | 'preview';
 type Shot = { blob: Blob; url: string };
-/** The accepted photo, and its cut-out once there is one. keep: the person picked the original. */
-type Out = Shot & { cut: Shot | null; cutting: boolean; keep: boolean };
+/** The accepted photo, and its cut-out once there is one. ready without a cut-out: two removals failed and the person took the original. */
+type Out = Shot & { cut: Shot | null; state: 'cutting' | 'failed' | 'ready' };
 const shot = (blob: Blob): Shot => ({ blob, url: URL.createObjectURL(blob) });
 
 const BOX = 300; // CSS px of the square move-the-photo box (never wider than the page, never over 36% of the screen's height)
 const NUDGE = 12; // box px per arrow key press
 const START_ZOOM = 1.15;
+const MAX_CUTS = 2; // failed removals before the original is accepted
 
 /* ---------- the words (one wording on all five screens) ---------- */
 const PICK = 'Upload photo';
 const ANOTHER = 'Choose another photo';
-const MOVE_HINT = 'Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.';
-const PREVIEW = 'This is how people will see you.';
+export const MOVE_HINT = 'Drag to position, pinch or use the slider to zoom. Keep your head and shoulders inside the outline.';
+export const PREVIEW = 'This is how people will see you.';
 const CUTTING = 'Removing the background\u2026';
+export const CUT_FAILED = 'That did not work';
+export const CUT_FAILED_WHY = 'We could not remove the background. Try again, or choose another photo.';
+const AS_IS = 'Use my photo as it is';
 const OLD_STAYS = 'Your old photo is still up.';
 const OFFLINE = 'You are offline. You can still pick and crop a photo; saving needs a connection.';
 const USE_OFF_OFFLINE = 'Use this photo is off until you are back online.';
@@ -160,7 +169,7 @@ const Guide = () => (
 );
 
 export function FaceUploader({
-  value, send, tone, required = false, allowCouple = false, disabled = false, onRemove, onSignIn, onStage, useOff = null, skin, frame,
+  value, send, tone, required = false, allowCouple = false, disabled = false, onRemove, onSignIn, onStage, useOff = null, skin, head, frame,
 }: FaceUploaderProps) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [decoded, setDecoded] = useState<DecodedPhoto | null>(null);
@@ -174,6 +183,8 @@ export function FaceUploader({
   const [failure, setFailure] = useState<FaceSendError | null>(null);
   const [zoom, setZoom] = useState<{ crop: Blob; square: Blob } | null>(null);
   const [out, setOut] = useState<Out | null>(null);
+  /** Background removals that failed since the last one that worked; another photo does not reset it. */
+  const [cutAttempts, setCutAttempts] = useState(0);
   const [couple, setCouple] = useState(false);
   const [coupleShown, setCoupleShown] = useState(false);
   /** The day's limit of drawing or AI refusals is reached: nothing more is checked until tomorrow. */
@@ -303,18 +314,18 @@ export function FaceUploader({
     return toBlob(el);
   };
 
-  /** After the checks pass: cut the background off. No cut-out (failed, too slow, odd picture) = the original, never blocked. */
+  /** After the checks pass, or on Try again: cut the background off. Failed, too slow or not loaded counts as one failed removal. */
   const startCut = (blob: Blob) => {
-    const mine = run.current;
     cutter.current?.abort();
-    cutter.current = new AbortController();
+    const mine = new AbortController();
+    cutter.current = mine;
     setFailure(null);
-    setOut({ ...shot(blob), cut: null, cutting: true, keep: false });
+    setOut({ ...shot(blob), cut: null, state: 'cutting' });
     setPhase('preview');
-    void cutOutPhoto(blob, cutter.current.signal).catch(() => null).then((cut) => {
-      if (!alive.current || run.current !== mine) return;
-      // cutting false already = the person tapped Skip.
-      setOut((o) => (o && o.cutting ? { ...o, cutting: false, cut: cut ? shot(cut) : null } : o));
+    void cutOutPhoto(blob, mine.signal).catch(() => null).then((cut) => {
+      if (mine.signal.aborted) return; // another photo, back to the move box, tried again, or the page is gone
+      setCutAttempts((n) => (cut ? 0 : n + 1));
+      setOut((o) => (o ? { ...o, state: cut ? 'ready' : 'failed', cut: cut ? shot(cut) : null } : o));
     });
   };
 
@@ -435,8 +446,8 @@ export function FaceUploader({
   };
 
   const signedOut = failure?.kind === 'signed-out';
-  /** What "Use this photo" sends: the cut-out unless there is none or the person kept the original. */
-  const chosen = out ? (out.cut && !out.keep ? out.cut : out) : null;
+  /** What "Use this photo" sends: the cut-out, or the original once two removals have failed. */
+  const chosen = out ? out.cut ?? out : null;
 
   /** Back to the move box with the same photo; a cut-out under way is dropped. */
   const moveAgain = () => {
@@ -448,15 +459,10 @@ export function FaceUploader({
     setPhase('move');
   };
 
-  /** Skip while the background is being removed: the photo stays as it is. */
-  const skipCut = () => {
-    cutter.current?.abort();
-    setOut((o) => (o ? { ...o, cutting: false } : o));
-  };
-
-  /** Cancel after a failed send: the new photo goes, the live one stays. */
+  /** Cancel after a failed send or removal: the new photo goes, the live one stays. */
   const dropPhoto = () => {
     run.current++;
+    cutter.current?.abort();
     setFailure(null);
     setDecoded(null);
     setZoom(null);
@@ -475,12 +481,13 @@ export function FaceUploader({
   const look = { tone, skin, mainRef: main };
 
   const has = Boolean(value);
+  const liveImg = (size: number | string) => has && broken !== value && (
+    <img data-testid="face-live" onError={() => setBroken(value)} src={value ?? ''} alt="Your photo" loading="eager" style={{ display: 'block', width: size, height: size, borderRadius: '50%', objectFit: 'cover' }} />
+  );
   const livePhoto = (
     <div style={{ display: 'flex', justifyContent: 'center' }}>
       <div style={{ position: 'relative', width: 96, height: 96, flex: 'none' }}>
-        {has && broken !== value ? (
-          <img data-testid="face-live" onError={() => setBroken(value)} src={value ?? ''} alt="Your photo" loading="eager" style={{ display: 'block', width: 96, height: 96, borderRadius: '50%', objectFit: 'cover' }} />
-        ) : (
+        {liveImg(96) || (
           <div data-testid="face-empty" style={{ width: 96, height: 96, borderRadius: '50%', background: 'rgba(136, 136, 136, 0.267)' }} />
         )}
         {has && onRemove && (
@@ -500,6 +507,9 @@ export function FaceUploader({
       </div>
     </div>
   );
+  const newPhoto = out && chosen && <img data-testid="face-preview" src={chosen.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: out.state === 'ready' ? 1 : 0.45 }} />;
+  // A cut-out is see-through: it sits on paper, never on black.
+  const newPhotoBox = <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: out?.cut ? '#fffaf0' : '#0b0b0b' }}>{newPhoto}</div>;
   const offline = !online && <p role="status" data-testid="face-offline" style={alert}>{OFFLINE}</p>;
   const wrongLine = wrong && <p role="alert" data-testid="face-wrong" style={alert}>{wrong} Pick another photo to carry on.</p>;
   const failureLine = failure && (
@@ -510,9 +520,11 @@ export function FaceUploader({
   );
   const offLine = offWhy && <p data-testid="face-use-off" style={quiet}>{offWhy}</p>;
 
+  let step: FaceStep = 'start';
   let content: React.ReactNode;
   let actions: React.ReactNode;
   if (limit) {
+    step = 'tomorrow';
     // Try again tomorrow: the photo was not checked and not saved; the live photo (if any) stays.
     content = (
       <>
@@ -525,14 +537,14 @@ export function FaceUploader({
     );
     actions = <FaceButton key="face-pick" {...look} kind="primary" testId="face-pick" off onClick={() => undefined}>{PICK}</FaceButton>;
   } else if (phase === 'move' && decoded) {
+    step = 'move';
     content = (
       <>
         {offline}
         {/* While the check runs its panel takes the place of the rule and the hint, above the photo. */}
         {checking ? <FaceChecking couple={couple} tone={tone} /> : (
           <>
-            <FaceRule />
-            <p style={quiet}>{MOVE_HINT}</p>
+            {!head && <><FaceRule /><p style={quiet}>{MOVE_HINT}</p></>}
           </>
         )}
         <div
@@ -572,12 +584,14 @@ export function FaceUploader({
     );
     actions = (
       <>
-        <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : 'Next'}</FaceButton>
-        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
+        <FaceButton key="face-next" {...look} kind="primary" testId="face-next" off={locked} onClick={() => void check(couple ? 2 : 1)}>{checking ? <>Checking your photo&hellip;</> : head ? 'Use this photo' : 'Next'}</FaceButton>
+        {/* A page with its own head has the drawn single button; the second one comes back when the photo is turned away. */}
+        {(!head || wrong) && <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>}
       </>
     );
   } else if (phase === 'refused' && refused.refusal) {
     const reason = refused.refusal.verdict;
+    step = 'refused';
     content = (
       <>
         {offline}
@@ -594,6 +608,7 @@ export function FaceUploader({
       </>
     );
   } else if (phase === 'zoom' && zoom) {
+    step = 'zoom';
     // Far but sharp: the photo beside the zoomed square; only the square is sent, only after the tap.
     content = (
       <>
@@ -613,48 +628,50 @@ export function FaceUploader({
       </>
     );
     actions = <FaceButton key="face-move" {...look} kind="second" testId="face-move" off={opening} onClick={moveAgain}>Move the photo</FaceButton>;
-  } else if (phase === 'preview' && out?.cutting) {
+  } else if (phase === 'preview' && out?.state === 'cutting') {
+    step = 'cutting';
     content = (
       <>
         {offline}
-        <div style={{ position: 'relative', width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: '#0b0b0b' }}>
-          <img data-testid="face-preview" src={out.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: 0.45 }} />
-        </div>
+        {!head && newPhotoBox}
         <p role="status" data-testid="face-cutting" style={{ ...note, fontWeight: 700, textAlign: 'center' }}>{CUTTING}</p>
       </>
     );
     actions = (
       <>
         <FaceButton key="face-use" {...look} kind="primary" testId="face-use" off onClick={() => undefined}>Use this photo</FaceButton>
-        <FaceButton key="face-skip" {...look} kind="second" testId="face-skip" onClick={skipCut}>Skip, keep my photo as it is</FaceButton>
-        <FaceButton key="face-another" {...look} kind="second" testId="face-another" onClick={openPicker}>{ANOTHER}</FaceButton>
+        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
       </>
     );
-  } else if (phase === 'preview' && out && chosen) {
-    const tile = (keep: boolean, label: string, url: string) => {
-      const on = out.keep === keep;
-      return (
-        <button type="button" role="radio" aria-checked={on} data-testid={keep ? 'face-keep' : 'face-cut'} disabled={saving} onClick={() => setOut((o) => (o ? { ...o, keep } : o))}
-          style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 6, minWidth: 0, borderRadius: 14, border: `3px solid ${on ? ink : 'transparent'}`, background: 'transparent', color: ink, font: 'inherit', fontSize: 14, fontWeight: on ? 700 : 400, textAlign: 'center', cursor: 'pointer' }}>
-          <img data-testid={on ? 'face-preview' : undefined} src={url} alt="" loading="eager" style={{ display: 'block', width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: 8 }} />
-          <span>{on ? <>&#10003; </> : null}{label}</span>
-        </button>
-      );
-    };
+  } else if (phase === 'preview' && out?.state === 'failed') {
+    step = 'failed';
     content = (
       <>
         {offline}
-        {out.cut ? (
-          <div role="radiogroup" aria-label="Background" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {tile(false, 'Background removed', out.cut.url)}
-            {tile(true, 'Keep original', out.url)}
-          </div>
-        ) : (
-          <div style={{ width: '50%', aspectRatio: '1 / 1', margin: '0 auto', borderRadius: 12, overflow: 'hidden', background: '#0b0b0b' }}>
-            <img data-testid="face-preview" src={out.url} alt="Your new photo" loading="eager" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          </div>
-        )}
-        <p style={{ ...note, border: `1px solid ${line}`, borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>{PREVIEW}</p>
+        {!head && newPhotoBox}
+        {!head && <div role="alert" data-testid="face-cut-failed">
+          <p style={{ ...note, fontWeight: 700 }}>{CUT_FAILED}</p>
+          <p style={note}>{CUT_FAILED_WHY}</p>
+        </div>}
+        {has && <p style={quiet}>{OLD_STAYS}</p>}
+      </>
+    );
+    actions = (
+      <>
+        <FaceButton key="face-cut-again" {...look} kind="primary" testId="face-cut-again" off={locked} onClick={() => startCut(out.blob)}>Try again</FaceButton>
+        <FaceButton key="face-another" {...look} kind="second" testId="face-another" off={locked} onClick={openPicker}>{ANOTHER}</FaceButton>
+        {cutAttempts >= MAX_CUTS && <FaceButton key="face-as-is" {...look} kind="second" testId="face-as-is" off={locked} onClick={() => setOut((o) => (o ? { ...o, state: 'ready' } : o))}>{AS_IS}</FaceButton>}
+        {/* The way out: the page's own Save, Skip and Back wait until this photo is dropped. */}
+        {(has || !required) && <FaceButton key="face-cancel" {...look} kind="second" testId="face-cancel" off={locked} onClick={dropPhoto}>{has ? 'Keep my old photo' : 'Cancel'}</FaceButton>}
+      </>
+    );
+  } else if (phase === 'preview' && out && chosen) {
+    step = 'ready';
+    content = (
+      <>
+        {offline}
+        {!head && newPhotoBox}
+        {!head && <p style={{ ...note, border: `1px solid ${line}`, borderRadius: 12, padding: '10px 12px', textAlign: 'center' }}>{PREVIEW}</p>}
         {failureLine}
         {offLine}
       </>
@@ -674,9 +691,7 @@ export function FaceUploader({
     content = (
       <>
         {offline}
-        {livePhoto}
-        <FaceRule />
-        <FaceExamples />
+        {!head && <>{livePhoto}<FaceRule /><FaceExamples /></>}
         {wrongLine}
       </>
     );
@@ -685,6 +700,7 @@ export function FaceUploader({
 
   const body = (
     <div data-testid="face-uploader" data-stage={stage} aria-live="polite" style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0, textAlign: 'left', fontSize: 15, lineHeight: '21px' }}>
+      {head?.(step, step === 'start' ? liveImg('100%') || null : step === 'ready' ? newPhoto : null)}
       {content}
       <input ref={input} type="file" accept="image/*" hidden aria-label={PICK} data-testid="face-input" onChange={(e) => void onFile(e)} disabled={locked || limit || disabled} />
     </div>

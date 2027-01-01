@@ -33,6 +33,10 @@ test.describe('dancer layout C shell + Me 390x844', () => {
 
   test('three tabs, Me with Settings, no Sign out, no horizontal scroll', async ({ page }) => {
     await open(page, '/app/me');
+    await expect(page.getByTestId('me-card')).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await page.screenshot({ path: `${SHOTS}/me-home.png` });
+    await page.getByRole('button', { name: /^Settings/ }).click();
     await expect(page.getByTestId('me-settings')).toBeVisible();
     await expect(page.locator('[data-testid^="dancer-app-tab-"]')).toHaveCount(3);
     await expect(page.getByText('Sign out')).toHaveCount(0);
@@ -49,7 +53,7 @@ test.describe('dancer layout C shell + Me 390x844', () => {
       expect(b!.height).toBeGreaterThanOrEqual(44);
     }
     await page.getByTestId('me-set-install').click();
-    await expect(page.getByTestId('opt-install-sheet')).toBeVisible();
+    await expect(page.getByText('iPhone or iPad (Safari)')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/me-install-sheet.png` });
   });
 
@@ -62,8 +66,9 @@ test.describe('dancer layout C shell + Me 390x844', () => {
 
   test('organiser + hidden profile shapes', async ({ page }) => {
     await open(page, '/app/me', { other_roles: ['organising'], is_active: false });
-    await expect(page.getByTestId('me-set-switch-organiser')).toContainText('I run events');
     await expect(page.getByTestId('me-public-page-reason')).toBeVisible();
+    await page.getByRole('button', { name: /^Settings/ }).click();
+    await expect(page.getByTestId('me-set-switch-organiser')).toContainText('I run events');
     await page.screenshot({ path: `${SHOTS}/me-organiser-hidden.png`, fullPage: true });
   });
 });

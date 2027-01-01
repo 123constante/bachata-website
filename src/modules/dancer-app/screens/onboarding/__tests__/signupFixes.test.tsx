@@ -2,6 +2,7 @@
 /** P773, P774, P776, P777: the dancer sign-up breakages the teacher way in also walks through. */
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const state = vi.hoisted(() => {
@@ -185,8 +186,8 @@ describe('P777: small breakages', () => {
   // The styles are the site's own grouped list now: nothing to load, so nothing to try again (loaded lists: MoreQuestionsFlow.test).
   it('the styles are there at once, even with the older loaded list empty', () => {
     state.stylesDown = true;
-    render(<QueryClientProvider client={new QueryClient()}><MoreQuestionsFlow missing={[]} extras={['styles']} before={4} onDone={() => {}} onLeave={() => {}} /></QueryClientProvider>);
-    expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(5);
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><MoreQuestionsFlow missing={[]} extras={['styles']} before={4} onDone={() => {}} onLeave={() => {}} /></QueryClientProvider></MemoryRouter>);
+    expect(document.querySelectorAll('.chips .chip').length).toBeGreaterThan(5);
     expect(screen.queryByText(/Loading/)).toBeNull();
   });
 
@@ -197,23 +198,18 @@ describe('P777: small breakages', () => {
 });
 
 describe('P773 and P774: the city step', () => {
-  it('gives a plain way past an unlisted town and says what is coming', async () => {
-    open({ based_city_id: null, avatar_url: null, dance_started_year: null });
-    await screen.findByTestId('onboarding-city', undefined, { timeout: 3000 });
-    expect(screen.getByText('Town not in the list? Pick the nearest city for now. You can change it later.')).toBeTruthy();
-    expect(screen.getByPlaceholderText('Search your city')).toBeTruthy();
-    expect(screen.queryByTestId('poster-city-label')).toBeNull();
-    expect(screen.getByText('Next: a few questions and a photo of your face. Everyone can see your name, city and photo.')).toBeTruthy();
-  });
-  it('teacher and dancer switch on: the clearer city step', async () => {
-    (flags as unknown as Record<string, boolean>).teacherDancer = true;
+  // The cream drawing has one city step for everyone; a town that is not listed is answered by "No match".
+  it.each([true, false])('gives a plain way past an unlisted town (teacher and dancer switch %s)', async (on) => {
+    (flags as unknown as Record<string, boolean>).teacherDancer = on;
     onTestFinished(() => { (flags as unknown as Record<string, boolean>).teacherDancer = false; });
     state.cities = [{ city_id: CITY_LONDON.id, city_name: 'London' }];
     open({ based_city_id: null, avatar_url: null, dance_started_year: null });
     await screen.findByTestId('onboarding-city', undefined, { timeout: 3000 });
-    expect(screen.getByPlaceholderText('Type your city')).toBeTruthy();
-    expect(screen.queryByText(/Town not in the list/)).toBeNull();
-    expect((await screen.findByTestId('poster-city-ask')).parentElement?.textContent).toBe('Can\u2019t find your city? Pick the nearest one for now, or message us on WhatsApp and we add yours.');
-    expect(screen.getByText('Next: a few questions and a photo of your face. Everyone can see your name, city and photo.')).toBeTruthy();
+    expect(await screen.findByText('Big cities. Search above for more.')).toBeTruthy();
+    expect(screen.queryByTestId('poster-city-nomatch')).toBeNull();
+    state.cities = [];
+    fireEvent.change(screen.getByPlaceholderText('Type your city'), { target: { value: 'Smalltown' } });
+    expect((await screen.findByTestId('poster-city-nomatch')).textContent).toBe('Message us on WhatsApp');
+    expect(screen.getByText('No match. Message us and we add your city. Or search for the nearest city for now. You can change it later.')).toBeTruthy();
   });
 });

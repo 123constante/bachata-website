@@ -1,113 +1,57 @@
 /*
- * Gig Poster live fix C: Your photo in the paper poster look. LOOK ONLY.
- * EVERY rule is scoped under .dancer-app[data-look="poster"], so flag OFF changes nothing. Sizes are
- * explicit px. Poster stays LIGHT. The sticky bar sits above the torn strip (--da-tabs-h is 90px in poster).
+ * The dancer photo screen in the cream name-badge look: prototype/dancers-cream (cream.css, PhotoScreen), spec cases
+ * photo-taken and photo-screen-via-come-back-later at 390x844. LOOK ONLY. EVERY rule is scoped under
+ * .dancer-app[data-look="poster"] (cream.css itself styles html, body and p for the whole site, so it is not imported).
+ * Sizes are explicit px.
  */
-.dancer-app[data-look="poster"] .photo-poster { --b-red-text: #b3261e; color: var(--b-ink); }
-.dancer-app[data-look="poster"] .photo-poster h1 {
-  color: var(--b-ink);
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-.dancer-app[data-look="poster"] .photo-poster .photo-poster-card {
-  border: 3px solid var(--b-ink);
-  border-radius: 4px;
-  background: var(--b-stub);
-  box-shadow: 5px 5px 0 var(--b-ink);
-  color: var(--b-ink);
-}
-.dancer-app[data-look="poster"] .photo-poster p,
-.dancer-app[data-look="poster"] .photo-poster label { color: var(--b-ink); }
-.dancer-app[data-look="poster"] .photo-poster [role="alert"] p,
-.dancer-app[data-look="poster"] .photo-poster p[role="alert"] { color: var(--b-red-text); font-weight: 600; }
+.dancer-app[data-look="poster"] .photo-poster { --b-red-text: #b3261e; position: relative; display: flex; flex-direction: column; margin: 0 6px; color: #151311; }
+/* With the tabs: the buttons start at the bottom of the screen, as drawn. */
+.dancer-app[data-look="poster"] .photo-poster:not(.photo-signup) { min-height: calc(100dvh - 190px); }
+.dancer-app[data-look="poster"] .photo-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.dancer-app[data-look="poster"] .photo-back { position: absolute; top: -4px; left: -6px; z-index: 3; display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 2px solid #151311; border-radius: 22px; background: #fffaf0; color: #151311; font-size: 15px; font-weight: 800; text-decoration: none; }
+.dancer-app[data-look="poster"] .photo-count { position: absolute; top: 10px; right: -2px; font-size: 13px; font-weight: 700; line-height: 16px; color: #6b6257; }
 
-/* buttons: primary ink pill, outline ink pill */
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] {
-  background: var(--b-bg);
-  padding-bottom: 12px;
-}
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *,
-.dancer-app[data-look="poster"] .photo-poster [role="alert"] button {
-  min-height: 48px;
-  border: 2px solid var(--b-ink);
-  border-radius: 24px;
-  background: transparent;
-  color: var(--b-ink);
-  font-weight: 800;
-  opacity: 1;
-}
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :first-child {
-  background: var(--b-ink);
-  color: var(--b-stub);
-}
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :first-child:disabled {
-  background: var(--b-mute);
-  border-color: var(--b-mute);
-  color: var(--b-stub);
-}
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > :disabled { color: var(--b-mute); border-color: var(--b-mute); }
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > a[data-testid="photo-back"],
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > button:not(:first-child) { background: transparent; color: var(--b-ink); }
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-within,
-.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] > *:focus-visible { outline: 3px solid var(--b-red); outline-offset: 2px; }
+/* the badge */
+.dancer-app[data-look="poster"] .photo-strap { width: 14px; height: 52px; margin: -12px auto 0; background: #e23a24; }
+.dancer-app[data-look="poster"] .photo-clip { position: relative; z-index: 1; width: 28px; height: 12px; margin: 0 auto -6px; border-radius: 4px; background: #151311; }
+.dancer-app[data-look="poster"] .photo-poster-card { padding: 18px 12px 14px; border: 2px solid #151311; border-radius: 18px; background: #fffaf0; text-align: center; }
+.dancer-app[data-look="poster"] .photo-face { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 128px; height: 128px; margin: 0 auto 10px; border: 4px solid #e23a24; border-radius: 50%; background: #fffaf0; overflow: hidden; }
+.dancer-app[data-look="poster"] .photo-face-empty { padding: 14px 22px 0; border: 3px dashed #e23a24; background: #f2eadb; }
+.dancer-app[data-look="poster"] .photo-name { font-size: 24px; font-weight: 800; line-height: 1.05; overflow-wrap: anywhere; }
+.dancer-app[data-look="poster"] .photo-role { margin: 3px 0 0; font-size: 13px; font-weight: 700; line-height: 16px; }
+.dancer-app[data-look="poster"] .photo-head-plain { padding-top: 42px; }
+.dancer-app[data-look="poster"] .photo-poster h1:not(.sr-only) { margin: 14px 0 0; color: #151311; font-size: 26px; font-weight: 800; line-height: 1.05; letter-spacing: normal; }
+.dancer-app[data-look="poster"] .photo-sub { margin: 8px 0 2px; font-size: 15px; font-weight: 500; line-height: 1.3; }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="face-cutting"] { padding: 6px 0; font-size: 17px !important; font-weight: 800 !important; }
 
-/* Face rule line: spec 14px/19.6px. The shared FaceRule sets 15px/21px inline, so !important is needed. */
-.dancer-app[data-look="poster"] .photo-poster [data-testid="face-rule"] { font-size: 14px !important; line-height: 19.6px !important; }
+/* errors: one look */
+.dancer-app[data-look="poster"] .photo-note, .dancer-app[data-look="poster"] .photo-poster [data-testid="face-failure"], .dancer-app[data-look="poster"] .photo-poster [data-testid="face-wrong"], .dancer-app[data-look="poster"] .photo-poster [data-testid="face-offline"] { margin: 10px 0 0 !important; padding: 10px 12px; border: 2px solid #e23a24; border-radius: 14px; background: #fffaf0; color: var(--b-red-text); font-size: 14px; font-weight: 700; }
+.dancer-app[data-look="poster"] .photo-note button { min-height: 44px; padding: 0 18px; border: 2px solid #151311; border-radius: 22px; background: transparent; color: #151311; font-size: 15px; font-weight: 800; }
 
-/*
- * Sign-up poster look (flags.dancerSignupPoster, return starts with /app/welcome). LOOK ONLY. Spec cases Photo-compulsory,
- * Photo-added, Crop-photo, Photo-refused, Photo-not-saved, Camera-off at 390x844. Every rule sits under .photo-signup.
- */
-.dancer-app[data-look="poster"] .photo-signup { padding: 0 0 80px 0; margin: 0 6px; }
-.dancer-app[data-look="poster"] .photo-signup-top { display: flex; align-items: center; gap: 10px; height: 44px; }
-.dancer-app[data-look="poster"] .photo-signup-back {
-  display: flex; align-items: center; justify-content: center;
-  width: 44px; height: 44px; flex: none;
-  border: 2px solid #151311; border-radius: 999px; background: #fffaf0; box-shadow: 3px 3px 0 #151311;
-  color: var(--b-ink); text-decoration: none;
-}
-.dancer-app[data-look="poster"] .photo-signup-back svg { width: 22px; height: 22px; }
-.dancer-app[data-look="poster"] .photo-signup-back:focus-visible { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
-.dancer-app[data-look="poster"] .photo-signup-n { font-size: 13px; color: var(--b-mute); }
-.dancer-app[data-look="poster"] .photo-signup h1 { margin: 18px 0 8px; font-size: 30px; line-height: 33px; font-weight: 800; letter-spacing: normal; }
-.dancer-app[data-look="poster"] .photo-signup .photo-signup-lead { margin: 0; font-size: 16px; color: var(--b-mute); }
-.dancer-app[data-look="poster"] .photo-signup [role="alert"] p { color: var(--b-red-text); }
+/* the buttons, pinned to the bottom: Move the photo and Choose another photo share a row */
+.dancer-app[data-look="poster"] .photo-poster [data-sticky-actions], .dancer-app[data-look="poster"] .photo-signup-foot { position: sticky; z-index: 30; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: auto; padding: 16px 0 10px; background: var(--b-bg); }
+.dancer-app[data-look="poster"] .photo-signup-foot { bottom: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="photo-actions"] > * { grid-column: 1 / -1; }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="face-move"]:has(+ [data-testid="face-another"]), .dancer-app[data-look="poster"] .photo-poster [data-testid="face-move"] + [data-testid="face-another"] { grid-column: auto; }
+.dancer-app[data-look="poster"] .photo-btn { width: 100%; min-height: 57px; box-sizing: border-box; padding: 12px 10px; border: 2px solid transparent; border-radius: 26px; background: transparent; color: #151311; font-family: inherit; font-size: 17px; font-weight: 800; line-height: 1.2; text-align: center; }
+.dancer-app[data-look="poster"] .photo-btn-red { background: #e23a24; color: #ffffff; }
+.dancer-app[data-look="poster"] .photo-btn-line { min-height: 48px; padding: 8px; border-color: #151311; font-size: 15px; }
+.dancer-app[data-look="poster"] .photo-btn:disabled { border-color: transparent; background: #e0d4bd; color: #6b6257; opacity: 1 !important; }
+.dancer-app[data-look="poster"] .photo-poster [data-testid="face-as-is"], .dancer-app[data-look="poster"] .photo-poster [data-testid="face-cancel"] { min-height: 44px; padding: 4px 0; border: 0; background: transparent; font-size: 14px; font-weight: 700; text-decoration: underline; }
+.dancer-app[data-look="poster"] .photo-why { text-align: center; color: #6b6257; font-size: 13px; font-weight: 500; line-height: 17px; }
+.dancer-app[data-look="poster"] .photo-back:focus-visible, .dancer-app[data-look="poster"] .photo-btn:focus-visible { outline: 3px solid #151311; outline-offset: 2px; }
 
-/* No dotted paper on the sign-up photo screens (the spec page is plain). Only while .photo-signup is on the page. */
-.dancer-app[data-look="poster"]:has(.photo-signup),
-.dancer-app[data-look="poster"]:has(.photo-signup) .da-header { background-image: none; }
+/* No dotted paper behind the cream screen. Only while it is on the page. */
+.dancer-app[data-look="poster"]:has(.photo-poster),
+.dancer-app[data-look="poster"]:has(.photo-poster) .da-header { background-image: none; }
 
-/* buttons: outline "o" 56px / filled "go" 54px pill */
-.dancer-app[data-look="poster"] .photo-signup-o {
-  display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-  height: 56px; min-height: 56px; border: 2px solid var(--b-ink); border-radius: 14px;
-  background: #fffaf0; color: var(--b-ink); font-size: 17px; font-weight: 600; box-shadow: 3px 3px 0 var(--b-ink);
-}
-.dancer-app[data-look="poster"] .photo-signup-foot {
-  display: grid; gap: 6px; position: sticky; bottom: 0; z-index: 30;
-  background: var(--b-bg); padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
-}
-.dancer-app[data-look="poster"] .photo-signup-go {
-  height: 54px; min-height: 54px; border: 2px solid var(--b-ink); border-radius: 999px;
-  background: #e23a24; color: #ffffff; font-size: 17px; font-weight: 800; box-shadow: 3px 3px 0 var(--b-ink);
-}
-.dancer-app[data-look="poster"] .photo-signup-go:disabled {
-  background: #d8d0c1; border-color: #b9b0a0; color: var(--b-mute); box-shadow: none;
-}
-.dancer-app[data-look="poster"] .photo-signup-why { font-size: 13px; color: var(--b-mute); min-height: 18px; }
-
-/* The outline buttons are drawn at weight 600; the live poster font link has no 600, so they use the variable face. */
-.dancer-app[data-look="poster"] .photo-signup .photo-signup-o { font-family: "Bricolage Poster", "Bricolage Grotesque", system-ui, sans-serif; }
-/* 320 wide: the four example pictures share the card's width and their captions wrap, so "Not a drawing" is not cut off. */
-@media (max-width: 359px) {
-  .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] { gap: 4px !important; }
-  .dancer-app[data-look="poster"] .photo-poster [data-testid="face-examples"] > * { flex: 1 1 0; min-width: 0; white-space: normal !important; }
-}
-/* Short phones (320x568): four buttons and the reason a save failed all fit, so the words are never behind the buttons. */
+/* Short phones (320x568): everything fits, so the words are never behind the buttons. */
 @media (max-height: 600px) {
-  .dancer-app[data-look="poster"] .photo-signup h1 { margin-top: 6px; }
-  .dancer-app[data-look="poster"] .photo-signup-foot { gap: 8px !important; }
-  .dancer-app[data-look="poster"] .photo-signup-o { height: 44px; min-height: 44px; }
-  .dancer-app[data-look="poster"] .photo-signup-go { height: 48px; min-height: 48px; }
+  .dancer-app[data-look="poster"] .photo-face { width: 88px; height: 88px; }
+  .dancer-app[data-look="poster"] .photo-poster-card { padding: 10px 12px; }
+  .dancer-app[data-look="poster"] .photo-btn { min-height: 46px; padding: 6px 8px; }
+  .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions], .dancer-app[data-look="poster"] .photo-signup-foot { gap: 8px; padding-top: 8px; }
+  /* With the tabs there is no room to pin: the buttons follow the words, and the main one is scrolled clear of the tabs. */
+  .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] { position: static; }
+  .dancer-app[data-look="poster"] .photo-poster [data-sticky-actions] .photo-btn { scroll-margin-bottom: 110px; }
 }
