@@ -94,7 +94,7 @@ const REVIEW = {
   }],
   '3 classes follow the chosen days and times': ['dates-two-times', async ({ tap, on, has }) => {
     await tap('Save'); await on('check'); await tap(/^Classes/); await on('many');
-    await has('Class 2 \u00b7 Thu 14 Jan'); await has('21:00 to 22:00'); await has('Class 3 \u00b7 Tue 19 Jan');
+    await has('Class 2 \u00b7 Thu 14 Jan'); await has('9:00pm to 10:00pm'); await has('Class 3 \u00b7 Tue 19 Jan');
     await tap('Every 2 weeks'); await has('Class 3 \u00b7 Tue 26 Jan'); await tap('Every 4 weeks'); await has('Class 3 \u00b7 Tue 9 Feb');
   }],
   '4 bad answers do not count': ['check-bad-answers', async ({ page }) => {
@@ -107,7 +107,7 @@ const REVIEW = {
   '5 no dancer profile first': ['page-name-signed', async ({ no }) => { await no('dancer profile'); }],
   '6 one class: day, times, put it back, put the week back': ['one-class-sheet', async ({ tap, page, has, no }) => {
     await page.getByLabel('This class day').fill('2027-01-27'); await page.getByLabel('This class starts').fill('18:00'); await tap('Save this class');
-    await has('Wed 27 Jan'); await has('Changed: 18:00 to 20:30');
+    await has('Wed 27 Jan'); await has('Changed: 6:00pm to 8:30pm');
     await tap(/Class 3 /); await tap('Put it back'); await no('Changed:'); await has('Class 3 \u00b7 Tue 26 Jan');
     await page.getByRole('button', { name: 'Skip this week' }).first().click(); await has('No classes this week.'); await has('Class 6 \u00b7 Tue 23 Feb');
     await tap('Put back'); await no('No classes this week.');
@@ -121,7 +121,7 @@ const REVIEW = {
   '9 untick a line, put it back, try another': ['check-link-gaps', async ({ tap, on, has, no }) => {
     await tap('Leave out Name'); await has('left out'); await tap('Put Name back'); await no('left out'); await tap('Try another link'); await on('start');
   }],
-  '9 only the end time missing': ['check-one', async ({ has, no }) => { await has('Tue 19:30'); await has('Add the end time'); await no('Add days and times'); }],
+  '9 only the end time missing': ['check-one', async ({ has, no }) => { await has('Tuesdays 7:30pm'); await has('Add the end time'); await no('Add days and times'); }],
   '10 signed in: the way to Not finished yet': ['type-signed-draft', async ({ tap, on }) => { await tap(/Not finished yet/); await on('drafts'); }],
   '10 one page goes straight on': ['code-one-page', async ({ tap, on, page }) => { await page.getByLabel('6 numbers').fill('123456'); await tap('Next'); await on('live'); }],
   '10 two pages pick': ['code-two-pages', async ({ tap, on, page }) => { await page.getByLabel('6 numbers').fill('123456'); await tap('Next'); await on('pick'); }],
@@ -177,7 +177,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
     await on('match'); await tap('Use another name');
     await on('page'); await fill('Your name or school name', 'Maria Silva'); await tap('Next');
     await on('pic'); await tap('+ Add your photo'); await tap('Publish my course');
-    await on('live'); await tap('See page');
+    await on('live'); await tap('See the page');
     await on('seepage'); await tap('Back');
     await on('live'); await tap('Edit');
     await on('edit'); await tap('Done');

@@ -505,7 +505,7 @@ export default function CoursePage() {
       venues: list, people: [], drafts, link: link.replace(/^https?:\/\//, ''),
       pages: (state.data?.list ?? []).map((x) => ({ id: x.id, name: x.name, kind: x.live ? 'Organiser page' : 'Organiser page \u00b7 blocked' })),
     },
-    said: leftOver || told?.words || said, again: leftOver ? 'finish' : told?.again, soloTeach: true, meName: ME, pagePhotoUrl: photos.page?.url,
+    said: leftOver || told?.words || said, again: leftOver ? 'finish' : told?.again, soloTeach: true, meName: ME, pagePhotoUrl: photos.page?.url, pageName: pageOf?.name,
     near: nearOne, photoUrl: onLive ? live.cover || undefined : d.photoFrom ? photos[d.photoFrom]?.url : undefined, flyerUrl: photos.flyer?.url, kept: !isEmpty(d),
     notKept: kept ? (photoKept ? '' : PHOTO_FULL) : PHONE_FULL, problem,
     consent: <ConsentLine lead="By going on you agree to our" />,

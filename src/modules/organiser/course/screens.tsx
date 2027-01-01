@@ -38,7 +38,7 @@ export interface P {
   /** What the last try to publish or save said, on the screen it belongs to; `again` = it can be tried from there. */
   said?: string; again?: string;
   /** The live course's own picture, the page photo, and what "I teach it" is called on this phone. */
-  pagePhotoUrl?: string; meName?: string;
+  pagePhotoUrl?: string; meName?: string; pageName?: string;
   /** Only "I teach it" can be set here: another teacher is added in Edit. */
   soloTeach?: boolean;
   /** The real email code step; without it the drawn one shows. */
@@ -565,7 +565,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
       <Lnk act="home" send={p.send}>&lsaquo; Home</Lnk>
       {waiting(p) ? <State p={p} layout="hero" /> : <>
         <div className="ce-cheer"><span aria-hidden="true">&#127881;</span><T>Your course is live</T></div>
-        <CourseCard a={p.a} full url={p.photoUrl} page={p.lists.pages.find((x) => (x.id ?? x.name) === p.a.page)?.name ?? p.a.pname} />
+        <CourseCard a={p.a} full url={p.photoUrl} page={p.pageName ?? p.lists.pages.find((x) => (x.id ?? x.name) === p.a.page)?.name ?? p.a.pname} />
         <Btn act="sheet" v="share" send={p.send}>Share it</Btn>
         <div className="ce-links"><Lnk act="go" v="seepage" send={p.send}>See the page</Lnk><Lnk act="go" v="edit" send={p.send}>Edit</Lnk><Lnk act="go" v="events" send={p.send}>My events</Lnk></div>
         <H>Two quick extras</H>
