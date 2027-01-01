@@ -199,21 +199,21 @@ describe('the whole journey of a new person', () => {
     await heading('Looking for a dance partner?'); noSkip(); counter(/7 of 9/); pick('poster-partner-yes'); tap('Continue');
     await heading('What is your WhatsApp?'); noSkip(); counter(/8 of 9/);
     expect(finishSaves()[1]).toEqual({ looking_for_partner: true });
-    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '07700 900123' } }); tap('Continue');
+    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '020 7946 0000' } }); tap('Continue');
     await screen.findByText('Type the number with its country code, like +44 7700 900123.');
-    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '+44 7700 900123' } });
+    fireEvent.change(screen.getByPlaceholderText('+44 7700 900123'), { target: { value: '07700 900123' } });
     type('Instagram name (optional)', '@carlos.m'); tap('Continue');
     await heading('What do you teach?'); noSkip(); counter(/9 of 9/); tick('Salsa'); tap('Next');
     await heading('How long have you taught?'); counter(/Extra 1 of 3/);
     expect(lessons()).toEqual([{ teaching_styles: ['Salsa'] }]);
     // The public switch of the dancer page is never written.
-    expect(finishSaves()[2]).toEqual({ whatsapp: '+44 7700 900123', instagram: 'carlos.m' });
+    expect(finishSaves()[2]).toEqual({ whatsapp: '+447700900123', instagram: 'carlos.m' });
     type('Years teaching', '4'); tap('Continue');
     await heading('Private lessons?'); counter(/Extra 2 of 3/); pick('private-yes'); tap('Continue');
     await heading('Who and where?'); counter(/Extra 2 of 3/); tick('Couple'); tick('Your home'); tap('Lead'); tap('Continue');
     await heading('Area and price'); type('Area you cover', 'Leeds'); tap('5'); type('From, in pounds an hour (optional)', '60'); tap('Continue');
     await heading('How do students ask?'); pick('ask-whatsapp');
-    expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+44 7700 900123'); tap('Continue');
+    expect(screen.getByTestId('ask-whatsapp-value').textContent).toBe('+447700900123'); tap('Continue');
     await heading('Your ideal partner'); counter(/Extra 3 of 3/); pick('partner-pill-Classes'); tap('Continue');
     await heading('Your page is live');
     expect(lessons().slice(1)).toEqual([

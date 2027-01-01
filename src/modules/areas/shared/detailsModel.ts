@@ -1,6 +1,6 @@
 // The teacher and DJ details form, worked out from two stores: the dancer profile (photo, city, bio, links, WhatsApp)
 // and the role details. Pure: no reads, no React. One form, one Save; each store is sent only what changed in it.
-import { normalizeLocalDigits, stripPhonePunct } from '@/lib/phoneRules';
+import { stripPhonePunct, withUkCode } from '@/lib/phoneRules';
 import { buildAboutDelta, buildPhotoCityDelta, type AboutForm, type FinishPerson } from '../teacher/finish/finishModel';
 import { SECTIONS, type Section, type Role } from './look/words';
 import { charLength, diffPatch, toDraft, withPendingDraft, type Details, type Draft, type DraftValue } from './roleModel';
@@ -43,12 +43,6 @@ const FORM_KEYS: Record<string, readonly string[]> = {
   whatsapp: ['whatsapp'],
   show_whatsapp_publicly: ['whatsapp'],
   hide_surname_publicly: ['hide_surname'],
-};
-
-/** A clear UK mobile typed the home way (07700 900124) with its country code. Anything else stays as typed. */
-const withUkCode = (typed: string): string => {
-  const digits = stripPhonePunct(typed);
-  return /^07\d{9}$/.test(digits) ? `+44${normalizeLocalDigits('GB', digits)}` : typed;
 };
 
 /** The number to send. The stored number typed the home way is that same number, not a change. */

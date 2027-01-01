@@ -3,6 +3,7 @@
 import { AREA_MAX, areaProblem, lessonFields, lessonsAnswer, savedContacts } from './journeyState';
 import type { JourneyAnswers } from './draft';
 import { ASK_WAYS, askHref } from './privateAsk';
+import { withUkCode } from '@/lib/phoneRules';
 import { Problem, flip, type Fault } from './questionsParts';
 import { PrivateArea, PrivateAsk, PrivateKinds, PrivateYesNo } from './views/PrivateLessons';
 
@@ -43,7 +44,7 @@ export function LessonStep({ step, j, details, contacts, n, busy, fault, onChang
   const values = j.ways ?? { whatsapp: contacts.whatsapp ?? '', instagram: contacts.instagram ?? '' };
   const onNext = () => {
     const typed = way && (saved[way] || values[way]);
-    if (!way || !typed || !askHref(way, typed)) return onRefuse(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.');
+    if (!way || !typed || !askHref(way, way === 'whatsapp' ? withUkCode(typed) : typed)) return onRefuse(ASK_WAYS.find((a) => a.way === way)?.bad ?? 'Pick one way.');
     onSave();
   };
   return <PrivateAsk {...shell} extra={<Problem fault={fault} busy={busy} again={onNext} />} way={way} saved={saved} values={values} onWay={(w) => onChange({ way: w })} onValue={(w, v) => onChange({ ways: { ...values, [w]: v } })} onNext={onNext} />;

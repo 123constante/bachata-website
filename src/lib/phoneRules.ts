@@ -91,6 +91,12 @@ export function normalizePhoneE164(raw: string | null | undefined): E164Result {
   return isValidE164(t) ? { ok: true, value: t } : { ok: false, code: INVALID_PHONE };
 }
 
+/** A clear UK mobile typed the home way (07700 900124) with its country code. Anything else stays as typed. */
+export function withUkCode(typed: string): string {
+  const digits = stripPhonePunct(typed);
+  return /^07\d{9}$/.test(digits) ? `+44${digits.slice(1)}` : typed;
+}
+
 /** Strip exactly one leading trunk zero where the country uses one. */
 export function normalizeLocalDigits(isoCode: string, digits: string): string {
   const rule = PHONE_RULES[isoCode];

@@ -57,6 +57,12 @@ it('after a save, old saved words stay beside the new ticks, as the server keeps
 });
 
 describe('the contact behind the ask button', () => {
+  it.each<[string, string]>([
+    ['07700 900123', '+447700900123'],
+    ['020 7946 0000', '020 7946 0000'],
+  ])('a typed %s is sent as %s', (typed, want) => {
+    expect(contactToSave({ way: 'whatsapp', ways: { whatsapp: typed, instagram: '' } }, {}, { whatsapp: null, instagram: null })).toEqual({ whatsapp: want });
+  });
   const mine = { whatsapp: '+44 7700 900123', instagram: null };
   it('a saved one that opens is reused: nothing but the choice is stored', () => {
     expect(contactToSave({ way: 'whatsapp' }, {}, mine)).toBeNull();

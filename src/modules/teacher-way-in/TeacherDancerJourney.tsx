@@ -35,6 +35,7 @@ import { afterSave, contactToSave } from './lessonSave';
 import { TEACH_PATH, teachYouHref, teacherPageKey } from './paths';
 import { askedExtras, keepStyles, keptStyles, markExtra } from './phoneMemory';
 import { ASK_WAYS, askHref } from './privateAsk';
+import { withUkCode } from '@/lib/phoneRules';
 import { YEARS_PROBLEM, nameDelta, parseTeachYears, savedYears } from './questionsState';
 import { Loading, NoAnswer, Problem, faultOf, flip, type Entry, type Fault } from './questionsParts';
 import { readMissingV3, saveTeacherLessons } from './teacherDancerApi';
@@ -268,7 +269,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     }
     if (step === 'psheet') await saveDancer(partnerDelta(partnerNow()));
     if (step === 'wa') {
-      const whatsapp = (a.wa ?? mine.whatsapp ?? '').trim();
+      const whatsapp = withUkCode((a.wa ?? mine.whatsapp ?? '').trim());
       const instagram = a.insta === undefined ? bare(mine.instagram) : bare(a.insta);
       await saveFinish({ ...(whatsapp && whatsapp !== mine.whatsapp ? { whatsapp } : {}), ...(instagram && instagram !== bare(mine.instagram) ? { instagram } : {}) });
       if (!instagram && mine.instagram) await saveDancer({ instagram: null });
@@ -456,7 +457,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       const wa = j.wa ?? profile.whatsapp ?? '';
       const insta = j.insta ?? profile.instagram ?? '';
       const onNext = () => {
-        if (!askHref('whatsapp', wa)) return refuse(ASK_WAYS[0].bad);
+        if (!askHref('whatsapp', withUkCode(wa))) return refuse(ASK_WAYS[0].bad);
         // A name saved before is not judged again; a typed one is.
         if (j.insta !== undefined && insta.trim() && !askHref('instagram', insta)) return refuse(ASK_WAYS[1].bad);
         go();
