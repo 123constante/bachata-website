@@ -175,9 +175,10 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   // A lost connection reads as the drawn line; a refusal keeps its own words and "Continue".
   const plain = error !== null && error !== finishSaveError(null);
   const save = { busy: saving, error: error && !plain ? toDancerError(null).message : error, plain };
-  const frame = { card: creamCard(profile), count: `${before + idx + 1} of ${before + musts.length}`, onBack: back };
-  const step = (why: string, onNext: () => void = () => void next()): ReturnType<typeof creamStep> => (
-    { card: frame.card, count: frame.count, onBack: back, onNext, why: saving ? 'Saving\u2026' : why, error: Boolean(save.error && !plain) });
+  const card = creamCard(profile);
+  const count = `${before + idx + 1} of ${before + musts.length}`;
+  const step = (why: string): ReturnType<typeof creamStep> => (
+    { card, count, onBack: back, onNext: () => void next(), why: saving ? 'Saving\u2026' : why, error: Boolean(save.error && !plain) });
   const reason = picked.length ? '' : key === 'nationality' ? 'Pick a country to continue.' : 'Pick one to continue.';
   const note = <SaveNote {...save} />;
 
@@ -229,7 +230,7 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   if (key === 'partner') {
     return (
       <CreamPage key={key} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': WORDS.partner.title }, '.rows .chip:first-child': { 'data-testid': 'poster-partner-yes' }, '.rows .chip:last-child': { 'data-testid': 'poster-partner-no' } }}>
-        <PartnerScreen step={step(reason, () => (picked[0] === 'yes' ? setIdeal(true) : void next()))} picked={picked[0] ?? ''} onPick={pick} />
+        <PartnerScreen step={{ ...step(reason), onNext: () => (picked[0] === 'yes' ? setIdeal(true) : void next()) }} picked={picked[0] ?? ''} onPick={pick} />
       </CreamPage>
     );
   }
