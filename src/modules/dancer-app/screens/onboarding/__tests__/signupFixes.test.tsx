@@ -2,6 +2,7 @@
 /** P773, P774, P776, P777: the dancer sign-up breakages the teacher way in also walks through. */
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const state = vi.hoisted(() => {
@@ -185,8 +186,8 @@ describe('P777: small breakages', () => {
   // The styles are the site's own grouped list now: nothing to load, so nothing to try again (loaded lists: MoreQuestionsFlow.test).
   it('the styles are there at once, even with the older loaded list empty', () => {
     state.stylesDown = true;
-    render(<QueryClientProvider client={new QueryClient()}><MoreQuestionsFlow missing={[]} extras={['styles']} before={4} onDone={() => {}} onLeave={() => {}} /></QueryClientProvider>);
-    expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(5);
+    render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><MoreQuestionsFlow missing={[]} extras={['styles']} before={4} onDone={() => {}} onLeave={() => {}} /></QueryClientProvider></MemoryRouter>);
+    expect(document.querySelectorAll('.chips .chip').length).toBeGreaterThan(5);
     expect(screen.queryByText(/Loading/)).toBeNull();
   });
 

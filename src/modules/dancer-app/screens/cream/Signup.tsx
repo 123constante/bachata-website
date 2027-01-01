@@ -188,7 +188,7 @@ export const ExtraScreen = ({ extra, card, count, text, onText, options, picked,
   onBack: () => void; onSkip: () => void; onNext: () => void;
 }) => {
   const listed = extra.kind === 'chips' || extra.kind === 'search';
-  const full = listed ? picked.map((id) => options.find((o) => o.id === id)?.name ?? id).join(' · ') : extra.kind === 'adds' ? added.join(' · ') : text;
+  const full = listed ? picked.map((id) => options.find((o) => o.id === id)?.name ?? id).join(' \u00b7 ') : extra.kind === 'adds' ? added.join(' \u00b7 ') : text;
   const has = listed ? picked.length > 0 : extra.kind === 'adds' ? added.length > 0 || !!text.trim() : !!text.trim();
   return (
     <Frame onBack={onBack} count={count} error={error} foot={<>{problem ? <p className="err">{problem}</p> : null}<div className="two"><Btn cls="line" onClick={onSkip}>Skip</Btn><Btn off={!has} onClick={onNext}>{error ? 'Try again' : 'Next'}</Btn></div></>}>

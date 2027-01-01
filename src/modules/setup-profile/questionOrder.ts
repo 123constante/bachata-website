@@ -74,3 +74,29 @@ export const pageComesFirst = (target: string | null | undefined): boolean => {
 /** /app/welcome asks only what is missing: opened from a button, at sign-in, or by a member past sign-up (/finish-profile sends them here). */
 export const asksWhatIsMissing = (ask: string | null, createdAt: string | undefined): boolean =>
   ask === '1' || ask === 'signin' || accountAge(createdAt) === 'older';
+
+/**
+ * "You're in" comes after the musts and before the questions that can be skipped. What was pressed there, kept in this tab
+ * per account: a reload opens the next question, not "You're in" again, and the end of the set-up does what was pressed.
+ * The key starts with the answer drafts' prefix, which sign-out clears.
+ */
+export type YoureInTap = 'seen' | 'organiser';
+const tapKey = (userId: string) => `da-poster-draft:youre-in:${userId}`;
+export const readYoureInTap = (userId: string | null | undefined): YoureInTap | null => {
+  if (!userId) return null;
+  try {
+    const v = sessionStorage.getItem(tapKey(userId));
+    return v === 'seen' || v === 'organiser' ? v : null;
+  } catch {
+    return null;
+  }
+};
+export const writeYoureInTap = (userId: string | null | undefined, tap: YoureInTap | null): void => {
+  if (!userId) return;
+  try {
+    if (tap) sessionStorage.setItem(tapKey(userId), tap);
+    else sessionStorage.removeItem(tapKey(userId));
+  } catch {
+    /* storage blocked: "You're in" shows once more at the end */
+  }
+};

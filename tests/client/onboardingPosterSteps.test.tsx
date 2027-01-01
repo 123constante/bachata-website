@@ -209,7 +209,7 @@ describe('finished screen', () => {
     fireEvent.click(go());
     await screen.findByTestId('youre-in');
     expect(screen.getByRole('heading').textContent).toBe('You\u2019re in! \u{1F389}');
-    expect(screen.getByText('Welcome to the bachata scene.')).toBeTruthy();
+    expect(screen.getByText('Welcome to the Bachata Community.')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(screen.queryByTestId('poster-step')).toBeNull();
     await act(async () => {

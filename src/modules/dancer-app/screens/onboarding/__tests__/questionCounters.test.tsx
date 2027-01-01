@@ -49,6 +49,8 @@ const toBioQuestion = async () => {
   await answerLead();
   await screen.findByTestId('onboarding-photo');
   fireEvent.click(screen.getByTestId('onboarding-continue'));
+  await screen.findByTestId('youre-in');
+  fireEvent.click(screen.getByRole('button', { name: 'Add more' }));
   await screen.findByText('Say a little about you');
 };
 
@@ -93,7 +95,7 @@ describe('sign-up question counter', () => {
     await toBioQuestion();
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     await waitFor(() => expect(count('q_bio:skipped')).toBe(1));
-    await screen.findByTestId('youre-in');
+    await waitFor(() => expect(screen.queryByText('Say a little about you')).toBeNull());
     expect(count('q_bio:ok')).toBe(0);
     expect(count('q_bio:shown')).toBe(1);
     expect(count('v3_photo:ok')).toBe(1);
@@ -101,7 +103,7 @@ describe('sign-up question counter', () => {
 
   it('an empty bio cannot be sent as an answer: only a skip is counted', async () => {
     await toBioQuestion();
-    expect((screen.getByRole('button', { name: 'Continue' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Skip the rest' }));
     await waitFor(() => expect(count('q_bio:skipped')).toBe(1));
     await settle();
