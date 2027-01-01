@@ -192,6 +192,12 @@ function Stage() {
   const Screen = SCREENS[v.s];
   return (
     <>
+      {/* Drawing only: jump to the other kinds of course. */}
+      <div data-demo="" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 8, background: '#222' }}>
+        {[['fix-gaps', 'Flyer, signed out'], ['fix-next', 'All filled'], ['fix-publish', 'Has one page'], ['fix-pages', 'Has two pages'], ['fix-past', 'Date over'], ['fix-long', 'Long name'], ['fix-name', 'Name box'], ['fix-price', 'Price box']].map(([k, w]) => (
+          <button key={k} type="button" data-demo={k} onClick={() => { location.hash = k; }} style={{ fontSize: 12, color: '#fff', border: '1px solid #888', borderRadius: 6, padding: '6px 8px' }}>{w}</button>
+        ))}
+      </div>
       <Screen {...p} />
       {v.sheet && <Sheet p={p} />}
     </>
