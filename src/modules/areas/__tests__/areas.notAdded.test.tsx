@@ -94,16 +94,19 @@ describe.each(['teacher', 'dj'] as const)('%s', (role) => {
     serve(role, s);
     await settled(mount(<Area />));
     if (s.added) {
-      expect(await screen.findByTestId('measure')).toBeTruthy();
-      expect(screen.getByTestId('edit')).toBeTruthy();
+      expect(await screen.findByTestId('main')).toBeTruthy();
       expect(screen.queryByTestId('not-added')).toBeNull();
     } else {
       // The same words Your areas shows and one action to add it; no count, no Edit.
-      expect(within(await screen.findByTestId('not-added')).getByText(words)).toBeTruthy();
+      const card = await screen.findByTestId('not-added');
+      // As drawn: "You said no" / "Not added", or "You have no ... area yet" with Skip for now.
+      if (words === 'You said no') expect(within(card).getByText(words)).toBeTruthy();
+      else expect(card.textContent).toContain(`You have no ${role === 'dj' ? 'DJ' : 'teacher'} area yet`);
       expect(screen.queryByTestId('measure')).toBeNull();
       expect(screen.queryByRole('progressbar')).toBeNull();
       expect(screen.queryByTestId('edit')).toBeNull();
-      expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([role === 'dj' ? 'Add my DJ area' : 'Add my teacher area']);
+      const add = role === 'dj' ? 'Add my DJ area' : 'Add my teacher area';
+      expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual(words === 'You said no' ? [add] : [add, 'Skip for now']);
       expect(screen.queryByText(/details added|of \d+/i)).toBeNull();
     }
     cleanup();

@@ -649,8 +649,8 @@ describe('after a save, and after leaving', () => {
     press();
     await waitFor(() => expect(screen.getByTestId('measure').textContent).toContain('page live'));
     fireEvent.click(screen.getByTestId('back'));
-    expect(within(await screen.findByTestId('page-card')).getByText('Live')).toBeTruthy();
-    expect(screen.getByTestId('measure').textContent).toBe('5 of 7 details added');
+    expect(await screen.findByText('Your page is live')).toBeTruthy();
+    expect(screen.getByTestId('measure').textContent).toBe('2 left');
     await waitFor(() => expect(progressReads()).toBeGreaterThan(before));
   });
   it('a read that left before the save and answers after it never puts the old answers back', async () => {

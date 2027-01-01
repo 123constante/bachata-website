@@ -1,8 +1,10 @@
-// Teacher home (/account/t) and DJ home (/account/dj): shows only what it is given.
-// One job: tell people where you are on next. One orange button, picked by `main`.
-import { ArrowUpRight, ChevronRight, GraduationCap, Headphones, Plus, Share2 } from 'lucide-react';
-import { Face, Go, Quiet, Ring, Skeleton, StateCard, Tag, BLOCKED } from '../look/parts';
-import { WORDS, gigWhen, moreDates, type Gig, type Role as TeachRole } from '../look/words';
+// Teacher home (/account/t) and DJ home (/account/dj), "three doors": shows only what it is given.
+// One thing at a time: one main thing and one orange button, then up to three doors.
+// Order: finish (hidden), wait, tell, add what is needed, share.
+import type { ReactNode } from 'react';
+import { CalendarDays, Link2 } from 'lucide-react';
+import { Face, Go, Quiet, Ring, Skeleton, StateCard, BLOCKED } from '../look/parts';
+import { WORDS, gigWhen, type Gig, type Role as TeachRole } from '../look/words';
 
 export type HomeState = 'ready' | 'loading' | 'error' | 'signedOut' | 'noProfile' | 'notAdded' | 'saidNo';
 /** The one orange button: finish = page hidden; tell = share the next event; needed = a go-live detail is missing; page = share my page; wait = the line-ups are on their way, so not chosen yet. */
@@ -11,159 +13,244 @@ export type HomeMain = 'finish' | 'tell' | 'needed' | 'page' | 'wait';
 /** Why the page is hidden: the photo or city is missing, the role was chosen but its details are not saved yet, or both. */
 export type HiddenWhy = 'photo' | 'role' | 'both';
 
-export interface TeacherHomeProps {
+/** What the states that stand in for a whole screen need. */
+export interface AreaGateProps {
   role: TeachRole;
   state: HomeState;
+  onRetry: () => void;
+  onSignIn: () => void;
+  onFinishDancer: () => void;
+  onMessage: () => void;
+  onAdd: () => void;
+  onSkip: () => void;
+  skipping: boolean;
+}
+
+export interface TeacherHomeProps extends AreaGateProps {
   name: string;
   photo?: string;
   /** null = the page details did not load. */
   pageLive: boolean | null;
   /** Read only while the page is hidden. */
   hiddenWhy: HiddenWhy;
-  measure: { filled: number; total: number; line: string; next: string | null };
-  /** true = the details did not load (the rest of the screen still shows). */
+  measure: { filled: number; total: number };
+  /** true = the details did not load. */
   detailsFailed?: boolean;
+  /** DJ only: a DJ name is saved. */
+  djNamed?: boolean;
   gigs: Gig[];
   gigsState: 'ready' | 'loading' | 'error';
-  /** How many dates in all (the big number). */
+  /** How many dates in all (the My classes door). */
   dates: number;
-  showAll: boolean;
   main: HomeMain;
-  onMain: () => void;
   onTell: () => void;
-  onEdit: () => void;
-  onSeePage: () => void;
-  onShareGig: (g: Gig) => void;
+  onDetails: () => void;
+  onShare: () => void;
+  onClasses: () => void;
   onOpenGig: (g: Gig) => void;
-  onShowAll: () => void;
-  onRetry: () => void;
-  onSignIn: () => void;
-  onFinishDancer: () => void;
-  onAdd: () => void;
 }
 
-const FIRST = 10;
+const areaWord = (role: TeachRole) => (role === 'dj' ? 'DJ' : 'teacher');
+const listTitle = (role: TeachRole) => (role === 'dj' ? 'My events' : 'My classes');
 
-export function TeacherHome(p: TeacherHomeProps) {
-  const w = WORDS[p.role];
-  // No back link, area label or title here: the bar above already says which area this is.
-  const wrap = (body: JSX.Element) => <div data-testid="teacher-home"><div className="th-col th-body">{body}</div></div>;
-
+/** The screen that stands in for any teacher or DJ area screen that cannot show yet; null when it can. */
+export function areaGate(p: AreaGateProps): JSX.Element | null {
+  const wrap = (body: ReactNode, cream?: boolean) => (
+    <div data-testid="teacher-home" className={cream ? 'th3-cream' : undefined}><div className="th-col th3-body">{body}</div></div>
+  );
   if (p.state === 'signedOut') return wrap(<StateCard {...BLOCKED.signedOut} onAction={p.onSignIn} testid="blocked" />);
-  if (p.state === 'noProfile') return wrap(<StateCard {...BLOCKED.noProfile} onAction={p.onFinishDancer} testid="blocked" />);
-  if (p.state === 'loading') return wrap(<Skeleton rows={4} label={`Loading your ${p.role === 'dj' ? 'DJ' : 'Teacher'} details`} />);
-  if (p.state === 'error') return wrap(<StateCard title="Your areas did not load" line="Check your connection, then try again." action="Try again" onAction={p.onRetry} testid="error" />);
-  if (p.state === 'notAdded' || p.state === 'saidNo') {
-    const Icon = p.role === 'dj' ? Headphones : GraduationCap;
+  if (p.state === 'noProfile') {
     return wrap(
-      <div className="th-card" data-testid="not-added">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-          <span className="th-area-ico"><Icon size={22} aria-hidden="true" /></span>
-          <Tag>{p.state === 'saidNo' ? 'You said no' : 'Not added'}</Tag>
+      <div className="th3-fill" data-testid="blocked">
+        <div><h1 className="th3-big th3-left">{BLOCKED.noProfile.title}</h1><p className="th3-line th3-under">{BLOCKED.noProfile.line}</p></div>
+        <div className="th3-foot">
+          <Go onClick={p.onFinishDancer}>{BLOCKED.noProfile.action}</Go>
+          <Quiet center onClick={p.onMessage}>Message us</Quiet>
         </div>
-        <p className="th-hero-title">{p.role === 'dj' ? 'You have no DJ area yet' : 'You have no teacher area yet'}</p>
-        <p className="th-hero-line">{p.role === 'dj' ? 'The DJ area is a separate space for people who play music at events. Your dancer area stays as it is.' : 'The teacher area is a separate space for people who teach. Your dancer area stays as it is.'}</p>
-        <Go onClick={p.onAdd} testid="add-area"><Plus size={20} aria-hidden="true" />{p.role === 'dj' ? 'Add my DJ area' : 'Add my teacher area'}</Go>
+      </div>, true,
+    );
+  }
+  if (p.state === 'loading') {
+    return wrap(
+      <div role="status" aria-label={`Loading your ${areaWord(p.role)} area`} className="th3-stack">
+        <p className="th3-line th3-mid">Loading your {areaWord(p.role)} area</p>
+        <div className="th-card th3-rows" aria-hidden="true"><div /><div /><div /></div>
       </div>,
     );
   }
+  if (p.state === 'error') {
+    return wrap(
+      <div className="th3-stack" data-testid="error">
+        <div><h1 className="th3-big th3-left">This page did not load</h1><p className="th3-line th3-under">Check your connection, then try again.</p></div>
+        <Go onClick={p.onRetry}>Try again</Go>
+      </div>,
+    );
+  }
+  if (p.state === 'notAdded') {
+    return wrap(
+      <div className="th3-fill" data-testid="not-added">
+        <div className="th3-one">
+          <span className="th3-ring th3-ring-add" aria-hidden="true">+</span>
+          <h1 className="th3-big">You have no {areaWord(p.role)} area yet</h1>
+          <p className="th3-line">{p.role === 'dj' ? 'The DJ area is a separate space for people who play music at events.' : 'The teacher area is a separate space for people who teach. Your dancer area stays as it is.'}</p>
+        </div>
+        <div className="th3-foot">
+          <Go onClick={p.onAdd} disabled={p.skipping} testid="add-area">Add my {areaWord(p.role)} area</Go>
+          <Quiet center onClick={p.onSkip} disabled={p.skipping} testid="skip-area">{p.skipping ? <>Saving&hellip;</> : 'Skip for now'}</Quiet>
+        </div>
+      </div>,
+    );
+  }
+  if (p.state === 'saidNo') {
+    return wrap(
+      <div className="th3-fill" data-testid="not-added">
+        <div><h1 className="th3-big th3-left">You said no</h1><p className="th3-line th3-under">Not added</p></div>
+        <div className="th3-foot"><Go onClick={p.onAdd} testid="add-area">Add my {areaWord(p.role)} area</Go></div>
+      </div>,
+    );
+  }
+  return null;
+}
 
-  const roleDetails = p.role === 'dj' ? 'DJ details' : 'teacher details';
-  const hiddenDo = p.hiddenWhy === 'role' ? `Save your ${roleDetails}` : p.hiddenWhy === 'both' ? `Save your ${roleDetails} and add a photo and city` : 'Add a photo and city';
+/** A centred "add this" or "send your page" block: ring, big words, one line. */
+const Hero = ({ ring, title, line }: { ring: ReactNode; title: string; line: string }) => (
+  <div className="th3-one"><span className="th3-ring" aria-hidden="true">{ring}</span><h1 className="th3-big">{title}</h1><p className="th3-line">{line}</p></div>
+);
+
+export function TeacherHome(p: TeacherHomeProps) {
+  const gate = areaGate(p);
+  if (gate) return gate;
+
+  const w = WORDS[p.role];
+  const dj = p.role === 'dj';
   const next = p.gigs[0];
-  const shareable = p.gigs.find((g) => g.hasPage);
-  const shown = p.showAll ? p.gigs : p.gigs.slice(0, FIRST);
-  const mainLabel = p.main === 'finish' ? 'Finish your page' : p.main === 'tell' ? w.tell : p.main === 'needed' ? w.neededFirst : 'Share my page';
+  const later = p.gigs.find((g) => g.hasPage);
+  const noDetails = p.pageLive === null || !!p.detailsFailed;
+  const finish = p.main === 'finish';
+  // A teacher with no photo or city: All my details. Only the role unsaved (and every DJ): save it again.
+  const needsPhoto = finish && !dj && p.hiddenWhy !== 'role';
+  const tellQuiet = later ? <Quiet center onClick={p.onTell} testid="tell-quiet">{w.tell}</Quiet> : null;
 
-  return wrap(
-    <>
-      {/* 1. What this screen is and the one thing to do: the number is the heading */}
-      <section data-testid="hero">
-        {p.gigsState === 'loading' ? <div className="th-skel" role="status" aria-label="Loading your line-ups" style={{ height: 72, width: 160 }} /> : (
-          <h1 className="th-hero-num"><b data-testid="count">{p.gigsState === 'error' ? '\u2013' : p.dates}</b><span>{p.dates === 1 ? w.one : w.many}</span></h1>
-        )}
-        {p.main === 'wait' ? (
-          // The space of the line and the button, so nothing jumps when the line-ups arrive.
-          <div aria-hidden="true">
-            <div className="th-skel" style={{ height: 21, width: '70%', margin: '10px 0 18px' }} />
-            <div className="th-skel" style={{ height: 56, borderRadius: 999 }} data-testid="main-loading" />
-          </div>
-        ) : <>
-        <p className="th-hero-line" data-testid={p.main === 'finish' ? 'hidden-line' : 'hero-line'}>
-          {p.main === 'finish' ? <>Your page is hidden. {hiddenDo} so {w.people} can find you.</>
-            : p.gigsState === 'error' ? 'Your line-ups did not load.'
-            : !next ? <>No line-ups yet. When an organiser adds you, they show here.</>
-            : !shareable ? <>These events have no page to share yet.</>
-            : <>Next: <b>{next.event}</b>, {gigWhen(next)}</>}
-        </p>
-        <Go onClick={p.onMain} testid="main">{p.main === 'tell' || p.main === 'page' ? <Share2 size={20} aria-hidden="true" /> : null}{mainLabel}</Go>
-        </>}
-        {(p.main === 'finish' || p.main === 'needed') && shareable ? <Quiet center onClick={p.onTell} testid="tell-quiet">{w.tell}</Quiet> : null}
-      </section>
+  let body: ReactNode;
+  let shareDoor = true;
+  let classesDoor = p.gigsState === 'ready';
+  let profileDoor = !noDetails;
+  let doors = true;
 
-      {/* 2. Your page in one row: who people see, live or hidden, and THE one measure */}
-      <section className="th-pagerow" data-testid="page-card">
-        <div className="th-page-top">
-          <Ring filled={p.pageLive === null || p.detailsFailed ? 0 : p.measure.filled} total={p.measure.total}><Face photo={p.photo} name={p.name} className="th-face th-face-s" /></Ring>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <p className="th-name">{p.name}</p>
-            {p.pageLive === null || p.detailsFailed
-              ? <p className="th-row-sub" data-testid="details-error">Your page details did not load.</p>
-              : <p className="th-row-sub" data-testid="measure">{p.measure.line}</p>}
-          </div>
-          {p.pageLive === null ? <Tag>Not loaded</Tag> : p.pageLive ? <Tag tone="ok">Live</Tag> : <Tag tone="warn">Hidden</Tag>}
+  if (finish) {
+    body = (
+      <>
+        <div data-testid="hidden-line">
+          <h1 className="th3-big th3-left">Your page is hidden.</h1>
+          <p className="th3-line th3-under">{needsPhoto ? `Add your photo and city, so ${w.people} can find you.` : `Check your city and save it again, so ${w.people} can find you.`}</p>
         </div>
-        <div className="th-links">
-          {p.pageLive === null || p.detailsFailed ? <Quiet onClick={p.onRetry}>Try again</Quiet> : null}
-          <Quiet onClick={p.onEdit} testid="edit">Edit details</Quiet>
-          {p.pageLive ? <Quiet onClick={p.onSeePage} testid="see-page">See my page<ArrowUpRight size={16} aria-hidden="true" /></Quiet> : null}
+        <Go onClick={p.onDetails} testid="main">{needsPhoto ? 'All my details' : 'Finish your page'}</Go>
+        {tellQuiet}
+      </>
+    );
+    shareDoor = false;
+    profileDoor = false;
+    classesDoor = classesDoor && p.gigs.length > 0;
+    doors = needsPhoto;
+  } else if (noDetails) {
+    body = (
+      <>
+        <h1 className="th3-big th3-left" data-testid="details-error">Your page details did not load.</h1>
+        <Go onClick={p.onRetry} testid="main">Try again</Go>
+      </>
+    );
+    classesDoor = classesDoor && p.gigs.length > 0;
+  } else if (p.gigsState === 'loading') {
+    body = (
+      <div role="status" aria-label="Loading your line-ups" className="th3-stack">
+        <div className="th-skel" style={{ height: 130 }} />
+        <div className="th-skel" style={{ height: 56, borderRadius: 999 }} data-testid="main-loading" />
+      </div>
+    );
+  } else if (p.gigsState === 'error') {
+    body = (
+      <>
+        <div className="th3-one" data-testid="lineup-error"><p className="th3-when" aria-hidden="true">&ndash;</p><p className="th3-line">Your line-ups did not load.</p></div>
+        <Go onClick={p.onRetry} testid="main">Try again</Go>
+      </>
+    );
+  } else if (next) {
+    const label = dj ? 'Your next event' : 'Your next class';
+    body = (
+      <>
+        <div className="th3-hero" data-testid="hero">
+          <p className="th3-eye">{label}</p>
+          <h1 className="th3-when">{gigWhen(next)}</h1>
+          {next.hasPage
+            ? <button type="button" className="th3-evt" onClick={() => p.onOpenGig(next)} data-testid="next-event">{next.event} &rsaquo;</button>
+            : <><p className="th3-evt">{next.event}</p><p className="th3-line">No page to share for this one yet.</p></>}
         </div>
-      </section>
+        {next.hasPage
+          ? <Go onClick={p.onTell} testid="main">{w.tell}</Go>
+          : later
+            ? <><Go onClick={p.onTell} testid="main">Share {gigWhen(later)}: {later.event}</Go><Quiet center onClick={p.onShare} testid="share-quiet">Share my page</Quiet></>
+            : <Go onClick={p.onShare} testid="main">Share my page</Go>}
+      </>
+    );
+    // The button on this screen already shares the page.
+    if (!next.hasPage) shareDoor = false;
+  } else if (p.main === 'needed') {
+    const title = !dj ? 'Add the styles you teach' : p.djNamed ? 'Add the music you play' : 'Add your DJ name and music';
+    body = (
+      <>
+        <Hero ring={dj ? <>&#127911;</> : <>&#128131;</>} title={title} line={dj ? 'So organisers can book you.' : 'So students know what you teach.'} />
+        <Go onClick={p.onDetails} testid="main">{!dj ? 'Add my styles' : p.djNamed ? 'Add my music' : 'Add my DJ name'}</Go>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <Hero ring={<Face photo={p.photo} name={p.name} className="th3-face" />} title="Send your page to organisers" line="No line-ups yet. When an organiser adds you to a line-up, it shows here." />
+        {p.pageLive ? <p className="th-tag th3-tag" data-tone="ok">Your page is live</p> : null}
+        <Go onClick={p.onShare} testid="main">Share my page</Go>
+      </>
+    );
+    shareDoor = false;
+  }
 
-      {/* 3. The line-up */}
-      <section data-testid="lineup">
-        <p className="th-label">{w.listHead}</p>
-        {p.gigsState === 'loading' ? <Skeleton rows={3} label="Loading your line-ups" /> : p.gigsState === 'error' ? (
-          <div className="th-card th-inline-err" data-testid="lineup-error"><span>Your line-ups did not load.</span><Quiet onClick={p.onRetry}>Try again</Quiet></div>
-        ) : p.gigs.length === 0 ? (
-          <div className="th-card" data-testid="lineup-empty">
-            <p style={{ fontSize: 17, fontWeight: 700 }}>{w.emptyHead}</p>
-            <p className="th-note">{w.emptyDo}{p.main === 'page' ? ` ${w.emptySend}` : null}</p>
-          </div>
-        ) : (
-          <>
-            <ul className="th-card th-flush">
-              {shown.map((g) => {
-                const sub = [gigWhen(g) + (g.session ? `, ${g.session}` : ''), moreDates(g.more)].filter(Boolean).join(' \u00b7 ');
-                const inner = (
-                  <>
-                    <span className="th-date" aria-hidden="true"><small>{g.month}</small><b>{g.day}</b></span>
-                    <span className="th-row-text">
-                      <span className="th-row-title">{g.event}</span>
-                      <span className="th-row-sub">{g.hasPage ? sub : `${sub} \u00b7 No page yet`}</span>
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={g.id} className="th-row" data-testid="gig">
-                    {g.hasPage ? <button type="button" className="th-row-main" onClick={() => p.onOpenGig(g)}>{inner}</button> : <div className="th-row-main">{inner}</div>}
-                    {g.hasPage
-                      ? <button type="button" className="th-icon-btn" aria-label={`Share ${g.event}`} onClick={() => p.onShareGig(g)} data-testid="gig-share"><Share2 size={20} aria-hidden="true" /></button>
-                      : <span style={{ width: 44, flex: 'none' }} aria-hidden="true" />}
-                  </li>
-                );
-              })}
-            </ul>
-            {!p.showAll && p.gigs.length > FIRST ? <Quiet center onClick={p.onShowAll} testid="show-all">Show all {p.gigs.length}<ChevronRight size={16} aria-hidden="true" /></Quiet> : null}
-          </>
-        )}
-      </section>
+  const left = Math.max(0, p.measure.total - p.measure.filled);
+  const list: ReactNode[] = [];
+  if (classesDoor) {
+    list.push(p.gigs.length ? (
+      <button key="classes" type="button" className="th3-door" onClick={p.onClasses} data-testid="door-classes">
+        <span className="th3-top"><span className="th3-num" data-testid="count">{p.dates}</span></span>
+        <b>{listTitle(p.role)}</b><small>{p.dates === 1 ? 'date coming up' : 'dates coming up'}</small>
+      </button>
+    ) : (
+      <div key="classes" className="th3-door th3-off" data-testid="door-classes">
+        <span className="th3-top"><span className="th3-ico" aria-hidden="true"><CalendarDays size={22} /></span></span>
+        <b>{listTitle(p.role)}</b><small>None yet</small>
+      </div>
+    ));
+  }
+  if (shareDoor) {
+    list.push(
+      <button key="share" type="button" className="th3-door" onClick={p.onShare} data-testid="door-share">
+        <span className="th3-top"><span className="th3-ico" aria-hidden="true"><Link2 size={22} /></span></span>
+        <b>Share my page</b>{noDetails ? null : <small className={p.pageLive ? 'th3-ok' : 'th3-warn'}>{p.pageLive ? 'Live' : 'Hidden'}</small>}
+      </button>,
+    );
+  }
+  if (profileDoor) {
+    list.push(
+      <button key="profile" type="button" className="th3-door" onClick={p.onDetails} data-testid="edit">
+        <span className="th3-top"><Ring filled={p.measure.filled} total={p.measure.total} size={48}><Face photo={p.photo} name={p.name} className="th3-face-s" /></Ring></span>
+        <b>My profile</b><small className={left ? 'th3-warn' : 'th3-ok'} data-testid="measure">{left ? `${left} left` : 'All done'}</small>
+      </button>,
+    );
+  }
 
-      {/* 4. The kept place for a later "Add your class" (D2): drawn, no button */}
-      <section className="th-soon" data-testid="soon">
-        <span className="th-soon-ico"><Plus size={20} aria-hidden="true" /></span>
-        <span><b>{w.soonTitle}</b>{w.soonLine}</span>
-      </section>
-    </>,
+  return (
+    <div data-testid="teacher-home">
+      <div className="th-col th3-body">
+        {body}
+        {doors && list.length ? <div className="th3-doors" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>{list}</div> : null}
+      </div>
+    </div>
   );
 }

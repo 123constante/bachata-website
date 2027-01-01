@@ -69,7 +69,8 @@ describe('D120: every person-area route shows the "Bachata Calendar" home link',
     mount(page());
     const link = await screen.findByRole('link', { name: 'Bachata Calendar' });
     expect(link.getAttribute('href')).toBe('/');
-    expect(link.className).toContain('th-home');
+    // The teacher / DJ bar wears the drawn Calendar chip (44px in teacherArea.css); the other areas keep theirs.
+    expect(link.className).toMatch(/th-home|th3-calchip/);
   });
   // Reached from the dancer area, Your areas draws the dancer's cream bar (drawing), with its live link.
   it('/account/areas', async () => {

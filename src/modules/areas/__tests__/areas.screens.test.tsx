@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 /** B-WEB1 screens: dashboard states, diff-first save, refusal copy, wizard routing, 44px targets (both roles). */
+import { RoleSubPage } from '../shared/RoleAreaPage';
+import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -63,20 +65,22 @@ function mount(ui: ReactElement, entry = '/') {
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 
 const AREAS: [Role, () => ReactElement, string][] = [
-  ['teacher', () => <TeacherAreaPage />, '4 of 9 details added'],
-  ['dj', () => <DjAreaPage />, '3 of 7 details added'],
+  ['teacher', () => <TeacherAreaPage />, '5 left'],
+  ['dj', () => <DjAreaPage />, '4 left'],
 ];
 const PROFILES: [Role, () => ReactElement, string, string][] = [
   ['teacher', () => <TeacherProfilePage />, 'Role you dance when teaching', 'partner_role'],
   ['dj', () => <DjProfilePage />, 'Pricing', 'pricing'],
 ];
 
-describe.each(AREAS)('%s dashboard', (role, Page, line) => {
-  it('loading: shimmer rows, no Edit; a slow line-up shows its own shimmer', async () => {
+const Classes = ({ role }: { role: Role }) => <RoleSubPage role={role} screen="classes" paths={{ ...DEFAULT_AREA_PATHS[role], blocked: { dancerProfile: '/finish-profile', signIn: '/auth' } }} />;
+
+describe.each(AREAS)('%s dashboard', (role, Page, left) => {
+  it('loading: the skeleton, no doors; a slow line-up shows its own shimmer', async () => {
     answers.my_role_details_v1 = 'hang';
     answers.my_lineup_appearances_v1 = 'hang';
     mount(<Page />);
-    expect(await screen.findByLabelText(/Loading your .* details/)).toBeTruthy();
+    expect(await screen.findByLabelText(/Loading your .* area/)).toBeTruthy();
     expect(screen.queryByTestId('edit')).toBeNull();
     cleanup();
     delete answers.my_role_details_v1;
@@ -84,15 +88,16 @@ describe.each(AREAS)('%s dashboard', (role, Page, line) => {
     await screen.findByTestId('edit');
     expect(screen.getAllByLabelText('Loading your line-ups').length).toBeGreaterThan(0);
   });
-  it('filled details + empty line-up: completeness, Edit details, empty state says what happens', async () => {
+  it('filled details + empty line-up: what is left, My profile, and what to do next', async () => {
     mount(<Page />);
-    expect((await screen.findByTestId('measure')).textContent).toBe(line);
-    expect((screen.getByTestId('edit')).textContent).toContain('Edit details');
-    expect((await screen.findByTestId('lineup-empty')).textContent).toContain(WORDS[role].emptyDo);
+    expect((await screen.findByTestId('measure')).textContent).toBe(left);
+    expect(screen.getByTestId('edit').textContent).toContain('My profile');
+    // Nothing coming up: one thing to do (send the page, or add what is missing).
+    expect(await screen.findByTestId('main')).toBeTruthy();
   });
   it('line-up rows render in server order and open the event page', async () => {
     answers.my_lineup_appearances_v1 = ok(LINEUP);
-    mount(<Page />);
+    mount(<Classes role={role} />);
     const rows = await screen.findAllByTestId('gig');
     // D33: the row with no slug opens nothing.
     expect(rows.map((r) => within(r).queryAllByRole('button').length)).toEqual([2, 0]);
@@ -107,9 +112,9 @@ describe.each(AREAS)('%s dashboard', (role, Page, line) => {
     answers.my_lineup_appearances_v1 = fail('Could not find the function public.my_lineup_appearances_v1');
     mount(<Page />);
     expect((await screen.findByTestId('details-error')).textContent).toContain('did not load');
-    expect(await screen.findByTestId('lineup-error')).toBeTruthy();
-    fireEvent.click(within(screen.getByTestId('page-card')).getByRole('button', { name: 'Try again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(calls('my_role_details_v1').length).toBe(2));
+    await waitFor(() => expect(calls('my_lineup_appearances_v1').length).toBe(2));
   });
   // The drawn home has one plain line for every failed read; the refusal's own sentence is on the details page.
   it('a pinned refusal on load reads as the plain line, never its code', async () => {
@@ -261,7 +266,7 @@ describe('wizard steps', () => {
 const TARGET = /(?:^|\s)(?:min-)?h-\[(4[4-9]|[5-9]\d|\d{3})px\]/;
 // The drawn home sizes its controls in teacherArea.css, so those heights are read from the file itself.
 const CSS = readFileSync('src/modules/areas/shared/look/teacherArea.css', 'utf8');
-const tall = (cls: string) => TARGET.test(cls) || cls.split(/\s+/).some((c) => c.startsWith('th-') && new RegExp(`^:where\\(\\.th\\) \\.${c} \\{[^}]*?[ ;](?:min-)?height: (4[4-9]|[5-9]\\d|\\d{3})px`, 'm').test(CSS));
+const tall = (cls: string) => TARGET.test(cls) || cls.split(/\s+/).some((c) => /^th3?-/.test(c) && new RegExp(`^(?::where\\(\\.th\\)|\\.th\\[data-look\\]) \\.${c}(?:, [^{]*)? \\{[^}]*?[ ;](?:min-)?height: (4[4-9]|[5-9]\\d|\\d{3})px`, 'm').test(CSS));
 describe.each([
   ['teacher dashboard', () => <TeacherAreaPage />],
   ['dj dashboard', () => <DjAreaPage />],

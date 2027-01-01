@@ -13,6 +13,8 @@ vi.mock('@/components/account/profiles/ProfileSwitcher', () => ({ default: () =>
 vi.mock('@/modules/dancer-app/shell/DancerBell', () => ({ default: () => null }));
 
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
+import { RoleSubPage } from '../shared/RoleAreaPage';
+import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import TeacherProfilePage from '../teacher/TeacherProfilePage';
 import DjAreaPage from '../dj/DjAreaPage';
 import DjProfilePage from '../dj/DjProfilePage';
@@ -62,11 +64,14 @@ const LINEUP_200 = Array.from({ length: 8 }, (_, week) =>
   SERIES.map((s, i) => ({ series_id: s.id, event_name: s.name, slug: s.slug, date: `2026-11-${pad(1 + week * 3 + (i % 3))}`, session_title: i % 2 ? 'Improvers' : null })),
 ).flat();
 
+// The line-up now has its own screen, My classes / My events.
+const Classes = ({ role }: { role: 'teacher' | 'dj' }) => <RoleSubPage role={role} screen="classes" paths={{ ...DEFAULT_AREA_PATHS[role], blocked: { dancerProfile: '/finish-profile', signIn: '/auth' } }} />;
+
 describe('finding 1 (D32): line-up grouped by series, first 10, then Show all', () => {
   it('a 200-row teacher gets one row per series, in server order, 10 first', async () => {
     expect(LINEUP_200).toHaveLength(200);
     answers.my_lineup_appearances_v1 = ok(LINEUP_200);
-    mount(<TeacherAreaPage />);
+    mount(<Classes role="teacher" />);
     const rows = await screen.findAllByTestId('gig');
     expect(rows).toHaveLength(10);
     expect(rows[0].textContent).toContain('Weekly Class 24');
@@ -79,7 +84,7 @@ describe('finding 1 (D32): line-up grouped by series, first 10, then Show all', 
     fireEvent.click(more);
     const all = screen.getAllByTestId('gig');
     expect(all).toHaveLength(25);
-    expect(all.map((r) => r.querySelector('.th-row-title')?.textContent)).toEqual(SERIES.map((s) => s.name));
+    expect(all.map((r) => r.querySelector('.th3-row-title')?.textContent)).toEqual(SERIES.map((s) => s.name));
     expect(screen.queryByTestId('show-all')).toBeNull();
     // Each row opens its own event.
     fireEvent.click(within(all[24]).getAllByRole('button')[0]);
@@ -91,7 +96,7 @@ describe('finding 1 (D32): line-up grouped by series, first 10, then Show all', 
       { series_id: 'b', event_name: 'Bravo', slug: 'bravo', date: '2026-11-03', session_title: null },
       { series_id: 'b', event_name: 'Bravo', slug: 'bravo', date: '2026-11-10', session_title: null },
     ]);
-    mount(<DjAreaPage />);
+    mount(<Classes role="dj" />);
     const rows = await screen.findAllByTestId('gig');
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).not.toContain('more date');
@@ -108,16 +113,16 @@ describe('finding 8: render in server order even when it is neither name nor dat
       { series_id: 'z', event_name: 'Zeta Night', slug: 'zeta', date: '2026-11-05', session_title: null },
       { series_id: 'a', event_name: 'Alpha Class', slug: 'alpha', date: '2026-12-01', session_title: null },
     ]);
-    mount(<TeacherAreaPage />);
+    mount(<Classes role="teacher" />);
     const rows = await screen.findAllByTestId('gig');
-    expect(rows.map((r) => r.querySelector('.th-row-title')?.textContent)).toEqual(['Mid Social', 'Zeta Night', 'Alpha Class']);
+    expect(rows.map((r) => r.querySelector('.th3-row-title')?.textContent)).toEqual(['Mid Social', 'Zeta Night', 'Alpha Class']);
   });
 });
 
 describe('finding 4 (D33): a row with no slug opens nothing', () => {
   it('renders the row, but with nothing to tap', async () => {
     answers.my_lineup_appearances_v1 = ok([{ series_id: 's1', event_name: 'Sooner Social', slug: null, date: '2026-10-30', session_title: null }]);
-    mount(<TeacherAreaPage />);
+    mount(<Classes role="teacher" />);
     const [row] = await screen.findAllByTestId('gig');
     expect(row.textContent).toContain('Sooner Social');
     expect(row.querySelector('a, button')).toBeNull();
@@ -161,12 +166,13 @@ describe.each([['teacher', () => <TeacherAreaPage />], ['dj', () => <DjAreaPage 
     answers.my_lineup_appearances_v1 = fail(code);
     mount(<Page />);
     const state = await screen.findByTestId('blocked');
-    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual([action]);
+    // The drawn no-profile screen also offers "Message us".
+    expect(within(state).getAllByRole('button').map((b) => b.textContent)).toEqual(code === 'no_profile' ? [action, 'Message us'] : [action]);
     expect(screen.queryByText('Try again')).toBeNull();
     expect(screen.queryByText(/Check your connection/)).toBeNull();
     expect(screen.queryByTestId('lineup-error')).toBeNull();
-    expect(screen.queryByTestId('lineup')).toBeNull();
-    fireEvent.click(within(state).getByRole('button'));
+    expect(screen.queryByTestId('door-classes')).toBeNull();
+    fireEvent.click(within(state).getByRole('button', { name: action }));
     expect(screen.getByTestId('where').textContent).toBe(to);
   });
 });
@@ -205,7 +211,7 @@ describe.each(signedOutOrNoProfile)('finding 3: %s with no dancer profile', (_na
 it('finding 3: the dancer profile path is a prop', async () => {
   answers.my_role_details_v1 = fail('no_profile');
   mount(<TeacherAreaPage dancerProfilePath="/somewhere/else" />);
-  fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button'));
+  fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button', { name: 'Finish your dancer profile' }));
   expect(screen.getByTestId('where').textContent).toBe('/somewhere/else');
 });
 

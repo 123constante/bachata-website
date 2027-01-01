@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-/** Teacher and DJ home on (made-up) server answers: every state of the drawn screen, in both roles, and the six situations. */
+/** Teacher and DJ home, My classes and Share my page on (made-up) server answers: every state of the drawn screens
+ *  ("three doors", docs/design/teacher-area-redraw), in both roles, and the six situations. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
@@ -12,6 +13,8 @@ vi.mock('sonner', () => ({ toast: { success: h.success, error: h.error } }));
 import TeacherAreaPage from '../teacher/TeacherAreaPage';
 import DjAreaPage from '../dj/DjAreaPage';
 import { WORDS } from '../shared/look/words';
+import { RoleSubPage } from '../shared/RoleAreaPage';
+import { DEFAULT_AREA_PATHS } from '../shared/paths';
 import type { Role } from '../shared/fieldRegistry';
 
 type Answer = { data: unknown; error: { message: string } | null } | 'hang';
@@ -49,173 +52,290 @@ afterEach(() => {
 
 const Where = () => { const l = useLocation(); return <p data-testid="where">{l.pathname + l.search}</p>; };
 const ROLES = [
-  ['teacher', TeacherAreaPage, '/account/t', '/teachers/p1', '4 of 9 details added', 'Ana'],
-  ['dj', DjAreaPage, '/account/dj', '/djs/p1', '4 of 7 details added', 'DJ Luna'],
+  ['teacher', TeacherAreaPage, '/account/t', '/teachers/p1', '5 left', 'Ana'],
+  ['dj', DjAreaPage, '/account/dj', '/djs/p1', '3 left', 'DJ Luna'],
 ] as const;
+const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const blocked = { dancerProfile: '/finish-profile', signIn: '/auth' };
 
-describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
+describe.each(ROLES)('%s home', (role, Page, at, publicPage, left, name) => {
   const w = WORDS[role];
-  const label = role === 'dj' ? 'DJ' : 'Teacher';
-  const mount = () => render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[at]}>
+  const label = role === 'dj' ? 'DJ' : 'teacher';
+  const mount = (path: string = at) => render(
+    <QueryClientProvider client={client()}>
+      <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path={at} element={<Page />} />
+          {(['classes', 'share'] as const).map((s) => <Route key={s} path={`${at}/${s}`} element={<RoleSubPage role={role} screen={s} paths={{ ...DEFAULT_AREA_PATHS[role], blocked }} />} />)}
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
   const main = () => screen.findByTestId('main');
-
-  it('live page and an event: number, next event, one orange button, page row', async () => {
-    answers.my_lineup_appearances_v1 = ok([gig('a', 'night-a', '2026-12-06', 'Improvers'), gig('a', 'night-a', '2026-12-13'), gig('b', null, '2026-12-20')]);
-    mount();
-    await waitFor(() => expect(screen.getByTestId('count').textContent).toBe('3'));
-    expect(screen.getByText(w.many)).toBeTruthy();
-    expect(screen.getByTestId('hero-line').textContent).toBe('Next: Event a, Sun 6 Dec');
-    expect((await main()).textContent).toBe(w.tell);
-    expect(screen.getByTestId('measure').textContent).toBe(line);
-    const card = screen.getByTestId('page-card');
-    expect(card.textContent).toContain(name);
-    expect(within(card).getByText('Live')).toBeTruthy();
-    const [a, b] = screen.getAllByTestId('gig');
-    expect(a.textContent).toContain('Sun 6 Dec, Improvers');
-    expect(a.textContent).toContain('and 1 more date');
-    expect(b.textContent).toContain('No page yet');
-    expect(within(b).queryAllByRole('button')).toHaveLength(0);
-    // Nothing to share: the space is kept, no empty raised circle.
-    expect(b.querySelector('.th-icon-btn')).toBeNull();
-    expect((b.lastElementChild as HTMLElement).style.width).toBe('44px');
-    // The kept place for "Add your class" has no button.
-    expect(within(screen.getByTestId('soon')).queryAllByRole('button')).toHaveLength(0);
-  });
-
-  it('one date reads as one', async () => {
-    answers.my_lineup_appearances_v1 = ok([gig('a')]);
-    mount();
-    expect(await screen.findByText(w.one)).toBeTruthy();
-  });
-
-  it('nothing coming up: says what happens next, and the button shares the page', async () => {
-    const share = vi.fn().mockResolvedValue(undefined);
-    setShare(share);
-    mount();
-    expect((await screen.findByTestId('lineup-empty')).textContent).toBe(`${w.emptyHead}${w.emptyDo} ${w.emptySend}`);
-    expect(screen.getByTestId('count').textContent).toBe('0');
-    expect((await main()).textContent).toBe('Share my page');
-    fireEvent.click(await main());
-    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
-    expect(share.mock.calls[0][0].url).toBe(window.location.origin + publicPage);
-    expect(share.mock.calls[0][0].text).toContain(name);
-  });
-
-  it('a go-live detail is missing: the button names it and opens the details', async () => {
-    answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: role === 'dj' ? { ...DETAILS.dj, genres: [] } : { ...DETAILS.teacher, teaching_styles: [] } });
-    mount();
-    expect((await main()).textContent).toBe(w.neededFirst);
-    // No share button on the screen: the empty card never says to send the page.
-    expect(screen.getByTestId('lineup-empty').textContent).toBe('No line-ups yetWhen an organiser adds you to a line-up, it shows here.');
-    fireEvent.click(await main());
-    expect((await screen.findByTestId('where')).textContent).toBe(`${at}/details`);
-  });
-
-  it('hidden page: says why, Finish your page first, the share is the quiet one', async () => {
-    // Teacher: no photo. DJ: chosen, not saved yet (a saved DJ page is open without photo or city).
-    if (role === 'teacher') answers.my_dancer_edit_v1 = ok({ ...DANCER, avatar_url: null });
-    else {
-      answers.my_roles_v1 = rolesHeld('dancer');
-      answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: 'dj', field: 'genres', required: false, done: false }] });
-    }
-    answers.my_lineup_appearances_v1 = ok([gig('a')]);
-    mount();
-    expect((await main()).textContent).toBe('Finish your page');
-    expect(screen.getByTestId('hidden-line').textContent).toBe(role === 'dj'
-      ? 'Your page is hidden. Save your DJ details so dancers can find you.'
-      : 'Your page is hidden. Add a photo and city so students can find you.');
-    expect(screen.getByTestId('tell-quiet').textContent).toBe(w.tell);
-    expect(screen.getByText('Hidden')).toBeTruthy();
-    expect(screen.queryByTestId('see-page')).toBeNull();
-  });
-
-  // Chosen at sign-up, not saved yet: the page is hidden for that reason, not for a photo the person already has.
-  it.each([
-    ['photo and city there', DANCER, false],
-    ['no photo', { ...DANCER, avatar_url: null }, true],
-    ['no city', { ...DANCER, based_city_id: null }, true],
-  ] as const)('role chosen, not saved, %s: the line says to save the details', async (_n, dancer, missing) => {
+  const where = async () => (await screen.findByTestId('where')).textContent;
+  const chosenNotSaved = () => {
     answers.my_roles_v1 = rolesHeld('dancer');
     answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: role, field: 'x', required: false, done: false }] });
-    answers.my_dancer_edit_v1 = ok(dancer);
+  };
+
+  it('live page and an event: the next date, one orange button, three doors', async () => {
+    answers.my_lineup_appearances_v1 = ok([gig('a', 'night-a', '2026-12-06'), gig('a', 'night-a', '2026-12-13'), gig('b', null, '2026-12-20')]);
     mount();
-    const save = `Save your ${role === 'dj' ? 'DJ' : 'teacher'} details`;
-    // A DJ page never needs the photo or city.
-    const todo = missing && role === 'teacher' ? `${save} and add a photo and city` : save;
-    expect((await screen.findByTestId('hidden-line')).textContent).toBe(`Your page is hidden. ${todo} so ${w.people} can find you.`);
-    fireEvent.click(await main());
-    expect((await screen.findByTestId('where')).textContent).toBe(`${at}/details`);
+    expect((await main()).textContent).toBe(w.tell);
+    expect(screen.getByTestId('hero').textContent).toContain('Sun 6 Dec');
+    expect(screen.getByTestId('next-event').textContent).toContain('Event a');
+    expect(screen.getByTestId('count').textContent).toBe('3');
+    expect(screen.getByTestId('door-classes').textContent).toBe(`3${role === 'dj' ? 'My events' : 'My classes'}dates coming up`);
+    expect(screen.getByTestId('door-share').textContent).toBe('Share my pageLive');
+    expect(screen.getByTestId('measure').textContent).toBe(left);
   });
 
-  it('Edit details, See my page and a row go where they say', async () => {
+  it('the doors, the event and the button go where they say', async () => {
+    answers.my_lineup_appearances_v1 = ok([gig('a')]);
+    for (const [id, to] of [['edit', `${at}/details`], ['next-event', '/event/night-a']] as const) {
+      mount();
+      fireEvent.click(await screen.findByTestId(id));
+      expect(await where()).toBe(to);
+      cleanup();
+    }
+    mount();
+    fireEvent.click(await screen.findByTestId('door-classes'));
+    expect(await screen.findByTestId('my-classes')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('area-back'));
+    fireEvent.click(await screen.findByTestId('door-share'));
+    expect(await screen.findByTestId('share-page')).toBeTruthy();
+  });
+
+  it('Tell shares the next event', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setShare(share);
     answers.my_lineup_appearances_v1 = ok([gig('a')]);
     mount();
-    fireEvent.click(await screen.findByTestId('edit'));
-    expect((await screen.findByTestId('where')).textContent).toBe(`${at}/details`);
-    cleanup();
-    mount();
-    fireEvent.click(await screen.findByTestId('see-page'));
-    expect((await screen.findByTestId('where')).textContent).toBe(publicPage);
-    cleanup();
-    mount();
-    fireEvent.click(within(await screen.findByTestId('gig')).getAllByRole('button')[0]);
-    expect((await screen.findByTestId('where')).textContent).toBe('/event/night-a');
+    fireEvent.click(await main());
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(share.mock.calls[0][0].url).toContain('night-a');
   });
 
-  it.each([[10, 10, false], [11, 10, true], [130, 10, true]] as const)('%i events: %i rows first', async (n, first, more) => {
-    answers.my_lineup_appearances_v1 = ok(Array.from({ length: n }, (_, i) => gig(String(i))));
+  it('the next event has no page: Tell shares the later one and names it', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setShare(share);
+    answers.my_lineup_appearances_v1 = ok([gig('a', null, '2026-12-06'), gig('b', 'night-b', '2026-12-13')]);
     mount();
-    expect(await screen.findAllByTestId('gig')).toHaveLength(first);
+    expect((await main()).textContent).toBe('Share Sun 13 Dec: Event b');
+    expect(screen.getByTestId('hero').textContent).toContain('No page to share for this one yet.');
+    expect(screen.queryByTestId('next-event')).toBeNull();
+    expect(screen.queryByTestId('door-share')).toBeNull();
+    fireEvent.click(await main());
+    await waitFor(() => expect(share.mock.calls[0][0].url).toContain('night-b'));
+    fireEvent.click(screen.getByTestId('share-quiet'));
+    expect(await screen.findByTestId('share-page')).toBeTruthy();
+  });
+
+  it('no event has a page: the button is Share my page', async () => {
+    answers.my_lineup_appearances_v1 = ok([gig('a', null)]);
+    mount();
+    expect((await main()).textContent).toBe('Share my page');
+    expect(screen.queryByTestId('share-quiet')).toBeNull();
+  });
+
+  it('nothing coming up: send your page, classes door not tappable', async () => {
+    mount();
+    expect((await main()).textContent).toBe('Share my page');
+    expect(screen.getByText('Send your page to organisers')).toBeTruthy();
+    expect(screen.getByText('Your page is live')).toBeTruthy();
+    expect(screen.getByTestId('door-classes').tagName).toBe('DIV');
+    expect(screen.getByTestId('door-classes').textContent).toContain('None yet');
+    fireEvent.click(await main());
+    expect(await screen.findByTestId('share-page')).toBeTruthy();
+  });
+
+  it('a go-live detail is missing and nothing coming up: the button names it and opens the details', async () => {
+    answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: role === 'dj' ? { ...DETAILS.dj, genres: [] } : { ...DETAILS.teacher, teaching_styles: [] } });
+    mount();
+    expect((await main()).textContent).toBe(role === 'dj' ? 'Add my music' : 'Add my styles');
+    fireEvent.click(await main());
+    expect(await where()).toBe(`${at}/details`);
+  });
+
+  it('a next date beats a missing detail', async () => {
+    answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: role === 'dj' ? { ...DETAILS.dj, genres: [] } : { ...DETAILS.teacher, teaching_styles: [] } });
+    answers.my_lineup_appearances_v1 = ok([gig('a')]);
+    mount();
+    expect((await main()).textContent).toBe(w.tell);
+  });
+
+  it.each([
+    ['photo and city there', DANCER],
+    ['no photo', { ...DANCER, avatar_url: null }],
+    ['no city', { ...DANCER, based_city_id: null }],
+  ] as const)('role chosen, not saved, %s: hidden, one step, nothing called live', async (_n, dancer) => {
+    chosenNotSaved();
+    answers.my_dancer_edit_v1 = ok(dancer);
+    answers.my_lineup_appearances_v1 = ok([gig('a')]);
+    const needsPhoto = role === 'teacher' && (!dancer.avatar_url || !dancer.based_city_id);
+    mount();
+    expect((await main()).textContent).toBe(needsPhoto ? 'All my details' : 'Finish your page');
+    await screen.findByTestId('tell-quiet');
+    expect(screen.getByTestId('hidden-line').textContent).toBe(needsPhoto
+      ? `Your page is hidden.Add your photo and city, so ${w.people} can find you.`
+      : `Your page is hidden.Check your city and save it again, so ${w.people} can find you.`);
+    expect(screen.queryByTestId('door-share')).toBeNull();
+    expect(screen.queryByTestId('edit')).toBeNull();
+    expect(screen.queryByTestId('door-classes') !== null).toBe(needsPhoto);
+    fireEvent.click(await main());
+    expect(await where()).toBe(`${at}/details`);
+  });
+
+  it('hidden page: the step shows at once, before the line-ups', async () => {
+    chosenNotSaved();
+    answers.my_lineup_appearances_v1 = 'hang';
+    mount();
+    expect((await main()).textContent).toBe('Finish your page');
+    expect(screen.getByTestId('hidden-line')).toBeTruthy();
+  });
+
+  it.each([[10, false], [11, true], [130, true]] as const)('My classes, %i events: ten first, then Show all', async (n, more) => {
+    answers.my_lineup_appearances_v1 = ok(Array.from({ length: n }, (_, i) => gig(String(i))));
+    mount(`${at}/classes`);
+    expect(await screen.findAllByTestId('gig')).toHaveLength(10);
     expect(screen.queryByTestId('show-all') !== null).toBe(more);
     if (!more) return;
     expect(screen.getByTestId('show-all').textContent).toBe(`Show all ${n}`);
     fireEvent.click(screen.getByTestId('show-all'));
     expect(screen.getAllByTestId('gig')).toHaveLength(n);
-    // Reload or back: starts at ten again and works.
     cleanup();
-    mount();
-    expect(await screen.findAllByTestId('gig')).toHaveLength(first);
+    mount(`${at}/classes`);
+    expect(await screen.findAllByTestId('gig')).toHaveLength(10);
+  });
+
+  it('My classes rows: dates, no page yet, open and share', async () => {
+    answers.my_lineup_appearances_v1 = ok([gig('a', 'night-a', '2026-12-06', 'Improvers'), gig('a', 'night-a', '2026-12-13'), gig('b', null, '2026-12-20')]);
+    mount(`${at}/classes`);
+    const [a, b] = await screen.findAllByTestId('gig');
+    expect(a.textContent).toContain('Sun 6 Dec, Improvers \u00b7 and 1 more date');
+    expect(b.textContent).toContain('No page yet');
+    expect(within(b).queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getByText(/have no page to share yet/)).toBeTruthy();
+    expect(within(screen.getByTestId('soon')).queryAllByRole('button')).toHaveLength(0);
+    fireEvent.click(within(a).getAllByRole('button')[0]);
+    expect(await where()).toBe('/event/night-a');
+  });
+
+  it('My classes with nothing to show goes to the home', async () => {
+    mount(`${at}/classes`);
+    expect(await screen.findByText('Send your page to organisers')).toBeTruthy();
+  });
+
+  it('My classes: line-ups failed, Try again brings them', async () => {
+    answers.my_lineup_appearances_v1 = fail();
+    mount(`${at}/classes`);
+    const err = await screen.findByTestId('lineup-error');
+    answers.my_lineup_appearances_v1 = ok([gig('a')]);
+    fireEvent.click(within(err).getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('gig')).toBeTruthy();
+  });
+
+  it('Share my page, live: Share sends the public page, See my page opens it', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setShare(share);
+    mount(`${at}/share`);
+    expect((await screen.findByTestId('page-address')).textContent).toBe(`${window.location.host}${publicPage}`);
+    expect(screen.getByTestId('share-page').textContent).toContain(name);
+    fireEvent.click(await main());
+    await waitFor(() => expect(share.mock.calls[0][0].url).toBe(window.location.origin + publicPage));
+    fireEvent.click(screen.getByTestId('see-page'));
+    expect(await where()).toBe(publicPage);
+  });
+
+  it('Share my page, hidden: names what is missing, no Share and no See my page', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setShare(share);
+    if (role === 'teacher') answers.my_dancer_edit_v1 = ok({ ...DANCER, avatar_url: null });
+    else chosenNotSaved();
+    mount(`${at}/share`);
+    expect((await screen.findByTestId('hidden-line')).textContent).toBe(role === 'dj' ? 'Your page is hidden. Save your DJ details first.' : 'Your page is hidden. Add a photo first.');
+    expect(screen.queryByTestId('see-page')).toBeNull();
+    fireEvent.click(await main());
+    expect(await where()).toBe(`${at}/details`);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('Share my page: the link could not be copied, and says how to do it by hand', async () => {
+    setShare(vi.fn().mockRejectedValue(new Error('no')));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('no')) }, configurable: true });
+    mount(`${at}/share`);
+    fireEvent.click(await main());
+    expect((await screen.findByRole('alert')).textContent).toBe('Copy did not work. Press and hold the link above to copy it.');
+    expect(h.error).not.toHaveBeenCalled();
+  });
+
+  it('page not known: nothing is sent, Try again asks again', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    setShare(share);
+    answers.my_dancer_edit_v1 = fail();
+    mount(`${at}/share`);
+    const err = await screen.findByTestId('details-error');
+    expect(screen.queryByTestId('main')).toBeNull();
+    const before = calls('my_dancer_edit_v1');
+    fireEvent.click(within(err).getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(calls('my_dancer_edit_v1')).toBe(before + 1));
+    expect(share).not.toHaveBeenCalled();
   });
 
   // ---- situations ----
-  it('signed out: one action, back to this screen after', async () => {
+  it.each(['', '/classes', '/share'])('signed out%s: one action, back to this screen after', async (sub) => {
     answers.my_role_details_v1 = fail('not_signed_in');
-    mount();
-    const card = await screen.findByTestId('blocked');
-    expect(card.textContent).toContain('You are signed out');
-    expect(screen.queryByTestId('page-card')).toBeNull();
-    fireEvent.click(within(card).getByRole('button', { name: 'Sign in' }));
-    const to = new URL((await screen.findByTestId('where')).textContent!, 'https://x.example');
+    mount(at + sub);
+    fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button', { name: 'Sign in' }));
+    const to = new URL((await where())!, 'https://x.example');
     expect(to.pathname).toBe('/auth');
-    expect(to.searchParams.get('returnTo')).toBe(at);
+    expect(to.searchParams.get('returnTo')).toBe(at + sub);
   });
 
   it('no dancer profile: one action to finish it', async () => {
     answers.my_role_details_v1 = fail('no_profile');
     mount();
     fireEvent.click(within(await screen.findByTestId('blocked')).getByRole('button', { name: 'Finish your dancer profile' }));
-    expect((await screen.findByTestId('where')).textContent).toBe('/finish-profile');
+    expect(await where()).toBe('/finish-profile');
   });
 
-  it.each([['dancer only', [], 'Not added'], ['said no', [role], 'You said no']] as const)('%s: one Add button, no counts', async (_n, declined, tag) => {
+  it.each(['/classes', '/share'])('dancer only on %s: goes to the add-area screen', async (sub) => {
     answers.my_roles_v1 = rolesHeld('dancer');
-    answers.my_profile_progress_v1 = progress([...declined]);
+    mount(at + sub);
+    expect(await screen.findByTestId('not-added')).toBeTruthy();
+  });
+
+  it('dancer only: one Add button and Skip, no counts; Add asks first', async () => {
+    answers.my_roles_v1 = rolesHeld('dancer');
     mount();
     const card = await screen.findByTestId('not-added');
-    expect(card.textContent).toContain(tag);
+    expect(card.textContent).toContain(`You have no ${label} area yet`);
     expect(screen.queryByTestId('measure')).toBeNull();
     expect(screen.queryByTestId('count')).toBeNull();
+    expect(screen.getByTestId('skip-area').textContent).toBe('Skip for now');
     fireEvent.click(screen.getByTestId('add-area'));
     expect(await screen.findByTestId(`do-you-${role}-skip`)).toBeTruthy();
+  });
+
+  it('Skip for now: two taps, one write, button off while saving', async () => {
+    answers.my_roles_v1 = rolesHeld('dancer');
+    answers.my_role_intent_v1 = ok({ roles: [], declined: [] });
+    answers.set_my_role_declined_v1 = 'hang';
+    mount();
+    const skip = await screen.findByTestId('skip-area');
+    fireEvent.click(skip);
+    fireEvent.click(skip);
+    await waitFor(() => expect((screen.getByTestId('skip-area') as HTMLButtonElement).disabled).toBe(true));
+    await waitFor(() => expect(calls('set_my_role_declined_v1')).toBe(1));
+  });
+
+  it('said no: says so, one Add button', async () => {
+    answers.my_roles_v1 = rolesHeld('dancer');
+    answers.my_profile_progress_v1 = progress([role]);
+    mount();
+    expect((await screen.findByTestId('not-added')).textContent).toContain('You said no');
+    expect(screen.queryByTestId('skip-area')).toBeNull();
   });
 
   it('holds only the other role: this one is not added', async () => {
@@ -232,7 +352,7 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     const before = calls('my_roles_v1');
     answers.my_roles_v1 = rolesHeld('dancer', role);
     fireEvent.click(within(card).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByTestId('page-card')).toBeTruthy();
+    expect(await screen.findByText('Send your page to organisers')).toBeTruthy();
     expect(calls('my_roles_v1')).toBeGreaterThan(before);
   });
 
@@ -243,73 +363,55 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     expect(screen.queryByTestId('count')).toBeNull();
   });
 
-  it('line-ups failed: no number, the page row stays, Try again brings them', async () => {
+  it('line-ups failed: no number, share and profile stay, Try again brings them', async () => {
     answers.my_lineup_appearances_v1 = fail();
     mount();
-    const err = await screen.findByTestId('lineup-error');
-    expect(screen.getByTestId('count').textContent).not.toMatch(/\d/);
-    expect(screen.queryByTestId('lineup-empty')).toBeNull();
-    expect(screen.getByTestId('measure').textContent).toBe(line);
+    await screen.findByTestId('lineup-error');
+    expect(screen.queryByTestId('door-classes')).toBeNull();
+    expect(screen.queryByText('Send your page to organisers')).toBeNull();
+    expect(screen.getByTestId('door-share')).toBeTruthy();
+    expect(screen.getByTestId('measure').textContent).toBe(left);
     answers.my_lineup_appearances_v1 = ok([gig('a')]);
-    fireEvent.click(within(err).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByTestId('gig')).toBeTruthy();
+    fireEvent.click(await main());
+    expect(await screen.findByTestId('next-event')).toBeTruthy();
   });
 
-  it.each(['my_role_details_v1', 'my_dancer_edit_v1'])('%s failed: no count, never called hidden, the line-up stays, Try again recovers', async (fn) => {
+  it.each(['my_role_details_v1', 'my_dancer_edit_v1'])('%s failed: no profile door, never called hidden or live, classes stay, Try again recovers', async (fn) => {
     answers.my_lineup_appearances_v1 = ok([gig('a')]);
     answers[fn] = fail();
     mount();
     expect((await screen.findByTestId('details-error')).textContent).toBe('Your page details did not load.');
     expect(screen.queryByTestId('measure')).toBeNull();
     expect(screen.queryByText('Hidden')).toBeNull();
-    expect(await screen.findByTestId('gig')).toBeTruthy();
-    expect((await main()).textContent).toBe(w.tell);
+    expect(screen.queryByText('Live')).toBeNull();
+    expect(await screen.findByTestId('door-classes')).toBeTruthy();
     if (fn === 'my_dancer_edit_v1') answers[fn] = ok(DANCER);
     else delete answers[fn];
-    fireEvent.click(within(screen.getByTestId('page-card')).getByRole('button', { name: 'Try again' }));
-    expect((await screen.findByTestId('measure')).textContent).toBe(line);
+    fireEvent.click(await main());
+    expect((await screen.findByTestId('measure')).textContent).toBe(left);
   });
 
   it.each(['my_roles_v1', 'my_profile_progress_v1', 'my_role_details_v1', 'my_dancer_edit_v1'])('%s on its way: loading, no facts', async (fn) => {
     answers[fn] = 'hang';
     mount();
-    expect(await screen.findByLabelText(`Loading your ${label} details`)).toBeTruthy();
+    expect(await screen.findByLabelText(`Loading your ${label} area`)).toBeTruthy();
     await new Promise((r) => setTimeout(r, 20));
-    for (const id of ['page-card', 'count', 'not-added', 'error', 'blocked']) expect(screen.queryByTestId(id)).toBeNull();
+    for (const id of ['door-share', 'count', 'not-added', 'error', 'blocked']) expect(screen.queryByTestId(id)).toBeNull();
   });
 
-  it('line-ups on their way: no number, no "No line-ups yet", no button; then the right ones', async () => {
+  it('line-ups on their way: no number, no button; then the right ones', async () => {
     let arrive: (a: unknown) => void = () => undefined;
     const base = h.rpc.getMockImplementation()!;
     h.rpc.mockImplementation((fn: string, args: { p_role: Role }) => (fn === 'my_lineup_appearances_v1' ? new Promise((r) => { arrive = r; }) : base(fn, args)));
     mount();
-    await screen.findByTestId('page-card');
-    expect(screen.getByTestId('hero').textContent).toBe('');
-    expect(screen.queryByText(/No line-ups yet/)).toBeNull();
-    expect(screen.queryByText('Share my page')).toBeNull();
+    await screen.findByTestId('door-share');
     expect(screen.queryByTestId('main')).toBeNull();
-    // The same space as the button that follows, so nothing jumps.
-    expect(screen.getByTestId('main-loading').style.height).toBe('56px');
-    expect(screen.getAllByLabelText('Loading your line-ups').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('count')).toBeNull();
-    expect(screen.queryByTestId('lineup-empty')).toBeNull();
+    expect(screen.queryByText('Send your page to organisers')).toBeNull();
+    expect(screen.getByTestId('main-loading').style.height).toBe('56px');
     arrive(ok([gig('a')]));
     expect((await main()).textContent).toBe(w.tell);
-    expect(screen.getByTestId('hero-line').textContent).toBe('Next: Event a, Sun 6 Dec');
     expect(screen.queryByTestId('main-loading')).toBeNull();
-  });
-
-  it('hidden page: Finish your page shows at once, before the line-ups; the empty card does not say to send the page', async () => {
-    answers.my_roles_v1 = rolesHeld('dancer');
-    answers.my_profile_progress_v1 = ok({ percent: 50, required_left: 0, publish_ready: true, declined: [], steps: [{ area: role, field: 'x', required: false, done: false }] });
-    answers.my_lineup_appearances_v1 = 'hang';
-    mount();
-    expect((await main()).textContent).toBe('Finish your page');
-    expect(screen.getByTestId('hidden-line')).toBeTruthy();
-    cleanup();
-    answers.my_lineup_appearances_v1 = ok([]);
-    mount();
-    expect((await screen.findByTestId('lineup-empty')).textContent).toBe('No line-ups yetWhen an organiser adds you to a line-up, it shows here.');
   });
 
   it('a second tap on share does not open a second sheet; cancelling says nothing; then it works again', async () => {
@@ -318,35 +420,17 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, line, name) => {
     setShare(share);
     answers.my_lineup_appearances_v1 = ok([gig('a')]);
     mount();
-    await waitFor(() => expect(screen.getByTestId('main').textContent).toBe(w.tell));
-    fireEvent.click(screen.getByTestId('main'));
-    fireEvent.click(screen.getByTestId('main'));
-    fireEvent.click(screen.getByTestId('gig-share'));
+    const btn = await main();
+    fireEvent.click(btn);
+    fireEvent.click(btn);
     expect(share).toHaveBeenCalledTimes(1);
     cancel(Object.assign(new Error('x'), { name: 'AbortError' }));
     await new Promise((r) => setTimeout(r, 20));
     expect(h.error).not.toHaveBeenCalled();
     expect(h.success).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId('gig-share'));
+    fireEvent.click(btn);
     expect(share).toHaveBeenCalledTimes(2);
     cancel(Object.assign(new Error('x'), { name: 'AbortError' }));
     await new Promise((r) => setTimeout(r, 0));
   });
-});
-
-it('teacher, page not known and nothing to share: the button does not send a link that may not open', async () => {
-  const share = vi.fn().mockResolvedValue(undefined);
-  setShare(share);
-  answers.my_dancer_edit_v1 = fail();
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter><TeacherAreaPage /></MemoryRouter>
-    </QueryClientProvider>,
-  );
-  await screen.findByTestId('details-error');
-  const before = calls('my_dancer_edit_v1');
-  fireEvent.click(screen.getByTestId('main'));
-  expect(share).not.toHaveBeenCalled();
-  expect(h.error).toHaveBeenCalledWith('Your page details did not load.');
-  await waitFor(() => expect(calls('my_dancer_edit_v1')).toBe(before + 1));
 });

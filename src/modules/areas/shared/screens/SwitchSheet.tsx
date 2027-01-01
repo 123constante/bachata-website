@@ -1,7 +1,7 @@
 // The Switch button and its sheet, moved from the frozen drawing (prototype/teacher-home/screens/SwitchSheet.tsx):
 // shows only what it is given. The button says which area you are in; the sheet says who each area is for.
 import { forwardRef, type MouseEvent, type ReactNode } from 'react';
-import { ArrowLeftRight, ChevronRight, Plus } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { Face, Quiet, Sheet, Skeleton, Tag } from '../look/parts';
 import { AREA_PATHS } from '@/lib/areaPaths';
 import { AREAS, AREA_ICON, type Area, type AreaRow } from '../look/areas';
@@ -16,15 +16,17 @@ interface SwitchButtonProps {
   onOpen: () => void;
 }
 
-/** The Switch button: your face, the area you are in, and the word Switch. */
+/** The Switch button: your face (not in the teacher and DJ areas), the area you are in, and the word Switch. */
 export const SwitchButton = forwardRef<HTMLButtonElement, SwitchButtonProps>(function SwitchButton({ current, name, photo, dot, open, onOpen }, ref) {
+  // The teacher and DJ bar, as drawn: the area's name over "Switch", no face.
+  const plain = current === 'teacher' || current === 'dj';
   return (
-    <button ref={ref} type="button" className="th-pill" data-role={current} onClick={onOpen} data-testid="profile-switcher-button"
+    <button ref={ref} type="button" className={plain ? 'th3-rolepill' : 'th-pill'} data-role={current} onClick={onOpen} data-testid="profile-switcher-button"
       aria-haspopup="dialog" aria-expanded={open} aria-label={`You are in the ${AREAS[current].area}. Switch area${dot ? ', answers left' : ''}`}>
-      <Face photo={photo} name={name.trim() || AREAS[current].word} className="th-pill-face" testid="switch-pill-avatar" />
+      {plain ? null : <Face photo={photo} name={name.trim() || AREAS[current].word} className="th-pill-face" testid="switch-pill-avatar" />}
       <span className="th-pill-words">
         <span className="th-pill-area" data-testid="switch-area">{AREAS[current].area}</span>
-        <span className="th-pill-do"><ArrowLeftRight size={13} aria-hidden="true" /><span data-testid="profile-switcher-label">Switch</span></span>
+        <span className="th-pill-do">{plain ? null : <ArrowLeftRight size={13} aria-hidden="true" />}<span data-testid="profile-switcher-label">Switch</span>{plain ? <ChevronDown size={13} aria-hidden="true" /> : null}</span>
       </span>
       {dot ? <span className="th-pill-dot" aria-hidden="true" data-testid="switch-pill-dot" /> : null}
     </button>

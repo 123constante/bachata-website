@@ -7,7 +7,7 @@ export const AREA_PATHS = {
 
 export type AreaKey = keyof typeof AREA_PATHS;
 
-const ROLE_AREA_RE = /^\/account\/(?:(?:t|dj)(?:\/details)?|areas)\/?$/i;
+const ROLE_AREA_RE = /^\/account\/(?:(?:t|dj)(?:\/(?:details|classes|share))?|areas)\/?$/i;
 
-/** Your areas and the teacher and DJ home and details screens, which draw their own bar. Not /account/t/lessons. */
+/** Your areas and the teacher and DJ home, details, My classes and Share my page screens, which draw their own bar. Not /account/t/lessons. */
 export const isRoleAreaPath = (pathname: string): boolean => ROLE_AREA_RE.test(pathname);

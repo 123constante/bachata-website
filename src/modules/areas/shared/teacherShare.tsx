@@ -32,7 +32,7 @@ let sheetSince = 0;
 const SHEET_WAIT_MS = 2000;
 
 /** Phone share sheet; no share sheet = WhatsApp link. Cancelling the sheet does nothing; a second tap opens no second one. */
-async function openShare({ title, text, url }: { title: string; text: string; url: string }): Promise<void> {
+async function openShare({ title, text, url }: { title: string; text: string; url: string }, onCopyFailed?: () => void): Promise<void> {
   const message = [text, url].join('\n');
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     if (Date.now() - sheetSince < SHEET_WAIT_MS) return;
@@ -46,7 +46,8 @@ async function openShare({ title, text, url }: { title: string; text: string; ur
         await navigator.clipboard.writeText(message);
         toast.success('Link copied');
       } catch {
-        toast.error("Couldn't copy, try again");
+        if (onCopyFailed) onCopyFailed();
+        else toast.error("Couldn't copy, try again");
       }
     } finally {
       sheetSince = 0;
@@ -60,10 +61,10 @@ const shareLineupEvent = (input: ShareInput): Promise<void> =>
   openShare({ title: input.eventName, text: titleAndDate(input.eventName, input.date), url: input.url });
 
 /** The person's public teacher or DJ page: "Ana, bachata teacher" and the link. */
-export function shareRolePage({ role, name, url }: { role: Role; name: string | null; url: string }): void {
+export function shareRolePage({ role, name, url }: { role: Role; name: string | null; url: string }, onCopyFailed?: () => void): void {
   const what = role === 'dj' ? 'bachata DJ' : 'bachata teacher';
   const text = name ? `${name}, ${what}` : `My ${what} page`;
-  void openShare({ title: name ?? text, text, url });
+  void openShare({ title: name ?? text, text, url }, onCopyFailed);
 }
 
 /** First series (soonest first, as given) that has a public slug. */

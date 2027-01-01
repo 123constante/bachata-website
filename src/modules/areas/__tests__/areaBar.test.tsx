@@ -94,7 +94,8 @@ describe('area bar', () => {
     expect(screen.getAllByTestId('site-home-link')).toHaveLength(1);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const pill = await screen.findByTestId('profile-switcher-button');
-    expect(pill.className).toBe('th-pill');
+    // The drawn teacher / DJ bar: the role pill, no face.
+    expect(pill.className).toBe('th3-rolepill');
     expect(pill.getAttribute('data-role')).toBe(role);
   });
 
