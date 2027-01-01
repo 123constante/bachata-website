@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn(), user: { id: 'u1' } as { id: string } | null, guard: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: (...a: unknown[]) => h.rpc(...a) } }));
@@ -27,6 +27,7 @@ let dancerAnswer: Res | Promise<Res>;
 let saveFails: string | null;
 
 beforeEach(() => {
+  sessionStorage.clear();
   h.user = { id: 'u1' };
   h.guard.mockReset();
   stored = [];
@@ -48,17 +49,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={['/details/styles']}>{ui}</MemoryRouter></QueryClientProvider>);
+/** The styles have their own screen. */
+const StylesRow = () => <Routes><Route path="/details/:row?" element={<TeacherProfilePage />} /></Routes>;
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-const ticks = () => [...screen.getByRole('group', { name: 'Styles you teach' }).querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent);
+const ticks = () => [...screen.getByRole('group', { name: /^(Dance styles|Styles you teach)$/ }).querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent);
 const chip = (name: string) => screen.getByRole('button', { name });
 const save = () => screen.getByTestId('save') as HTMLButtonElement;
 const note = () => screen.queryByText('Ticked from your dancer profile. Untick any you do not teach, then save.');
 const lastGuard = () => h.guard.mock.calls.at(-1)?.[0];
 async function openPage() {
-  wrap(<TeacherProfilePage />);
-  await screen.findByRole('group', { name: 'Styles you teach' });
+  wrap(<StylesRow />);
+  await screen.findByRole('group', { name: 'Dance styles' });
   await settle();
 }
 const PRE = ['Bachata sensual', 'Dominican bachata (Traditional)', 'Salsa'];
@@ -112,17 +115,17 @@ describe('teacher page', () => {
     ['still loading', () => new Promise<Res>(() => {}), null],
   ])('dancer read %s: no form to fill in', async (_n, answer, state) => {
     dancerAnswer = answer();
-    wrap(<TeacherProfilePage />);
+    wrap(<StylesRow />);
     if (state) await screen.findByTestId(state);
     else await screen.findByLabelText('Loading your Teacher details');
     await settle();
     expect(screen.queryByTestId('save')).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Styles you teach' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Dance styles' })).toBeNull();
   });
 
   it('signed out: no dancer read', async () => {
     h.user = null;
-    wrap(<TeacherProfilePage />);
+    wrap(<StylesRow />);
     await settle();
     expect(calls('my_dancer_edit_v1')).toHaveLength(0);
   });
@@ -130,11 +133,11 @@ describe('teacher page', () => {
   it('a slow dancer read: the form opens with it, once, and a tick of your own then counts', async () => {
     let arrive!: (r: Res) => void;
     dancerAnswer = new Promise<Res>((r) => { arrive = r; });
-    wrap(<TeacherProfilePage />);
+    wrap(<StylesRow />);
     await settle();
     expect(screen.queryByTestId('save')).toBeNull();
     await act(async () => { arrive(dancer(['Bachata Sensual'])); });
-    await screen.findByRole('group', { name: 'Styles you teach' });
+    await screen.findByRole('group', { name: 'Dance styles' });
     expect(calls('my_dancer_edit_v1')).toHaveLength(1);
     expect(ticks()).toEqual(['Bachata sensual']);
     expect(note()).toBeTruthy();

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -81,13 +81,30 @@ const mount = () =>
       <MemoryRouter initialEntries={['/']}><AreaRoutes area="teacher" /></MemoryRouter>
     </QueryClientProvider>,
   );
-const btn = () => screen.getByRole('button', { name: /Save and open my teacher area|Uploading/ }) as HTMLButtonElement;
-const fillAll = (skip?: string) => {
-  if (skip !== 'first_name') fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ana' } });
-  if (skip !== 'city') fireEvent.click(screen.getByTestId('pick-city'));
-  if (skip !== 'role') fireEvent.click(screen.getByRole('radio', { name: 'Leader' }));
-  if (skip !== 'photo') fireEvent.click(screen.getByTestId('photo-ok'));
+const btn = () => screen.getByTestId('teacher-check-next') as HTMLButtonElement;
+const step = () => screen.getByTestId('teacher-check').dataset.step;
+const next = () => fireEvent.click(btn());
+const back = () => fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+/** Answers the one question on the screen. */
+const ANSWER: Record<string, () => void> = {
+  first_name: () => fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ana' } }),
+  avatar_url: () => fireEvent.click(screen.getByTestId('photo-ok')),
+  based_city_id: () => fireEvent.click(screen.getByTestId('pick-city')),
+  dance_role: () => fireEvent.click(screen.getByRole('button', { name: 'Leader' })),
 };
+/** Goes on, one question per screen, until this one is asked. */
+const goTo = (field: string) => {
+  for (let n = 0; n < 4 && step() !== field; n += 1) { ANSWER[step()!](); next(); }
+  expect(step()).toBe(field);
+};
+/** Everything answered; the last screen is open. */
+const fillAll = () => { goTo('dance_role'); ANSWER.dance_role(); };
+/** Goes back to the name and reads what was typed. */
+const typedName = () => {
+  for (let n = 0; n < 4 && step() !== 'first_name'; n += 1) back();
+  return (screen.getByLabelText('First name') as HTMLInputElement).value;
+};
+const leaderPicked = () => screen.getByRole('button', { name: 'Leader' }).getAttribute('aria-pressed');
 
 beforeEach(() => {
   h.ensure.mockReset().mockResolvedValue('created');
@@ -167,24 +184,47 @@ describe('the first "who am I" read is slow, fails or has no signal (F8)', () =>
 });
 
 describe('TeacherProfileCheck', () => {
-  it('zoom waiting for a tap: the button reads Save and open my teacher area, disabled; uploading reads Uploading...', () => {
+  it('zoom waiting for a tap and uploading: the button says which, disabled, and Back waits', () => {
     mount();
-    fillAll('photo');
+    goTo('avatar_url');
     fireEvent.click(screen.getByTestId('zoom-wait'));
-    expect(btn().textContent).toBe('Save and open my teacher area');
+    expect(btn().textContent).toBe('Finish choosing your photo first.');
     expect(btn().disabled).toBe(true);
     fireEvent.click(screen.getByTestId('zoom-upload'));
-    expect(btn().textContent).toBe('Uploading...');
+    expect(btn().textContent).toBe('Wait for your photo to finish uploading.');
     expect(btn().disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('incomplete: the check shows, the area is not usable, and the new-teacher note is exact', () => {
+  it('incomplete: one question per screen in the drawn order, and the area is not usable', () => {
     mount();
-    expect(screen.getByTestId('teacher-check')).toBeTruthy();
     expect(screen.queryByTestId('area')).toBeNull();
-    expect(screen.getByText('Finish your profile first, then you can use your teacher area. Students find you on the Teachers page once it is done.')).toBeTruthy();
-    expect(screen.getByTestId('pick-city').getAttribute('data-any')).toBe('true');
-    expect(screen.getByText('Cannot find your city? Message us')).toBeTruthy();
+    const seen: string[] = [];
+    for (const field of ['first_name', 'avatar_url', 'based_city_id', 'dance_role']) {
+      goTo(field);
+      seen.push(`${screen.getByRole('heading', { level: 2 }).textContent} ${btn().textContent}`);
+      expect(screen.getByTestId('teacher-check').textContent).toContain(`${seen.length} of 4.`);
+      if (field === 'first_name') expect(screen.getByText('1 of 4. Then you can use your teacher area.')).toBeTruthy();
+      if (field === 'based_city_id') {
+        expect(screen.getByTestId('pick-city').getAttribute('data-any')).toBe('true');
+        expect(screen.getByText('Cannot find your city? Message us')).toBeTruthy();
+      }
+    }
+    expect(seen).toEqual(['What is your first name? Next', 'Your photo Add a photo to go on', 'Which city are you in? Next', 'What do you dance? Save and open my teacher area']);
+    expect(screen.queryByTestId('area')).toBeNull();
+  });
+
+  it('Back goes one question back with every answer kept', () => {
+    mount();
+    fillAll();
+    back();
+    expect(step()).toBe('based_city_id');
+    back();
+    back();
+    expect(typedName()).toBe('Ana');
+    for (let n = 0; n < 3; n += 1) next();
+    expect([step(), leaderPicked()]).toEqual(['dance_role', 'true']);
+    expect(h.save).not.toHaveBeenCalled();
   });
 
   it('complete: the area shows, no check', () => {
@@ -194,101 +234,118 @@ describe('TeacherProfileCheck', () => {
     expect(screen.queryByTestId('teacher-check')).toBeNull();
   });
 
-  it.each(['first_name', 'city', 'role', 'photo'])('with only %s missing the button stays grey', (skip) => {
+  it.each(['first_name', 'avatar_url', 'based_city_id', 'dance_role'])('with %s not answered the button stays grey and goes nowhere', async (field) => {
     mount();
+    goTo(field);
     expect(btn().disabled).toBe(true);
-    fillAll(skip);
-    expect(btn().disabled).toBe(true);
+    await act(async () => { next(); });
+    expect(step()).toBe(field);
+    expect(h.save).not.toHaveBeenCalled();
+    ANSWER[field]();
+    expect(btn().disabled).toBe(false);
   });
 
-  it('all four set: the button works, saves all four, resets the gate, opens the area with the green note', async () => {
+  it('an address that names a later question never skips one with no answer', () => {
+    render(
+      <QueryClientProvider client={qcWithSpy()}>
+        <MemoryRouter initialEntries={['/?check=dance_role']}><AreaRoutes area="teacher" /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(step()).toBe('first_name');
+  });
+
+  it('all four set: the button works, saves all four, resets the gate, says so, and Continue opens the area', async () => {
     mount();
     fillAll();
     expect(btn().disabled).toBe(false);
-    await act(async () => { fireEvent.click(btn()); });
+    await act(async () => { next(); });
     expect(h.save).toHaveBeenCalledWith({ first_name: 'Ana', based_city_id: 'c1', dance_role: 'Leader', avatar_url: 'https://x/p.jpg' });
     expect(h.refetch).toHaveBeenCalled();
     expect(h.reset).toHaveBeenCalled();
-    expect(screen.getByTestId('area')).toBeTruthy();
     expect(screen.queryByTestId('teacher-check')).toBeNull();
-    expect(screen.getByTestId('teacher-check-saved').textContent).toBe('You are on the Teachers page. Lisbon, with your photo.');
+    expect(screen.getByTestId('teacher-check-saved').textContent).toContain('You are on the Teachers page.Lisbon, with your photo.');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByTestId('area')).toBeTruthy();
+    expect(screen.queryByTestId('teacher-check-saved')).toBeNull();
   });
 
-  it('existing teacher missing only the photo: exact note, ticks, and only the photo is sent', async () => {
+  it('existing teacher missing only the photo: only that is asked, no count, and only the photo is sent', async () => {
     h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
     mount();
-    expect(screen.getByText('One thing is missing. Add your photo to keep using your teacher area.')).toBeTruthy();
-    expect(screen.getAllByText(/done$/).length).toBe(3);
+    expect(step()).toBe('avatar_url');
+    expect(screen.getByTestId('teacher-check').textContent).not.toMatch(/ of \d/);
+    expect(screen.queryByLabelText('First name')).toBeNull();
     fireEvent.click(screen.getByTestId('photo-ok'));
-    await act(async () => { fireEvent.click(btn()); });
+    expect(btn().textContent).toBe('Save and open my teacher area');
+    await act(async () => { next(); });
     expect(h.save).toHaveBeenCalledWith({ avatar_url: 'https://x/p.jpg' });
   });
 
-  it('photo busy: button says Uploading... and is grey', () => {
+  it('photo busy: the button says to wait and is grey', () => {
     mount();
-    fillAll('photo');
+    goTo('avatar_url');
     fireEvent.click(screen.getByTestId('photo-busy'));
-    expect(btn().textContent).toBe('Uploading...');
+    expect(btn().textContent).toBe('Wait for your photo to finish uploading.');
     expect(btn().disabled).toBe(true);
   });
 
   it('photo block ends with no photo (Cancel after a failed upload): no photo error of our own, answers kept, Message us offered', () => {
     mount();
-    fillAll('photo');
+    goTo('avatar_url');
     fireEvent.click(screen.getByTestId('photo-fail'));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/did not upload/)).toBeNull();
     expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
-    expect(screen.getByRole('radio', { name: 'Leader' }).getAttribute('aria-checked')).toBe('true');
     expect(btn().disabled).toBe(true);
+    expect(typedName()).toBe('Ana');
   });
 
   it('photo refused by the face check: ONE red note (the refusal), Message us kept, answers kept, save disabled', () => {
     mount();
-    fillAll('photo');
+    goTo('avatar_url');
     fireEvent.click(screen.getByTestId('photo-refuse'));
     expect(screen.getByTestId('face-refusal')).toBeTruthy();
     expect(screen.getAllByRole('alert').length).toBe(1);
     expect(screen.queryByText(/did not upload/)).toBeNull();
     expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
     expect(btn().disabled).toBe(true);
+    expect(typedName()).toBe('Ana');
   });
 
   it('refused, then another pick that ends with no photo: no page photo error, Message us and answers kept', async () => {
     mount();
-    fillAll('photo');
+    goTo('avatar_url');
     fireEvent.click(screen.getByTestId('photo-refuse'));
     fireEvent.click(screen.getByTestId('photo-retry-fail'));
-    expect(screen.queryByText('Cannot add a photo? Message us')).toBeNull(); // hidden while the block is busy
+    expect(btn().textContent).toBe('Wait for your photo to finish uploading.');
     await act(() => new Promise((r) => setTimeout(r, 5)));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByText(/did not upload/)).toBeNull();
     expect(screen.getByText('Cannot add a photo? Message us')).toBeTruthy();
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
     expect(btn().disabled).toBe(true);
+    expect(typedName()).toBe('Ana');
   });
 
-  it('city name not known (city already on the profile): the banner reads as one sentence', async () => {
+  it('city name not known (city already on the profile): the saved screen names no city', async () => {
     h.completion = { status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' };
     mount();
     fireEvent.click(screen.getByTestId('photo-ok'));
-    await act(async () => { fireEvent.click(btn()); });
-    expect(screen.getByTestId('teacher-check-saved').textContent).toBe('You are on the Teachers page, with your photo.');
+    await act(async () => { next(); });
+    expect(screen.getByTestId('teacher-check-saved').textContent).toContain('You are on the Teachers page.With your photo.');
   });
 
   it('save error: inline error, values kept, button usable again, no gate reset', async () => {
     h.save.mockRejectedValueOnce(new Error('boom'));
     mount();
     fillAll();
-    await act(async () => { fireEvent.click(btn()); });
+    await act(async () => { next(); });
     expect(screen.getByTestId('teacher-check-save-error')).toBeTruthy();
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
+    expect([step(), leaderPicked()]).toEqual(['dance_role', 'true']);
     expect(btn().disabled).toBe(false);
     expect(h.reset).not.toHaveBeenCalled();
-    await act(async () => { fireEvent.click(btn()); });
-    expect(screen.getByTestId('area')).toBeTruthy();
+    await act(async () => { next(); });
+    expect(h.save).toHaveBeenLastCalledWith({ first_name: 'Ana', based_city_id: 'c1', dance_role: 'Leader', avatar_url: 'https://x/p.jpg' });
+    expect(screen.getByTestId('teacher-check-saved')).toBeTruthy();
   });
 
   it('no_profile: no form (a save cannot succeed), the set-up card, area closed', () => {
@@ -313,22 +370,22 @@ describe('TeacherProfileCheck', () => {
     h.refetch.mockResolvedValueOnce({ status: 'incomplete', missing: ['avatar_url'], profileId: 'p1' });
     mount();
     fillAll();
-    await act(async () => { fireEvent.click(btn()); });
+    await act(async () => { next(); });
     expect(screen.queryByTestId('area')).toBeNull();
     expect(screen.getByTestId('teacher-check-recheck').textContent).toBe('Saved. Still to add: photo.');
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
-    expect(screen.getByRole('radio', { name: 'Leader' }).getAttribute('aria-checked')).toBe('true');
+    expect(leaderPicked()).toBe('true');
     expect(btn().disabled).toBe(false);
+    expect(typedName()).toBe('Ana');
   });
 
   it('re-check errors after save: form kept, the could-not-re-check line shown, area closed', async () => {
     h.refetch.mockResolvedValueOnce({ status: 'error', missing: [], profileId: null });
     mount();
     fillAll();
-    await act(async () => { fireEvent.click(btn()); });
+    await act(async () => { next(); });
     expect(screen.queryByTestId('area')).toBeNull();
     expect(screen.getByTestId('teacher-check-recheck').textContent).toMatch(/^Saved\. We couldn’t re-check your profile/);
-    expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
+    expect(typedName()).toBe('Ana');
   });
 
   it('double tap saves once', async () => {
@@ -336,19 +393,20 @@ describe('TeacherProfileCheck', () => {
     h.save.mockReturnValueOnce(new Promise((r) => { done = r; }));
     mount();
     fillAll();
-    await act(async () => { fireEvent.click(btn()); fireEvent.click(btn()); });
+    await act(async () => { next(); next(); });
     expect(h.save).toHaveBeenCalledTimes(1);
     expect(btn().disabled).toBe(true);
+    expect(btn().textContent).toBe('Saving\u2026');
     await act(async () => { done({}); });
-    expect(screen.getByTestId('area')).toBeTruthy();
+    expect(screen.getByTestId('teacher-check-saved')).toBeTruthy();
   });
 
   it.each([
-    ['avatar_url', 'Add your photo'], ['based_city_id', 'Add your city'], ['first_name', 'Add your first name'], ['dance_role', 'Choose your role'],
-  ] as const)('existing teacher missing only %s: the note names it', (field, ask) => {
+    ['avatar_url', 'Your photo'], ['based_city_id', 'Which city are you in?'], ['first_name', 'What is your first name?'], ['dance_role', 'What do you dance?'],
+  ] as const)('existing teacher missing only %s: only that is asked', (field, ask) => {
     h.completion = { status: 'incomplete', missing: [field], profileId: 'p1' };
     mount();
-    expect(screen.getByText(`One thing is missing. ${ask} to keep using your teacher area.`)).toBeTruthy();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((x) => x.textContent)).toEqual([ask]);
   });
 
   describe('teacher role asked on a complete profile (F1)', () => {
@@ -372,12 +430,12 @@ describe('TeacherProfileCheck', () => {
   });
 
   describe('teacher role at sign-up', () => {
-    const saveAll = async () => { mount(); fillAll(); await act(async () => { fireEvent.click(btn()); }); };
+    const saveAll = async () => { mount(); fillAll(); await act(async () => { next(); }); };
 
-    it('complete + created: called once, green banner', async () => {
+    it('complete + created: called once, the saved screen', async () => {
       await saveAll();
       expect(h.ensure).toHaveBeenCalledTimes(1);
-      expect(screen.getByTestId('teacher-check-saved').textContent).toBe('You are on the Teachers page. Lisbon, with your photo.');
+      expect(screen.getByTestId('teacher-check-saved').textContent).toContain('You are on the Teachers page.Lisbon, with your photo.');
       expect(screen.queryByTestId('teacher-check-listing-notice')).toBeNull();
     });
 
@@ -393,8 +451,7 @@ describe('TeacherProfileCheck', () => {
       h.ensure.mockResolvedValue('possible_duplicate');
       await saveAll();
       const n = screen.getByTestId('teacher-check-listing-notice');
-      expect(n.getAttribute('role')).toBe('status');
-      expect(n.textContent).toMatch(/^Your profile is saved\. We think you may already be listed as a teacher/);
+      expect(within(n).getByRole('status').textContent).toMatch(/^Your profile is saved\.We think you may already be listed as a teacher/);
       const link = screen.getByRole('link', { name: 'Message us' }) as HTMLAnchorElement;
       expect(link.getAttribute('target')).toBe('_blank');
       expect(link.getAttribute('rel')).toBe('noreferrer');
@@ -405,6 +462,7 @@ describe('TeacherProfileCheck', () => {
       h.ensure.mockResolvedValue(st);
       await saveAll();
       expect(screen.getByTestId('teacher-check-listing-notice').textContent).toMatch(/could not put you on the Teachers page yet/);
+      fireEvent.click(screen.getByRole('button', { name: 'Done' }));
       expect(screen.getByTestId('area')).toBeTruthy();
     });
 
@@ -429,7 +487,7 @@ describe('TeacherProfileCheck', () => {
     it('double tap calls it once', async () => {
       mount();
       fillAll();
-      await act(async () => { fireEvent.click(btn()); fireEvent.click(btn()); });
+      await act(async () => { next(); next(); });
       expect(h.ensure).toHaveBeenCalledTimes(1);
     });
   });

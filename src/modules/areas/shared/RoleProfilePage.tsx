@@ -33,22 +33,28 @@ function useWays(row: DetailRow | null, areaPath: string) {
   const navigate = useNavigate();
   const { pathname, search, state } = useLocation();
   const [params] = useSearchParams();
+  const from = state as { opened?: boolean; fromHome?: boolean } | null;
   // A Go live gap link opens this page with ?returnTo= (the event or the Go live flow): Back from the list goes there,
   // and every row screen carries it.
   const returnTo = sanitizeReturnTo(params.get('returnTo'));
   const list = row ? pathname.replace(/\/[^/]+\/?$/, '') : pathname.replace(/\/$/, '');
   const parent = row && (LESSON_ROWS as readonly string[]).includes(row) ? `${list}/lessons` : list;
+  /** Opened from the screen before it: one step back. Opened by its address: that screen takes its place. */
+  const up = () => {
+    if (!row) navigate(returnTo ?? areaPath);
+    else if (from?.opened) navigate(-1);
+    else navigate(`${parent}${search}`, { replace: true });
+  };
   return {
     list: `${list}${search}`,
     here: `${pathname}${search}`,
     open: (to: DetailRow) => navigate(`${list}/${to}${search}`, { state: { opened: true } }),
-    /** Opened from the screen before it: one step back. Opened by its address: that screen takes its place. */
-    up: () => {
-      if (!row) navigate(returnTo ?? areaPath);
-      else if ((state as { opened?: boolean } | null)?.opened) navigate(-1);
-      else navigate(`${parent}${search}`, { replace: true });
+    up,
+    /** Back to the screen before. The list says Saved; the home a row was opened from shows the new answer itself. */
+    saved: () => {
+      if (!from?.fromHome) savedOn = parent;
+      up();
     },
-    saved: () => { savedOn = parent; },
     atList: list,
   };
 }
@@ -82,7 +88,6 @@ function RoleDetailsPage({ role, areaPath, blocked, row }: RoleProfilePageProps 
   useEffect(() => {
     if (!done) return;
     ways.saved();
-    ways.up();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per save
   }, [done]);
 
@@ -193,7 +198,6 @@ function Lessons({ uid, row, form, ways, help }: { uid: string; row: LessonRow; 
   useEffect(() => {
     if (!saved) return;
     ways.saved();
-    ways.up();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per save
   }, [saved]);
   const error = form.saveError ?? s.fault?.text ?? null;

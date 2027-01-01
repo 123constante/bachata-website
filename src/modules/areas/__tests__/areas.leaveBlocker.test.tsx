@@ -24,6 +24,7 @@ const ROWS = [
 const details = { years_teaching: 6, teaching_styles: [], offers_private: null, private_lesson_types: [], private_lesson_locations: [], private_travel_distance: null, partner_role: null };
 
 beforeEach(() => {
+  sessionStorage.clear();
   rpc.mockReset().mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
     if (fn === 'my_roles_v1') return { data: ROWS, error: null };
     if (fn === 'my_profile_progress_v1') return { data: { percent: 50, required_left: 0, publish_ready: true, steps: [], declined: [] }, error: null };
@@ -34,12 +35,14 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const DETAILS = '/account/t/details';
+/** One row of Edit details: the screens that hold typing. */
+const DETAILS = '/account/t/details/years';
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 /** The site chrome around the area: a header link and the switcher (a dancer side row and the area entries). */
 function Chrome() {
   return (
     <>
+      <Link to="/" data-testid="home-link">Bachata Calendar</Link>
       <Link to="/parties" data-testid="header-link">Parties</Link>
       <Link to="/account/dancer" data-testid="switcher-dancer">Dancer</Link>
       <SwitcherAreas rowClass="" mutedClass="" onPick={() => undefined} />
@@ -51,7 +54,7 @@ function Chrome() {
 function mount() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(
-    [{ element: <Chrome />, children: [{ path: DETAILS, element: <TeacherProfilePage /> }, { path: '*', element: <Where /> }] }],
+    [{ element: <Chrome />, children: [{ path: '/account/t/details/:row?', element: <TeacherProfilePage /> }, { path: '*', element: <Where /> }] }],
     { initialEntries: ['/start', DETAILS], initialIndex: 1 },
   );
   render(
@@ -64,8 +67,9 @@ function mount() {
 
 type Leave = (router: ReturnType<typeof mount>) => void | Promise<void>;
 const PATHS: [string, Leave, string][] = [
-  ['back', () => { fireEvent.click(screen.getByTestId('back')); }, '/account/t'],
-  ['home link', () => { fireEvent.click(screen.getByTestId('site-home-link')); }, '/'],
+  ['back', () => { fireEvent.click(screen.getByTestId('back')); }, '/account/t/details'],
+  // The row screen draws no calendar link of its own: the one in the site footer.
+  ['home link', () => { fireEvent.click(screen.getByTestId('home-link')); }, '/'],
   ['switcher teacher', () => { fireEvent.click(screen.getByTestId('profile-switcher-area-dj')); }, '/account/dj'],
   ['switcher dancer', () => { fireEvent.click(screen.getByTestId('switcher-dancer')); }, '/account/dancer'],
   ['header link', () => { fireEvent.click(screen.getByTestId('header-link')); }, '/parties'],

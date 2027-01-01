@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { AREA_PATHS } from '@/lib/areaPaths';
+import { AREA_PATHS, type DetailRow } from '@/lib/areaPaths';
 import { buildSignInHref } from '@/lib/authRouting';
 import { flags } from '@/lib/featureFlags';
 import { eventHref } from '@/lib/seo/eventHref';
@@ -100,6 +100,8 @@ export function useRoleHome(
     for (const q of [roles, progress, details, dancer, lineup]) if (readState(q) === 'error') void q.refetch();
   };
   const edit = () => navigate(paths.profile);
+  /** Straight to one row of Edit details: Back and Save both come back here. */
+  const editRow = (to: DetailRow) => navigate(`${paths.profile}/${to}`, { state: { opened: true, fromHome: true } });
   const area = AREA_PATHS[role];
   const skip = async () => {
     if (skipBusy.current) return;
@@ -159,6 +161,7 @@ export function useRoleHome(
       main,
       onTell: tell,
       onDetails: edit,
+      onRow: editRow,
       onShare: () => navigate(`${area}/share`),
       onClasses: () => navigate(`${area}/classes`),
       onOpenGig: (g) => openGig(g.id),
@@ -196,6 +199,7 @@ export function useRoleHome(
       onShare: sharePage,
       onSeePage: () => { if (personId) navigate(publicPageHref(role, personId)); },
       onDetails: edit,
+      onRow: editRow,
       onRetry: retry,
       loading: readState(details) === 'loading' || readState(dancer) === 'loading',
     },

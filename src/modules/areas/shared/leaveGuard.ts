@@ -4,13 +4,14 @@
 // navigate normally and the blocker asks. The store's own asking is the fallback for MemoryRouter / BrowserRouter.
 import { useEffect, useRef } from 'react';
 
-let dirty = false;
+/** How many mounted forms hold unsaved edits: a page and a part inside it may both report. */
+let dirty = 0;
 let ask: ((go: () => void) => void) | null = null;
 let routerGuard = false;
 
 /** Run `go` now, or after the person confirms Discard when a form holds unsaved edits. */
 export function requestLeave(go: () => void): void {
-  if (dirty && ask && !routerGuard) ask(go);
+  if (dirty > 0 && ask && !routerGuard) ask(go);
   else go();
 }
 
@@ -43,12 +44,12 @@ export function useOwnLeaveSheet(isDirty: boolean, showing: boolean, show: () =>
 
 /** Should a link stop its own navigation and ask? False when the router blocker asks instead. */
 export function isLeaveDirty(): boolean {
-  return dirty && ask !== null && !routerGuard;
+  return dirty > 0 && ask !== null && !routerGuard;
 }
 
 /** Does a form hold unsaved edits right now? Read by the router blocker at navigation time. */
 export function isFormDirty(): boolean {
-  return dirty;
+  return dirty > 0;
 }
 
 /** AreaFrame says whether a router blocker is guarding (then links do not ask themselves). */
@@ -71,7 +72,7 @@ export function useLeaveGuard(isDirty: boolean): void {
   useEffect(() => {
     // A clean form says nothing: a page and a part inside it may both hold a guard, and the clean one must not hide the other.
     if (!isDirty) return undefined;
-    dirty = true;
+    dirty += 1;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       // Safari and older Chromium show the prompt only when returnValue is set.
@@ -80,7 +81,7 @@ export function useLeaveGuard(isDirty: boolean): void {
     window.addEventListener('beforeunload', warn);
     return () => {
       window.removeEventListener('beforeunload', warn);
-      dirty = false;
+      dirty -= 1;
     };
   }, [isDirty]);
 }

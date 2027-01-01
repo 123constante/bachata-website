@@ -819,6 +819,36 @@ describe('Back goes where the person came from', () => {
   });
 });
 
+describe('a row opened from the home', () => {
+  const fromHome = async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter initialEntries={['/account/t', { pathname: '/details/bio', state: { opened: true, fromHome: true } }]}>
+          <Routes><Route path="/details/:row?" element={<TeacherProfilePage />} /><Route path="*" element={null} /></Routes>
+          <Where />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('save');
+  };
+  it('Back goes back to the home', async () => {
+    await fromHome();
+    tap('Back');
+    await waitFor(() => expect(where()).toBe('/account/t'));
+  });
+  it('Save goes back to the home too, and the list does not say Saved when it is opened later', async () => {
+    await fromHome();
+    type('bio', 'New');
+    press();
+    await waitFor(() => expect(where()).toBe('/account/t'));
+    expect(sent('save_my_dancer_profile_v2')).toEqual([{ bio: 'New' }]);
+    cleanup();
+    await openList();
+    expect(savedToast()).toBe(false);
+  });
+});
+
 describe('photo and city', () => {
   it('while a photo uploads, Back and Save wait; a failed upload frees them and keeps the old photo', async () => {
     await open('photo');

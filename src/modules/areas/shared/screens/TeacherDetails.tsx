@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
 import { BLOCKED, Ring, Skeleton, StateCard, Tag } from '../look/parts';
-import { ITEM_MAX, LIST_MAX, type Draft, type Field, type Role as TeachRole } from '../look/words';
+import { ITEM_MAX, LIST_MAX, NEEDED_WORDS, isFilled, type Draft, type Field, type Role as TeachRole } from '../look/words';
 import { ALSO_CALLED, styleGroups } from '../teachingStyles';
 import { Bar, Chips, Menu, type MenuRow } from './RowEditor';
 
@@ -192,6 +192,7 @@ export function DetailControl({ f, title, value, onChange, fromDancer, typed, on
   return (
     <div className="th-field" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       {boxed ? <label className="te-label" style={{ marginBottom: 0 }} htmlFor={`f-${f.key}`}>{label}</label> : named ? <p className="te-label" style={{ marginBottom: 0 }}>{label}</p> : null}
+      {f.needed === 'live' && !isFilled(value) ? <p className="te-line" data-testid={`needed-${f.key}`}>{NEEDED_WORDS.live}</p> : null}
       {f.kind === 'yesno' ? helpLine : null}
       {control()}
       {f.kind === 'longtext' && f.max ? <p className="te-line">{help ? `${help} ` : ''}{[...text(value)].length} of {f.max}.</p> : f.kind === 'yesno' ? null : helpLine}

@@ -2,6 +2,7 @@
 // One thing at a time: one main thing and one orange button, then up to three doors.
 // Order: finish (hidden), wait, tell, add what is needed, share.
 import type { ReactNode } from 'react';
+import type { DetailRow } from '@/lib/areaPaths';
 import { CalendarDays, Link2 } from 'lucide-react';
 import { Face, Go, Quiet, Ring, Skeleton, StateCard, BLOCKED } from '../look/parts';
 import { WORDS, gigWhen, type Gig, type Role as TeachRole } from '../look/words';
@@ -45,6 +46,8 @@ export interface TeacherHomeProps extends AreaGateProps {
   main: HomeMain;
   onTell: () => void;
   onDetails: () => void;
+  /** One row of Edit details, on its own screen. */
+  onRow: (row: DetailRow) => void;
   onShare: () => void;
   onClasses: () => void;
   onOpenGig: (g: Gig) => void;
@@ -127,7 +130,8 @@ export function TeacherHome(p: TeacherHomeProps) {
   const later = p.gigs.find((g) => g.hasPage);
   const noDetails = p.pageLive === null || !!p.detailsFailed;
   const finish = p.main === 'finish';
-  // A teacher with no photo or city: All my details. Only the role unsaved (and every DJ): save it again.
+  // A teacher with no photo or city: All my details. Only the role unsaved: saving the city again shows the page.
+  // A DJ page is shown by a DJ detail, never by the city: the list says which.
   const needsPhoto = finish && !dj && p.hiddenWhy !== 'role';
   const tellQuiet = later ? <Quiet center onClick={p.onTell} testid="tell-quiet">{w.tell}</Quiet> : null;
 
@@ -144,7 +148,7 @@ export function TeacherHome(p: TeacherHomeProps) {
           <h1 className="th3-big th3-left">Your page is hidden.</h1>
           <p className="th3-line th3-under">{needsPhoto ? `Add your photo and city, so ${w.people} can find you.` : `Check your city and save it again, so ${w.people} can find you.`}</p>
         </div>
-        <Go onClick={p.onDetails} testid="main">{needsPhoto ? 'All my details' : 'Finish your page'}</Go>
+        <Go onClick={needsPhoto || dj ? p.onDetails : () => p.onRow('city')} testid="main">{needsPhoto ? 'All my details' : 'Finish your page'}</Go>
         {tellQuiet}
       </>
     );
@@ -199,7 +203,7 @@ export function TeacherHome(p: TeacherHomeProps) {
     body = (
       <>
         <Hero ring={dj ? <>&#127911;</> : <>&#128131;</>} title={title} line={dj ? 'So organisers can book you.' : 'So students know what you teach.'} />
-        <Go onClick={p.onDetails} testid="main">{!dj ? 'Add my styles' : p.djNamed ? 'Add my music' : 'Add my DJ name'}</Go>
+        <Go onClick={() => p.onRow(!dj ? 'styles' : p.djNamed ? 'music' : 'dj-name')} testid="main">{!dj ? 'Add my styles' : p.djNamed ? 'Add my music' : 'Add my DJ name'}</Go>
       </>
     );
   } else {

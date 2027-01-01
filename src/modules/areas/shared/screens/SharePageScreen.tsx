@@ -1,4 +1,5 @@
 // Share my page: the person's public page and the one button that sends it. Shows only what it is given.
+import type { DetailRow } from '@/lib/areaPaths';
 import { Face, Go, Quiet, Skeleton } from '../look/parts';
 import { WORDS, type Role } from '../look/words';
 import type { HiddenWhy } from './TeacherHome';
@@ -20,6 +21,8 @@ export interface SharePageScreenProps {
   onShare: () => void;
   onSeePage: () => void;
   onDetails: () => void;
+  /** One row of Edit details, on its own screen. */
+  onRow: (row: DetailRow) => void;
   onRetry: () => void;
   /** The page reads are still on their way. */
   loading?: boolean;
@@ -52,7 +55,7 @@ export function SharePageScreen(p: SharePageScreenProps) {
       <div className="th3-foot">
         {p.pageLive
           ? <Go onClick={p.onShare} testid="main">Share</Go>
-          : <Go onClick={p.onDetails} testid="main">{miss === 'your city' ? 'Add my city' : miss ? 'Add my photo' : `Finish your ${WORDS[p.role].pageName}`}</Go>}
+          : <Go onClick={p.role === 'dj' ? p.onDetails : () => p.onRow(p.hasPhoto ? 'city' : 'photo')} testid="main">{miss === 'your city' ? 'Add my city' : miss ? 'Add my photo' : `Finish your ${WORDS[p.role].pageName}`}</Go>}
         {p.copyFailed ? <p className="th3-line th3-mid" role="alert">Copy did not work. Press and hold the link above to copy it.</p> : null}
         {p.pageLive ? <Quiet center onClick={p.onSeePage} testid="see-page">See my page</Quiet> : null}
       </div>

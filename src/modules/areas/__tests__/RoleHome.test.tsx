@@ -150,12 +150,20 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, left, name) => {
     expect(await screen.findByTestId('share-page')).toBeTruthy();
   });
 
-  it('a go-live detail is missing and nothing coming up: the button names it and opens the details', async () => {
+  it('a go-live detail is missing and nothing coming up: the button names it and opens that row', async () => {
     answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: role === 'dj' ? { ...DETAILS.dj, genres: [] } : { ...DETAILS.teacher, teaching_styles: [] } });
     mount();
     expect((await main()).textContent).toBe(role === 'dj' ? 'Add my music' : 'Add my styles');
     fireEvent.click(await main());
-    expect(await where()).toBe(`${at}/details`);
+    expect(await where()).toBe(`${at}/details/${role === 'dj' ? 'music' : 'styles'}`);
+  });
+
+  if (role === 'dj') it('no DJ name yet: the button opens the DJ name', async () => {
+    answers.my_role_details_v1 = ok({ role, person_id: 'p1', details: { ...DETAILS.dj, dj_name: null, genres: [] } });
+    mount();
+    expect((await main()).textContent).toBe('Add my DJ name');
+    fireEvent.click(await main());
+    expect(await where()).toBe(`${at}/details/dj-name`);
   });
 
   it('a next date beats a missing detail', async () => {
@@ -184,7 +192,8 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, left, name) => {
     expect(screen.queryByTestId('edit')).toBeNull();
     expect(screen.queryByTestId('door-classes') !== null).toBe(needsPhoto);
     fireEvent.click(await main());
-    expect(await where()).toBe(`${at}/details`);
+    // Saving the city again shows a teacher page; a DJ page needs a DJ detail, which the list names.
+    expect(await where()).toBe(needsPhoto || role === 'dj' ? `${at}/details` : `${at}/details/city`);
   });
 
   it('hidden page: the step shows at once, before the line-ups', async () => {
@@ -257,8 +266,22 @@ describe.each(ROLES)('%s home', (role, Page, at, publicPage, left, name) => {
     expect((await screen.findByTestId('hidden-line')).textContent).toBe(role === 'dj' ? 'Your page is hidden. Save your DJ details first.' : 'Your page is hidden. Add a photo first.');
     expect(screen.queryByTestId('see-page')).toBeNull();
     fireEvent.click(await main());
-    expect(await where()).toBe(`${at}/details`);
+    expect(await where()).toBe(role === 'dj' ? `${at}/details` : `${at}/details/photo`);
     expect(share).not.toHaveBeenCalled();
+  });
+
+  if (role === 'teacher') it.each([
+    ['no city', { ...DANCER, based_city_id: null }, 'Add my city', 'city'],
+    ['no photo', { ...DANCER, avatar_url: null }, 'Add my photo', 'photo'],
+    ['neither', { ...DANCER, avatar_url: null, based_city_id: null }, 'Add my photo', 'photo'],
+    ['both there, role not saved', DANCER, 'Finish your teacher page', 'city'],
+  ] as const)('Share my page, hidden, %s: the button opens that row', async (_n, dancer, words, row) => {
+    answers.my_dancer_edit_v1 = ok(dancer);
+    if (dancer === DANCER) chosenNotSaved();
+    mount(`${at}/share`);
+    expect((await main()).textContent).toBe(words);
+    fireEvent.click(await main());
+    expect(await where()).toBe(`${at}/details/${row}`);
   });
 
   it('Share my page: the link could not be copied, and says how to do it by hand', async () => {

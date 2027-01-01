@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactElement } from 'react';
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -35,6 +35,7 @@ const ok = (data: unknown): Answer => ({ data, error: null });
 const fail = (message: string): Answer => ({ data: null, error: { message } });
 
 beforeEach(() => {
+  sessionStorage.clear();
   answers = {};
   h.rpc.mockReset().mockImplementation((fn: string, args: { p_role: Role }) => {
     const a = answers[fn];
@@ -51,9 +52,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
-function mount(ui: ReactElement) {
+const TeacherRow = () => <Routes><Route path="/details/:row?" element={<TeacherProfilePage />} /><Route path="*" element={null} /></Routes>;
+function mount(ui: ReactElement, at = '/') {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}<Where /></MemoryRouter></QueryClientProvider>);
+  return render(<QueryClientProvider client={qc}><MemoryRouter initialEntries={[at]}>{ui}<Where /></MemoryRouter></QueryClientProvider>);
 }
 const calls = (fn: string) => h.rpc.mock.calls.filter((c) => c[0] === fn);
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -132,17 +134,17 @@ describe('finding 4 (D33): a row with no slug opens nothing', () => {
 describe('finding 2 (D27): a typed list item that was not added is kept', () => {
   it('profile: type, no Add -> Save is enabled and sends the term', async () => {
     answers.save_my_role_v1 = ok({ role: 'teacher', person_id: 'p1', changed: true, changed_keys: ['teaching_styles'], details: { ...DETAILS.teacher, teaching_styles: ['Sensual', 'Moderna'] } });
-    mount(<TeacherProfilePage />);
+    mount(<TeacherRow />, '/details/styles');
     fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: '  Moderna ' } });
     const save = screen.getByTestId('save') as HTMLButtonElement;
     expect(save.disabled).toBe(false);
-    expect(screen.queryByTestId('save-reason')).toBeNull();
+    expect(save.textContent).toBe('Save');
     fireEvent.click(save);
     await waitFor(() => expect(calls('save_my_role_v1')).toHaveLength(1));
     expect(calls('save_my_role_v1')[0][1]).toEqual({ p_role: 'teacher', p_patch: { teaching_styles: ['Bachata sensual', 'Moderna'] } });
   });
   it('profile: a typed duplicate is de-duplicated, so nothing changes', async () => {
-    mount(<TeacherProfilePage />);
+    mount(<TeacherRow />, '/details/styles');
     fireEvent.change(await screen.findByLabelText('Add your own style'), { target: { value: 'sensual' } });
     expect((screen.getByTestId('save') as HTMLButtonElement).disabled).toBe(true);
   });
