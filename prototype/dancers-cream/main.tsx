@@ -8,7 +8,7 @@ import { useCountryMark } from '@/modules/setup-profile/countryMark';
 import type { Card } from './screens/parts';
 import * as S from './screens/Signup';
 import * as M from './screens/Me';
-import face from '../teacher-way-in/face.jpg';
+import face from './face.svg';
 
 const NOW = 2027;
 const CITIES = ['London', 'Manchester', 'Birmingham', 'Bristol', 'Leeds', 'Glasgow', 'Liverpool', 'Brighton'];
@@ -182,7 +182,7 @@ function App() {
   return (
     <>
       <div className="demo" data-demo>{DEMOS.map((d) => <button type="button" key={d} className={flags[d] ? 'on' : ''} onClick={() => demo(d)}>{d}</button>)}</div>
-      <div className="phone">{at === 'me' ? screen : <div className="dc">{screen}</div>}</div>
+      {at === 'me' ? screen : <div className="phone"><div className="dc">{screen}</div></div>}
     </>
   );
 }
@@ -208,7 +208,7 @@ function Me({ answers, missing, onStep }: { answers: Answers; missing: string[];
   const card: Card = {
     name: answers.name.trim() || (started ? 'Your name' : 'Sam'),
     line: started ? [answers.role, answers.city].filter(Boolean).join(' · ') : 'Follower · London',
-    photo: answers.photo === 'ok' || !started ? face : undefined,
+    photo: answers.photo === 'ok' ? face : undefined,
   };
   const styles = !first && !!answers.year;
   const action = done ? 'Edit my profile' : first ? TODO[first] : styles ? 'Pick your favourite styles' : TODO.year;
@@ -229,16 +229,18 @@ function Me({ answers, missing, onStep }: { answers: Answers; missing: string[];
   else body = <><h1>{outName}</h1><p className="out">This opens the screen we already have. It is not redrawn in this picture.</p></>;
 
   return (
-    <div className="me">
-      <div className="demo" data-demo style={{ margin: '0 0 10px' }}>
+    <>
+      <div className="demo" data-demo>
         {([['left', 'Something left'], ['done', 'Profile complete'], ['hidden', 'Profile hidden']] as const).map(([k, label]) => (
-          <button type="button" key={k} style={{ borderColor: '#151311', color: mode === k ? '#fffaf0' : '#151311', background: mode === k ? '#151311' : 'none' }} onClick={() => { setMode(k); setStack(['me']); }}>{label}</button>
+          <button type="button" key={k} className={mode === k ? 'on' : ''} onClick={() => { setMode(k); setStack(['me']); }}>{label}</button>
         ))}
       </div>
+    <div className="phone"><div className="me">
       {stack.length > 1 ? <button type="button" className="back" onClick={() => setStack(stack.slice(0, -1))}>&larr; Back</button> : null}
       <div className="screen">{body}</div>
       <M.Tabs onTab={out} onMe={() => setStack(['me'])} />
-    </div>
+    </div></div>
+    </>
   );
 }
 
