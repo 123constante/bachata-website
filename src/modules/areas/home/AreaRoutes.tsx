@@ -20,7 +20,7 @@ import { TeacherAreaWithCheck } from '../teacherProfileCheck/TeacherProfileCheck
 /** Private lessons: the picker of the sign-up journey (LESSONS_PATH). */
 const LessonsPage = lazyWithRetry(() => import('@/modules/teacher-way-in/LessonsPage'));
 
-/** The details page under each role area (its path is DEFAULT_AREA_PATHS[role].profile). */
+/** The details list under each role area (its path is DEFAULT_AREA_PATHS[role].profile), and one screen per row under it. */
 const AREA_DETAILS_SEGMENT = 'details';
 
 /** The teacher and DJ home and details wait on their own pale screen; Your areas and the lessons picker keep the plain one. */
@@ -41,7 +41,7 @@ export default function AreaRoutes({ area }: { area: AreaKey }) {
     const routes = (
       <Routes>
         <Route index element={<Area profilePath={DEFAULT_AREA_PATHS[area].profile} backPath={AREA_PATHS.areas} backLabel={YOUR_AREAS_LABEL} />} />
-        <Route path={AREA_DETAILS_SEGMENT} element={<Details areaPath={AREA_PATHS[area]} />} />
+        <Route path={`${AREA_DETAILS_SEGMENT}/:row?`} element={<Details areaPath={AREA_PATHS[area]} />} />
         {area === 'teacher' && flags.teacherDancer ? <Route path="lessons" element={<LessonsPage />} /> : null}
       </Routes>
     );

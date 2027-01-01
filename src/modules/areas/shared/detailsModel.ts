@@ -52,7 +52,7 @@ const withUkCode = (typed: string): string => {
 };
 
 /** The number to send. The stored number typed the home way is that same number, not a change. */
-function numberToSend(typed: string, stored: string | null): string {
+export function numberToSend(typed: string, stored: string | null): string {
   // The server takes only digits, plain spaces, brackets and hyphens after a leading +: dots and
   // no-break spaces go as spaces, long dashes as hyphens, and "(+44)" as "+44".
   const plain = typed

@@ -1,4 +1,5 @@
-// The data of the teacher and DJ details form: two reads, one draft, one Save that sends each store only its changes.
+// The data of Edit details and its one-row screens: two reads, one draft, one Save that sends only what its own row
+// changed. `row` null = the list: nothing is typed there.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
@@ -8,18 +9,20 @@ import { afterDancerSave, fetchWizardDancer, saveWizardDancer, wizardDancerQuery
 import { hasLessonPicker } from '@/modules/teacher-way-in/lessonsDraft';
 import { isAreaShown } from '../home/areaStatus';
 import { fetchMyRoles, myRolesQueryKey, type RoleRow } from '../home/rolesApi';
-import { SIGNED_OUT_WORDS, clearMistakes, missingNeeded, refusalFor, toFinishPerson } from '../teacher/finish/finishModel';
+import { SIGNED_OUT_WORDS, clearMistakes, refusalFor, toFinishPerson } from '../teacher/finish/finishModel';
 import { ensureMyTeachingRole } from '../teacherProfileCheck/ensureMyTeachingRole';
 import { fetchMyRoleDetails, roleDetailsQueryKey, saveMyRole, type RoleDetails } from './areaApi';
 import { blockedCode } from './BlockedState';
 import {
-  bioError, dancerFormKeys, dancerPatch, detailsSections, dropSaved, firstBad, heldDraft, labelsOf, lessonsLines, rolePatch,
+  bioError, dancerFormKeys, dancerPatch, detailsSections, dropSaved, firstBad, heldDraft, labelsOf, rolePatch,
   type Edits, type Pending,
 } from './detailsModel';
 import { ROLE_ERROR_COPY, roleErrorCode, roleErrorMessage } from './errorCopy';
 import { homeMeasure, homeName, pageLiveOf, readState } from './homeModel';
+import { ROW, isDjDetail, type DetailRow } from './detailsRows';
 import { useLeaveGuard } from './leaveGuard';
-import type { Draft, Role } from './look/words';
+import { isFilled, type Draft, type Role } from './look/words';
+import { readRowDraft, writeRowDraft } from './rowDraft';
 import { validatePatch, withPendingDraft, type DraftValue } from './roleModel';
 import { stylesFromDancer, tidyStyles } from './teachingStyles';
 
@@ -27,7 +30,7 @@ import { stylesFromDancer, tidyStyles } from './teachingStyles';
  * Typed answers of a form that went away although nobody left the page: the sign-in ended, so the page was closed for
  * them. Kept in memory only, and given back only to the same person.
  */
-interface Kept { uid: string; role: Role; edits: Edits }
+interface Kept { uid: string; role: Role; row: DetailRow | null; edits: Edits }
 const kept = new WeakMap<QueryClient, Kept>();
 const KEPT_WORDS = 'You were signed out before this was saved. What you typed is still here: tap Save.';
 const FIX_MARKED = 'Check the answer marked above, then save again. Everything you typed is kept.';
@@ -36,28 +39,30 @@ const PHOTO_STAYS: Record<Role, string> = {
   teacher: 'Your page needs a photo, so this one stays until you pick another.',
   dj: 'Your photo stays until you pick another.',
 };
-const ADD_DJ_DETAIL = 'Add one DJ detail, such as your DJ name, then save.';
-const CHANGE_DJ_DETAIL = 'Add or change one DJ detail, then save.';
 // What was typed is kept in this page only: the link in the email opens a new one without it.
 const USE_CODE = 'Use the code we email you, not the link.';
 const SIGN_OUT_FAILED = `You are signed out, but we could not open the sign-in page. Check your connection, then tap Sign in again. Everything you typed is kept. ${USE_CODE}`;
 
 /** Why the last save failed. `keys`: the details it is about; changing one makes it old news ('any' = changing anything does). */
 interface Fault { text: string; keys: readonly string[] | 'any'; help?: 'signIn' | 'messageUs' | 'finishDancer' }
-/** A teacher or DJ page that did not switch on: the words, the way on, and the details to mark. */
-type NotOn = Omit<Fault, 'keys'> & { bad?: Record<string, string> };
+/** A teacher or DJ page that did not switch on: the words and the way on. */
+type NotOn = Omit<Fault, 'keys'>;
 // The same words as the check at sign-up (TeacherProfileCheck) where it has them.
 const DUPLICATE: NotOn = { text: 'We think you may already be listed as a teacher, so we have not added a second page. Message us and we will link them.', help: 'messageUs' };
 const NOT_TEACHER: NotOn = { text: 'We could not switch your teacher page on yet. Message us and we will sort it.', help: 'messageUs' };
 const switchedOff = (role: Role): NotOn => ({ text: `Your ${role === 'dj' ? 'DJ' : 'teacher'} page is switched off. Message us and we will sort it.`, help: 'messageUs' });
-const DJ_NOT_ON = 'Your DJ page is not on yet.';
 const NOT_ON_YET: NotOn = { text: 'Your teacher page is not on yet. Check your connection, then save again.' };
 const FINISH_DANCER: NotOn = { text: 'Your teacher page is not on yet. Finish your dancer profile first, then save here.', help: 'finishDancer' };
-const ADD_NEEDED = 'Your teacher page is not on yet. Add what is marked above, then save again.';
+
+/** The drawn rules of one row, on top of the shared ones: the styles and the music are never saved empty. */
+const emptied = (toRole: Record<string, unknown>): Record<string, string> => ({
+  ...(Array.isArray(toRole.teaching_styles) && toRole.teaching_styles.length === 0 ? { teaching_styles: 'Tick at least one style.' } : {}),
+  ...(Array.isArray(toRole.genres) && toRole.genres.length === 0 ? { genres: 'Add the music you play.' } : {}),
+});
 
 const words = (list: readonly string[]) => list.filter(Boolean).join(' ');
 
-export function useRoleDetailsForm(role: Role) {
+export function useRoleDetailsForm(role: Role, row: DetailRow | null) {
   const { user, isLoading, signOut } = useAuth();
   const uid = user?.id;
   const email = user?.email ?? null;
@@ -70,9 +75,12 @@ export function useRoleDetailsForm(role: Role) {
 
   const [back] = useState<Kept | null>(() => {
     const k = kept.get(qc);
-    return k && k.uid === uid && k.role === role ? k : null;
+    return k && k.uid === uid && k.role === role && k.row === row ? k : null;
   });
-  const [edits, setEdits] = useState<Edits>(back?.edits ?? {});
+  const slot = `${role}:${row ?? 'list'}`;
+  // After a reload: what was typed on this row, and nothing that belongs to another one.
+  const [edits, setEdits] = useState<Edits>(() => back?.edits
+    ?? Object.fromEntries(Object.entries(readRowDraft<Edits>(uid, slot) ?? {}).filter(([k]) => row !== null && ROW[row].keys.includes(k))));
   const [pending, setPending] = useState<Pending>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [fault, setFault] = useState<Fault | null>(back ? { text: KEPT_WORDS, keys: [] } : null);
@@ -83,17 +91,17 @@ export function useRoleDetailsForm(role: Role) {
   const inFlight = useRef(false);
   const signingOut = useRef(false);
 
-  const row = roles.data?.find((r) => r.role === role);
+  const roleRow = roles.data?.find((r) => r.role === role);
   const held = details.data?.details;
   const person = useMemo(() => (dancer.data ? toFinishPerson(dancer.data) : null), [dancer.data]);
   const picker = !!held && role === 'teacher' && hasLessonPicker(held);
   const sections = useMemo(() => detailsSections(role, picker, email), [role, picker, email]);
   const base = useMemo<Draft>(() => (held && person ? heldDraft(role, held, person) : {}), [role, held, person]);
 
-  // A teacher with no saved styles starts ticked from the dancer profile. Stored only on Save.
+  // A teacher with no saved styles starts ticked from the dancer profile: on the styles screen only, stored only by its Save.
   const favourites = dancer.data?.favorite_styles;
   const suggested = useMemo(() => (role === 'teacher' && favourites ? stylesFromDancer(favourites as string[]) : []), [role, favourites]);
-  const fromDancer = suggested.length > 0 && Array.isArray(base.teaching_styles) && base.teaching_styles.length === 0;
+  const fromDancer = row === 'styles' && suggested.length > 0 && Array.isArray(base.teaching_styles) && base.teaching_styles.length === 0;
   const draft = useMemo<Draft>(() => ({ ...base, ...(fromDancer ? { teaching_styles: suggested } : {}), ...edits }), [base, fromDancer, suggested, edits]);
 
   const toDancer = useMemo(() => (person ? dancerPatch(edits, base, person, role) : {}), [edits, base, person, role]);
@@ -104,7 +112,10 @@ export function useRoleDetailsForm(role: Role) {
   const dirty = Object.keys(toDancer).length + Object.keys(toRole).length > 0;
   useLeaveGuard(own || uploading);
   // Chosen (at sign-up) and not saved: the person is told to save, so Save works with nothing changed.
-  const unsavedRole = !!roles.data && row?.active !== true && isAreaShown(role, row, progress.data);
+  const unsavedRole = !!roles.data && roleRow?.active !== true && isAreaShown(role, roleRow, progress.data);
+  // Can this Save switch a hidden page on? A teacher page needs the photo and the city first; a DJ page one DJ detail.
+  const turnsOn = unsavedRole && row !== null && (role === 'dj' ? isDjDetail(row) && dirty : isFilled(draft.photo) && isFilled(draft.city));
+  const ready = !!held && !!person;
 
   // Everything put back as it was: there is nothing left to try again.
   const wasDirty = useRef(false);
@@ -115,15 +126,21 @@ export function useRoleDetailsForm(role: Role) {
 
   // Gone while still on the same address = the sign-in ended, not a choice to leave: keep what was typed.
   const latest = useRef<Edits | null>(null);
-  useEffect(() => { latest.current = own ? { ...edits, ...onlyPending(role, draft, pending) } : null; });
+  useEffect(() => {
+    latest.current = own ? { ...edits, ...onlyPending(role, draft, pending) } : null;
+    // Before the answers are read nothing counts as typed: what a reload kept must not be thrown away yet.
+    if (ready) writeRowDraft(uid, slot, latest.current);
+  });
   useEffect(() => {
     // The signed-out screen in between must not throw them away: only the person's own form takes them back.
     if (uid) kept.delete(qc);
     const at = window.location.pathname;
     return () => {
-      if (uid && latest.current && window.location.pathname === at) kept.set(qc, { uid, role, edits: latest.current });
+      if (uid && latest.current && window.location.pathname === at) kept.set(qc, { uid, role, row, edits: latest.current });
+      // Left by choice (saved or Discard): forgotten.
+      else if (window.location.pathname !== at) writeRowDraft(uid, slot, null);
     };
-  }, [qc, uid, role]);
+  }, [qc, uid, role, row, slot]);
 
   useEffect(() => {
     if (!shake) return undefined;
@@ -168,10 +185,7 @@ export function useRoleDetailsForm(role: Role) {
     const status = await ensureMyTeachingRole();
     if (status === 'possible_duplicate') return DUPLICATE;
     if (status === 'not_teacher') return NOT_TEACHER;
-    if (status === 'incomplete') {
-      const bad = missingNeeded(toFinishPerson(qc.getQueryData<Record<string, unknown>>(wizardDancerQueryKey(uid ?? '')) ?? {}));
-      return Object.keys(bad).length > 0 ? { text: ADD_NEEDED, bad } : FINISH_DANCER;
-    }
+    if (status === 'incomplete') return FINISH_DANCER;
     // After an error too: the answer may be the only thing that was lost.
     const now = await readRole();
     if (now === 'on') {
@@ -181,8 +195,6 @@ export function useRoleDetailsForm(role: Role) {
     if (now === 'signedOut') return { text: SIGNED_OUT_WORDS, help: 'signIn' };
     return status === 'exists' && now === 'off' ? switchedOff(role) : NOT_ON_YET;
   };
-  /** Only a saved DJ detail switches a DJ page on: the box to point at, in words that fit what it holds. */
-  const askDjDetail = () => ({ dj_name: typeof held?.dj_name === 'string' && held.dj_name.trim() !== '' ? CHANGE_DJ_DETAIL : ADD_DJ_DETAIL });
   /** A role detail was saved: that gives the role, unless an admin switched it off. Waits for the answer, so Save shuts with it. */
   const afterRoleSaved = async (): Promise<NotOn | null> => {
     const now = await readRole();
@@ -196,12 +208,8 @@ export function useRoleDetailsForm(role: Role) {
   };
 
   const save = async () => {
-    if (inFlight.current || uploading || !(dirty || unsavedRole) || !uid || !held || !person) return;
-    if (!dirty && role === 'dj') {
-      refuse(askDjDetail());
-      return;
-    }
-    const bad: Record<string, string> = clearMistakes(toDancer);
+    if (inFlight.current || uploading || !(dirty || turnsOn) || !uid || !held || !person) return;
+    const bad: Record<string, string> = { ...clearMistakes(toDancer), ...emptied(toRole) };
     for (const [k, code] of Object.entries(validatePatch(role, toRole))) bad[k] = ROLE_ERROR_COPY[code];
     const bio = bioError(toDancer, person);
     if (bio) bad.bio = bio;
@@ -262,11 +270,10 @@ export function useRoleDetailsForm(role: Role) {
       }
     }
     // The page was not on: it is switched on here, or the person is told why not.
-    const turnOn = unsavedRole && (roleSaved || (left.length === 0 && Object.keys(toRole).length === 0));
+    const turnOn = turnsOn && (roleSaved || (left.length === 0 && Object.keys(toRole).length === 0));
     let notOn: NotOn | null = null;
     if (turnOn && roleSaved) notOn = await afterRoleSaved();
-    else if (turnOn && role === 'teacher') notOn = await turnTeacherOn(took.length > 0);
-    else if (turnOn && (await readRole()) === 'off') notOn = { text: DJ_NOT_ON, bad: askDjDetail() };
+    else if (turnOn) notOn = await turnTeacherOn(took.length > 0);
     // Either part can switch the page on, so this page's own Live / hidden line is read again after every save.
     if (took.length > 0 && !turnOn) void qc.invalidateQueries({ queryKey: myRolesQueryKey(uid), refetchType: 'active' });
     // Home and Your areas read this again when they open.
@@ -277,8 +284,7 @@ export function useRoleDetailsForm(role: Role) {
     // A part that did not save is said first; the page is asked about again with the next save.
     if (notOn && left.length === 0) {
       setFault({ text: words([savedWords, notOn.text]), keys: 'any', help: notOn.help });
-      if (notOn.bad) refuse(notOn.bad);
-      else setShake(true);
+      setShake(true);
       return;
     }
     if (left.length === 0) {
@@ -302,7 +308,7 @@ export function useRoleDetailsForm(role: Role) {
   const signIn = async () => {
     if (signingOut.current || !uid) return;
     signingOut.current = true;
-    if (latest.current) kept.set(qc, { uid, role, edits: latest.current });
+    if (latest.current) kept.set(qc, { uid, role, row, edits: latest.current });
     const outcome = await signOut();
     signingOut.current = false;
     if (outcome !== 'failed') return;
@@ -313,7 +319,7 @@ export function useRoleDetailsForm(role: Role) {
   /** This detail was changed: what was said about it is old news. */
   const clearError = (key: string, errorKey = key) => {
     setErrors((e) => {
-      const rest = Object.entries(e).filter(([k, text]) => k !== errorKey && text !== ADD_DJ_DETAIL && text !== CHANGE_DJ_DETAIL);
+      const rest = Object.entries(e).filter(([k]) => k !== errorKey);
       return rest.length === Object.keys(e).length ? e : Object.fromEntries(rest);
     });
     setFault((f) => (f && (f.keys === 'any' || f.keys.includes(key)) ? null : f));
@@ -346,14 +352,15 @@ export function useRoleDetailsForm(role: Role) {
         : checking || reads.includes('loading') ? 'loading' as const : 'ready' as const;
 
   // Asked the way home asks it, so both screens say the same number.
-  const measured = homeMeasure(role, flags.teacherDancer, held, dancer.data, row?.complete === true);
+  const measured = homeMeasure(role, flags.teacherDancer, held, dancer.data, roleRow?.complete === true);
   const dancerId = dancer.data?.profile_id;
   const personId = details.data?.personId ?? (typeof dancerId === 'string' ? dancerId : null);
   return {
     state,
-    notAdded: roles.status === 'success' && progress.status !== 'pending' && !isAreaShown(role, row, progress.data),
+    notAdded: roles.status === 'success' && progress.status !== 'pending' && !isAreaShown(role, roleRow, progress.data),
     uid,
     email,
+    readRole,
     firstName: typeof dancer.data?.first_name === 'string' ? dancer.data.first_name : null,
     // The person's own name: the DJ name is what the box above the line holds.
     name: homeName('teacher', undefined, dancer.data) ?? '',
@@ -364,14 +371,18 @@ export function useRoleDetailsForm(role: Role) {
     saveError: fault?.text ?? null,
     saveHelp: fault?.help,
     dirty,
+    turnsOn,
     unsavedRole,
+    details: held ?? null,
+    picker,
+    contacts: { whatsapp: person?.whatsapp ?? null, instagram: person?.instagram ?? null },
+    cityName: typeof dancer.data?.city_name === 'string' ? dancer.data.city_name : null,
     saving,
     shake,
     saved,
     uploading,
     fromDancer,
-    measure: { ...measured, pageLive: pageLiveOf(role, row?.active === true, roles.data ? personId : null, roles.data ? dancer.data : undefined) },
-    lessons: held ? lessonsLines(held) : [],
+    measure: { ...measured, pageLive: pageLiveOf(role, roleRow?.active === true, roles.data ? personId : null, roles.data ? dancer.data : undefined) },
     change,
     typing: (key: string, text: string) => {
       setPending((p) => ({ ...p, [key]: text }));

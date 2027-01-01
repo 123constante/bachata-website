@@ -7,7 +7,14 @@ export const AREA_PATHS = {
 
 export type AreaKey = keyof typeof AREA_PATHS;
 
-const ROLE_AREA_RE = /^\/account\/(?:(?:t|dj)(?:\/details)?|areas)\/?$/i;
+/** The one-row screens of Edit details (/account/t/details/<row>), teacher and DJ. */
+export const TEACHER_DETAIL_ROWS = ['photo', 'city', 'whatsapp', 'styles', 'years', 'lessons', 'who', 'area', 'ask', 'bio', 'dance', 'instagram', 'website', 'surname'] as const;
+export const DJ_DETAIL_ROWS = ['photo', 'city', 'whatsapp', 'dj-name', 'music', 'soundcloud', 'mixcloud', 'pricing', 'bio', 'instagram', 'website', 'surname'] as const;
+export type DetailRow = (typeof TEACHER_DETAIL_ROWS)[number] | (typeof DJ_DETAIL_ROWS)[number];
 
-/** Your areas and the teacher and DJ home and details screens, which draw their own bar. Not /account/t/lessons. */
+const ROLE_AREA_RE = new RegExp(
+  `^/account/(?:t(?:/details(?:/(?:${TEACHER_DETAIL_ROWS.join('|')}))?)?|dj(?:/details(?:/(?:${DJ_DETAIL_ROWS.join('|')}))?)?|areas)/?$`, 'i',
+);
+
+/** Your areas and the teacher and DJ home, details and one-row screens, which draw their own bar. Not /account/t/lessons. */
 export const isRoleAreaPath = (pathname: string): boolean => ROLE_AREA_RE.test(pathname);
