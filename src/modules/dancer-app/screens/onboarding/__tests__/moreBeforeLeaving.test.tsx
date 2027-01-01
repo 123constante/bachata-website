@@ -123,13 +123,13 @@ describe('no onboarding ending skips the must-answer questions', () => {
 });
 
 describe('a new account that started at question 1', () => {
-  it('the photo is followed by the musts, then the optional ones (never one skipped before), then "You\'re in!"', async () => {
+  it('the photo is followed by the musts, then "You\'re in!", then the optional ones (never one skipped before), then Home', async () => {
     Object.assign(on, { v3: true, poster: true });
     missing = ['partner'];
     const values = { languages: ['English'], dance_styles: ['Sensual'], bio: '', instagram: 'x', surname: '', phone: '', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
     read = async () => ({ ...answer(), data: { ...answer().data, values } });
     window.sessionStorage.setItem('da-onboarding-v3-photo', '1');
-    renderInShell({ path: '/app/welcome', auth: { id: 'u-new', created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE }) } });
+    const { location } = renderInShell({ path: '/app/welcome', auth: { id: 'u-new', created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE }) } });
     await screen.findByTestId('onboarding-photo');
     rememberSkipped('u-new', 'bio');
     await press('onboarding-continue');
@@ -138,11 +138,15 @@ describe('a new account that started at question 1', () => {
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('No, just social dancing');
     await tap('Continue');
+    expect((await screen.findByTestId('youre-in')).textContent).toMatch(/You.re in/);
+    await tap('Add more');
     expect(await screen.findByText('Extra 1 of 2')).toBeTruthy();
     expect(screen.getByText('What is your surname?')).toBeTruthy();
     expect(screen.queryByTestId('onboarding-done')).toBeNull();
     await tap('Skip the rest');
-    await waitFor(() => expect(screen.getByTestId('onboarding-done').textContent).toMatch(/You.re in/));
+    // "You're in" was shown already: on to Home, never a second one.
+    await waitFor(() => expect(location()).toBe('/app/home'));
+    expect(screen.queryByTestId('youre-in')).toBeNull();
   });
 });
 

@@ -190,6 +190,8 @@ describe('the questions after the four', () => {
     localStorage.setItem('setup-profile:started:u1', 'create');
     localStorage.setItem('setup-profile:not-now:u1', '["languages"]');
     mount();
+    // "You're in" comes before the ones that can be skipped.
+    fireEvent.click(await screen.findByRole('button', { name: 'Add more' }));
     expect(await screen.findByText('Say a little about you')).toBeTruthy();
     expect(screen.getByText('Extra 1 of 1')).toBeTruthy();
     localStorage.clear();
