@@ -18318,6 +18318,7 @@ export type Database = {
       uuid_to_bigint: { Args: { p_uuid: string }; Returns: number }
       validate_override_payload_v1: { Args: { p_payload: Json }; Returns: Json }
       venue_is_public: { Args: { p_publish_state: string }; Returns: boolean }
+      venue_own_v1: { Args: { p_venue_id: string }; Returns: Json }
       walk_readonly_check_v1: { Args: never; Returns: boolean }
       walk_readonly_storage_deny_v1: { Args: never; Returns: boolean }
       would_violate_events_time_constraints: {
