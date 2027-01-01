@@ -176,9 +176,9 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   const plain = error !== null && error !== finishSaveError(null);
   const save = { busy: saving, error: error && !plain ? toDancerError(null).message : error, plain };
   const card = creamCard(profile);
-  const count = `${before + idx + 1} of ${before + musts.length}`;
+  const progress = `${before + idx + 1} of ${before + musts.length}`;
   const step = (why: string): ReturnType<typeof creamStep> => (
-    { card, count, onBack: back, onNext: () => void next(), why: saving ? 'Saving\u2026' : why, error: Boolean(save.error && !plain) });
+    { card, count: progress, onBack: back, onNext: () => void next(), why: saving ? 'Saving\u2026' : why, error: Boolean(save.error && !plain) });
   const reason = picked.length ? '' : key === 'nationality' ? 'Pick a country to continue.' : 'Pick one to continue.';
   const note = <SaveNote {...save} />;
 
