@@ -74,17 +74,23 @@ export const freshAgain = (on: CourseMake): CourseMake => ({
   count: Math.min(COUNT_MAX, Math.max(COUNT_MIN, classDates(on).length)),
 });
 
+/** A price list this screen cannot read (extra keys, its own ids): the team set it. */
+export const teamPrices = (stored: unknown): boolean => ownerPassesFromStored(stored) === null;
+
+/** A draft price kept from before the list was the team's is not shown, checked or sent. */
+export const dropTeamPrice = <T extends CourseMake>(c: T, stored: unknown): T => (teamPrices(stored) ? { ...c, price: '', onePrice: '' } : c);
+
 /**
  * Only the keys this call takes. Both prices empty (or a free course) = no price key, which keeps the old ones.
  * A typed price replaces the whole stored list, so entries without a kind go back as they were (as on Prices).
- * Not for a list the team set up (ownerPassesFromStored = null): that one is still replaced.
+ * A list the team set up (teamPrices) is never replaced: no price key, and the price step says so.
  */
 export function againPayload(c: CourseMake, seriesId: string, now: Now, stored: unknown): Record<string, unknown> {
   const all = coursePayload(c, '', now, { seriesId, cityId: null });
   const { classes, pattern, first_date, dates, skip_dates, default_passes } = all;
   return {
     classes, pattern, first_date, ...(dates ? { dates } : {}), skip_dates,
-    ...(Array.isArray(default_passes) && default_passes.length
+    ...(Array.isArray(default_passes) && default_passes.length && !teamPrices(stored)
       ? { default_passes: [...default_passes, ...(ownerPassesFromStored(stored) ?? []).filter((p) => !p.kind)] } : {}),
   };
 }

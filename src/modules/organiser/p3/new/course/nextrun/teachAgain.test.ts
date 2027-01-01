@@ -5,7 +5,7 @@ import { dateEntries, emptyDatesCopy } from '@/modules/organiser/p3/data/dates';
 import { courseBooking, courseBookingOf, runClassCount, type CourseBookingInput } from '@/modules/event-page/bento/blocks/courseBooking';
 import { blankCourse, type CourseMake } from '../courseMake';
 import { coursePreviewSnapshot } from '../coursePreview';
-import { TEACH, againFoot, againPayload, againRefusal, courseOnNow, freshAgain, lastClass, mayTeach, overCap, runOnNow } from './teachAgain';
+import { TEACH, againFoot, againPayload, againRefusal, courseOnNow, freshAgain, lastClass, mayTeach, overCap, runOnNow, dropTeamPrice } from './teachAgain';
 
 const TODAY = '2026-10-25';
 const NOW = { today: TODAY, minutes: 720 };
@@ -33,6 +33,16 @@ describe('what is sent', () => {
     const stored = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Whole course', price: 80, currency: 'GBP', kind: 'course' }, extra];
     expect(againPayload(make({ price: '85' }), ID, NOW, stored).default_passes).toEqual([expect.objectContaining({ kind: 'course', price: 85 }), extra]);
     expect(againPayload(make({}), ID, NOW, stored)).not.toHaveProperty('default_passes');
+  });
+  it('a list the team set up is never replaced by a typed price', () => {
+    for (const stored of [[{ id: 'early', name: 'Early', price: 60 }], [{ id: '11111111-1111-4111-8111-111111111111', name: 'Whole course', price: 80, currency: 'GBP', kind: 'course', note: 'x' }]]) {
+      expect(againPayload(make({ price: '85' }), ID, NOW, stored)).not.toHaveProperty('default_passes');
+    }
+  });
+  it('a draft price is dropped on a team list, kept otherwise', () => {
+    const draft = make({ price: '85', onePrice: '12' });
+    expect(dropTeamPrice(draft, [{ id: 'early', name: 'Early', price: 60 }])).toMatchObject({ price: '', onePrice: '' });
+    expect(dropTeamPrice(draft, null)).toMatchObject({ price: '85', onePrice: '12' });
   });
   it('course price only, then both; one class first; a free course sends none', () => {
     expect(againPayload(make({ price: '85' }), ID, NOW, null).default_passes).toMatchObject([{ kind: 'course', name: 'Whole course', price: 85 }]);
