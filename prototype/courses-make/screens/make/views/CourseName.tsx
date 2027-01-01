@@ -23,7 +23,7 @@ export function CourseName({ value: v, onChange, tried, badPicture, onPicture, .
     <>
       <CourseStep {...step} step={2} title="Name and venue">
         <div className={noName ? 'cm-bad' : undefined}>
-          <Field label="Name" htmlFor="cm-name" note={noName ? <Problem>Type a name to go on.</Problem> : <p className="p3-note">Up to {NAME_MAX} letters. Needed to save.</p>}>
+          <Field label="Name" htmlFor="cm-name" note={noName ? <Problem>Type a name to go on.</Problem> : <p className="p3-note">{v.name.length >= NAME_MAX ? `That is the most: ${NAME_MAX} letters.` : `Up to ${NAME_MAX} letters. Needed to save.`}</p>}>
             <input id="cm-name" className="p3-in" maxLength={NAME_MAX} autoComplete="off" placeholder="For example Bachata for Beginners" value={v.name} aria-invalid={noName} onChange={(e) => onChange({ name: e.target.value })} />
           </Field>
         </div>
