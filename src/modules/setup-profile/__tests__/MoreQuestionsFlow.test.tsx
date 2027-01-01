@@ -394,7 +394,9 @@ describe('Skip on each', () => {
     await screen.findByText('Extra 1 of 3');
     await tap('Skip');
     await screen.findByText('Extra 2 of 3');
-    await skipAll();
+    await tap('Skip');
+    await screen.findByText('Extra 3 of 3');
+    await tap('Skip');
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(readSkipped('u1')).toEqual(['languages', 'styles', 'bio']);
     expect(saves()).toHaveLength(1);
