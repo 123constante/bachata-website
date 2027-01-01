@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { differenceInCalendarDays, format, parseISO } from 'date-fns';
@@ -12,6 +12,7 @@ export interface VenueWhatsOnEvent {
   occurrence_id: string;
   slug?: string | null;
   instance_start: string;
+  instance_end?: string | null;
   name: string;
   poster_url: string | null;
   type: string | null;
@@ -38,7 +39,8 @@ function buildHref(ev: VenueWhatsOnEvent): string {
 
 function dayParts(iso: string): { day: string; mon: string; weekday: string } {
   try {
-    const d = parseISO(iso);
+    // The date as written (London wall clock), so server and every browser agree.
+    const d = parseISO(iso.slice(0, 10));
     return {
       day: format(d, 'dd'),
       mon: format(d, 'MMM'),
@@ -51,7 +53,7 @@ function dayParts(iso: string): { day: string; mon: string; weekday: string } {
 
 function countdown(iso: string): string {
   try {
-    const diff = differenceInCalendarDays(parseISO(iso), new Date());
+    const diff = differenceInCalendarDays(parseISO(iso.slice(0, 10)), new Date());
     if (diff < 0) return 'Past';
     if (diff === 0) return 'Tonight';
     if (diff === 1) return 'Tomorrow';
@@ -71,8 +73,10 @@ export default function VenueWhatsOnList({
   const track = useListImpressions('venue');
   const [showAll, setShowAll] = useState(false);
   const todayKey = useLondonToday();
+  // Server HTML can be a day old: words that depend on today wait for mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   if (events.length === 0) return null;
-  const visible = showAll ? events : events.slice(0, 3);
 
   return (
     <div
@@ -85,7 +89,9 @@ export default function VenueWhatsOnList({
       }}
     >
       <div className="flex flex-col gap-2.5">
-        {visible.map((ev, i) => {
+        {/* Every row is in the HTML so each event has a link; 4th onwards hidden until See all. */}
+        {events.map((ev, i) => {
+          const hidden = !showAll && i >= 3;
           const dp = dayParts(ev.instance_start);
           const grad = POSTER_FALLBACKS[i % POSTER_FALLBACKS.length];
           return (
@@ -93,7 +99,9 @@ export default function VenueWhatsOnList({
               key={ev.occurrence_id}
               ref={track(ev.event_id, ev.occurrence_id)}
               to={buildHref(ev)}
-              className="flex items-center gap-3 rounded-2xl border p-2.5 no-underline"
+              hidden={hidden}
+              // `flex` would beat the hidden attribute, so swap the class too.
+              className={`${hidden ? 'hidden' : 'flex'} items-center gap-3 rounded-2xl border p-2.5 no-underline`}
               style={{
                 background: 'var(--va-surface2)',
                 borderColor: 'var(--va-line)',
@@ -104,7 +112,7 @@ export default function VenueWhatsOnList({
                 style={{ background: ev.poster_url ? '#0E0F13' : grad }}
               >
                 {ev.poster_url ? (
-                  <img
+                  hidden ? null : <img
                     src={optimizedImageUrl(ev.poster_url, 160)}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover"
@@ -148,12 +156,12 @@ export default function VenueWhatsOnList({
                 >
                   {ev.name}
                 </div>
-                <RowLines course={ev.course} today={todayKey} inkInherit />
+                {mounted ? <RowLines course={ev.course} today={todayKey} inkInherit /> : null}
                 <div
                   className="mt-0.5 text-[12px]"
                   style={{ color: 'var(--va-text3)' }}
                 >
-                  {countdown(ev.instance_start)}
+                  {mounted ? countdown(ev.instance_start) : '\u00a0'}
                 </div>
               </div>
               <ChevronRight
