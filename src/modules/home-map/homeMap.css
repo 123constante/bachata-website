@@ -632,12 +632,14 @@ body:has(.home-map-fill.hm-look) { background: hsl(230 10% 11%); }
   html body .home-map-fill .hm-side .hm-feed { overflow: visible; min-height: 80vh; padding-bottom: 40px; }
   html body .home-map-fill.home-map-fill .hm-mapcard { position: sticky; top: calc(var(--app-header-h, 60px) + 16px); height: 420px; }
   html body .home-map-fill .hm-deskfoot { grid-column: 1 / -1; grid-row: 2; justify-self: center; width: 100vw; }
+  /* The sticky map stays in view down to the page end, so the footer paints over it (its links were hidden). */
+  html body .home-map-fill .hm-deskfoot { position: relative; z-index: 1; }
   html:has(.home-map-fill) body { overflow-x: clip; }
 
   /* Filter box and tabs on one line. */
-  html body .home-map-fill .hm-feed > div:has(input) { position: absolute; left: 16px; top: 15px; width: 250px; z-index: 5; margin: 0; }
+  html body .home-map-fill .hm-feed > .hm-filterbox { position: absolute; left: 16px; top: 15px; width: 250px; z-index: 5; margin: 0; }
   html body .home-map-fill.hm-look .hm-poster-row { margin: 7px 2px 12px 262px; }
-  html body .home-map-fill .hm-feed > div:has(input) > * { min-height: 46px; }
+  html body .home-map-fill .hm-feed > .hm-filterbox > * { min-height: 46px; }
 
   /* Picked sketch: orange selected tab, a line above each day, the signed-out box in the middle. */
   html body .home-map-fill.hm-look .hm-poster-row.hm-poster-row::after { background: #ffa600; }

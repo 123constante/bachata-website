@@ -158,7 +158,7 @@ function AllBody({ state, feed = null, onRetry }: { state: UseMapListResult; fee
       {/* NOT wrapped in a space-y-* parent: the field is display:none on mobile but is
           still a sibling, so `> * + *` would leave a phantom gap above the feed. Its own
           md:mb-3 carries the spacing only where it is actually visible. */}
-      <div className="hidden md:mb-3 md:block">
+      <div className="hm-filterbox hidden md:mb-3 md:block">
         <SearchField
           value={state.q}
           onChange={state.setQ}
