@@ -106,6 +106,27 @@ describe('sameBrowserLink on', () => {
     expect((await load(href + hash('sender'))).who).toBeNull();
   });
 
+  it.each([['magiclink', 1], ['email_change', 0]])('refused on another page (%s): goes to the page that says why %i time(s)', async (type, times) => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {}); // jsdom reports a page move here
+    await load('/' + hash('sender').replace('type=magiclink', `type=${type}`));
+    expect(log.mock.calls.filter((c) => /navigation/.test(String(c[0]?.message ?? c[0])))).toHaveLength(times);
+    log.mockRestore();
+  });
+
+  it('asked for on an event subdomain, opened on www: the shared cookie carries the id', async () => {
+    let jar = '';
+    const cookie = vi.spyOn(document, 'cookie', 'set').mockImplementation((c) => { if (c.startsWith('bc_ask=')) jar = c; });
+    vi.doMock('@/lib/signedInHint', async (real) => ({ ...(await real<object>()), currentHost: () => 'party.bachatacalendar.co.uk' }));
+    const link = await ask();
+    expect(jar).toContain('Domain=.bachatacalendar.co.uk');
+    cookie.mockRestore();
+    vi.doUnmock('@/lib/signedInHint');
+    otherBrowser(); // www has its own localStorage
+    document.cookie = jar.split(';')[0];
+    expect((await load(link + hash('me'))).who).toBe('me');
+    document.cookie = 'bc_ask=; Max-Age=0';
+  });
+
   it('somebody signed in stays signed in to their own account and is told', async () => {
     localStorage.setItem(KEY, JSON.stringify(session('me')));
     expect((await load('/auth/callback?mode=signin' + hash('sender'))).who).toBe('me');

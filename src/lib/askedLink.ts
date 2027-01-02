@@ -17,6 +17,7 @@ const ASKED = 'bc_ask';
 const KEEP_S = 24 * 60 * 60;
 /** Several sends in a row: every one of those links still works. */
 const KEEP_IDS = 10;
+const CALLBACK = '/auth/callback';
 const REFUSED_HASH = '#error=access_denied&error_code=other_browser';
 
 const attempt = <T,>(work: () => T, otherwise: T): T => {
@@ -66,6 +67,9 @@ export function takesSessionFrom(url: URL, params: Record<string, string>, store
   for (const key of ['access_token', 'refresh_token', 'provider_token', 'provider_refresh_token']) url.searchParams.delete(key);
   url.hash = REFUSED_HASH;
   attempt(() => window.history.replaceState(window.history.state, '', url.toString()), undefined);
+  // Only /auth/callback says why. The server sends a link to the home page when its return address is not allowed.
+  // (An email change is done by then, whichever browser opened it: nothing to say.)
+  if (url.pathname !== CALLBACK && params.type !== 'email_change') attempt(() => window.location.replace(`${CALLBACK}${REFUSED_HASH}`), undefined);
   return false;
 }
 
