@@ -1,6 +1,6 @@
 // "What are you up for tonight?" as round buttons on a neon line. Show-only: same facts and callbacks as MeetCard.
 import { useState } from 'react';
-import { MeetFaces } from '@/modules/dancer-app/screens/meetup/MeetCard';
+import { MeetFaces, MeetPic } from '@/modules/dancer-app/screens/meetup/MeetCard';
 import type { MeetOption } from '@/modules/dancer-app/screens/meetup/meetTypes';
 
 const IDEA_MAX = 40;
@@ -44,6 +44,13 @@ const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, o
                 {o.on ? <>&#10003;</> : <>+</>}
               </button>
               <span className="lb">{label}{party && <small>{party}</small>}</span>
+              {/* Until this one is picked: how many, and up to three blurred faces. */}
+              {!o.on && o.count > 0 && (
+                <span className="peek">
+                  {o.faces.length > 0 && <span className="veil" aria-hidden="true">{o.faces.slice(0, 3).map((f, i) => <MeetPic key={i} face={f} />)}</span>}
+                  <span className="ct">{o.count}</span>
+                </span>
+              )}
               {o.on && o.again && !locked && <button type="button" className="rep" data-testid={`meet-change-${o.id}`} onClick={() => onPick(o.id)}>Change party</button>}
               {o.canReport && !locked && onReport && (o.reported
                 ? <span className="said" role="status">Reported</span>
