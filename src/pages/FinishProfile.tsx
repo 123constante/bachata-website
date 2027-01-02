@@ -32,7 +32,7 @@ import { FirstNameField } from "@/modules/dancer-app/FirstNameField";
 import { cleanFirstName, firstNameProblem, firstNameState } from "@/modules/dancer-app/firstNameRule";
 import { saveMyDancerProfile, type SaveMyDancerProfileInput } from "@/lib/saveMyDancerProfile";
 import { Dancer4Flow } from "@/modules/organiser/home/onboarding/dancer4/Dancer4Flow";
-import { useMoreQuestions } from "@/modules/setup-profile/useMoreQuestions";
+import { useMoreQuestions, useMustFinish } from "@/modules/setup-profile/useMoreQuestions";
 import { useAuth } from "@/hooks/useAuth";
 import { clearSetupMarker, readSetupMarker } from "@/modules/setup-profile/setupMarker";
 
@@ -142,6 +142,9 @@ export const FinishProfileScreen = () => {
   const requiredOnly = asksRequiredOnly(returnTo, user);
   const more = useMoreQuestions(user?.id, Boolean(completion.profileId), returnTo);
   const moreMissing = more.missing;
+  // Asked only after a failed question read: a locked new account stays here and tries again.
+  const must = useMustFinish(Boolean(completion.profileId));
+  const lockedOut = more.failed && (must.waiting || must.left);
   const extras = requiredOnly ? [] : more.extras;
   const [fourDone, setFourDone] = useState(false);
   const [moreOver, setMoreOver] = useState(false);
@@ -176,7 +179,7 @@ export const FinishProfileScreen = () => {
   }, [leavingMore]);
   // The four were just saved and there is nothing more to ask: back to where they came from.
   // requiredOnly with nothing asked: arrived already finished. Else wait for the questions' own onDone (they unwind history first).
-  const leaveNow = (requiredOnly ? fourDone || (mode.kind === "done" && asked === null) : fourDone && !marker) && !leavingPoster && !moreOver && !more.loading && moreMissing.length + extras.length === 0;
+  const leaveNow = (requiredOnly ? fourDone || (mode.kind === "done" && asked === null) : fourDone && !marker) && !leavingPoster && !moreOver && !more.loading && !lockedOut && moreMissing.length + extras.length === 0;
   useEffect(() => {
     if (!leaveNow) return;
     if (requiredOnly && marker && user?.id) clearSetupMarker(user.id);
@@ -380,6 +383,16 @@ export const FinishProfileScreen = () => {
     </Suspense>
   ) : null;
   if (leavingPoster) return posterQuestions;
+
+  if (allSaved && !moreOver && lockedOut) {
+    if (must.waiting) return POSTER_BLANK;
+    return (
+      <div className="min-h-[100dvh] px-6 pt-16 text-center space-y-4" style={{ background: "#f2eadb", color: "#1c1a17" }}>
+        <p role="alert">We couldn&rsquo;t load your questions. Check your connection and try again.</p>
+        <Button type="button" className={`${PILL} max-w-xs`} onClick={more.retry}>Try again</Button>
+      </div>
+    );
+  }
 
   if (allSaved && !moreOver && (more.loading || leaveNow || leavingMore)) return POSTER_BLANK;
   if (allSaved && !moreOver && moreMissing.length + extras.length > 0) {

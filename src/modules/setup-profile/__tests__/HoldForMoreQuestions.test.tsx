@@ -71,6 +71,13 @@ describe('the redirect around /finish-profile, gate fields complete', () => {
       vi.useRealTimers();
     }
   });
+  it('the question read failed but the account is locked: stays, never dropped on the home page', async () => {
+    h.read.mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ more: ['partner'], mustFinish: true });
+    mount(FINISH);
+    await settle();
+    expect(at()).toBe('/finish-profile');
+    expect(screen.getByTestId('page')).toBeTruthy();
+  });
   it.each([
     ['nothing left', () => h.read.mockResolvedValue({ more: [] })],
     ['the read failed', () => h.read.mockRejectedValue(new Error('offline'))],
