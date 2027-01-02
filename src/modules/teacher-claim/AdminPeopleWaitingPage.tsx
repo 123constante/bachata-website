@@ -110,7 +110,7 @@ function Body() {
     setOpen({ id: p.id, state: 'sharing' });
     try {
       const { token } = await issuePersonLink(own ? p.id : null, ids);
-      if (stale.current.has(p.id)) { void q.refetch(); return settle(p.id, 'ready'); }
+      if (stale.current.has(p.id)) { void q.refetch(); say('Pages changed. Tap Share link again.'); return settle(p.id, 'ready'); }
       const isPerson = !!q.data?.people.some((x) => x.profileId === p.id && x.name);
       const text = personLinkMessage(isPerson ? p.name : null, own, ids.length, `${window.location.origin}${personLinkPath(token)}`);
       made.current.set(p.id, text);

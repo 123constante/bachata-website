@@ -300,6 +300,7 @@ describe('share link', () => {
     await ready(); await shareIn('Kimberly');
     fireEvent.click(box('Kimberly', 'own'));
     done({ token: 'old' });
+    await screen.findByText('Pages changed. Tap Share link again.');
     await waitFor(() => expect(btn('Kimberly', 'Share link')?.disabled).toBe(false));
     expect(share).not.toHaveBeenCalled();
     expect(clip).not.toHaveBeenCalled();
