@@ -106,7 +106,7 @@ export function SignInPanel(p: SignInPanelProps) {
             {p.error && <p role="alert" className={BAD}>{p.error}</p>}
             {p.locked && <Button type="button" className={GOLD} disabled={p.resending || p.wait > 0} onClick={p.onResend}>{p.resending ? 'Sending…' : p.wait > 0 ? `Send a new code in ${p.wait}s` : 'Send a new code'}</Button>}
             {!p.locked && (p.retry || (fix.edited && !(p.error && fix.unchanged))) && <Button type="button" className={GOLD} disabled={p.busy} onClick={() => fix.onComplete(p.digits.join(''))}>{p.busy ? 'Checking…' : 'Try again'}</Button>}
-            {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : p.note ?? 'Use the code to stay on this page. Can’t see it? Check spam.'}</p>}
+            {!p.locked && <p role="status" className="text-center text-[13px] text-[#6b675f]">{p.busy ? 'Checking code…' : p.note ?? 'Type the code here, so you stay on this page. Can’t see it? Check spam.'}</p>}
             <div className="flex flex-wrap justify-center gap-x-[8px]">
               {!p.locked && <button type="button" className={QUIET} disabled={p.wait > 0 || p.busy || p.resending} onClick={p.onResend}>{p.resending ? 'Sending a new code…' : p.wait > 0 ? `Send again in ${p.wait}s` : 'Send it again'}</button>}
               {p.onOtherEmail && <button type="button" className={QUIET} onClick={p.onOtherEmail}>Use a different email</button>}
