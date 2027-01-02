@@ -113,6 +113,8 @@ function LinkSheet({ orderInView, onClose, onDisabled, onLinked }: { orderInView
   const [shake, setShake] = useState(false);
   const [needsNew, setNeedsNew] = useState(false);
   const boxes = useRef<Array<HTMLInputElement | null>>([]);
+  const shakeTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(shakeTimer.current), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -141,7 +143,7 @@ function LinkSheet({ orderInView, onClose, onDisabled, onLinked }: { orderInView
     if (r.code === 'disabled') { onDisabled(); return; }
     setErr(linkErrorLine(r.code));
     setNeedsNew(NEEDS_NEW_CODE.has(r.code));
-    setShake(true); setTimeout(() => setShake(false), 300);
+    setShake(true); shakeTimer.current = setTimeout(() => setShake(false), 300);
     setDigits(emptyDigits());
     // After the re-render that re-enables the boxes: a disabled input cannot take focus.
     if (!NEEDS_NEW_CODE.has(r.code)) setTimeout(() => boxes.current[0]?.focus(), 0);
