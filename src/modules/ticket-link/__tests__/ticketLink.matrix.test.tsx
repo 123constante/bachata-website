@@ -47,7 +47,7 @@ beforeEach(() => {
   });
   h.rpc.mockReset().mockImplementation(async (fn: string) => {
     const give = (v: unknown) => (v === 'fail' ? FAIL : { data: v, error: null });
-    if (fn === 'ticket_by_link_v1') return w.ticket === 'out' ? { data: null, error: { code: '42501', message: 'permission denied' } } : give(w.ticket ?? null);
+    if (fn === 'ticket_by_link_v1') return (w.ticket as unknown) === 'out' ? { data: null, error: { code: '42501', message: 'permission denied' } } : give(w.ticket ?? null);
     if (fn === 'ticket_door_list_v3') return give(w.list);
     if (fn === 'my_door_seats_v1') return give(w.seats === 'fail' ? 'fail' : { result: 'ok', rows: w.seats });
     if (fn === 'admin_event_workspace_p5') return w.ws === 'fail' ? FAIL : give({ series: { series: { id: SER, name: 'Tuesday Bachata Social', format: w.format, timezone: w.zone ?? null, lifecycle_status: 'active', version: 1 }, program: w.program ?? [], organisers: [] }, occurrences: w.dates, meta: { version: 1, has_more: !!w.hasMore } });
