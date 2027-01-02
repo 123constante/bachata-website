@@ -16,7 +16,8 @@ import { GlobalHeader } from '@/components/GlobalHeader';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import PartnerBox from '@/components/tonight/PartnerBox';
 import type { TonightMeet } from '@/components/tonight/meetApi';
-import JoinedSheet from '@/modules/dancer-app/screens/meetup/JoinedSheet';
+import JoinedSheet, { JoinedAfter } from '@/modules/dancer-app/screens/meetup/JoinedSheet';
+import WhichParty from '@/modules/dancer-app/screens/meetup/WhichParty';
 import MeetCard from '@/modules/dancer-app/screens/meetup/MeetCard';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 import { formatKeyDayLabel } from '@/lib/londonDate';
@@ -39,6 +40,7 @@ class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
 
 const SAVE_FAILED = 'Couldn\u2019t save. Try again.';
 const none = () => {};
+const LINE_UP = [['20:00', 'Wild Bachata', 'Dance Station', '20:00 - 01:00'], ['21:00', 'NYE Masquerade Ball', 'BPM Dance Studios', '21:00 - 03:00'], ['22:00', 'Outdoor Party', 'Grant\u2019s Quay Wharf', '22:00 - 00:00']];
 
 /** The Tonight page's own markup around the two boxes, with made-up data. */
 const Page = ({ start }: { start: Scene }) => {
@@ -57,8 +59,8 @@ const Page = ({ start }: { start: Scene }) => {
   }, [s.ask]);
 
   const meet = {
-    date: TODAY, joined: s.joined, chatOpen: s.joined >= 5, paused: s.paused, full: false,
-    mine: { state: s.mine, chatId: s.mine === 'none' ? null : 'demo', otherCity: false, otherCityName: null, lastNightChatId: null },
+    date: TODAY, joined: s.joined, chatOpen: s.joined >= 5 && s.mine === 'open', paused: s.paused, full: false,
+    mine: { state: s.banned ? 'banned' : s.mine, chatId: s.mine === 'none' ? null : 'demo', otherCity: !!s.otherCity, otherCityName: s.otherCity ?? null, lastNightChatId: null },
     partner: { count: 4, meLooking: false, faces: [] }, needsPhoto: false,
   } as TonightMeet;
   const join = () => {
@@ -72,7 +74,7 @@ const Page = ({ start }: { start: Scene }) => {
     up({ options: pickIn(s.options, s.sharp, id) });
   };
   const card = {
-    options: s.options, saving: s.saving, canAddIdea: s.canAddIdea, draft: s.draft, ideaError: s.error, foot: 'none' as const,
+    options: s.options, saving: s.saving, canAddIdea: s.canAddIdea, draft: s.draft, ideaError: s.error, ideaNote: s.note, foot: 'none' as const,
     onDraft: (draft: string) => up({ draft }), onPick: pick,
     onAddIdea: async (text: string) => {
       if (s.broken) { set((x) => ({ ...x, error: SAVE_FAILED })); return false; }
@@ -102,7 +104,7 @@ const Page = ({ start }: { start: Scene }) => {
   return (
     <>
       <Safe><GlobalHeader /></Safe>
-      <div style={{ height: 60 }} />
+      <div style={{ height: 'var(--app-header-h,60px)' }} />
       <div className="tn-ground" aria-hidden="true" />
       <div className="tn">
         <div className="hero">
@@ -117,13 +119,33 @@ const Page = ({ start }: { start: Scene }) => {
             />
             <PartnerBox partner={meet.partner} city={CITY} onSeeWho={none} onSayLooking={none} />
           </div>
+          <section aria-labelledby="tonight-line-up">
+            <h2 id="tonight-line-up" className="evh">Tonight&rsquo;s line-up</h2>
+            <div className="evs">
+              {LINE_UP.map(([time, name, where, from]) => (
+                <div className="ev" key={name}>
+                  <span className="t0">{time}</span>
+                  <div className="bd"><h3>{name}</h3><p className="vn">{where}</p><p className="tm pa"><b>Party</b><span>{from}</span></p></div>
+                  <span className="th" aria-hidden="true" />
+                </div>
+              ))}
+            </div>
+          </section>
           <p className="intro">What&rsquo;s on for bachata dancers in {CITY} tonight - socials, classes, warm-ups and after-parties happening in the next few hours.</p>
         </div>
       </div>
       <Safe><GlobalFooter /></Safe>
       {s.sheet && (
         <JoinedSheet dateLine="" joined={s.joined} need={5} chatOpen>
-          <MeetCard {...card} foot={s.options.some((o) => o.on) ? 'done' : 'skip'} onDone={() => up({ sheet: false })} onSkip={() => up({ sheet: false })} />
+          {s.step !== 'card' ? (
+            <JoinedAfter
+              title={s.step === 'done' ? 'Got it.' : 'No problem.'}
+              line={s.step === 'done' ? 'Now say hello in the chat.' : 'The card stays at the top of the chat.'}
+              button="Open the chat" onOk={() => up({ sheet: false })}
+            />
+          ) : which ? <WhichParty {...which} /> : (
+            <MeetCard {...card} foot={s.options.some((o) => o.on) ? 'done' : 'skip'} onDone={() => up({ step: 'done' })} onSkip={() => up({ step: 'skip' })} />
+          )}
         </JoinedSheet>
       )}
     </>

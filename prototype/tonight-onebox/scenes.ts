@@ -23,6 +23,11 @@ export type Scene = {
   error: string | null;
   /** Today's "Chat is open" pop-up. */
   sheet: boolean;
+  /** Which step of the pop-up: the question, then today's last step. */
+  step: 'card' | 'done' | 'skip';
+  banned?: boolean;
+  otherCity?: string;
+  note?: string;
 };
 
 const blur = (names: string[]) => names.slice(0, 3).map((n) => ({ name: n.slice(0, 1), photo: face(n).photo }));
@@ -41,7 +46,7 @@ const PARTIES = [party('wild', 'Wild Bachata', 'Dance Station', ['Dario', 'Zoe']
 
 const BASE: Scene = {
   signedIn: true, mine: 'joined', joined: 3, paused: false, status: 'ready', options: FEW, sharp: sharpOf(names),
-  parties: PARTIES, unsure: { count: 1, faces: blur(['Kofi']) }, ask: false, goneName: null, canAddIdea: true, draft: '', saving: [], broken: false, error: null, sheet: false,
+  parties: PARTIES, unsure: { count: 1, faces: blur(['Kofi']) }, ask: false, goneName: null, canAddIdea: true, draft: '', saving: [], broken: false, error: null, sheet: false, step: 'card',
 };
 const s = (over: Partial<Scene>): Scene => ({ ...BASE, ...over });
 
@@ -62,5 +67,11 @@ export const CASES: [string, string, Scene][] = [
   ['paused', 'Paused', s({ paused: true })],
   ['left', 'Left the chat', s({ mine: 'left' })],
   ['fifth', 'Fifth to join', s({ mine: 'open', joined: 5, sheet: true })],
+  ['opening', 'Chat opening', s({ mine: 'joined', joined: 5 })],
+  ['whichfail', 'Which party fails', s({ ask: true, broken: true, error: 'Couldn\u2019t save. Try again.' })],
+  ['added', 'Idea added', s({ canAddIdea: false, options: [...FEW, { id: 'mine', label: 'Food first?', count: 1, on: true, faces: [YOU] }] })],
+  ['already', 'Already listed', s({ canAddIdea: false, options: pickIn(FEW, sharpOf(names), 'after'), note: '\u201cAfter-party\u201d was already on the list, so you joined it.' })],
+  ['banned', 'Banned', s({ mine: 'none', joined: 3, banned: true })],
+  ['othercity', 'Other city', s({ mine: 'none', joined: 3, otherCity: 'Manchester' })],
   ['live', 'Chat open', s({ mine: 'open', joined: 12 })],
 ];

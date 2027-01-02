@@ -19,7 +19,7 @@
 .tn .duo .tnq .veil{display:flex;flex:0 0 auto;padding-left:9px}
 .tn .duo .tnq .veil .pic{width:34px;height:34px;margin-left:-9px}
 .tn .duo .tnq .veil .pic img{filter:blur(4px);transform:scale(1.15)}
-.tn .duo .tnq .veil .pic span span{filter:blur(3px)}
+.tn .duo .tnq .veil .pic span{filter:blur(3px)}
 .tn .duo .tnq .faces{display:flex;flex-wrap:wrap;gap:10px;padding:8px 4px 2px 6px}
 .tn .duo .tnq .faces .p{display:grid;justify-items:center;gap:2px;min-width:44px;max-width:64px;font-size:12px;font-weight:700;text-align:center;overflow-wrap:anywhere}
 .tn .duo .tnq .faces .more{align-self:center;font-size:13px;font-weight:700;color:var(--mu)}
