@@ -637,9 +637,11 @@ body:has(.home-map-fill.hm-look) { background: hsl(230 10% 11%); }
   html:has(.home-map-fill) body { overflow-x: clip; }
 
   /* Filter box and tabs on one line. */
-  html body .home-map-fill .hm-feed > .hm-filterbox { position: absolute; left: 16px; top: 15px; width: 250px; z-index: 5; margin: 0; }
-  html body .home-map-fill.hm-look .hm-poster-row { margin: 7px 2px 12px 262px; }
-  html body .home-map-fill .hm-feed > .hm-filterbox > * { min-height: 46px; }
+  html body .home-map-fill.hm-look.hm-one .hm-feed > .hm-filterbox { position: absolute; left: 16px; top: 15px; width: 250px; z-index: 5; margin: 0; }
+  html body .home-map-fill.hm-look.hm-one .hm-poster-row { margin: 7px 2px 12px 262px; }
+  html body .home-map-fill.hm-look.hm-one .hm-feed > .hm-filterbox > * { min-height: 46px; }
+  /* `/` also renders the site footer (AppChrome hides it on /city only): keep one footer. */
+  html body:has(.hm-deskfoot) .site-footer { display: none; }
 
   /* Picked sketch: orange selected tab, a line above each day, the signed-out box in the middle. */
   html body .home-map-fill.hm-look .hm-poster-row.hm-poster-row::after { background: #ffa600; }
