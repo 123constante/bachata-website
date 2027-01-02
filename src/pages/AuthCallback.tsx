@@ -15,6 +15,7 @@ import { saveMyDancerProfile } from "@/lib/saveMyDancerProfile";
 import { resolveCanonicalCity } from "@/lib/city-canonical";
 import { AUTH_PENDING_RETURN_TO_KEY, eventReturnBridgeHref, eventSignupQuestionsActive, leaveForEvent, sanitizeEventReturnUrl, sanitizeReturnTo } from "@/lib/authRouting";
 import { readAuthLinkError } from "@/lib/authCallbackError";
+import { refusedOtherBrowserLink } from "@/lib/askedLink";
 import { signInDeletionTarget } from "@/lib/accountDeletion";
 import { hasDancerProfileBasics, inferOnboardingStatusFromDancer } from "@/lib/onboardingStatus";
 import GlobalLayout from "@/components/layout/GlobalLayout";
@@ -117,7 +118,7 @@ const AuthCallback = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const [error] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const resolved = useRef(false);
   // Funnel counter: callback and landing each record at most once per page load (a ref survives the
   // StrictMode double effect). Fire-and-forget; carries no e-mail or id.
@@ -318,6 +319,14 @@ const AuthCallback = () => {
 
     const resolveSession = async (session: any) => {
       if (resolved.current) return;
+      // P975: another browser asked for this link. Said even to a person signed in here, who stays signed in.
+      if (refusedOtherBrowserLink()) {
+        resolved.current = true;
+        clearTimeout(timeout);
+        recordCallback("error");
+        setError("This sign-in link only works in the browser that asked for it. Type the code from the same email on the screen where you asked for it, or ask for a new one there.");
+        return;
+      }
       if (!session?.user) return;
 
       resolved.current = true;
@@ -665,7 +674,7 @@ const AuthCallback = () => {
     };
 
     void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
+      if (session || refusedOtherBrowserLink()) {
         void resolveSession(session);
       } else if (linkError && !resolved.current) {
         // Nothing is on its way: no wait.

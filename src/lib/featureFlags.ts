@@ -382,6 +382,8 @@ export const flags = {
   signinPhotoAsk:      import.meta.env.VITE_ENABLE_SIGNIN_PHOTO_ASK === 'true',
   // Way-in label (docs/briefs/BRIEF-signup-door-web): every send that can create an account carries `signup_door`, for the daily email's count. No screen changes. OFF = the send is as before. Turn on with VITE_ENABLE_SIGNUP_DOOR=true (Vercel env). Remove by 2027-01-15.
   signupDoor:          import.meta.env.VITE_ENABLE_SIGNUP_DOOR === 'true',
+  // Same-browser sign-in link (P975): an emailed link signs in only the browser that asked for it; anywhere else /auth/callback says to type the code. OFF = today exactly. Turn on with VITE_ENABLE_SAME_BROWSER_LINK=true (Vercel env). Remove by 2027-01-16.
+  sameBrowserLink:     import.meta.env.VITE_ENABLE_SAME_BROWSER_LINK === 'true',
 } as const;
 
 // Section value submitted to submit_listing_request_v1 — must match the
