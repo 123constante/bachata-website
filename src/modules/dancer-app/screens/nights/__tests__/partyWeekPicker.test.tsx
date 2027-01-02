@@ -132,7 +132,7 @@ describe('parsePartyWeek', () => {
 describe('every state x where', () => {
   const CASES: [string, D, RegExp, string[]][] = [
     ['none', {}, /Join the London group\. The chat opens when 5 dancers join/, ['party-join-home', 'party-other-city']],
-    ['in', inLon, /London group\. The chat opens when 5 dancers have joined\. We\u2019ll tell you when it does\./, []],
+    ['in', inLon, /London group\. The chat opens when 5 dancers have joined\. Check the bell here to see when it does\./, []],
     ['open', openLon, /Plan your pre-party or after-party with the group\./, ['party-open-chat']],
     ['left', { state: 'left', city_id: 'c-lon', city_name: 'London' }, /This night\u2019s chat has closed for you\./, []],
     ['closed', { state: 'closed', city_id: 'c-lon', city_name: 'London', chat_id: CHAT }, /This night\u2019s chat has closed for you\./, []],
@@ -473,7 +473,7 @@ describe('dancer group box (switch VITE_ENABLE_DANCER_RATE_AND_GROUP)', () => {
     expect(blocks(a.container as HTMLElement)[2]).toContain('me');
     expect(screen.getByText('You\u2019re in')).toBeTruthy();
     expect(screen.queryByTestId('party-leave')).toBeNull();
-    expect(screen.getByText(/We\u2019ll tell you when the chat opens/)).toBeTruthy();
+    expect(screen.getByText(/Check the bell here\. It shows when the chat opens\./)).toBeTruthy();
     cleanup();
     h.week = [withJoined(0, 3, { chat_exists: true }, inLon)];
     mount();

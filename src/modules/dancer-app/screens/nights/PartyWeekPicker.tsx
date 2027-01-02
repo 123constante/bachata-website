@@ -351,7 +351,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
                 <div className="sub" data-testid="party-count">{joined > NEED || (chatOpen && joined < NEED) ? `${joined} joined` : `${joined} of ${NEED} joined`}</div>
               </>
             )}
-            <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> We&rsquo;ll tell you when the chat opens.</> : null}</p>
+            <p>Plan your pre-party or after-party for {when}.{day.state === 'in' ? <> Check the bell here. It shows when the chat opens.</> : null}</p>
             {day.state === 'none' && (
               <>
                 {cities.isPending && (
@@ -426,7 +426,7 @@ const Picker = ({ where, ticketDates = [], startDate = null }: Props) => {
         {!gb && day.state === 'in' && (
           <>
             <span className="in2">You&rsquo;re in</span>
-            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 5 dancers have joined. We&rsquo;ll tell you when it does.</p>
+            <p>{showCity && day.cityName ? <>{day.cityName} group.</> : null} The chat opens when 5 dancers have joined. Check the bell here to see when it does.</p>
           </>
         )}
         {!gb && day.state === 'open' && (

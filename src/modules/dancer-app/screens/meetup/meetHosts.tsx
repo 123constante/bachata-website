@@ -178,7 +178,7 @@ const Sheet = ({ night }: { night: JoinedNight }) => {
   return createPortal(
     <JoinedSheet dateLine={fullDate(night.date)} joined={night.joined} need={OPENS_AT} chatOpen={open} closes={card.words.closes}>
       {step === 'card' ? card.body
-        : step === 'done' ? after('Got it.', 'We will tell you when the chat opens.', 'Now say hello in the chat.')
+        : step === 'done' ? after('Got it.', 'Check the bell here. It shows when the chat opens.', 'Now say hello in the chat.')
         : after('No problem.', 'The card will be in the chat.', 'The card stays at the top of the chat.')}
     </JoinedSheet>,
     document.body,

@@ -79,7 +79,7 @@ const Body = ({ meet: m, busy, error, onJoin, ask }: Props & { meet: TonightMeet
         {state === 'open' && <> Mute or report anytime.</>}
         {state === 'joined' && (
           <>
-            {' '}We&rsquo;ll tell you when it opens.
+            {' '}When the chat opens, it shows in the bell in your dancer app.
           </>
         )}
       </div>

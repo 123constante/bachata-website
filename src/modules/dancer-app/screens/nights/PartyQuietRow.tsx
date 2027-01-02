@@ -56,7 +56,7 @@ const PartyQuietRow = ({ day, days, tonight, more, busy, away, err, onJoin, onTo
           {!closed && (
             <p className="pq-small">
               {day.state === 'none' && away.length > 0 && <>You&rsquo;re in for {listNames(away)}. </>}
-              {day.state === 'in' && <>We&rsquo;ll tell you when it opens. </>}
+              {day.state === 'in' && <>Check the bell here. It shows when the chat opens. </>}
               {day.state === 'none' && <>Only chat members see your name. </>}
               {open && <>Only chat members see your name. Mute or report anytime. </>}
               {moreBtn}

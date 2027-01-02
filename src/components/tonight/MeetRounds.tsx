@@ -73,7 +73,7 @@ const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, o
           <p className="nh">What happens next</p>
           <span className="dots" aria-hidden="true">{Array.from({ length: next.need }, (_, i) => <i key={i} className={i < next.joined ? 'f' : undefined} />)}</span>
           <p className="nb">{more} more {more === 1 ? 'person' : 'people'} and the chat opens.</p>
-          <p className="ns">We&rsquo;ll tell you. Then sort the plan there.</p>
+          <p className="ns">When the chat opens, it shows in the bell in your dancer app. Then sort the plan there.</p>
         </div>
       )}
       {canAddIdea && !locked && !open && (
