@@ -19,6 +19,7 @@ import { resolveCatchallOutcome, type CatchallOutcome } from "./catchallGate";
 import { staticShellCacheHeaders } from "./detailLoader";
 import { isRealCitySlug } from "@/lib/cityValidity";
 import { pinManifest } from "./lib/skewAssetUrl";
+import { closingTagsLast } from "./closingTagsLast";
 
 // Custom streaming server entry. Faithful to @vercel/react-router/entry.server
 // (isbot onAllReady, skew-protection cookie, streamTimeout abort) with the CSP
@@ -35,15 +36,19 @@ export const streamTimeout = 5_000;
 // CSP contains only single quotes, safe inside the double-quoted content attr.
 function injectCspMeta(source: PassThrough, csp: string): Transform {
   let done = false;
+  const tags = closingTagsLast();
   const transform = new Transform({
     transform(chunk, _enc, cb) {
-      if (done) return cb(null, chunk);
+      if (done) return cb(null, tags.push(chunk));
       const s = chunk.toString("utf8");
       const idx = s.indexOf("</head>");
-      if (idx === -1) return cb(null, chunk);
+      if (idx === -1) return cb(null, tags.push(chunk));
       done = true;
       const meta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`;
-      cb(null, s.slice(0, idx) + meta + s.slice(idx));
+      cb(null, tags.push(Buffer.from(s.slice(0, idx) + meta + s.slice(idx))));
+    },
+    flush(cb) {
+      cb(null, tags.end());
     },
   });
   source.pipe(transform);
@@ -150,15 +155,19 @@ async function handleRequestWebStreams(
   let done = false;
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
+  const tags = closingTagsLast();
   const body = stream.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
-        if (done) return controller.enqueue(chunk);
+        if (done) return controller.enqueue(tags.push(chunk));
         const s = decoder.decode(chunk);
         const idx = s.indexOf("</head>");
-        if (idx === -1) return controller.enqueue(chunk);
+        if (idx === -1) return controller.enqueue(tags.push(chunk));
         done = true;
-        controller.enqueue(encoder.encode(s.slice(0, idx) + meta + s.slice(idx)));
+        controller.enqueue(tags.push(encoder.encode(s.slice(0, idx) + meta + s.slice(idx))));
+      },
+      flush(controller) {
+        controller.enqueue(tags.end());
       },
     }),
   );
