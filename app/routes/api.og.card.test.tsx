@@ -144,3 +144,17 @@ describe("/api/og/card cache decision per outcome", () => {
     expect(res.headers.get("Vercel-CDN-Cache-Control")).toBe(EDGE_OK);
   });
 });
+
+describe("a healthy card carries its page's cache tag", () => {
+  const ID = "0F8FAD5B-D9CB-469F-A165-70867728950E";
+  const id = ID.toLowerCase();
+  it.each([
+    ["event", `event-${id},events`],
+    ["festival", `festival-${id},event-${id},festivals,events`],
+  ])("%s", async (kind, tag) => {
+    setWorld({});
+    fake.resolveId.mockResolvedValue(ID);
+    const res = await loader({ request: new Request(`https://www.example.com/api/og/card?kind=${kind}&id=${ID}`) } as never);
+    expect(res.headers.get("Vercel-Cache-Tag")).toBe(tag);
+  });
+});

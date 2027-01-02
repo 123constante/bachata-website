@@ -7,7 +7,8 @@
 //   dpi 72, letter_spacing in 1024ths), sharp(buffer) for JPEG/PNG/WebP/GIF/SVG,
 //   .rotate() (EXIF), .resize(inside|cover, withoutEnlargement), .flatten,
 //   .blur(sigma), .linear(a, b), .composite(left/top | gravity centre),
-//   .metadata() (width, height, orientation, pageHeight), .png(), .jpeg({quality}).
+//   .metadata() (width, height, orientation, pageHeight), .png(), .jpeg({quality}),
+//   and the limitInputPixels option (checked on the header, before decoding).
 // Codecs are WebAssembly, imported as compiled modules (workerd forbids
 // compiling wasm from bytes at runtime): mozjpeg + libwebp + squoosh png +
 // squoosh resize (lanczos3) from @jsquash, resvg for SVG and text, omggif
@@ -112,10 +113,47 @@ function jpegOrientation(b: Uint8Array): number {
   return 1;
 }
 
-function svgRaw(svg: string, fontBuffers: Uint8Array[] = [], family?: string): Raw {
+/** Pictures over this many pixels are refused before decoding. */
+const MAX_PIXELS = 50_000_000;
+
+function checkPixels(width: number, height: number, limit: number): void {
+  if (width * height > limit) throw new Error("Input image exceeds pixel limit");
+}
+
+/** Width and height from the file header alone; null when it cannot be read. */
+function headerSize(b: Uint8Array, kind: "png" | "jpeg" | "webp" | "gif"): { width: number; height: number } | null {
+  const be16 = (o: number) => (b[o] << 8) | b[o + 1];
+  const le16 = (o: number) => b[o] | (b[o + 1] << 8);
+  const le24 = (o: number) => le16(o) | (b[o + 2] << 16);
+  if (kind === "png") return b.length >= 24 ? { width: be16(16) * 65536 + be16(18), height: be16(20) * 65536 + be16(22) } : null;
+  if (kind === "gif") return b.length >= 10 ? { width: le16(6), height: le16(8) } : null;
+  if (kind === "webp") {
+    if (b.length < 30) return null;
+    if (isAt(b, 12, "VP8X")) return { width: le24(24) + 1, height: le24(27) + 1 };
+    if (isAt(b, 12, "VP8 ")) return { width: le16(26) & 0x3fff, height: le16(28) & 0x3fff };
+    if (!isAt(b, 12, "VP8L")) return null;
+    const bits = (le24(21) | (b[24] << 24)) >>> 0;
+    return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+  }
+  for (let p = 2; p + 9 <= b.length; ) {
+    if (b[p] !== 0xff) return null;
+    const marker = b[p + 1];
+    if (marker === 0xff) { p += 1; continue; } // fill byte
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) { p += 2; continue; } // no length
+    // Any start-of-frame (0xc4, 0xc8 and 0xcc are tables, not frames).
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { width: be16(p + 7), height: be16(p + 5) };
+    }
+    p += 2 + be16(p + 2);
+  }
+  return null;
+}
+
+function svgRaw(svg: string, fontBuffers: Uint8Array[] = [], family?: string, limit = MAX_PIXELS): Raw {
   const r = new Resvg(svg, {
     font: { fontBuffers, loadSystemFonts: false, ...(family ? { defaultFontFamily: family } : {}) },
   });
+  checkPixels(r.width, r.height, limit);
   const img = r.render();
   // resvg hands back premultiplied RGBA; everything here is straight alpha.
   const d = new Uint8ClampedArray(img.pixels);
@@ -128,12 +166,18 @@ function svgRaw(svg: string, fontBuffers: Uint8Array[] = [], family?: string): R
   return out;
 }
 
-async function decode(input: Uint8Array): Promise<Raw> {
+async function decode(input: Uint8Array, limit = MAX_PIXELS): Promise<Raw> {
   const known = produced.get(input);
   if (known) return known;
   await init();
   const ab = input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength) as ArrayBuffer;
-  switch (sniff(input)) {
+  const kind = sniff(input);
+  if (kind && kind !== "svg") {
+    const size = headerSize(input, kind);
+    if (!size) throw new Error("sharp-shim: unreadable image header");
+    checkPixels(size.width, size.height, limit);
+  }
+  switch (kind) {
     case "jpeg": {
       // preserveOrientation:false = raw stored pixels; .rotate() applies EXIF, as in sharp.
       const img = await decodeJpeg(ab, { preserveOrientation: false });
@@ -148,7 +192,7 @@ async function decode(input: Uint8Array): Promise<Raw> {
       g.decodeAndBlitFrameRGBA(0, data);
       return { data, width: g.width, height: g.height };
     }
-    case "svg": return svgRaw(new TextDecoder().decode(input));
+    case "svg": return svgRaw(new TextDecoder().decode(input), [], undefined, limit);
     default: throw new Error("sharp-shim: unsupported image format");
   }
 }
@@ -410,7 +454,7 @@ class Pipeline {
   private ops: Op[] = [];
   private layers: CompositeLayer[] = [];
   private out: { f: "png" } | { f: "jpeg"; q: number } = { f: "png" };
-  constructor(private input: Input) {}
+  constructor(private input: Input, private limit = MAX_PIXELS) {}
 
   rotate() { this.ops.push({ k: "rotate" }); return this; }
   resize(a: number | ResizeOpts, b?: number, c?: ResizeOpts) {
@@ -426,15 +470,24 @@ class Pipeline {
 
   private async source(): Promise<Raw> {
     const i = this.input;
-    if (i instanceof Uint8Array) return decode(i);
+    if (i instanceof Uint8Array) return decode(i, this.limit);
     await init();
     if ("create" in i) return fill(i.create.width, i.create.height, i.create.background);
     return renderText(i.text);
   }
 
   async metadata(): Promise<{ width: number; height: number; orientation?: number; pageHeight?: number; format?: string }> {
-    const r = await this.source();
     const fmt = this.input instanceof Uint8Array ? sniff(this.input) ?? undefined : undefined;
+    // A raster file is sized from its header; nothing is decoded for that.
+    if (this.input instanceof Uint8Array && fmt && fmt !== "svg") {
+      const size = headerSize(this.input, fmt);
+      if (size) {
+        checkPixels(size.width, size.height, this.limit);
+        const o = fmt === "jpeg" ? jpegOrientation(this.input) : 1;
+        return { ...size, format: fmt, ...(o > 1 ? { orientation: o } : {}) };
+      }
+    }
+    const r = await this.source();
     return { width: r.width, height: r.height, format: fmt, ...(r.orientation && r.orientation > 1 ? { orientation: r.orientation } : {}) };
   }
 
@@ -467,6 +520,6 @@ class Pipeline {
   }
 }
 
-export default function sharp(input: Input): Pipeline {
-  return new Pipeline(input);
+export default function sharp(input: Input, options?: { limitInputPixels?: number }): Pipeline {
+  return new Pipeline(input, options?.limitInputPixels);
 }
