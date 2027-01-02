@@ -43,7 +43,7 @@ vi.mock('../detailLoader', async (orig) => ({
   ...(await orig<typeof import('../detailLoader')>()),
   resolveEntityInLoader: async () => ({ id: ID, slug: 'ana-g' }),
   throwDetailNotFound: () => { throw new Error('404'); },
-  redirectUuidToSlug: () => {},
+  redirectToCanonicalSlug: () => {},
   normalizeOgImage: () => 'og',
 }));
 

@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getSupabase } from '@/integrations/supabase/getSupabase';
 import { resolvePublicEventRef } from './resolvePublicEventRef';
 import { resolvePublicOrganiserRef } from './resolvePublicOrganiserRef';
+import { findByOldDancerSlug } from './oldDancerSlug';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Matches the UUID prefix pattern (8-4-4-4-) without the strict 12-char suffix.
@@ -82,7 +83,7 @@ export function useEntitySlugOrId(
         .eq(whereCol as 'slug', param)
         .maybeSingle();
       if (error) throw error;
-      if (!row) return null;
+      if (!row) return table === 'dancer_profiles' ? findByOldDancerSlug(supabase, param) : null;
       const r = row as unknown as Record<string, unknown>;
       return {
         id: (r[idColumn] as string | null) ?? null,

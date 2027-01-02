@@ -4,6 +4,7 @@ import { getSupabase } from "@/integrations/supabase/getSupabase";
 import { SITE_ORIGIN, type EntityTable } from "@/lib/seo";
 import { resolvePublicEventRef } from "@/lib/seo/resolvePublicEventRef";
 import { resolvePublicOrganiserRef } from "@/lib/seo/resolvePublicOrganiserRef";
+import { findByOldDancerSlug } from "@/lib/seo/oldDancerSlug";
 // edgeCacheControl + EDGE_STORE_MARGIN_SECONDS live in the dependency-free
 // leaf module app/edgeCacheControl.ts, NOT here -- middleware.ts (Edge
 // runtime) imports the leaf directly, because this file pulls in
@@ -78,7 +79,7 @@ export async function resolveEntityInLoader(
       // surfaces a retryable 500 rather than 404+noindex-ing a valid entity on a
       // DB blip (mirrors app/routes/event.tsx). `null` = genuine not-found.
       if (error) throw error;
-      if (!row) return null;
+      if (!row) return table === "dancer_profiles" ? findByOldDancerSlug(supabase, param) : null;
       const r = row as Record<string, unknown>;
       return { id: (r[idColumn] as string | null) ?? null, slug: (r.slug as string | null) ?? null };
     },

@@ -59,7 +59,7 @@ vi.mock('../detailLoader', () => ({
   throwDetailNotFound: () => { throw new Error('404'); },
   cacheHeaders: () => ({}),
   taggedData: (d: unknown, tag: unknown, opts?: unknown) => ({ d, tag, opts }),
-  redirectUuidToSlug: () => {},
+  redirectToCanonicalSlug: () => {},
   normalizeOgImage: () => 'og',
 }));
 // The teacher / DJ date reads: in flight (the reserve's case), as on the server's first render.
