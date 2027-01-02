@@ -49,4 +49,19 @@
 - Not verified: a real phone; the teacher journey, /finish-profile and the ticket page in a browser (unit tests only); a side-by-side with the built drawing.
 
 ## CI jobs, run by hand (the git hooks do not run in this container)
-@@CI@@
+| Job | Step | Result |
+|---|---|---|
+| typecheck | `tsc --noEmit -p .` | pass |
+| unit-tests | `vitest run` | 17 fail: 12 need the live database, 5 in `integrityCouldNotRun` come from this container. The same 17 fail on main. The last full run was before the one-line counter CSS fix; after it, all 6,718 tests in the sign-up, teacher, raffle and tests/client folders pass |
+| knip-guard | `check-knip` and its self-test | pass |
+| unit-tests | `check:dancer-area-isolation` | **RED, from this PR** (see "For the reviewer to decide") |
+| architecture-guard | `check:integrity`, `check:mojibake`, `check:legacy-tables`, `check:legacy-program-rpcs`, `check:plan-hygiene:self-test` | pass |
+| architecture-guard | `lint:architecture` (53), `check:images` strict (30) | red, same count on main |
+| lint chain | `check:no-social-word`, `check:rpc-typing`, `check:years-dancing-formatter` and its self-test, `check:wallclock-brand`, `check:journey-grid` | red, same output on main |
+| perf-budget | `npm run build`, `check:chunk-cycles` | pass |
+| perf-budget | `check:bundle-budget`, `check:lazy-route-css` | red, same output on main in this container |
+| perf-budget | `check:first-load-requests`, `check:doc-weight`, `check:lighthouse` | NOT measured: the first two could not run here, the third was not tried |
+| e2e-smoke | 8 dancer specs of `test:e2e` | 80 pass, 7 skipped |
+| e2e-smoke | 4 specs of `test:e2e:p3`, CI's switches on | 33 pass, 4 fail in `walk-p3-w4b-onboarding` ("no dancer row", "has a page"); the same 4 fail on main |
+| e2e-smoke | the other specs of both lists | NOT run here |
+| not in CI | `shortJoinWalk`, needs VITE_ENABLE_DANCER_SIGNUP_POSTER=true | 6 pass. CI never turns that switch on, so it skips there |

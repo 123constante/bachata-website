@@ -1,5 +1,7 @@
 # Handover: sign-up stage 2 screens (ticket dt_c78e1c4c95c4)
 
+**Update, ticket dt_ecf8704994ea:** the tests below are done and the screens were walked. The PR body to paste is `docs/handover/pr-4039-body.md`. Left: the isolation check's allow-list (`scripts/**`, orchestrator), pasting the body and title into PR #4039, a real phone.
+
 Branch `claude/signup-basics-draw`. Brief: branch `brief/signup-basics-web`, `docs/briefs/signup-basics-web.md` (v2).
 State: PARTIAL. The app code for all 11 points is written and `npx tsc --noEmit -p .` is clean. Tests are NOT green, the
 screens have NOT been looked at in a browser, and the PR body is not written. Not ready to merge.
