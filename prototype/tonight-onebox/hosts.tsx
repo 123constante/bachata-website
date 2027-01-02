@@ -55,7 +55,9 @@ export const PopHost = ({ onOpenChat }: { onOpenChat: () => void }) => {
     />
   );
   const asking = s.ask && s.status === 'ready' && !s.standIn;
-  return <MeetPopup step={picked ? 'Your plan' : 'Last step'} question={asking ? 'Which party?' : 'What are you up for tonight?'} hideQuestion={asking} onClose={closePop} onOpenChat={open ? onOpenChat : undefined}>{body}</MeetPopup>;
+  // A message stands alone: no question above it as if an answer were still wanted.
+  const done = !!s.standIn || (s.locked && !picked);
+  return <MeetPopup step={picked ? 'Your plan' : 'Last step'} question={asking ? 'Which party?' : done ? "Tonight\u2019s chat" : 'What are you up for tonight?'} hideQuestion={asking || done} onClose={closePop} onOpenChat={open ? onOpenChat : undefined}>{body}</MeetPopup>;
 };
 
 /** Today's "Chat is open" pop-up for the fifth to join. Not changed by this drawing. */

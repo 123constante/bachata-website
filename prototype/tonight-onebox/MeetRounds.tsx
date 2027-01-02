@@ -36,7 +36,7 @@ const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, o
       <div className="line">
         {options.map((o) => {
           // "Meet at the party (Name)": the name goes small under the label.
-          const party = o.label.startsWith(PARTY) ? o.label.slice(PARTY.length).replace(/^[\s:(\u2013\u2014-]+|\)$/g, '') : '';
+          const party = o.label.startsWith(PARTY) ? o.label.slice(PARTY.length).replace(/^\s*\((.*)\)$/, '$1').replace(/^\s*[:\u2013\u2014-]\s*/, '').trim() : '';
           const label = o.label.startsWith(PARTY) ? PARTY : o.label;
           return (
             <div key={o.id} className={o.on ? 'stop on' : 'stop'}>
@@ -44,6 +44,7 @@ const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, o
                 {o.on ? <>&#10003;</> : <>+</>}
               </button>
               <span className="lb">{label}{party && <small>{party}</small>}</span>
+              {o.on && o.again && !locked && <button type="button" className="rep" data-testid={`meet-change-${o.id}`} onClick={() => onPick(o.id)}>Change party</button>}
               {o.canReport && !locked && onReport && (o.reported
                 ? <span className="said" role="status">Reported</span>
                 : <button type="button" className="rep" data-testid={`meet-report-${o.id}`} onClick={() => onReport(o.id)}>Report</button>)}
@@ -62,7 +63,7 @@ const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, o
       )}
       {canAddIdea && !locked && open && (
         <form className="own" onSubmit={(e) => { e.preventDefault(); add(); }}>
-          <input value={draft} maxLength={IDEA_MAX} onChange={(e) => onDraft(e.target.value)} aria-label="Your idea" placeholder="Your idea" data-testid="meet-own-input" />
+          <input autoFocus={draft === ''} value={draft} maxLength={IDEA_MAX} onChange={(e) => onDraft(e.target.value)} aria-label="Your idea" placeholder="Your idea" data-testid="meet-own-input" />
           <button type="submit" disabled={!ready} data-testid="meet-own-add">Add</button>
         </form>
       )}
