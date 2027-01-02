@@ -2,6 +2,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'node:path';
+import tailwind from 'tailwindcss';
+import autoprefixer from 'autoprefixer';
 
 const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
@@ -13,7 +15,7 @@ export default defineConfig({
   publicDir: false,
   plugins: [react()],
   resolve: { alias: [{ find: /^@\/hooks\/useAuth$/, replacement: path.join(here, 'mockAuth.tsx') }, { find: '@', replacement: path.join(root, 'src') }] },
-  css: { postcss: root },
+  css: { postcss: { plugins: [tailwind(path.join(here, 'tailwind.config.mjs')), autoprefixer()] } },
   define: {
     ...Object.fromEntries(on.map((k) => [`import.meta.env.VITE_ENABLE_${k}`, '"true"'])),
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
