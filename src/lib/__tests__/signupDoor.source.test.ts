@@ -78,6 +78,7 @@ describe('account-creating sends', () => {
       'modules/organiser/p3/door/join/DoorJoinPage.tsx': ['door_invite'],
       'modules/organiser/self-signup/SelfSignupPage.tsx': ['organiser_setup', 'organiser_setup'],
       'modules/teacher-claim/ClaimAnyonePage.tsx': ['claim_anyone'],
+      'modules/teacher-claim/PersonLinkPage.tsx': ['person_link'],
       'modules/teacher-claim/TeacherLinkClaimPage.tsx': ['teacher_link_claim'],
       'modules/teacher-way-in/TeachPage.tsx': ['teach'],
       'modules/ticket-link/TicketLinkPage.tsx': ['ticket_link'],

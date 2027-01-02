@@ -6,7 +6,7 @@ import { flags } from '@/lib/featureFlags';
  */
 export const SIGNUP_DOORS = [
   'auth_page', 'popup_going', 'popup_fest', 'popup_level', 'popup_meet', 'popup_partner', 'popup_who', 'my_tickets',
-  'ticket_buy', 'ticket_link', 'door_invite', 'ambassador_link', 'class_invite', 'teacher_claim', 'claim_anyone',
+  'ticket_buy', 'ticket_link', 'door_invite', 'ambassador_link', 'class_invite', 'teacher_claim', 'claim_anyone', 'person_link',
   'teacher_link_claim', 'teach', 'organiser_invite', 'organiser_claim', 'organiser_setup', 'organiser_public_claim', 'add_course',
 ] as const;
 
