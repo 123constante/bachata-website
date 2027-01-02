@@ -1,0 +1,2135 @@
+# Spec: page/3_pages (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Is this you?" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line ", London . This link gives you these pages :" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "Sam Rivera" @ 17,178,82.8,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,235,356,458.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 13.7,238.1,177,195.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 15.8,240.2,171.9,162.1: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 75.4,254.2,49.6,49.6: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 75.4,254.2,49.6,49.6: font 17px/17px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 78.6,257.3,43.4,43.4: font 17px/17px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 57.7,309.5,88.1,23: font 16px/20px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 80.8,332.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 21.3,398.7,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 196.2,250.1,177,195.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 199.3,252.2,171.9,162.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 261.9,266.2,49.6,49.6: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 265,269.3,43.4,43.4: font 17px/17px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 210.8,320.5,148,50.1: font 21px/21px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 250.6,370.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 252.2,372.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 261.5,385.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 198.3,408.5,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 13,441.5,178.5,237.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 15.1,443.6,173.3,204.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 74.7,457.6,49.6,49.6: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 77.8,460.7,43.4,43.4: font 17px/17px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Salsa and Bachata Social Sheffield" @ 27.4,511.9,149.4,92.1: font 21px/21px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 70.9,604.2,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 72.4,606.3,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "Sheffield" @ 79.1,618.5,51,19.2: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 22,643.7,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- p.tj-line.tj-c "Next: your email, then a code. This link works once." @ 17,709.8,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align center
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 21.1875px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "This is me" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/4_pages__long_names (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Is this you?" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line ", London . This link gives you these pages :" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "Sam Rivera" @ 17,178,82.8,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,235,356,479.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 13.7,238.1,177,195.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 15.8,240.2,171.9,162.1: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 75.4,254.2,49.6,49.6: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 75.4,254.2,49.6,49.6: font 17px/17px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 78.6,257.3,43.4,43.4: font 17px/17px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 57.7,309.5,88.1,23: font 16px/20px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 80.8,332.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 21.3,398.7,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 196.2,250.1,177,195.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 199.3,252.2,171.9,162.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 261.9,266.2,49.6,49.6: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 265,269.3,43.4,43.4: font 17px/17px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 210.8,320.5,148,50.1: font 21px/21px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 250.6,370.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 252.2,372.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 261.5,385.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 198.3,408.5,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 12.6,441.5,179.2,258.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 14.7,443.6,174.1,225.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 74.3,457.6,49.6,49.6: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 77.5,460.7,43.4,43.4: font 17px/17px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Salsa and Bachata Social Sheffield" @ 27.1,511.9,149.4,92.1: font 21px/21px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 70.5,604.2,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 72,606.3,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "Sheffield" @ 78.8,618.5,51,19.2: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 22.4,664.7,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 195.1,453.5,179.2,258.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 198.2,455.6,174.1,225.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 12px 10px 8px; display flex; align center
+- span.cl-face @ 263,469.6,49.6,49.6: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "BH" @ 266.1,472.7,43.4,43.4: font 17px/17px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Bachata Sensual Wednesdays Hammersmith" @ 209.7,523.9,150.2,113: font 21px/21px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 249.5,637.2,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 251.1,639,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "Newcastle upon Tyne" @ 220.4,650.2,123.1,21.7: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 197.2,674.8,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- p.tj-line.tj-c "Next: your email, then a code. This link works once." @ 17,730.8,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align center
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 0.1875px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "This is me" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/Add_a_page (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1817: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,52,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,52,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,52,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,49,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,114,390,1174.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,114,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,120.8,153.8,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,120.8,153.8,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,129.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,124.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,120.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,126.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "People waiting" @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-md.px-[16px].pb-[80px].pt-[12px].text-[14px].leading-[19.6px] @ 5,144.5,380,1144: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; margin 0px 5px 0px 4.98438px; display block; align start
+- h1.mb-[6px].text-[22px].font-bold.leading-[30.8px] "People waiting" @ 21,156.5,348,30.8: font 22px/30.8px w700 ls -0.88px; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- p.my-[14px].text-[14px].leading-[19.6px].text-muted-foreground "112 people waiting to claim their pages" @ 21,201.3,348,19.6: font 14px/19.6px w400 ls normal; color rgb(171, 171, 171); margin 14px 0px; display block; align start
+- input.flex.w-full.border.border-input.bg-background.py-2.ring-offset-background.file:border-0.file:bg-transparent.file:text-sm.file:font-medium.file:text-foreground.placeholder:text-muted-foreground.focus-visible:outline-none.focus-visible:ring-2.focus-visible:ring-ring.focus-visible:ring-offset-2.disabled:cursor-not-allowed.disabled:opacity-50.md:text-sm.mb-[10px].mt-[6px].h-[44px].rounded-[12px].px-[12px].text-[16px] @ 21,234.9,348,44: font 16px/19.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 6.786px 12px; margin 6px 0px 10px; display flex; align start
+- ul @ 21,288.9,348,610.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,288.9,348,414.5: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,301.9,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "S" @ 34,310.6,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,301.9,197.5,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Sam Rivera" @ 84,301.9,197.5,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London · photo · 3 upcoming classes" @ 84,322.9,197.5,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Close" @ 291.5,308.6,64.5,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; display flex; align center
+- div.mt-[10px].border-t.border-border.pt-[10px] @ 34,369.3,322,321.1: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); pad 10px 0px 0px; margin 10px 0px 0px; display block; align start
+- p.mb-[4px].text-[14px].font-semibold "Sam will get" @ 34,380.3,322,22.8: font 14px/22.75px w600 ls normal; color rgb(255, 255, 255); margin 0px 0px 4px; display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].text-[14px] @ 34,407.1,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,418.1,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 "Teacher page: Sam Rivera" @ 66,419.3,173.4,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,451.1,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,463,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,455.1,223.2,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Sensual Sundays" @ 66,455.1,223.2,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "Uses Sam’s phone number" @ 66,474.7,223.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,496.9,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,508.8,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,500.9,237.3,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Bachata Thursdays" @ 66,500.9,237.3,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "On the team list only, so not ticked" @ 66,520.5,237.3,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,542.7,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,554.6,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,546.7,194.6,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Friday Social" @ 66,546.7,194.6,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "You added this" @ 66,566.3,194.6,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.mt-[6px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Add a page" @ 34,594.5,322,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; margin 6px 0px 0px; display inline-flex; align center
+- button.mt-[8px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Share link" @ 34,646.5,322,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; margin 8px 0px 0px; display inline-flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,711.5,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,724.5,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "M" @ 34,733.2,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,724.5,180.2,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Maya Cole" @ 84,724.5,180.2,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · Bristol · no photo" @ 84,745.5,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Link sent" @ 84,763.7,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "New link" @ 274.2,731.2,81.8,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,802.9,348,96.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,815.9,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "A" @ 34,817.9,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,818.3,143.4,39.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Alex and Jo" @ 84,818.3,143.4,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London" @ 84,839.3,143.4,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Make by hand" @ 237.4,815.9,118.6,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center; opacity 0.5
+- p.mt-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Two people on one profile. Make this one by hand." @ 34,867.9,322,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 8px 0px 0px; display block; align start
+- h2.mb-[4px].mt-[18px].text-[17px].font-bold.leading-[24px] "Pages with no owner" @ 21,917.1,348,24: font 17px/24px w700 ls -0.34px; color rgb(255, 255, 255); margin 18px 0px 4px; display block; align start
+- p.mb-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Nobody is linked to these. Send one to whoever runs it." @ 21,945.1,348,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 0px 0px 8px; display block; align start
+- ul @ 21,971.3,348,174.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,971.3,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,984.3,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "B" @ 34,993,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,984.3,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Bachata Thursdays" @ 84,984.3,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · London" @ 84,1005.3,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,991,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,1062.7,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,1075.7,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "F" @ 34,1084.4,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,1075.7,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Friday Social" @ 84,1075.7,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · Leeds" @ 84,1096.7,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,1082.4,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.my-[13px].text-[13px].leading-[18.2px].text-muted-foreground "A link works once, for 7 days. A new link stops the old one." @ 21,1159.1,348,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 13px 0px; display block; align start
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1342.8,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1376.7,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1376.7,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1376.7,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1403.8,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1403.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1404.8,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1429.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1430.3,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1454.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1455.7,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1480.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1481.2,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1505.6,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1506.6,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1531,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1532,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1376.7,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1376.7,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1403.8,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1403.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1404.8,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1429.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1430.3,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1454.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1455.7,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1480.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1481.2,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1505.6,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1506.6,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1531,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1532,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1556.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1557.5,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1600.6,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1600.6,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1627.7,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1627.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1628.7,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1653.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1654.2,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1655.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1652.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1600.6,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1600.6,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1627.7,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1627.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1628.7,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1629.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1626.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1653.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1654.2,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1655.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1652.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1678.6,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1679.6,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1704,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1705,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1748.1,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1766.1,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1783.1,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1783.1,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/All_yours__after_the_code_ (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,102: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "They’re yours now" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Answer what’s missing and your profile is finished. If you s" @ 17,177,356,63: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "The empty parts are waiting for you." @ 17,178,264.9,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,256,356,315.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 12,259.1,180.6,297.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 14,261.2,175.4,264.1: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 18px 10px 12px; display flex; align center
+- span.cl-yours "✓ Yours" @ 104.2,268.4,70.3,27.4: font 13px/19px w800 ls normal; color rgb(255, 255, 255); bg rgb(29, 107, 58); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 9px 1px 7px; gap 4px; display flex; align center
+- span.cl-face @ 63.9,280.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 63.9,280.9,70.3,70.3: font 23px/23px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 67,284,64.1,64.1: font 23px/23px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 51.4,356.3,99.1,26.4: font 18px/23px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 80,382.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-empty "Styles, levels and years teaching not filled in yet." @ 29.2,409.8,148.8,74.1: font 12px/17px w400 ls normal; color rgb(157, 170, 196); border 1px dashed rgb(255, 184, 77); radius 12px; pad 8px 6px; margin 12px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 23.1,521.7,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 194.5,271.1,180.6,297.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 197.5,273.2,175.4,264.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-yours "✓ Yours" @ 295.4,283.3,70.3,27.4: font 13px/19px w800 ls normal; color rgb(255, 255, 255); bg rgb(29, 107, 58); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 9px 1px 7px; gap 4px; display flex; align center
+- span.cl-face @ 252.8,292.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 255.9,296,64.1,64.1: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 211.4,367.5,148.3,58.1: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 251.2,425.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 252.8,427.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 262.1,440.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-empty "Logo and kind of page not filled in yet." @ 208,467.8,148.2,57.1: font 12px/17px w400 ls normal; color rgba(246, 241, 234, 0.72); border 1px dashed rgb(231, 190, 110); radius 12px; pad 8px 6px; margin 12px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 196.5,531.4,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 180.594px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Finish my profile" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/Dead_link (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Link not working" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,93: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "This link doesn’t work any more" @ 17,138,356,66: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Ask Ricky for a new one." @ 17,210,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,716,356,108: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 469px 0px 0px; gap 8px; display flex; align left
+- a.tj-go "Go to Bachata Calendar" @ 17,716,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- a.tj-quiet "Message us" @ 17,780,356,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); display flex; align center
+- span.sr-only "(opens WhatsApp in a new tab)" @ 194.5,801.5,1,1: font 15px/21px w600 ls normal; color rgb(21, 19, 17); margin -1px; display block; align center
+# Spec: page/Finish_my_profile_goes_on (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- p "Next come the question screens you already have. They are no" @ 0,60,390,86.6: font 11.8755px/19.2977px w400 ls normal; color rgb(22, 19, 15); pad 24px; display block; align center
+# Spec: page/List_and_ticks (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1771.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,50.9,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.9,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.9,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.9,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,114,390,1128.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,114,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,120.8,153.8,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,120.8,153.8,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,129.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,124.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,120.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,126.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "People waiting" @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-md.px-[16px].pb-[80px].pt-[12px].text-[14px].leading-[19.6px] @ 5,144.5,380,1098.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; margin 0px 5px 0px 4.98438px; display block; align start
+- h1.mb-[6px].text-[22px].font-bold.leading-[30.8px] "People waiting" @ 21,156.5,348,30.8: font 22px/30.8px w700 ls -0.88px; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- p.my-[14px].text-[14px].leading-[19.6px].text-muted-foreground "112 people waiting to claim their pages" @ 21,201.3,348,19.6: font 14px/19.6px w400 ls normal; color rgb(171, 171, 171); margin 14px 0px; display block; align start
+- input.flex.w-full.border.border-input.bg-background.py-2.ring-offset-background.file:border-0.file:bg-transparent.file:text-sm.file:font-medium.file:text-foreground.placeholder:text-muted-foreground.focus-visible:outline-none.focus-visible:ring-2.focus-visible:ring-ring.focus-visible:ring-offset-2.disabled:cursor-not-allowed.disabled:opacity-50.md:text-sm.mb-[10px].mt-[6px].h-[44px].rounded-[12px].px-[12px].text-[16px] @ 21,234.9,348,44: font 16px/19.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 6.786px 12px; margin 6px 0px 10px; display flex; align start
+- ul @ 21,288.9,348,564.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,288.9,348,368.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,301.9,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "S" @ 34,310.6,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,301.9,197.5,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Sam Rivera" @ 84,301.9,197.5,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London · photo · 3 upcoming classes" @ 84,322.9,197.5,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Close" @ 291.5,308.6,64.5,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; display flex; align center
+- div.mt-[10px].border-t.border-border.pt-[10px] @ 34,369.3,322,275.3: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); pad 10px 0px 0px; margin 10px 0px 0px; display block; align start
+- p.mb-[4px].text-[14px].font-semibold "Sam will get" @ 34,380.3,322,22.8: font 14px/22.75px w600 ls normal; color rgb(255, 255, 255); margin 0px 0px 4px; display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].text-[14px] @ 34,407.1,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,418.1,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 "Teacher page: Sam Rivera" @ 66,419.3,173.4,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,451.1,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,463,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,455.1,223.2,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Sensual Sundays" @ 66,455.1,223.2,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "Uses Sam’s phone number" @ 66,474.7,223.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,496.9,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,508.8,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,500.9,237.3,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Bachata Thursdays" @ 66,500.9,237.3,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "On the team list only, so not ticked" @ 66,520.5,237.3,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.mt-[6px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Add a page" @ 34,548.7,322,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; margin 6px 0px 0px; display inline-flex; align center
+- button.mt-[8px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Share link" @ 34,600.7,322,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; margin 8px 0px 0px; display inline-flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,665.7,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,678.7,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "M" @ 34,687.4,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,678.7,180.2,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Maya Cole" @ 84,678.7,180.2,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · Bristol · no photo" @ 84,699.7,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Link sent" @ 84,717.9,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "New link" @ 274.2,685.4,81.8,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,757.1,348,96.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,770.1,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "A" @ 34,772.1,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,772.5,143.4,39.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Alex and Jo" @ 84,772.5,143.4,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London" @ 84,793.5,143.4,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Make by hand" @ 237.4,770.1,118.6,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center; opacity 0.5
+- p.mt-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Two people on one profile. Make this one by hand." @ 34,822.1,322,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 8px 0px 0px; display block; align start
+- h2.mb-[4px].mt-[18px].text-[17px].font-bold.leading-[24px] "Pages with no owner" @ 21,871.3,348,24: font 17px/24px w700 ls -0.34px; color rgb(255, 255, 255); margin 18px 0px 4px; display block; align start
+- p.mb-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Nobody is linked to these. Send one to whoever runs it." @ 21,899.3,348,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 0px 0px 8px; display block; align start
+- ul @ 21,925.5,348,174.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,925.5,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,938.5,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "B" @ 34,947.2,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,938.5,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Bachata Thursdays" @ 84,938.5,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · London" @ 84,959.5,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,945.2,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,1016.9,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,1029.9,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "F" @ 34,1038.6,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,1029.9,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Friday Social" @ 84,1029.9,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · Leeds" @ 84,1050.9,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,1036.6,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.my-[13px].text-[13px].leading-[18.2px].text-muted-foreground "A link works once, for 7 days. A new link stops the old one." @ 21,1113.3,348,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 13px 0px; display block; align start
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1297,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1330.9,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1330.9,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1330.9,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1358,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1358,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1359,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1383.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1384.5,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1408.9,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1409.9,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1434.4,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1435.4,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1459.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1460.8,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1485.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1486.2,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1330.9,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1330.9,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1358,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1358,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1359,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1383.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1384.5,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1408.9,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1409.9,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1434.4,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1435.4,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1459.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1460.8,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1485.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1486.2,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1510.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1511.7,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1554.8,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1554.8,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1581.9,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1581.9,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1582.9,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1607.4,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1608.4,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1609.4,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1606.4,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1554.8,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1554.8,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1581.9,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1581.9,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1582.9,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1583.9,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1580.9,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1607.4,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1608.4,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1609.4,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1606.4,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1632.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1633.8,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1658.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1659.2,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1702.3,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1720.3,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1737.3,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1737.3,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/Signed_in (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Is this you?" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line ", London . This link gives you these pages :" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "Sam Rivera" @ 17,178,82.8,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,235,356,256: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 13,238.1,178.5,237.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 15.1,240.2,173.3,204.7: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 64.9,259.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 64.9,259.9,70.3,70.3: font 23px/23px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 68,263,64.1,64.1: font 23px/23px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 52.4,335.3,99.1,26.4: font 18px/23px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 81.1,361.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 22,441.3,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 195.5,250.1,178.5,237.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 198.6,252.2,173.3,204.7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 251.7,271.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 254.9,275,64.1,64.1: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 210.4,346.5,148.3,58.1: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 250.2,404.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 251.7,406.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 261,419.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 197.6,451,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- p.tj-line.tj-c "You are signed in as . This link works once." @ 17,507,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align center
+- b "sam@example.invalid" @ 169,508,160,18: font 15px/21px w700 ls normal; color rgb(107, 100, 91); display inline; align center
+- div.tj-foot @ 17,716,356,108: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 151px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "This is me" @ 17,716,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- button.tj-quiet "Not you? Use another account" @ 17,780,356,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); display flex; align center
+# Spec: page/This_is_me (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Is this you?" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line ", London . This link gives you these pages :" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "Sam Rivera" @ 17,178,82.8,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,235,356,256: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 13,238.1,178.5,237.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 15.1,240.2,173.3,204.7: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 64.9,259.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 64.9,259.9,70.3,70.3: font 23px/23px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 68,263,64.1,64.1: font 23px/23px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 52.4,335.3,99.1,26.4: font 18px/23px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 81.1,361.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 22,441.3,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 195.5,250.1,178.5,237.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 198.6,252.2,173.3,204.7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 251.7,271.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 254.9,275,64.1,64.1: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 210.4,346.5,148.3,58.1: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 250.2,404.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 251.7,406.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 261,419.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 197.6,451,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- p.tj-line.tj-c "Next: your email, then a code. This link works once." @ 17,507,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align center
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 224px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "This is me" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/Undo (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.6,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,49.9,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.4,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.4,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.4,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Undo claim" @ 17,136.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,192,356,60: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Undo this claim?" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "now owns:" @ 17,231,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "sam@example.invalid" @ 17,232,160,18: font 15px/21px w700 ls normal; color rgb(107, 100, 91); display inline; align left
+- ul @ 17,280,356,142: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 12px 0px 0px; display block; align left
+- li @ 17,288,356,63: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 12px; pad 8px 12px; margin 8px 0px 0px; display list-item; align left
+- span "Teacher page" @ 31,298,328,21: font 13px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.75
+- b "Sam Rivera" @ 31,320,88.1,19: font 16px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- li @ 17,359,356,63: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 12px; pad 8px 12px; margin 8px 0px 0px; display list-item; align left
+- span "Organiser page" @ 31,369,328,21: font 13px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.75
+- b "Sensual Sundays" @ 31,391,134.1,19: font 16px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.tj-line "They lose these pages. Their account and their answers stay." @ 17,450,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 12px 0px 0px; display block; align left
+- div.tj-foot @ 17,830,356,108: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 322px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Undo all of it" @ 17,830,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- button.tj-quiet "Keep it as it is" @ 17,894,356,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/after (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,102: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "They’re yours now" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Answer what’s missing and your profile is finished. If you s" @ 17,177,356,63: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "The empty parts are waiting for you." @ 17,178,264.9,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,256,356,315.4: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 12,259.1,180.6,297.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 14,261.2,175.4,264.1: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 18px 10px 12px; display flex; align center
+- span.cl-yours "✓ Yours" @ 104.2,268.4,70.3,27.4: font 13px/19px w800 ls normal; color rgb(255, 255, 255); bg rgb(29, 107, 58); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 9px 1px 7px; gap 4px; display flex; align center
+- span.cl-face @ 63.9,280.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 63.9,280.9,70.3,70.3: font 23px/23px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 67,284,64.1,64.1: font 23px/23px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 51.4,356.3,99.1,26.4: font 18px/23px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 80,382.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-empty "Styles, levels and years teaching not filled in yet." @ 29.2,409.8,148.8,74.1: font 12px/17px w400 ls normal; color rgb(157, 170, 196); border 1px dashed rgb(255, 184, 77); radius 12px; pad 8px 6px; margin 12px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 23.1,521.7,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 194.5,271.1,180.6,297.2: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 197.5,273.2,175.4,264.1: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-yours "✓ Yours" @ 295.4,283.3,70.3,27.4: font 13px/19px w800 ls normal; color rgb(255, 255, 255); bg rgb(29, 107, 58); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 9px 1px 7px; gap 4px; display flex; align center
+- span.cl-face @ 252.8,292.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 255.9,296,64.1,64.1: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 211.4,367.5,148.3,58.1: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 251.2,425.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 252.8,427.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 262.1,440.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-empty "Logo and kind of page not filled in yet." @ 208,467.8,148.2,57.1: font 12px/17px w400 ls normal; color rgba(246, 241, 234, 0.72); border 1px dashed rgb(231, 190, 110); radius 12px; pad 8px 6px; margin 12px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 196.5,531.4,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 180.594px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Finish my profile" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/listBad (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1504: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.9,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,49.7,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.2,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.2,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.2,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,114,390,861.6: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,114,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,120.8,153.8,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,120.8,153.8,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,129.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,124.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,120.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,126.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "People waiting" @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-md.px-[16px].pb-[80px].pt-[12px].text-[14px].leading-[19.6px] @ 5,144.5,380,831: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; margin 0px 5px 0px 4.98438px; display block; align start
+- h1.mb-[6px].text-[22px].font-bold.leading-[30.8px] "People waiting" @ 21,156.5,348,30.8: font 22px/30.8px w700 ls -0.88px; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- p.my-[14px].text-[14px].leading-[19.6px].text-muted-foreground "112 people waiting to claim their pages" @ 21,201.3,348,19.6: font 14px/19.6px w400 ls normal; color rgb(171, 171, 171); margin 14px 0px; display block; align start
+- input.flex.w-full.border.border-input.bg-background.py-2.ring-offset-background.file:border-0.file:bg-transparent.file:text-sm.file:font-medium.file:text-foreground.placeholder:text-muted-foreground.focus-visible:outline-none.focus-visible:ring-2.focus-visible:ring-ring.focus-visible:ring-offset-2.disabled:cursor-not-allowed.disabled:opacity-50.md:text-sm.mb-[10px].mt-[6px].h-[44px].rounded-[12px].px-[12px].text-[16px] @ 21,234.9,348,44: font 16px/19.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 6.786px 12px; margin 6px 0px 10px; display flex; align start
+- ul @ 21,288.9,348,297.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,288.9,348,101.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,301.9,322,75.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "S" @ 34,319.7,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,301.9,140.9,75.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Sam Rivera" @ 84,301.9,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London · photo · 3 upcoming classes" @ 84,322.9,140.9,54.6: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,317.7,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,398.5,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,411.5,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "M" @ 34,420.2,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,411.5,180.2,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Maya Cole" @ 84,411.5,180.2,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · Bristol · no photo" @ 84,432.5,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Link sent" @ 84,450.7,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "New link" @ 274.2,418.2,81.8,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,489.9,348,96.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,502.9,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "A" @ 34,504.9,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,505.3,143.4,39.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Alex and Jo" @ 84,505.3,143.4,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London" @ 84,526.3,143.4,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Make by hand" @ 237.4,502.9,118.6,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center; opacity 0.5
+- p.mt-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Two people on one profile. Make this one by hand." @ 34,554.9,322,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 8px 0px 0px; display block; align start
+- h2.mb-[4px].mt-[18px].text-[17px].font-bold.leading-[24px] "Pages with no owner" @ 21,604.1,348,24: font 17px/24px w700 ls -0.34px; color rgb(255, 255, 255); margin 18px 0px 4px; display block; align start
+- p.mb-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Nobody is linked to these. Send one to whoever runs it." @ 21,632.1,348,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 0px 0px 8px; display block; align start
+- ul @ 21,658.3,348,174.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,658.3,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,671.3,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "B" @ 34,680,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,671.3,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Bachata Thursdays" @ 84,671.3,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · London" @ 84,692.3,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,678,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,749.8,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,762.8,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "F" @ 34,771.5,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,762.8,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Friday Social" @ 84,762.8,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · Leeds" @ 84,783.8,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,769.5,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.my-[13px].text-[13px].leading-[18.2px].text-muted-foreground "A link works once, for 7 days. A new link stops the old one." @ 21,846.2,348,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 13px 0px; display block; align start
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1029.8,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1063.8,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1063.8,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1063.8,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1090.9,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1090.9,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1091.9,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1116.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1117.3,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1141.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1142.8,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1167.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1168.2,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1192.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1193.7,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1218.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1219.1,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1063.8,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1063.8,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1090.9,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1090.9,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1091.9,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1116.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1117.3,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1141.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1142.8,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1167.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1168.2,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1192.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1193.7,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1218.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1219.1,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1243.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1244.5,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1287.6,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1287.6,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1314.8,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1314.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1315.8,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1340.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1341.2,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1342.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1339.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1287.6,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1287.6,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1314.8,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1314.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1315.8,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1316.8,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1313.8,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1340.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1341.2,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1342.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1339.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1365.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1366.7,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1391.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1392.1,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1435.2,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1453.2,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1470.1,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1470.1,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/listCopy (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1849.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.5,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,53,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,54,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,54,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,54,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,114,390,1206.9: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,114,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,120.8,153.8,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,120.8,153.8,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,129.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,124.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,120.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,126.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "People waiting" @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-md.px-[16px].pb-[80px].pt-[12px].text-[14px].leading-[19.6px] @ 5,144.5,380,1176.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; margin 0px 5px 0px 4.98438px; display block; align start
+- h1.mb-[6px].text-[22px].font-bold.leading-[30.8px] "People waiting" @ 21,156.5,348,30.8: font 22px/30.8px w700 ls -0.88px; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- p.my-[14px].text-[14px].leading-[19.6px].text-muted-foreground "112 people waiting to claim their pages" @ 21,201.3,348,19.6: font 14px/19.6px w400 ls normal; color rgb(171, 171, 171); margin 14px 0px; display block; align start
+- input.flex.w-full.border.border-input.bg-background.py-2.ring-offset-background.file:border-0.file:bg-transparent.file:text-sm.file:font-medium.file:text-foreground.placeholder:text-muted-foreground.focus-visible:outline-none.focus-visible:ring-2.focus-visible:ring-ring.focus-visible:ring-offset-2.disabled:cursor-not-allowed.disabled:opacity-50.md:text-sm.mb-[10px].mt-[6px].h-[44px].rounded-[12px].px-[12px].text-[16px] @ 21,234.9,348,44: font 16px/19.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 6.786px 12px; margin 6px 0px 10px; display flex; align start
+- ul @ 21,288.9,348,642.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,288.9,348,447: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,301.9,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "S" @ 34,310.6,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,301.9,197.5,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Sam Rivera" @ 84,301.9,197.5,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London · photo · 3 upcoming classes" @ 84,322.9,197.5,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Close" @ 291.5,308.6,64.5,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; display flex; align center
+- div.mt-[10px].border-t.border-border.pt-[10px] @ 34,369.3,322,353.5: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); pad 10px 0px 0px; margin 10px 0px 0px; display block; align start
+- p.mb-[4px].text-[14px].font-semibold "Sam will get" @ 34,380.3,322,22.8: font 14px/22.75px w600 ls normal; color rgb(255, 255, 255); margin 0px 0px 4px; display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].text-[14px] @ 34,407.1,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,418.1,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 "Teacher page: Sam Rivera" @ 66,419.3,173.4,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,451.1,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,463,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,455.1,223.2,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Sensual Sundays" @ 66,455.1,223.2,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "Uses Sam’s phone number" @ 66,474.7,223.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- label.flex.min-h-[44px].cursor-pointer.items-center.gap-[10px].py-[4px] @ 34,496.9,322,45.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 4px 0px; gap 10px; display flex; align start
+- input.h-[22px].w-[22px].shrink-0.accent-[hsl(var(--primary))] @ 34,508.8,22,22: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.min-w-0 @ 66,500.9,237.3,37.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[14px] "Organiser page: Bachata Thursdays" @ 66,500.9,237.3,19.6: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- span.block.text-[13px].leading-[18.2px].text-muted-foreground "On the team list only, so not ticked" @ 66,520.5,237.3,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.mt-[6px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Add a page" @ 34,548.7,322,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; margin 6px 0px 0px; display inline-flex; align center
+- button.mt-[8px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Share link" @ 34,600.7,322,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; margin 8px 0px 0px; display inline-flex; align center
+- p.mt-[8px].text-[13px].leading-[18.2px].text-destructive "Link made but not copied. Tap Copy link to copy it." @ 34,652.7,322,18.2: font 13px/18.2px w400 ls normal; color rgb(127, 29, 29); margin 8px 0px 0px; display block; align start
+- button.mt-[8px].w-full.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Copy link" @ 34,678.9,322,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; margin 8px 0px 0px; display inline-flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,743.9,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,756.9,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "M" @ 34,765.6,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,756.9,180.2,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Maya Cole" @ 84,756.9,180.2,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · Bristol · no photo" @ 84,777.9,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Link sent" @ 84,796.1,180.2,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "New link" @ 274.2,763.6,81.8,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,835.3,348,96.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,848.3,322,44: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "A" @ 34,850.3,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,850.7,143.4,39.2: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Alex and Jo" @ 84,850.7,143.4,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Teacher · London" @ 84,871.7,143.4,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Make by hand" @ 237.4,848.3,118.6,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center; opacity 0.5
+- p.mt-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Two people on one profile. Make this one by hand." @ 34,900.3,322,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 8px 0px 0px; display block; align start
+- h2.mb-[4px].mt-[18px].text-[17px].font-bold.leading-[24px] "Pages with no owner" @ 21,949.5,348,24: font 17px/24px w700 ls -0.34px; color rgb(255, 255, 255); margin 18px 0px 4px; display block; align start
+- p.mb-[8px].text-[13px].leading-[18.2px].text-muted-foreground "Nobody is linked to these. Send one to whoever runs it." @ 21,977.5,348,18.2: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 0px 0px 8px; display block; align start
+- ul @ 21,1003.7,348,174.8: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,1003.7,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,1016.7,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "B" @ 34,1025.4,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,1016.7,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Bachata Thursdays" @ 84,1016.7,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · London" @ 84,1037.7,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,1023.4,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- li.mb-[8px].rounded-[12px].border.border-border.p-[12px] @ 21,1095.1,348,83.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 12px; margin 0px 0px 8px; display list-item; align start
+- div.flex.items-center.gap-[10px] @ 34,1108.1,322,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); gap 10px; display flex; align start
+- div.flex.h-[40px].w-[40px].shrink-0.items-center.justify-center.rounded-full.bg-muted.text-[14px].font-semibold "F" @ 34,1116.8,40,40: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); bg rgb(33, 33, 33); radius 9999px; display flex; align start
+- div.min-w-0.flex-1 @ 84,1108.1,140.9,57.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[15px].font-semibold.leading-[21px] "Friday Social" @ 84,1108.1,140.9,21: font 15px/21px w600 ls normal; color rgb(255, 255, 255); display block; align start
+- p.text-[13px].leading-[18.2px].text-muted-foreground "Organiser page · Leeds" @ 84,1129.1,140.9,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].bg-primary.px-[12px].text-[14px].font-semibold.text-primary-foreground.disabled:opacity-50 "Choose pages" @ 234.9,1114.8,121.1,44: font 14px/19.6px w600 ls normal; color rgb(0, 0, 0); bg rgb(255, 166, 0); radius 12px; pad 0px 12px; display flex; align center
+- p.my-[13px].text-[13px].leading-[18.2px].text-muted-foreground "A link works once, for 7 days. A new link stops the old one." @ 21,1191.5,348,36.4: font 13px/18.2px w400 ls normal; color rgb(171, 171, 171); margin 13px 0px; display block; align start
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1375.2,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1409.1,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1409.1,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1409.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1436.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1436.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1437.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1461.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1462.7,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1487.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1488.1,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1512.6,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1513.6,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1538,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1539,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1563.4,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1564.4,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1409.1,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1409.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1436.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1436.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1437.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1461.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1462.7,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1487.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1488.1,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1512.6,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1513.6,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1538,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1539,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1563.4,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1564.4,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1588.9,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1589.9,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1633,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1633,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1660.1,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1660.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1661.1,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1685.6,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1686.6,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1687.6,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1684.6,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1633,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1633,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1660.1,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1660.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1661.1,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1662.1,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1659.1,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1685.6,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1686.6,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1687.6,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1684.6,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1711,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1712,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1736.4,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1737.4,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1780.5,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1798.5,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1815.5,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1815.5,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/listError (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.3,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,50.2,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.6,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,114,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,120.8,153.8,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,120.8,153.8,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,129.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,124.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,120.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,126.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "People waiting" @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-md.px-[16px].pb-[80px].pt-[12px].text-[14px].leading-[19.6px] @ 5,144.5,380,264.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; margin 0px 5px 0px 4.98438px; display block; align start
+- h1.mb-[6px].text-[22px].font-bold.leading-[30.8px] "People waiting" @ 21,156.5,348,30.8: font 22px/30.8px w700 ls -0.88px; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- input.flex.w-full.border.border-input.bg-background.py-2.ring-offset-background.file:border-0.file:bg-transparent.file:text-sm.file:font-medium.file:text-foreground.placeholder:text-muted-foreground.focus-visible:outline-none.focus-visible:ring-2.focus-visible:ring-ring.focus-visible:ring-offset-2.disabled:cursor-not-allowed.disabled:opacity-50.md:text-sm.mb-[10px].mt-[6px].h-[44px].rounded-[12px].px-[12px].text-[16px] @ 21,193.3,348,44: font 16px/19.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 6.786px 12px; margin 6px 0px 10px; display flex; align start
+- p.my-[14px].text-[14px].leading-[19.6px].text-destructive "We could not load the list. Try again." @ 21,251.3,348,19.6: font 14px/19.6px w400 ls normal; color rgb(127, 29, 29); margin 14px 0px; display block; align start
+- button.inline-flex.h-[44px].shrink-0.items-center.justify-center.rounded-[12px].border.border-border.px-[12px].text-[14px].font-semibold "Try again" @ 21,284.9,89.1,44: font 14px/19.6px w600 ls normal; color rgb(255, 255, 255); border 1px solid rgb(51, 51, 51); radius 12px; pad 0px 12px; display inline-flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/listLoading (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.9,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,49.7,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.2,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.2,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.2,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.min-h-screen.text-foreground.overflow-x-clip.relative @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.fixed.inset-0.-z-10.pointer-events-none @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.sticky.top-[var(--app-header-h,60px)].z-10.min-h-9.px-4.bg-background/80.backdrop-blur-sm.flex.items-center.justify-between @ 0,114,390,30.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.8); pad 0px 13.572px; display flex; align start
+- div.flex.items-center.gap-1.5.min-w-0.pointer-events-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 5.0895px; display flex; align start
+- div.px-4.py-1.5.md:py-3.max-w-7xl.mx-auto @ 13.6,115.7,180.9,27.1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 5.0895px 13.572px; display block; align start
+- nav @ 27.1,120.8,153.8,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- ol.flex.flex-wrap.items-center.gap-1.5.break-words.text-sm.text-muted-foreground.sm:gap-2.5 @ 27.1,120.8,153.8,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- li.inline-flex.items-center.gap-1.5 @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- a.transition-colors.hover:text-foreground.flex.items-center.gap-1.text-muted-foreground.hover:text-primary.transition-colors @ 27.1,120.8,48.5,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 3.393px; display flex; align start
+- svg @ 27.1,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- path @ 31.6,129.3,3,4.5: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- path @ 28.6,124.3,8.9,9.4: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display inline; align start
+- span "Home" @ 42.4,120.8,33.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display block; align start
+- li.[&>svg]:size-3.5 @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); display list-item; align start
+- svg @ 80.7,123.3,11.9,11.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display block; align start
+- path @ 85.2,126.3,3,5.9: font 11.8755px/16.965px w400 ls normal; color rgba(255, 166, 0, 0.5); display inline; align start
+- li.inline-flex.items-center.gap-1.5 @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w400 ls normal; color rgb(171, 171, 171); gap 5.0895px; display flex; align start
+- span.text-foreground.font-medium.truncate.max-w-[150px].md:max-w-none "People waiting" @ 97.7,120.8,83.3,17: font 11.8755px/16.965px w500 ls normal; color rgb(255, 255, 255); display block; align start
+- div.mx-auto.w-full.max-w-md.px-[16px].pb-[80px].pt-[12px].text-[14px].leading-[19.6px] @ 5,144.5,380,220.4: font 14px/19.6px w400 ls normal; color rgb(255, 255, 255); pad 12px 16px 80px; margin 0px 5px 0px 4.98438px; display block; align start
+- h1.mb-[6px].text-[22px].font-bold.leading-[30.8px] "People waiting" @ 21,156.5,348,30.8: font 22px/30.8px w700 ls -0.88px; color rgb(255, 255, 255); margin 0px 0px 6px; display block; align start
+- input.flex.w-full.border.border-input.bg-background.py-2.ring-offset-background.file:border-0.file:bg-transparent.file:text-sm.file:font-medium.file:text-foreground.placeholder:text-muted-foreground.focus-visible:outline-none.focus-visible:ring-2.focus-visible:ring-ring.focus-visible:ring-offset-2.disabled:cursor-not-allowed.disabled:opacity-50.md:text-sm.mb-[10px].mt-[6px].h-[44px].rounded-[12px].px-[12px].text-[16px] @ 21,193.3,348,44: font 16px/19.6px w400 ls normal; color rgb(255, 255, 255); bg rgb(0, 0, 0); border 1px solid rgb(51, 51, 51); radius 12px; pad 6.786px 12px; margin 6px 0px 10px; display flex; align start
+- p.my-[14px].text-[14px].leading-[19.6px].text-muted-foreground "Loading…" @ 21,251.3,348,19.6: font 14px/19.6px w400 ls normal; color rgb(171, 171, 171); margin 14px 0px; display block; align start
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/mail (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,12,390,196.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- div @ 12,12,366,196.3: font 13.572px/20.358px w400 ls normal; color rgb(17, 17, 17); bg rgb(255, 255, 255); radius 12px; pad 16px; margin 12px; display block; align start
+- p "Email to you, sent at once" @ 28,28,334,21.1: font 13px/21.125px w400 ls normal; color rgb(17, 17, 17); display block; align start; opacity 0.7
+- p "Sam Rivera claimed their pages" @ 28,55.1,334,19.3: font 11.8755px/19.2977px w700 ls normal; color rgb(17, 17, 17); margin 6px 0px; display block; align start
+- p "sam@example.invalid now owns: Teacher page: Sam Rivera Organ" @ 28,80.4,334,57.9: font 11.8755px/19.2977px w400 ls normal; color rgb(17, 17, 17); display block; align start
+- button "Undo" @ 28,148.3,67.3,44: font 13.572px/20.358px w700 ls normal; color rgb(255, 255, 255); bg rgb(17, 17, 17); radius 10px; pad 0px 16px; margin 10px 0px 0px; display inline-block; align center
+# Spec: page/mailPartly (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,12,390,196.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- div @ 12,12,366,196.3: font 13.572px/20.358px w400 ls normal; color rgb(17, 17, 17); bg rgb(255, 255, 255); radius 12px; pad 16px; margin 12px; display block; align start
+- p "Email to you, sent at once" @ 28,28,334,21.1: font 13px/21.125px w400 ls normal; color rgb(17, 17, 17); display block; align start; opacity 0.7
+- p "Sam Rivera claimed their pages" @ 28,55.1,334,19.3: font 11.8755px/19.2977px w700 ls normal; color rgb(17, 17, 17); margin 6px 0px; display block; align start
+- p "sam@example.invalid now owns: Teacher page: Sam Rivera Not h" @ 28,80.4,334,57.9: font 11.8755px/19.2977px w400 ls normal; color rgb(17, 17, 17); display block; align start
+- button "Undo" @ 28,148.3,67.3,44: font 13.572px/20.358px w700 ls normal; color rgb(255, 255, 255); bg rgb(17, 17, 17); radius 10px; pad 0px 16px; margin 10px 0px 0px; display inline-block; align center
+# Spec: page/meError (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Is this you?" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line ", London . This link gives you these pages :" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "Sam Rivera" @ 17,178,82.8,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,235,356,256: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 18px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 13,238.1,178.5,237.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 15.1,240.2,173.3,204.7: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 64.9,259.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 64.9,259.9,70.3,70.3: font 23px/23px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 68,263,64.1,64.1: font 23px/23px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 52.4,335.3,99.1,26.4: font 18px/23px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 81.1,361.3,43.3,18.9: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 22,441.3,102.2,32.5: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- li.cl-card.cl-org @ 195.5,250.1,178.5,237.8: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 198.6,252.2,173.3,204.7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 251.7,271.9,70.3,70.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 254.9,275,64.1,64.1: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 210.4,346.5,148.3,58.1: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 250.2,404.8,66.3,11.3: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 251.7,406.6,54.2,7.5: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 261,419.2,43.3,18.9: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 197.6,451,113.6,32.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- p.tj-line.tj-c "Next: your email, then a code. This link works once." @ 17,507,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align center
+- div.tj-foot @ 17,740,356,84: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 196px 0px 0px; gap 8px; display flex; align left
+- p.tj-err "Something went wrong. Try again." @ 17,740,356,20: font 14px/20px w700 ls normal; color rgb(179, 32, 15); display block; align left
+- button.tj-go "This is me" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/meOrg (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,60: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Is this your page?" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line ", Leeds . This link gives you this page :" @ 17,177,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "Friday Social" @ 17,178,94.5,18: font 15px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- ul.cl-deck @ 17,214,356,244: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 6px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-org @ 72.5,217,242,238.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 74.6,219,237.1,205: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-face @ 157,239.1,69.8,69.8: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "FS" @ 160.1,242.2,63.6,63.6: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Friday Social" @ 108.9,313.8,168.9,32.4: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 160.8,347.1,66.2,10.7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 162.4,349.1,54.1,7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "Leeds" @ 177,361.5,34.9,18.3: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 79.8,421.1,113.3,31.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- p.tj-line.tj-c "Next: your email, then a code. This link works once." @ 17,474,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); display block; align center
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 257px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "This is mine" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/partly (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "You got your teacher page" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Sensual Sundays was taken by someone else. Ricky has been to" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- ul.cl-deck @ 17,235,356,244: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 6px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-person @ 72.5,238,242,238.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 74.6,240,237.1,205: font 15px/21px w400 ls normal; color rgb(241, 244, 250); bg rgb(11, 20, 38); pad 18px 10px 12px; display flex; align center
+- span.cl-yours "✓ Yours" @ 230.2,247.2,70.1,26.8: font 13px/19px w800 ls normal; color rgb(255, 255, 255); bg rgb(29, 107, 58); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 9px 1px 7px; gap 4px; display flex; align center
+- span.cl-face @ 157,260.1,69.8,69.8: font 15px/21px w400 ls normal; color rgb(241, 244, 250); radius 50%; display block; align center
+- span.cl-face-in @ 157,260.1,69.8,69.8: font 23px/23px w700 ls normal; color rgb(11, 20, 38); bg rgb(255, 166, 0); border 3px solid rgb(19, 32, 58); radius 50%; display flex; align center
+- img @ 160.1,263.2,63.6,63.6: font 23px/23px w700 ls normal; color rgb(11, 20, 38); display block; align center
+- b.cl-name "Sam Rivera" @ 143.8,335.7,98.9,25.6: font 18px/23px w700 ls normal; color rgb(241, 244, 250); margin 8px 0px 0px; display block; align center
+- span.cl-city "London" @ 172.3,361.4,43.1,18.5: font 12px/17.4px w400 ls normal; color rgb(186, 196, 216); margin 2px 0px 0px; display block; align center
+- span.cl-kind "Teacher page" @ 79.8,442.4,102,31.6: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 273px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Continue" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/partlyHas (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Your pages" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,114: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "You got your organiser page" @ 17,138,356,66: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Your account already has a teacher page, so the one in this " @ 17,210,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- ul.cl-deck @ 17,268,356,244: font 15px/21px w400 ls normal; color rgb(21, 19, 17); pad 6px 3px 6px 0px; gap 14px 12px; display grid; align left
+- li.cl-card.cl-org @ 72.5,271,242,238.1: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 14px; display flex; align center
+- div.cl-in @ 74.6,273,237.1,205: font 15px/21px w400 ls normal; color rgb(246, 241, 234); pad 18px 10px 12px; display flex; align center
+- span.cl-yours "✓ Yours" @ 230.2,280.2,70.1,26.8: font 13px/19px w800 ls normal; color rgb(255, 255, 255); bg rgb(29, 107, 58); border 2px solid rgb(21, 19, 17); radius 999px; pad 1px 9px 1px 7px; gap 4px; display flex; align center
+- span.cl-face @ 157,293.1,69.8,69.8: font 15px/21px w400 ls normal; color rgb(246, 241, 234); radius 50%; pad 3px; display block; align center
+- span.cl-face-in "SS" @ 160.1,296.2,63.6,63.6: font 23px/23px w400 ls normal; color rgba(251, 239, 196, 0.85); border 3px solid rgb(12, 10, 13); radius 50%; display flex; align center
+- b.cl-name "Sensual Sundays" @ 87,367.2,213.3,58.5: font 25px/25px w600 ls normal; color rgba(0, 0, 0, 0); pad 0px 0px 3px; margin 8px 0px 0px; display block; align center
+- svg @ 161.5,426.1,66.2,10.7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); margin 4px 0px 0px; display block; align center
+- path @ 163,428.1,54.1,7: font 15px/21px w400 ls normal; color rgb(246, 241, 234); display inline; align center; opacity 0.55
+- span.cl-city "London" @ 173.5,440.4,43.1,18.5: font 12px/17.4px w400 ls normal; color rgba(246, 241, 234, 0.78); margin 5px 0px 0px; display block; align center
+- span.cl-kind "Organiser page" @ 79.8,475.1,113.3,31.9: font 12px/17px w800 ls normal; color rgb(242, 234, 219); bg rgb(21, 19, 17); radius 0px 10px 0px 0px; pad 6px 12px 6px 10px; display block; align left
+- div.tj-foot @ 17,768,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 240px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Continue" @ 17,768,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+# Spec: page/undoAlready (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.6,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,49.9,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.4,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.4,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.4,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Undo claim" @ 17,136.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,192,356,60: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Already undone" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "There is nothing more to undo." @ 17,231,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,882,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 614px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Back to People waiting" @ 17,882,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/undoDenied (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.3,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,50.2,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.6,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Undo claim" @ 17,136.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,192,356,60: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Not for this account" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Sign in with an admin account." @ 17,231,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,882,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 614px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Sign in" @ 17,882,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/undoDone (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.3,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,50.2,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.6,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Undo claim" @ 17,136.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,192,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Undone" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "The pages are back to waiting. Their account and answers sta" @ 17,231,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,882,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 593px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Back to People waiting" @ 17,882,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/undoError (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.6,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,49.9,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.4,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.4,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.4,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Undo claim" @ 17,136.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,192,356,60: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Undo this claim?" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "now owns:" @ 17,231,356,21: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- b "sam@example.invalid" @ 17,232,160,18: font 15px/21px w700 ls normal; color rgb(107, 100, 91); display inline; align left
+- ul @ 17,280,356,142: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 12px 0px 0px; display block; align left
+- li @ 17,288,356,63: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 12px; pad 8px 12px; margin 8px 0px 0px; display list-item; align left
+- span "Teacher page" @ 31,298,328,21: font 13px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.75
+- b "Sam Rivera" @ 31,320,88.1,19: font 16px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- li @ 17,359,356,63: font 15px/21px w400 ls normal; color rgb(21, 19, 17); border 2px solid rgb(21, 19, 17); radius 12px; pad 8px 12px; margin 8px 0px 0px; display list-item; align left
+- span "Organiser page" @ 31,369,328,21: font 13px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left; opacity 0.75
+- b "Sensual Sundays" @ 31,391,134.1,19: font 16px/21px w700 ls normal; color rgb(21, 19, 17); display inline; align left
+- p.tj-line "They lose these pages. Their account and their answers stay." @ 17,450,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 12px 0px 0px; display block; align left
+- div.tj-foot @ 17,782,356,156: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 274px 0px 0px; gap 8px; display flex; align left
+- p.tj-err "That did not work. Check your connection and try again." @ 17,782,356,40: font 14px/20px w700 ls normal; color rgb(179, 32, 15); display block; align left
+- button.tj-go "Undo all of it" @ 17,830,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- button.tj-quiet "Keep it as it is" @ 17,894,356,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/undoKept (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.3,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,50.2,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.6,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Undo claim" @ 17,136.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,192,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "Partly undone" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Sensual Sundays has tickets on sale, so it is still theirs. " @ 17,231,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,882,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 593px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Back to People waiting" @ 17,882,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/undoMissing (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,1486.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].border-b.border-primary/10.h-[var(--app-header-h,60px)] @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.85); display block; align start
+- a.sr-only.focus:not-sr-only.focus:absolute.focus:top-4.focus:left-4.focus:z-[100].focus:bg-primary.focus:text-primary-foreground.focus:px-4.focus:py-2.focus:rounded-md.focus:shadow-lg.focus:font-medium.focus:outline-none.focus:ring-2.focus:ring-primary-foreground.focus:ring-offset-2 "Skip to content" @ -1,-1,1,1: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); margin -1px; display block; align start
+- div.md:hidden @ 0,0,390,110: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.flex.items-center.justify-between.h-[44px].px-[6px] @ 0,0,390,44: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 6px; display flex; align start
+- button.nv3-top @ 6,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 16.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- circle @ 19.4,13.4,15.3,15.3: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- path @ 32.5,26.5,4.1,4.1: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display inline; align center
+- a.flex.items-center.no-underline @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display flex; align start
+- img.h-[20px].w-auto @ 109.6,12,170.7,20: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button.nv3-top @ 340,0,44,44: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); radius 8px; display grid; align center
+- svg @ 350.5,10.5,23,23: font 13.572px/20.358px w400 ls normal; color rgb(243, 234, 210); display block; align center
+- nav.flex.items-center.h-[66px].px-[12px].pb-[6px].gap-0 @ 0,44,390,66: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 12px 6px; gap 0px; display flex; align start
+- a.nv3-btn @ 12,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "🎁" @ 41.3,49.3,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Raffles" @ 38.6,83,38.3,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d1 @ 103.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "💃" @ 132.8,50.2,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Dancers" @ 126.4,83,45.6,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-wa.nv3-d2 @ 195,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display grid; align start
+- svg @ 228.8,53.6,24,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- path @ 228.8,53.6,23.9,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display inline; align start
+- b "Community" @ 209,83,63.5,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- a.nv3-btn.nv3-d3 @ 286.5,45,91.5,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); radius 8px; gap 5px; display flex; align start
+- i "😎" @ 315.8,54,33,24: font 24px/24px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- b "Profile" @ 314.3,83,35.8,11: font 11px/11px w700 ls 0.11px; color rgb(255, 255, 255); display block; align start
+- div.h-[2px].bg-gradient-to-r.from-transparent.via-primary.to-transparent @ 0,110,390,2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,114: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- div.teach-way @ 0,114,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,114,390,844: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,128,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- div @ 17,192,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h1.tj-big "No claim here" @ 17,192,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "This link does not match a claim. Open the newest email agai" @ 17,231,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,882,356,56: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 593px 0px 0px; gap 8px; display flex; align left
+- button.tj-go "Back to People waiting" @ 17,882,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- footer.site-footer.relative.mt-16.bg-primary.px-4.pb-6.pt-10.lg:mt-20.lg:pb-10.lg:pt-14 @ 0,1012.3,390,474.2: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(255, 166, 0); pad 33.93px 13.572px 20.358px; margin 54.288px 0px 0px; display block; align start
+- nav.grid.grid-cols-[repeat(2,minmax(0,max-content))].justify-center.gap-x-10.gap-y-8.md:grid-cols-[repeat(4,minmax(0,190px))].md:gap-x-6.lg:grid-cols-[repeat(4,minmax(0,200px))].lg:gap-x-12.xl:gap-x-24 @ 13.6,1046.2,362.9,344.3: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); gap 27.144px 33.93px; display grid; align start
+- div @ 69.6,1046.2,149.7,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Find events" @ 69.6,1046.2,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1073.3,149.7,144.2: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1073.3,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Parties" @ 69.6,1074.3,38.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1098.8,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Bachata classes in London" @ 69.6,1099.8,149.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1124.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Festivals" @ 69.6,1125.2,48.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1149.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tonight" @ 69.6,1150.7,41.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1175.1,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Venues" @ 69.6,1176.1,41.7,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1200.5,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Beginners" @ 69.6,1201.5,56.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 253.2,1046.2,67.2,196.7: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "By day" @ 253.2,1046.2,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1073.3,67.2,169.6: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1073.3,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Monday" @ 253.2,1074.3,45.3,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1098.8,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Tuesday" @ 253.2,1099.8,47.4,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1124.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Wednesday" @ 253.2,1125.2,65.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1149.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Thursday" @ 253.2,1150.7,52.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1175.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Friday" @ 253.2,1176.1,34.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1200.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Saturday" @ 253.2,1201.5,49.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1226,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Sunday" @ 253.2,1227,42.1,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div @ 69.6,1270.1,149.7,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Organisers" @ 69.6,1270.1,149.7,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 69.6,1297.2,149.7,42.4: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 69.6,1297.2,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "For organisers" @ 69.6,1298.2,80.6,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 69.6,1322.7,149.7,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Get listed" @ 69.6,1323.7,62,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 124.3,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 130.6,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- div @ 253.2,1270.1,67.2,120.4: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- h2.text-sm.font-semibold.text-primary-foreground "Connect" @ 253.2,1270.1,67.2,17: font 11.8755px/16.965px w600 ls -0.23751px; color rgb(0, 0, 0); display block; align start
+- ul.mt-3.space-y-2.5.text-sm.lg:mt-4.lg:space-y-3 @ 253.2,1297.2,67.2,93.3: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 10.179px 0px 0px; display block; align start
+- li @ 253.2,1297.2,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "WhatsApp" @ 253.2,1298.2,67.2,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 313,1299.2,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 319.4,1296.2,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1322.7,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Instagram" @ 253.2,1323.7,64.9,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- span.ml-0.5.text-[10px].leading-none.opacity-60 "↗" @ 310.8,1324.7,7.3,12: font 10px/10px w400 ls normal; color rgba(0, 0, 0, 0.85); margin 0px 0px 0px 1.6965px; display inline; align start; opacity 0.6
+- span.sr-only "(opens in a new tab)" @ 317.1,1321.7,1,1: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); margin -1px; display block; align start
+- li @ 253.2,1348.1,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Privacy" @ 253.2,1349.1,41.5,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- li @ 253.2,1373.5,67.2,17: font 11.8755px/16.965px w400 ls normal; color rgb(255, 255, 255); margin 8.4825px 0px 0px; display list-item; align start
+- a.rounded-sm.text-primary-foreground/85.underline-offset-2.transition-colors.hover:text-primary-foreground.hover:underline.focus-visible:outline.focus-visible:outline-2.focus-visible:outline-offset-2.focus-visible:outline-primary-foreground "Terms" @ 253.2,1374.5,35,14: font 11.8755px/16.965px w400 ls normal; color rgba(0, 0, 0, 0.85); radius 6.179px; display inline; align start
+- div.mx-auto.mt-8.max-w-[832px].border-t.border-primary-foreground/15.pt-5.text-center.lg:mt-12.lg:max-w-[944px].lg:pt-6.xl:max-w-[1088px] @ 13.6,1417.6,362.9,48.5: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); border 1px solid rgba(0, 0, 0, 0.15); pad 16.965px 0px 0px; margin 27.144px 0px 0px; display block; align center
+- div.text-xs.text-primary-foreground/75 "© 2027 Bachata Calendar" @ 13.6,1435.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display block; align center
+- div.mt-1.text-xs.text-primary-foreground/75 "Town data from" @ 13.6,1452.6,362.9,13.6: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); margin 3.393px 0px 0px; display block; align center
+- a.underline.underline-offset-2 "GeoNames" @ 207.4,1452.6,53.2,12: font 10.179px/13.572px w400 ls normal; color rgba(0, 0, 0, 0.75); display inline; align center
+# Spec: page/used (390x844@2x; box = x,y,w,h in CSS px at 390x844)
+
+- div @ 0,0,390,844: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- button "Screens" @ 323.7,523.3,66.3,34: font 12px/18px w400 ls normal; color rgb(255, 255, 255); bg rgb(51, 51, 51); radius 8px 0px 0px 8px; pad 8px 10px; display block; align center; opacity 0.85
+- header.fixed.top-0.left-0.right-0.z-[60].h-[60px].border-b.border-primary/10.bg-background/95 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgba(0, 0, 0, 0.95); display block; align start
+- div.flex.h-[58px].items-center.gap-3.px-4.justify-between @ 0,0,390,58: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); pad 0px 13.572px; gap 10.179px; display flex; align start
+- img.h-5.w-auto @ 13.6,20.5,144.7,17: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- a.inline-flex.min-h-[44px].items-center.px-2.text-[14px].font-medium.text-muted-foreground.underline.underline-offset-2 "Not now" @ 307.1,7,69.4,44: font 14px/21px w500 ls normal; color rgb(171, 171, 171); pad 0px 6.786px; display flex; align start
+- div.h-[var(--app-header-h,60px)].shrink-0 @ 0,0,390,60: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); display block; align start
+- main.tj-page.tj-under-one @ 0,60,390,784: font 13.572px/20.358px w400 ls normal; color rgb(255, 255, 255); bg rgb(242, 234, 219); display flex; align start
+- div.tj @ 0,60,390,784: font 15px/21px w400 ls normal; color rgb(21, 19, 17); bg rgb(242, 234, 219); pad 14px 17px 20px; gap 16px; display flex; align left
+- div.tj-bar @ 17,74,356,48: font 15px/21px w400 ls normal; color rgb(21, 19, 17); gap 10px; display flex; align left
+- h1 "Link used" @ 17,82.6,356,30.8: font 22px/30.8px w800 ls normal; color rgb(21, 19, 17); display block; align left
+- div @ 17,138,356,81: font 15px/21px w400 ls normal; color rgb(21, 19, 17); display block; align left
+- h2.tj-big "This link was already used" @ 17,138,356,33: font 28px/33px w800 ls -0.4px; color rgb(21, 19, 17); display block; align left
+- p.tj-line "Already set this up? Sign in. If that was not you, ask for a" @ 17,177,356,42: font 15px/21px w400 ls normal; color rgb(107, 100, 91); margin 6px 0px 0px; display block; align left
+- div.tj-foot @ 17,716,356,108: font 15px/21px w400 ls normal; color rgb(21, 19, 17); margin 481px 0px 0px; gap 8px; display flex; align left
+- a.tj-go "Sign in" @ 17,716,356,56: font 17px/23.8px w800 ls normal; color rgb(255, 255, 255); bg rgb(226, 58, 36); border 2px solid rgb(21, 19, 17); radius 999px; pad 8px 16px; display flex; align center
+- a.tj-quiet "Message us" @ 17,780,356,44: font 15px/21px w600 ls normal; color rgb(21, 19, 17); display flex; align center
+- span.sr-only "(opens WhatsApp in a new tab)" @ 194.5,801.5,1,1: font 15px/21px w600 ls normal; color rgb(21, 19, 17); margin -1px; display block; align center
