@@ -142,8 +142,12 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   // After a claim link the end is the teacher area, not the finished page. A switched-off role still says so here.
   const onward = q.done && !q.done.off && draft.next ? draft.next : null;
   // The end first goes Back over the question entries, and that lands late: jump before it and the Back undoes the jump.
+  // Reloaded before that Back landed: the reload dropped it, so it is asked for again.
+  const reloaded = useRef(finished);
   useEffect(() => {
-    if (!onward || historyIdx() > (q.from ?? historyIdx())) return;
+    if (!onward) return;
+    const over = historyIdx() - (q.from ?? historyIdx());
+    if (over > 0) { if (reloaded.current) { reloaded.current = false; navigate(-over); } return; }
     clearTeachDraft(); void qc.invalidateQueries(); navigate(onward, { replace: true });
   }, [onward, key]); // eslint-disable-line react-hooks/exhaustive-deps
 

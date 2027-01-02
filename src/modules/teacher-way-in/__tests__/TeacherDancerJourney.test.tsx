@@ -364,6 +364,16 @@ describe('a claimed page', () => {
 
 describe('the end', () => {
   const CASE = { ...MINE, whatsapp: '+44 7700 900123' };
+  it('P1058: reloaded before the Back over the questions landed: it still ends on `next`', async () => {
+    person(CASE); h.details = { teaching_styles: ['Salsa'], years_teaching: 3 };
+    const asked = '/account/t/details/styles';
+    const href = startJourney({ uid: 'u1', way: 'visit', back: asked, next: asked }, { hasRole: true, missing: [] });
+    writeTeachDraft({ ...kept(), uid: 'u1', q: { ...NO_ANSWERS, from: 4, done: { off: false } } });
+    window.history.pushState({ idx: 4, key: 'a' }, '', href); window.history.pushState({ idx: 5, key: 'b' }, '', href); mount();
+    await screen.findByText('another page');
+    expect(window.location.pathname).toBe(asked);
+    expect(kept()).toBeNull();
+  });
   it('P979: back to the screen they asked for, with its return address, and the draft is gone', async () => {
     person(CASE); h.details = { teaching_styles: ['Salsa'], years_teaching: 3 };
     const asked = '/account/t/details/styles?returnTo=%2Fevent%2Fe1';
