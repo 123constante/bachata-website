@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { fullDate } from '@/modules/organiser/shared/dateWords';
+import { SAVE_TIMEOUT_MS, withTimeout } from '../../shared/venueAdd';
 import { flags } from '@/lib/featureFlags';
 import { useCancelReasons } from '../screens/CancelEventSheet';
 import { V2 } from './copy';
@@ -41,7 +42,8 @@ function useExtraClassLine(id: string | undefined): { line: string | null; check
     retry: false,
     networkMode: 'always', // no signal fails at once instead of waiting in silence
     queryFn: async () => {
-      const { data: preview, error } = await supabase.rpc('course_cancel_preview_v1', { p_occurrence_id: id as string });
+      // A time limit: a request that never answers would keep Cancel waiting for ever.
+      const { data: preview, error } = await withTimeout(supabase.rpc('course_cancel_preview_v1', { p_occurrence_id: id as string }), SAVE_TIMEOUT_MS);
       if (error) throw error;
       return preview as { is_course?: boolean; extra_date?: string | null } | null;
     },
