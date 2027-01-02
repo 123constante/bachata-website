@@ -1,6 +1,7 @@
 // Copy of CoursePrice for the next run: filled in from the run on now, price empty.
+import { useEffect, useState } from 'react';
 import { Field } from '../../CreateStepsV2.parts';
-import { WORDS, classDates, classesWord, clock, dayWords, isFree, isZero, priceBad, type CourseMake } from '../courseMake';
+import { WORDS, classDates, classesWord, clock, dayWords, isFree, isZero, priceBad, readCoursePrice, type CourseMake } from '../courseMake';
 import { Problem } from '../views/parts';
 import { NextStep, type NextProps } from './NextStep';
 
@@ -19,14 +20,18 @@ export function NextPrice({ course: c, onChange, tried, oldPrice, onNow, locked,
   const dates = classDates(c);
   const free = isFree(c);
   const priced = !free && c.price.trim() !== '';
+  /** The boxes left so far: a price that cannot be used is said then, not only at the tap. */
+  const [left, setLeft] = useState<string[]>([]);
+  // Kept on the phone half typed: read before anything shows it.
+  useEffect(() => { for (const key of ['price', 'onePrice'] as const) { const t = readCoursePrice(c[key]); if (t !== c[key]) onChange({ [key]: t }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as it opens
   const money = (key: 'price' | 'onePrice', label: string, note: string) => {
-    const bad = tried && priceBad(c[key]);
+    const bad = (tried || left.includes(key)) && priceBad(c[key]);
     return (
       <div className={bad ? 'cm-bad' : undefined}>
         <Field label={label} htmlFor={`cm-${key}`}>
           <div className="cm-money">
             <span aria-hidden="true">&pound;</span>
-            <input id={`cm-${key}`} className="p3-in" inputMode="decimal" autoComplete="off" value={c[key]} aria-invalid={bad} onChange={(e) => onChange({ [key]: e.target.value })} />
+            <input id={`cm-${key}`} className="p3-in" inputMode="decimal" autoComplete="off" value={c[key]} aria-invalid={bad} onChange={(e) => onChange({ [key]: e.target.value })} onBlur={() => { const t = readCoursePrice(c[key]); if (t !== c[key]) onChange({ [key]: t }); setLeft((l) => [...l, key]); }} />
           </div>
         </Field>
         {bad ? <Problem>{!isZero(c[key]) ? WORDS.price : key === 'price' ? WORDS.priceZero : WORDS.onePriceZero}</Problem> : <p className="p3-note">{note}</p>}

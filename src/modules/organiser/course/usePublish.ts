@@ -33,6 +33,8 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
   const client = useQueryClient();
   const lock = useRef(false);
   const [busy, setBusy] = useState(false);
+  /** The work under way was started by a button that says Publish. */
+  const [going, setGoing] = useState(false);
   const [said, setSaid] = useState<Said | null>(null);
   const [near, setNear] = useState<Venue | null>(null);
   /** The account the server sent back to the email step: being signed in to it is not enough to go on. */
@@ -162,10 +164,14 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
     void client.invalidateQueries({ queryKey: ['organiser-home'] });
   }, [act, client, move, nowRef, picture, pub, refuse, say, show, town]);
 
-  /** The Publish tap, and every way back to it: signed in, page named, page picked. */
-  const publish = useCallback(() => alone(async (here) => {
+  /**
+   * The Publish tap, and every way back to it: signed in, page named, page picked. `live` = the button tapped said Publish.
+   * Any other tap ends on the screen whose button does, and never puts the course live.
+   */
+  const publish = useCallback((live: boolean) => alone(async (here) => {
+    setGoing(live);
     const { a } = nowRef.current.d;
-    if (isPast(a) || gaps(a).length) { go('publish'); return; }
+    if (isPast(a) || gaps(a).length || !a.book) { go('publish'); return; }
     const list = classes(a);
     if (new Set(list.map((c) => c.at)).size < list.length) { show('many', SAY.twice); return; }
     if (list.some((c) => c.s === c.e)) { show(a.t1s === a.t1e || (a.own && a.t2s === a.t2e) ? 'first' : 'many', SAY.sameTime); return; }
@@ -176,11 +182,12 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
     let pages: PageRow[];
     try {
       pages = (await withTimeout(client.fetchQuery({ queryKey: ['course-everyone-state', id], queryFn: loadCourseState, staleTime: 0 }), SAVE_TIMEOUT_MS)).list;
-    } catch { if (here()) { pub({ want: false, sending: false }); say(SAY.noReply); } return; }
+    } catch { if (here()) { pub({ want: false, sending: false }); say(live ? SAY.noReply : SAY.noReplyNext); } return; }
     if (!here()) return;
     const pageId = pages.length === 1 ? pages[0].id : pages.find((p) => p.id === a.page)?.id ?? '';
     if (pages.length > 1 && !pageId) { pub({ want: false, sending: false }); show('pick', ''); return; }
     if (!pages.length && !pageReady(a)) { pub({ want: false, sending: false }); show(a.pname.trim() && a.town.trim() ? 'pic' : 'page', ''); return; }
+    if (!live) { pub({ want: false, sending: false }); show(pages.length === 1 ? 'check' : pages.length ? 'pick' : 'pic', ''); return; }
     await send(id, pageId, here);
   }), [act, alone, client, go, nowRef, pub, say, send, show]);
 
@@ -212,7 +219,7 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
   const same = useCallback((yes: boolean) => {
     if (yes) act('usesame', near); else { pub({ sure: venueKey(nowRef.current.d.a) }); act('shut'); }
     setNear(null);
-    void publish();
+    void publish(nowRef.current.d.s !== 'page'); // asked from the page name, its button said Next
   }, [act, near, nowRef, pub, publish]);
 
   /** Keeps the draft on the account without a word: Finish later. */
@@ -252,8 +259,8 @@ export function usePublish({ now: nowRef, seen, act, go, photo, who }: PublishHo
   useEffect(() => {
     if (!who || resumed.current) return;
     resumed.current = true;
-    if (nowRef.current.d.pub.sending && ['check', 'pic', 'pick'].includes(nowRef.current.d.s)) void publish();
+    if (nowRef.current.d.pub.sending && ['check', 'pic', 'pick'].includes(nowRef.current.d.s)) void publish(true);
   }, [who, nowRef, publish]);
 
-  return { busy, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck !== null && left > 0 ? live?.todo ?? [] : [], why: stuck ?? '', lock, publish, named, join, same, keep, finish, clearNear };
+  return { busy, going, said: said?.on === s ? said.words : '', near, barred, badMail, stuck: stuck !== null && left > 0 ? live?.todo ?? [] : [], why: stuck ?? '', lock, publish, named, join, same, keep, finish, clearNear };
 }

@@ -26,7 +26,7 @@ const READ = {
   venue_name: null, venue_address: null, sessions: [], price: null, ticket_url_visible: null, doubtful_fields: [], notes: null, class_count: null,
 };
 const GOOD = { data: { ok: true, read: READ }, error: null };
-const FULL: Partial<Answers> = { name: 'Typed name', days: [1], t1s: '19:30', t1e: '20:30', n: 6, start: '2099-01-13', venue: 'Example Hall', venueId: 'v1', amt: '60', pay: ['Cash'], photo: true };
+const FULL: Partial<Answers> = { name: 'Typed name', days: [1], t1s: '19:30', t1e: '20:30', n: 6, start: '2099-01-13', venue: 'Example Hall', venueId: 'v1', amt: '60', pay: ['Cash'], photo: true, book: 'Yes, book first' };
 const keep = (patch: Partial<CourseDraft>, a: Partial<Answers> = {}) => saveDraft({ ...newDraft(), ...patch, a: { ...BLANK, ...a } });
 
 const page = (reload = true) => (
@@ -70,18 +70,22 @@ describe('/add-course', () => {
     fireEvent.change(screen.getByTestId('course-photo-file'), { target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] } });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next' }).getAttribute('aria-disabled')).toBeNull());
     tap('Next'); await on('check');
+    expect(loadDraft()?.a).toMatchObject({ venueId: 'v1', free: true, photo: true, book: '' });
+    expect(screen.getByText('Not live yet. 1 thing left. Next takes you to the first.')).toBeTruthy();
+    tap('Next'); await act(async () => undefined); tap('No, just turn up'); // the tap opens the question, the choice closes it
+    expect(screen.queryByText('Do dancers need to book first?')).toBeNull();
     expect(screen.getByText('Your course is ready')).toBeTruthy();
-    expect(loadDraft()?.a).toMatchObject({ venueId: 'v1', free: true, photo: true });
     const { key } = loadDraft()!;
-    tap('Publish'); await on('email'); // the email comes first, with the same course behind it
+    expect(screen.queryByRole('button', { name: /Publish/ })).toBeNull();
+    tap('Next'); await on('email'); // the email comes first, with the same course behind it
     expect(loadDraft()).toMatchObject({ key, pub: { want: true, owner: '' } });
     for (const f of [h.rpc, h.invoke, h.send, h.verify]) expect(f).not.toHaveBeenCalled();
   });
 
-  it('Publish with a gap opens the gap and hands nothing over', async () => {
+  it('Next with a gap opens the gap and hands nothing over', async () => {
     keep({ s: 'check' }, { ...FULL, venue: '', venueId: '' });
     render(page()); await on('check');
-    tap('Publish'); await on('venue');
+    tap('Next'); await on('venue');
     expect(h.rpc).not.toHaveBeenCalled();
   });
 

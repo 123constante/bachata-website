@@ -1,7 +1,7 @@
 // The organiser front door, route /add-events (flags.organiserDoor). Steps, resume, sign-in routing and the ONE final save.
 // Nothing reaches the server until "Make my page live"; the answers stay on this phone (doorModel).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
@@ -42,6 +42,8 @@ export default function DoorPage() {
   const { user, session, authStatus } = useAuth();
   const uid = user?.id ?? null;
   const navigate = useNavigate();
+  /** From the kind list of /add-course: straight on without the welcome page, and Back goes to that list. */
+  const fromKinds = (useLocation().state as { fromKinds?: boolean } | null)?.fromKinds === true;
   const qc = useQueryClient();
   const store = useRef(doorStorage());
   const [st, setSt] = useState<Stored | null>(null);
@@ -97,10 +99,18 @@ export default function DoorPage() {
   useEffect(() => {
     if (!authReady) return;
     proven(latest.current ?? readStored(store.current));
-    setSt((cur) => openStored(cur ?? readStored(store.current), uid, email, provenAt));
+    setSt((cur) => {
+      const s = openStored(cur ?? readStored(store.current), uid, email, provenAt);
+      return fromKinds && s.step === 'door' ? { ...s, step: 'email' } : s;
+    });
     setProblems([]);
-  }, [authReady, uid, email, provenAt, proven]);
-  useEffect(() => { latest.current = st; if (st && !done) writeStored(store.current, st); }, [st, done]);
+  }, [authReady, uid, email, provenAt, proven, fromKinds]);
+  useEffect(() => {
+    latest.current = st;
+    if (!st || done) return;
+    // An email step nothing was sent from is stored as the start: a later direct visit still opens on the welcome page.
+    writeStored(store.current, fromKinds && st.step === 'email' && !st.resume && st.again === null ? { ...st, step: 'door' } : st);
+  }, [st, done, fromKinds]);
   /** Signed out, or the email is not proven: the email step, then back to `resume` with every answer kept. */
   const toEmail = (resume: KeptStep) => {
     setDir('back'); setProblems([]); setNear([]); setAdding(false); setTownAsk(false);
@@ -316,7 +326,10 @@ export default function DoorPage() {
 
   const p: P = {
     dir, a, set, rows, busy, today, next,
-    back: () => { const to = BACK[step]; if (to) go(to === 'door' && step === 'name' && !uid ? 'code' : to, true); },
+    back: () => {
+      const to = step === 'name' && !uid ? 'code' : BACK[step];
+      if (to === 'door' && fromKinds) navigate(-1); else if (to) go(to, true);
+    },
     // "We are checking" stays where it is: the hand-off screen's Back would lose it.
     whatsapp: () => { window.open(WHATSAPP_GET_LISTED_URL, '_blank', 'noopener,noreferrer'); if (step !== 'waiting') go('wa'); },
     match: {

@@ -37,7 +37,7 @@ await import('../coursePreview'); // the real page is big: load it before a test
 
 const ORG = { id: 'org-1', name: 'Example Bachata', role: 'owner', city_id: 'c1', lifecycle_status: 'live', avatar_url: null, series: [] } as unknown as HomeOrganiser;
 const full: CourseMake = {
-  ...blankCourse(), name: 'Example course', venue: { id: 'v1', name: 'Example Hall', place: null, cityName: 'London' }, cover: 'https://example.com/a.jpg',
+  ...blankCourse(), rule: 'sign_up_first', name: 'Example course', venue: { id: 'v1', name: 'Example Hall', place: null, cityName: 'London' }, cover: 'https://example.com/a.jpg',
   pattern: 'week', first: '2027-03-16', count: 4, start: '19:30', end: '20:30', price: '80', pay: ['cash'], link: 'https://example.com/book',
   level: 'beginner', teachers: [{ id: 't1', name: 'Ana Example' }],
 };
@@ -291,9 +291,9 @@ describe('nothing is lost without a word', () => {
     await waitFor(() => expect(readCourse('u1', id)).toMatchObject({ at: 'price', typed: false }));
   });
   it('a price typed wrong stops Finish later and Publish, whatever screen they are on', async () => {
-    open({ price: '80,50' }, { at: 'teacher' });
+    open({ price: '1,000' }, { at: 'teacher' }); // '80,50' reads as 80.50 now
     await tap('Finish later');
-    expect(field('cm-price')).toBe('80,50');
+    expect(field('cm-price')).toBe('1,000');
     cleanup();
     open({ link: 'example book' }, { at: 'look' });
     await tap('Publish');

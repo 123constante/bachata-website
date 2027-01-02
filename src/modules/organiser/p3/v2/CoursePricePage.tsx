@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { readCoursePrice } from '@/modules/organiser/p3/new/course/courseMake';
 import { V2Sheet } from '@/modules/organiser/p3/v2/V2Sheet';
 import { BOOK_FIRST, courseBooking, pounds, type CourseBookingInput } from '@/modules/event-page/bento/blocks/courseBooking';
 import { CourseBookingFacts } from '@/modules/event-page/bento/blocks/CourseBookingFacts';
@@ -35,8 +36,8 @@ interface CoursePricePageProps {
 
 const PRICE = /^\d{1,3}(\.\d{1,2})?$/;
 const BAD_PRICE = 'Type a price from 0 to 999, like 64 or 9.50. Type 0 if it is free.';
-export const priceOf = (t: string): number | null => (t.trim() === '' || !PRICE.test(t.trim()) ? null : Number(t.trim()));
-const bad = (t: string) => t.trim() !== '' && !PRICE.test(t.trim());
+export const priceOf = (t: string): number | null => (t.trim() === '' || bad(t) ? null : Number(readCoursePrice(t)));
+const bad = (t: string) => t.trim() !== '' && !PRICE.test(readCoursePrice(t).trim());
 
 /** The two lines of the Price box on the edit screen, for a course. */
 export function priceBoxWords(v: CoursePriceValues, link: string | null): { m: string; s: string } {
@@ -49,6 +50,8 @@ const same = (a: CoursePriceValues, b: CoursePriceValues) => a.course.trim() ===
 export function CoursePricePage({ value, saved, classDates, nextClass, link, dropIn: savedDropIn = false, bookedCount = 0, canSetBooking = true, locked = false, onDraft, onSave, onLink, onClose }: CoursePricePageProps) {
   const [v, setV] = useState(value);
   const [tried, setTried] = useState(false);
+  /** The boxes left so far: a price that cannot be used is said then, not only at the tap. */
+  const [left, setLeft] = useState<string[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<CoursePriceValues>) => { const next = { ...v, ...patch }; setV(next); onDraft(next); setProblem(null); };
@@ -66,18 +69,18 @@ export function CoursePricePage({ value, saved, classDates, nextClass, link, dro
     setTried(true);
     if (bad(v.course) || bad(v.oneClass)) return;
     setBusy(true);
-    const r = await onSave(v);
+    const r = await onSave({ ...v, course: readCoursePrice(v.course), oneClass: readCoursePrice(v.oneClass) });
     setBusy(false);
     if (r.ok) onClose(); else setProblem(r.error || 'Not saved. Check your connection and try again. What you typed is still here.');
   };
   const money = (id: string, key: 'course' | 'oneClass', label: string, hint: string) => {
-    const wrong = tried && bad(v[key]);
+    const wrong = (tried || left.includes(key)) && bad(v[key]);
     return (
       <div className="cb-field">
         <label className="flab" htmlFor={id}>{label}</label>
         <div className={wrong ? 'cb-money cb-wrong' : 'cb-money'}>
           <span aria-hidden="true">&pound;</span>
-          <input id={id} className="fld" inputMode="decimal" autoComplete="off" aria-invalid={wrong} aria-describedby={`${id}-hint`} disabled={busy} value={v[key]} onChange={(e) => set({ [key]: e.target.value })} />
+          <input id={id} className="fld" inputMode="decimal" autoComplete="off" aria-invalid={wrong} aria-describedby={`${id}-hint`} disabled={busy} value={v[key]} onChange={(e) => set({ [key]: e.target.value })} onBlur={() => { const t = readCoursePrice(v[key]); if (t !== v[key]) set({ [key]: t }); setLeft((l) => [...l, key]); }} />
         </div>
         <p id={`${id}-hint`} className={wrong ? 'err' : 'hint'} role={wrong ? 'alert' : undefined}>{wrong ? BAD_PRICE : hint}</p>
       </div>
