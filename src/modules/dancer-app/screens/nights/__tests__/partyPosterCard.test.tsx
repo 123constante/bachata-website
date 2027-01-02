@@ -58,8 +58,8 @@ describe('spec cases n1..n4 (390x844 mockup text)', () => {
   it.each([
     ['n1 not joined', { more: false }, null, 'Plan it together. Opens at 5 dancers', ['5', 'to open'], null, 'Only chat members see your name. Mute or report anytime.', ['Count me in', 'Other nights']],
     ['n2 not joined + other nights', { more: true }, 7, 'Plan it together. Opens at 5 dancers', ['5', 'to open'], null, 'Only chat members see your name. Mute or report anytime.', ['Count me in', 'Hide nights']],
-    ['n3 joined', { more: false, days: mk(IN3) }, null, '2 more dancers and it opens', ['2', 'to go'], '3 of 5 joined', `We${RQ}ll tell you when it opens.`, ['Other nights']],
-    ['n4 joined + other nights', { more: true, days: mk(IN3) }, 7, '2 more dancers and it opens', ['2', 'to go'], '3 of 5 joined', `We${RQ}ll tell you when it opens.`, ['Hide nights']],
+    ['n3 joined', { more: false, days: mk(IN3) }, null, '2 more dancers and it opens', ['2', 'to go'], '3 of 5 joined', 'Check the bell here. It shows when the chat opens.', ['Other nights']],
+    ['n4 joined + other nights', { more: true, days: mk(IN3) }, 7, '2 more dancers and it opens', ['2', 'to go'], '3 of 5 joined', 'Check the bell here. It shows when the chat opens.', ['Hide nights']],
   ] as const)('%s', (_n, o, nDays, big, sticker, count, note, acts) => {
     draw(o as Opts);
     expect(text('h4')).toBe(`Tonight${RQ}s group chat`);

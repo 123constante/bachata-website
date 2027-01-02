@@ -101,7 +101,7 @@ describe('state table (tonight)', () => {
     expect(q('.pq-small')).toContain('Only chat members see your name.');
     cleanup(); h.week = wk(IN(4)); mount();
     await screen.findByTestId('party-poster-card');
-    expect(q('.pq-small')).toContain(`We${RQ}ll tell you when it opens.`);
+    expect(q('.pq-small')).toContain('Check the bell here. It shows when the chat opens.');
     expect(screen.queryByTestId('poster-leave')).toBeNull();
     cleanup(); h.week = wk({ state: 'open', chat_id: 'c' }); mount();
     await screen.findByTestId('party-open-chat');

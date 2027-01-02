@@ -72,7 +72,7 @@ const PartyPosterCard = ({ day, days, tonight, more, busy, away, onJoin, onToggl
           )}
           <p className="msg sm" data-testid="poster-note">
             {day.state === 'in' ? (
-              <>We&rsquo;ll tell you when it opens.</>
+              <>Check the bell here. It shows when the chat opens.</>
             ) : (
               <>
                 {!inNight && away.length > 0 ? <>You&rsquo;re in for {listNames(away)}. </> : null}
