@@ -1,4 +1,5 @@
 ﻿import { Suspense, memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useDesktop } from './panel';
 import { ReportProblemLink } from '@/lib/contactLinks';
 import type { EventPageSnapshotOccurrence } from '@/modules/event-page/types';
 import { lazyWithRetry } from '@/lib/lazyWithRetry';
@@ -236,6 +237,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [ticketsOpen, setTicketsOpen] = useState(false);
+  const desktop = useDesktop();
+  const [panelEl, setPanelEl] = useState<HTMLElement | null>(null);
+  const panel = desktop ? panelEl : null;
   // Flag eventSheetBar: the bar reports its big button so the quick row can drop a duplicate Directions.
   // P260: the kind is stored WITH its night. The callback closes over nightKey (new identity per night),
   // so the bar's effect re-fires once per switch even when the new night's kind equals the old one.
@@ -893,8 +897,9 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
         </div>
       )}
 
+      <div className="ev-wrap">
       <div
-        className="mx-auto w-full max-w-[430px] px-2 pt-4"
+        className="mx-auto w-full max-w-[430px] px-2 pt-4 ev-main"
         style={{
           paddingBottom: 'calc(160px + env(safe-area-inset-bottom))',
           color: 'hsl(var(--bento-fg))',
@@ -967,6 +972,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           </p>
         )}
         <EventTopBoxes
+          panel={panel}
           eventId={eventId}
           loading={isLoading}
           cover={renderBlock('cover')}
@@ -978,7 +984,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           onAddToCalendar={() => setCalendarOpen(true)}
         />
 
-        <BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} />
+        <div className="ev-about"><BentoGrid hiddenBlocks={hiddenBlocks} renderBlock={renderBlock} /></div>
 
         {/* Tickets page: opened by the sticky bar's Buy tickets; same suppression as the bar. */}
         {ticketsOpen && flags.publicTicketing && state === 'ready' && eventId && !over && !occurrence?.isCancelled && !pageModel.page.isPaused && (
@@ -1074,6 +1080,8 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           event={calendarInput}
         />
       </div>
+      {desktop && <aside className="ev-panel" aria-label="Tickets and venue" ref={setPanelEl} />}
+      </div>
 
       {/* Sticky bottom action bar -- primary "Get directions" plus Tickets,
           Add-to-calendar and Share. Folds in the old standalone ticket pill so
@@ -1082,6 +1090,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           framer-motion transform ancestors. */}
       {showBar && (
       <EventStickyActionBar
+        panel={panel}
         eventId={eventId}
         occurrenceId={barNight}
         // The Get directions box above the grid owns directions; the bar never gets a URL.

@@ -212,7 +212,8 @@ it('search under All finds festivals in other cities, and the desktop count is t
 it('the "today" chip agrees with the list: a cancelled night and another city are not counted', () => {
   show('/', { events: [ev('Off', today, { is_cancelled: true }), ev('Fest', today, { type: 'festival', city_slug: 'leeds-gb' }), rows[1]] });
   expect(screen.getByText(/^Nothing on today \u00b7 /)).toBeTruthy();
-  expect(screen.getByText('0 events')).toBeTruthy();
+  // The computer layout's big date (hidden below 1024px by CSS, which jsdom ignores) repeats the count.
+  expect(screen.getByText('0 events', { ignore: '.hm-bigdate *' })).toBeTruthy();
 });
 
 it('B3: Near me frames only venues the map is drawing', async () => {

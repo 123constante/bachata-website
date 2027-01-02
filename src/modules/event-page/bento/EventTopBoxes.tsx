@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { recordEventLinkClick } from '@/lib/eventLinkClicks';
 import { shareEvent } from '@/modules/event-page/bento/utils/eventActions';
 
@@ -15,6 +16,8 @@ type EventTopBoxesProps = {
   /** False hides the Add to calendar box. */
   canAddToCalendar: boolean;
   onAddToCalendar: () => void;
+  /** Computer only: venue, date and directions move into this side panel. */
+  panel?: HTMLElement | null;
 };
 
 
@@ -54,18 +57,21 @@ export const EventTopBoxes = ({
   directionsUrl,
   canAddToCalendar,
   onAddToCalendar,
-}: EventTopBoxesProps) => (
+  panel = null,
+}: EventTopBoxesProps) => {
+  const side = (node: ReactNode) => (panel ? createPortal(node, panel) : node);
+  return (
   <div data-testid="event-top-boxes">
-    <div className={`grid gap-2 ${venue ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    <div className={`grid gap-2 ${venue && !panel ? 'grid-cols-2' : 'grid-cols-1'}`}>
       <div className="h-[232px] min-w-0 overflow-hidden rounded-[18px] bg-[#0f1b19] [&_img]:!object-contain" data-testid="top-flyer">
         {loading ? <div className="h-full w-full animate-pulse rounded-[18px] bg-white/20" /> : cover}
       </div>
       {/* No venue name and no address: the whole venue box hides (null from the page), never an empty shell. */}
-      {venue && (
+      {side(venue && (
         <div className={`h-[232px] min-w-0 [&>div]:h-full ${TILE_SHELL} [&>div>:last-child>div]:!px-[8px] [&>div>:last-child>div]:!py-[9px]`} data-testid="top-venue">{venue}</div>
-      )}
+      ))}
     </div>
-    <div className="mt-2 mb-[8px] flex min-h-[88px] gap-[6px]" data-testid="top-action-boxes">
+    {side(<div className="mt-2 mb-[8px] flex min-h-[88px] gap-[6px]" data-testid="top-action-boxes">
       {/* The promo tile drops its heading here and shrinks its code to fit the small box. */}
       <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full [&>div>:not(:last-child)]:!hidden [&_button]:!px-[4px] [&_button_span]:!text-[11px] ${TILE_SHELL}`}>{cityOrPromo}</div>
       <div className={`min-w-0 flex-1 basis-0 [&>div]:h-full ${TILE_SHELL}`}>{date}</div>
@@ -89,6 +95,7 @@ export const EventTopBoxes = ({
           Get directions
         </a>
       )}
-    </div>
+    </div>)}
   </div>
-);
+  );
+};
