@@ -136,7 +136,7 @@ describe.each(DOORS)('%s', (door, path, open) => {
 
   it('musts only: asked at once; Back returns with nothing lost', async () => {
     const r = start(path, 'musts');
-    if (door !== 'Home') await box(door, 2, 'How long have you danced?');
+    if (door !== 'Home') await box(door, 2, 'When did you start dancing?');
     await open();
     await screen.findByText('1 of 2');
     await tap('Less than a year');
@@ -189,7 +189,7 @@ const skipAll = async () => {
 
 describe('Home: the line beside "Finish" names the question it opens', () => {
   const line = async () => (await screen.findByTestId('poster-plain-nudge-slim')).querySelector('p')!.textContent!;
-  it.each<[Kind, string]>([['basics', 'What do we call you?'], ['musts', 'How long have you danced?'], ['optional', 'Say a little about you']])('%s', async (kind, title) => {
+  it.each<[Kind, string]>([['basics', 'What do we call you?'], ['musts', 'When did you start dancing?'], ['optional', 'Say a little about you']])('%s', async (kind, title) => {
     start('/app/home', kind);
     await waitFor(async () => expect(await line()).toContain(`Next: ${title}`));
     await DOORS[2][2]();
@@ -199,7 +199,7 @@ describe('Home: the line beside "Finish" names the question it opens', () => {
     fail = true;
     start('/app/home', 'musts');
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('my_profile_missing_v2', undefined));
-    expect(await line()).not.toContain('How long have you danced?');
+    expect(await line()).not.toContain('When did you start dancing?');
     expect(await line()).toMatch(/^Add |^Pick |^Choose /);
   });
 });
@@ -215,7 +215,7 @@ describe('the questions cannot be read', () => {
     await screen.findByRole('alert');
     fail = false;
     fireEvent.click(screen.getByTestId('onboarding-questions-retry'));
-    expect(await screen.findByText('How long have you danced?')).toBeTruthy();
+    expect(await screen.findByText('When did you start dancing?')).toBeTruthy();
   });
   it('opened from a button: the way back', async () => {
     fail = true;

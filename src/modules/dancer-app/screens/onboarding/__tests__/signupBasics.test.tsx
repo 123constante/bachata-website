@@ -73,7 +73,7 @@ describe('"Not now"', () => {
     await waitFor(() => expect(r.location()).toBe('/app/home'));
     expect(h.saves).toEqual([]);
   });
-  it.each([['start_year', 'How long have you danced?'], ['partner', 'Looking for a dance partner?'], ['whatsapp', 'What is your WhatsApp?']])('a member: on %s', async (key, title) => {
+  it.each([['start_year', 'When did you start dancing?'], ['partner', 'Looking for a dance partner?'], ['whatsapp', 'What is your WhatsApp?']])('a member: on %s', async (key, title) => {
     h.missing = [key];
     const r = open({}, { created: OLD });
     await screen.findByText(title);
@@ -84,7 +84,7 @@ describe('"Not now"', () => {
   it.each<[string, Who]>([['a buyer, new today, under the ticket', ASKED], ['a new sign-up', { midway: true }]])('%s: on no required question', async (_n, who) => {
     h.missing = ['start_year'];
     open({}, who);
-    await screen.findByText('How long have you danced?');
+    await screen.findByText('When did you start dancing?');
     expect(notNow()).toBeNull();
     cleanup();
     localStorage.clear();
@@ -179,7 +179,7 @@ describe('Back, the counter and old drafts', () => {
     sessionStorage.setItem(`da-poster-draft:more:${UID}:start_year`, JSON.stringify({ picks: ['none'] }));
     h.missing = ['start_year'];
     open({}, { midway: true });
-    await screen.findByText('How long have you danced?');
+    await screen.findByText('When did you start dancing?');
     expect(go().disabled).toBe(true);
     expect(screen.queryByText(/dance yet|dancing yet/i)).toBeNull();
   });

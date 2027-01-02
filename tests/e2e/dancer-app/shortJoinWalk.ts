@@ -100,7 +100,7 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { 
 
     test('no signal: the list says so with Try again; a failed answer stays picked', async ({ page }) => {
       const { state } = await open(page, { four: true, path: '/app/welcome?ask=1&returnTo=%2Fapp%2Fme' });
-      await expect(page.getByText('How long have you danced?')).toBeVisible();
+      await expect(page.getByText('When did you start dancing?')).toBeVisible();
       // A member: the counter stands between Back and "Not now", under neither.
       const at = async (name: 'onboarding-back' | 'poster-step' | 'onboarding-not-now') => (await page.getByTestId(name).boundingBox())!;
       await expect(page.getByTestId('poster-step')).toHaveText('1 of 2');

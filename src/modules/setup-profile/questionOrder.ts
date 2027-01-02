@@ -32,7 +32,7 @@ export const BASIC_TITLE: Record<ProfileField, string> = {
   first_name: 'What do we call you?', based_city_id: 'Where do you dance?', dance_role: 'Lead, follow, or both?', avatar_url: 'Show us your face',
 };
 export const MUST_TITLE: Record<MustKey, string> = {
-  nationality: 'Where are your roots?', start_year: 'How long have you danced?', partner: 'Looking for a dance partner?', whatsapp: 'What is your WhatsApp?',
+  nationality: 'Where are your roots?', start_year: 'When did you start dancing?', partner: 'Looking for a dance partner?', whatsapp: 'What is your WhatsApp?',
 };
 
 export const EXTRA_TITLE: Record<ExtraKey, string> = {
