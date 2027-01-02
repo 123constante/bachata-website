@@ -13,6 +13,8 @@ import { organiserOfSeries, useStripe } from '@/modules/organiser/p3/tickets/dat
 import { P3_TICKET_PATHS } from '@/modules/organiser/p3/tickets/paths';
 import { P3_PATHS } from '@/modules/organiser/p3/shell/paths';
 import { useNewEventPath } from '@/modules/organiser/p3/shell/useNewEventPath';
+import { onDayOf } from '@/modules/organiser/p3/data/home';
+import { londonDaysBetweenKeys } from '@/lib/londonDate';
 import { NightTimeline } from '@/modules/organiser/p3/new/SheetSession';
 import { formOf, nightPerson } from '@/modules/organiser/p3/v2/NightBody';
 import { canSetUpPayouts, stripeStateOf } from '@/modules/organiser/tickets/ticketModel';
@@ -87,9 +89,10 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   const nights0 = rows.flatMap((r) => {
     const raw = organiserOfSeries(home.data, r.id)?.series.next_dates;
     const dates = raw
-      ? raw.map((d) => ({ occ: d.occurrence_id as string | null, date: d.occurrence_date as string, cancelled: d.lifecycle_status === 'cancelled' }))
-      : r.next ? [{ occ: null, date: r.next.date, cancelled: r.next.status === 'cancelled' }] : [];
-    return dates.filter((d) => !d.cancelled && d.date >= today).map((d) => ({ r, ...d }));
+      ? raw.map((d) => ({ occ: d.occurrence_id as string | null, date: d.occurrence_date as string, end: d.end_date, cancelled: d.lifecycle_status === 'cancelled' }))
+      : r.next ? [{ occ: null, date: r.next.date, end: null, cancelled: r.next.status === 'cancelled' }] : [];
+    // A festival stays until its last day. While it runs its date is today; `from` keeps its first day.
+    return dates.filter((d) => !d.cancelled && (d.end || d.date) >= today).map((d) => ({ r, ...d, from: d.date, date: d.date < today ? today : d.date }));
   }).sort((a, b) => byDateThenName({ date: a.date, name: a.r.name, seriesId: a.r.id }, { date: b.date, name: b.r.name, seriesId: b.r.id }));
   const readable = nights0.filter((n) => n.r.lifecycle !== 'draft').slice(0, 3);
   const reads = useQueries({
@@ -107,14 +110,15 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   };
   const whenOf = new Map<string, string>();
   const nights: V2Night[] = nights0.map((n) => {
-    const first = n.r.next?.date === n.date;
+    const first = n.r.next?.date === n.date && n.from === n.date;
     if (!whenOf.has(n.r.id)) whenOf.set(n.r.id, `${dayWord(n.date, today, first ? n.r.nextStart : null)}, ${first ? n.r.nextTime : ''}`.replace(/, $/, ''));
     return {
       seriesId: n.r.id, occurrenceId: n.occ, name: n.r.name, date: n.date, time: first && n.r.nextStart ? n.r.nextTime : null, draft: n.r.lifecycle === 'draft',
       link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: doorOf(n)?.totalCount ?? null,
     };
   });
-  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
+  // The app's clock only knows nights that start today or later: a festival already running is on now.
+  const m = r4HomeV2Of({ clock: nights0[0] && nights0[0].from < today ? 'night' : clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const focusIdx = nights0.findIndex((n) => n.r.id === m.card.seriesId);
   const focusDoor = focusIdx >= 0 ? doorOf(nights0[focusIdx]) : null;
   const focusNight = nights.find((n) => n.seriesId === m.card.seriesId) ?? null;
@@ -195,7 +199,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
   }
   // The hero night's sessions, drawn as blocks like the night page (a read only; nothing shows while it loads or when it fails).
   const prog = useDateProgramme(hero.night?.occurrenceId ?? null);
-  const sessions = prog.data ? sessionsOf(prog.data).filter((r) => !r.removed).sort((x, y) => x.start.localeCompare(y.start)).map(formOf) : [];
+  const heroNight = nights0.find((n) => n.occ === hero.night?.occurrenceId);
+  const sessions = prog.data ? onDayOf(sessionsOf(prog.data).filter((r) => !r.removed), heroNight ? londonDaysBetweenKeys(heroNight.from, heroNight.date) : 0).sort((x, y) => x.start.localeCompare(y.start)).map(formOf) : [];
 
   if (c.error && rows.length === 0 && flags.organiserMatchStates) return <KitScreen testId="r4-home"><StateBlock kind="error" onRetry={c.retry} /></KitScreen>;
   if (c.error && rows.length === 0) {
