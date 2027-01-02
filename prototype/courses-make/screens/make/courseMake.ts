@@ -172,10 +172,10 @@ export const withAdding = (c: CourseMake, now: Now): CourseMake =>
 
 export const timesBad = (c: CourseMake): boolean => !!c.start && !!c.end && c.end <= c.start;
 
-/** "\u00a360", "12,50" and "1,000" read as 60, 12.50 and 1000; anything else stays as typed. */
+/** "\u00a360" and "12,50" read as 60 and 12.50; anything that is not a price in range stays as typed. */
 export const readPrice = (s: string): string => {
   const t = s.replace(/[\u00a3\s]/g, '').replace(/^(\d{1,3}),(\d{3})$/, '$1$2').replace(/^(\d+),(\d{1,2})$/, '$1.$2');
-  return /^\d{1,4}(\.\d{1,2})?$/.test(t) ? t : s;
+  return isPrice(t) ? t : s;
 };
 export const isPrice = (t: string): boolean => /^\d{1,3}([.]\d{1,2})?$/.test(t.trim()) && Number(t) > 0 && Number(t) <= PRICE_MAX;
 /** 0 is not a price: Free is its own choice. */

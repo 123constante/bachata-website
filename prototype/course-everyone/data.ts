@@ -18,7 +18,7 @@ export const LINK = 'bachatacalendar.co.uk/event/example-course';
 /** A finished set of answers, for the cases that start late in the journey. */
 export const FULL: Partial<Answers> = {
   name: 'Bachata for Beginners', days: [1], t1s: '19:30', t1e: '20:30', n: 6, start: '2027-01-12', venue: 'Example Dance Studio',
-  amt: '60', pay: ['Booking link'], link: 'example.com/book', photo: true, me: 'maria@example.com', pname: 'Maria Silva', town: 'London', pic: true,
+  amt: '60', pay: ['Booking link'], link: 'example.com/book', book: 'No, just turn up', photo: true, me: 'maria@example.com', pname: 'Maria Silva', town: 'London', pic: true,
 };
 /** What a flyer or a link fills in. The booking link is only what the QR code holds; anything not printed stays empty. */
 export const READS = {

@@ -60,7 +60,7 @@ function step(was: State, act: string, val?: unknown): State {
   const x = val as string;
   if (act.startsWith('set:')) {
     const k = act.slice(4) as keyof Answers;
-    return set({ [k]: val } as Partial<Answers>, k === 'start' ? { f: { ...v.f, past: false } } : {});
+    return set({ [k]: val } as Partial<Answers>, k === 'start' ? { f: { ...v.f, past: false } } : k === 'book' ? { sheet: '' } : {});
   }
   switch (act) {
     // What the live app does outside these screens: said in a note here.
@@ -94,7 +94,9 @@ function step(was: State, act: string, val?: unknown): State {
       // Only empty answers are filled: what the person typed stays.
       const found = READS[v.f.from || 'flyer'] as Partial<Answers>;
       const fill = Object.fromEntries(Object.entries(found).filter(([k]) => JSON.stringify(v.a[k as keyof Answers]) === JSON.stringify(BLANK[k as keyof Answers])));
-      return { ...v, a: { ...v.a, ...fill, out: {} }, s: 'check', hist: v.hist.filter((s) => !['read', 'gate', 'gcode'].includes(s)) };
+      const cut = (fill.name?.length ?? 0) > 80;
+      if (cut) fill.name = fill.name!.slice(0, 80);
+      return { ...v, a: { ...v.a, ...fill, out: {} }, f: { ...v.f, cut }, s: 'check', hist: v.hist.filter((s) => !['read', 'gate', 'gcode'].includes(s)) };
     }
     case 'publish': {
       const g = gaps(v.a)[0]?.k;
@@ -107,7 +109,8 @@ function step(was: State, act: string, val?: unknown): State {
       if (x === 'gcode') return { ...v, s: 'read', f: { ...v.f, signed: true }, hist: v.hist.filter((s) => s !== 'gate') };
       const f = { ...v.f, signed: true };
       const to = after(f);
-      if (to === 'live') return golive({ ...v, f });
+      // Its button said "Next": back to the check page, where Publish puts it live.
+      if (to === 'live') return { ...v, s: 'check', sheet: '', chain: false, f, hist: v.hist.filter((s) => !['check', 'email', 'code'].includes(s)) };
       const next = { ...go(to), f };
       return to === 'pick' ? { ...next, hist: next.hist.filter((s) => s !== 'email' && s !== 'code') } : next;
     }

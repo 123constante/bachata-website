@@ -15,7 +15,7 @@ import { LIMITS, sessionMinutes } from '@/modules/organiser/shared/programmeMode
 export interface Flags {
   signed?: boolean; pages?: 0 | 1 | 2; manager?: boolean; load?: boolean; slow?: boolean; err?: boolean; off?: boolean;
   noAccess?: boolean; refused?: '' | 'refused' | 'limit' | 'notcourse' | 'blurry'; past?: boolean; busy?: boolean; many?: boolean;
-  empty?: boolean; resent?: boolean; expired?: boolean; taken?: boolean; surname?: boolean; from?: '' | 'flyer' | 'link'; adding?: boolean;
+  empty?: boolean; resent?: boolean; expired?: boolean; taken?: boolean; surname?: boolean; from?: '' | 'flyer' | 'link'; adding?: boolean; cut?: boolean;
   noCopy?: boolean;
 }
 /** One course not published yet. `id` '' = the one on this phone. */
@@ -110,7 +110,7 @@ const letters = (s: string, n: number) => (s.match(/\p{L}/gu) ?? []).length >= n
 /** One price reader for every price box: "\u00a360", "60 \u00a3", "12,50" and "1,000" are read; anything else is left as typed. */
 export const readPrice = (s: string) => {
   const t = s.replace(/[\u00a3\s]/g, '').replace(/^(\d{1,3}),(\d{3})$/, '$1$2').replace(/^(\d+),(\d{1,2})$/, '$1.$2');
-  return /^\d{1,4}(\.\d{1,2})?$/.test(t) ? t : s;
+  return /^\d{1,4}(\.\d{1,2})?$/.test(t) && +t >= 1 && +t <= 1000 ? t : s;
 };
 const money = (s: string) => { const t = readPrice(s); return /^\d{1,4}(\.\d{1,2})?$/.test(t) && +t >= 1 && +t <= 1000; };
 export const web = (s: string) => /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(s.trim());
@@ -364,7 +364,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
         {waiting(p) ? <State p={p} layout="list" /> : <>
           {p.f.from && <M>From your {p.f.from}. Untick a line to leave it out.</M>}
           {p.f.past && <Err>The first class date is over. Pick a new one.</Err>}
-          {p.f.from && p.a.name.length >= 80 && <Err>The name was cut to 80 letters. Check it.</Err>}
+          {p.f.from && p.f.cut && p.a.name.length >= 80 && <Err>The name was cut to 80 letters. Check it.</Err>}
           <Card>
             {linesFor(p.a).map((l) => {
               // A good booking link reads on the "How dancers pay" line, not on a row of its own.

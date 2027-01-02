@@ -1,6 +1,7 @@
 [
 {
 "k": "fix-gaps",
+"a": { "book": "" },
 "cell": "fix-gaps",
 "s": "check",
 "full": true,
@@ -65,7 +66,8 @@
 "name": "Bachata for Complete Beginners with Maria and Jose every Tuesday at the Club Hal"
 },
 "f": {
-"from": "flyer"
+"from": "flyer",
+"cut": true
 }
 },
 {
