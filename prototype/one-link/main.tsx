@@ -127,18 +127,20 @@ function Undo({ kase, go }: { kase: Case; go: (c: Case) => void }) {
 
 function App() {
   const [kase, setKase] = useState<Case>('list');
+  const [menu, setMenu] = useState(false);
   const group = kase.startsWith('list') ? 'list' : kase.startsWith('undo') || kase === 'mail' ? 'undo' : 'claim';
   const path = group === 'list' ? '/admin/people-waiting' : group === 'undo' ? '/teacher-claim/undo/x' : '/claim/teacher-link/x';
   return (
     <>
-      <div data-demo style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 2147483000, display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', gap: 4, padding: 6, background: '#333' }}>
+      <button type="button" data-demo data-screens onClick={() => setMenu((m) => !m)} style={{ position: 'fixed', right: 0, top: '62%', zIndex: 2147483001, fontSize: 12, padding: '8px 10px', borderRadius: '8px 0 0 8px', border: 0, background: '#333', color: '#fff', opacity: 0.85 }}>Screens</button>
+      <div data-demo hidden={!menu} style={{ position: 'fixed', left: 8, right: 8, top: '25%', zIndex: 2147483000, display: menu ? 'flex' : 'none', flexWrap: 'wrap', gap: 6, padding: 10, borderRadius: 12, background: '#333' }}>
         {CASES.map(([k, label]) => (
-          <button key={k} type="button" data-case={k} onClick={() => setKase(k)} style={{ flexShrink: 0, fontSize: 12, padding: '8px 10px', borderRadius: 6, border: 0, background: k === kase ? '#fff' : '#555', color: k === kase ? '#000' : '#fff' }}>{label}</button>
+          <button key={k} type="button" data-case={k} onClick={() => { setKase(k); setMenu(false); }} style={{ flexShrink: 0, fontSize: 12, padding: '8px 10px', borderRadius: 6, border: 0, background: k === kase ? '#fff' : '#555', color: k === kase ? '#000' : '#fff' }}>{label}</button>
         ))}
       </div>
       <MemoryRouter key={kase} initialEntries={[path]}><CityProvider><SearchProvider><GeolocationProvider><TooltipProvider>
         {group === 'list' ? <Site><List kase={kase} /></Site> : group === 'undo' ? <Undo kase={kase} go={setKase} /> : <Claim kase={kase} go={setKase} />}
-      </TooltipProvider></GeolocationProvider></SearchProvider></CityProvider></MemoryRouter><div style={{ height: 48 }} />
+      </TooltipProvider></GeolocationProvider></SearchProvider></CityProvider></MemoryRouter>
     </>
   );
 }
