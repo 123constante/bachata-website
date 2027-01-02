@@ -23,7 +23,7 @@ export const BLANK: Answers = {
   name: '', days: [], own: false, days2: [], t1s: '', t1e: '', t2s: '', t2e: '',
   often: 'Every week', n: 0, start: '', picked: [], skips: [], odd: {},
   venue: '', venueId: '', amt: '', free: false, one: false, amt1: '', pay: [], link: '', photo: false,
-  desc: '', book: 'Yes, book first', join: 'No, from the first class only', upto: 3, raffle: 'Off', level: '', teachers: [],
+  desc: '', book: '', join: 'No, from the first class only', upto: 3, raffle: 'Off', level: '', teachers: [],
   me: '', code: '', pname: '', town: '', pic: false, page: '', url: '', q: '', vname: '', vpost: '', out: {},
 };
 /** Is this answer still untouched? */
