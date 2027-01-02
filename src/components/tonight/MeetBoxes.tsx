@@ -37,7 +37,7 @@ const MeetBoxes = ({ citySlug, todayKey }: { citySlug: string; todayKey: string 
   const [up, setUp] = useState<(Night & { userId: string | null }) | null>(null);
   const [quiet, setQuiet] = useState(linked);
   const panel = open === 'list' || open === 'ask' || open === 'photo' || open === 'step';
-  useEffect(() => { if (linked || panel) setQuiet(true); }, [linked, panel]);
+  if ((linked || panel) && !quiet) setQuiet(true);
   const popUp = useCallback((n: Night) => setUp({ cityId: n.cityId, cityName: n.cityName, date: n.date, userId }), [userId]);
   const popClose = useCallback(() => { setUp(null); setQuiet(true); }, []);
   const here = meet && !meet.mine.otherCity ? meet : null;

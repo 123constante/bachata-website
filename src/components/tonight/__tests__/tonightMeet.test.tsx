@@ -45,7 +45,6 @@ vi.mock('@/modules/dancer-app/screens/partner/PartnerStepOverlay', () => ({
 }));
 
 import MeetBoxes from '../MeetBoxes';
-import { MeetUnder } from '@/modules/dancer-app/screens/meetup/meetHosts';
 import { fetchTonightMeet, seekerLine } from '../meetApi';
 import { readTonightTap, writeTonightTap } from '../tonightTap';
 
@@ -72,7 +71,7 @@ const tree = (client: QueryClient, at = '/tonight') => (
       <Where />
       <Query />
       <Routes>
-        <Route path="/tonight" element={<><MeetBoxes citySlug="london-gb" todayKey={DAY} /><MeetUnder night={null} /></>} />
+        <Route path="/tonight" element={<MeetBoxes citySlug="london-gb" todayKey={DAY} />} />
         <Route path="*" element={null} />
       </Routes>
     </MemoryRouter>
@@ -236,14 +235,14 @@ describe('join', () => {
     expect(calls('leave_party_date_v1')).toHaveLength(0);
   });
 
-  it('joining with the meet-up in the database shows its card once for that night, and stays on the page', async () => {
+  it('joining with the meet-up in the database asks once for that night, and stays on the page', async () => {
     h.user = me;
     h.card = { data: { ok: true, joined: true, options: [{ id: 'after', label: 'After-party', count: 0, faces: [], on: false }], parties: [], wheres: [] }, error: null };
     show();
     await box();
     tap('tonight-join');
     expect(await screen.findByTestId('meet-opt-after')).toBeTruthy();
-    expect(document.querySelectorAll('.pmu-sheet')).toHaveLength(1);
+    expect(screen.getAllByTestId('meet-popup')).toHaveLength(1);
     expect(calls('get_party_meetup_v1')[0][1]).toEqual({ p_city_id: 'c-lon', p_party_date: DAY });
     expect(calls(JOIN)).toHaveLength(1);
     expect(where()).toBe('/tonight');
