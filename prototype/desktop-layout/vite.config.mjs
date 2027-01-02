@@ -13,11 +13,7 @@ const swaps = {
   'src/hooks/useRaffleEventBox.ts': '../event-top/stubs/useRaffleEventBox.ts',
   'src/hooks/useRaffleBoard.ts': '../event-top/stubs/useRaffleBoard.ts',
   'src/lib/raffleWinnersWall.ts': '../event-top/stubs/raffleWinnersWall.ts',
-  'src/modules/home-map/cards/AllEventsList.tsx': 'views/AllEventsList.tsx',
-  'src/modules/event-page/bento/BentoPage.tsx': 'views/BentoPage.tsx',
-  'src/modules/event-page/bento/EventTopBoxes.tsx': 'views/EventTopBoxes.tsx',
-  'src/modules/event-page/bento/EventStickyActionBar.tsx': 'views/EventStickyActionBar.tsx',
-  'src/modules/event-page/bento/PayBar.tsx': 'views/PayBar.tsx',
+  'src/modules/home-map/HomeMapShell.tsx': 'views/HomeMapShell.tsx',
 };
 const norm = (p) => p.replace(/\\/g, '/').split('?')[0];
 const swap = {
