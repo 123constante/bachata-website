@@ -36,14 +36,14 @@ const CASES: { id: string; label: string; steps: Step[]; notNow?: boolean; done?
   { id: 'loading', label: 'Loading', steps: ['name'], note: 'While the questions load.' },
 ];
 const COUNTRIES = ['Brazil', 'Colombia', 'Dominican Republic', 'France', 'India', 'Italy', 'Nigeria', 'Poland', 'Spain', 'United Kingdom'].map((name) => ({ id: name, name }));
-const ROOTS = { k: 'nationality', title: 'Where are your roots?', sub: 'Pick one country. Type to search.', ph: 'Search countries', kind: 'search' as const, slot: '+ your roots' };
+const ROOTS = { k: 'nationality', title: 'Where are your roots?', sub: 'Pick one country. Type to search.', ph: 'Search countries', kind: 'search' as const, slot: 'your roots' };
 const START = { first_name: null as string | null, display_name: null, city_name: null as string | null, based_city_id: null as string | null, dance_role: null as string | null, avatar_url: null as string | null };
 const MEMBER = { ...START, first_name: 'Sam', city_name: 'London', based_city_id: 'London', dance_role: 'follower' };
 const FAILED = 'We could not save that. Check your connection and try again.';
 
 function Drawing({ which }: { which: (typeof CASES)[number] }) {
   const [at, setAt] = useState(0);
-  const [me, setMe] = useState(which.notNow ? MEMBER : START);
+  const [me, setMe] = useState(which.notNow ? MEMBER : which.id === 'fail' ? { ...START, first_name: 'Sam' } : START);
   const [failed, setFailed] = useState(false);
   const [year, setYear] = useState('');
   const [tyear, setTyear] = useState<number | null>(null);
@@ -56,6 +56,14 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   useEffect(() => { loadGigPosterFonts(); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [at]);
   const next = () => setAt((n) => n + 1);
+  // The shared search box says "languages"; the build passes the question's own words (ROOTS.ph).
+  useEffect(() => { if (step === 'nation') document.querySelector('.cream-signup input')?.setAttribute('placeholder', ROOTS.ph); });
+  // Demo bar "Next screen": walks on without answering.
+  useEffect(() => {
+    const jump = () => setAt((n) => Math.min(n + 1, which.steps.length - 1));
+    window.addEventListener('demo-next', jump);
+    return () => window.removeEventListener('demo-next', jump);
+  }, [which]);
   const back = at > 0 && which.steps[at - 1] !== 'ticket' ? () => setAt((n) => n - 1) : undefined;
   const leave = which.notNow ? () => setAt(-1) : undefined;
   // The counter counts required questions only.
@@ -131,19 +139,28 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   );
 }
 
+const BAR = 30;
+
 function App() {
   const [id, setId] = useState('new');
   const which = CASES.find((c) => c.id === id)!;
   return (
     <>
-      <div data-demo style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '6px 8px', background: '#222' }}>
+      <div data-demo style={{ display: 'flex', gap: 4, overflowX: 'auto', boxSizing: 'border-box', height: BAR, padding: '3px 6px', background: '#222' }}>
+        <button type="button" data-jump onClick={() => window.dispatchEvent(new Event('demo-next'))} style={{ flex: 'none', padding: '0 10px', borderRadius: 99, border: '1px solid #ffd54a', font: '12px system-ui', background: 'none', color: '#ffd54a' }}>Next screen &rsaquo;</button>
         {CASES.map((c) => (
-          <button key={c.id} type="button" data-case={c.id} onClick={() => setId(c.id)} style={{ flex: 'none', padding: '8px 12px', borderRadius: 99, border: 0, font: '13px system-ui', background: c.id === id ? '#ffd54a' : '#fff', color: '#111' }}>{c.label}</button>
+          <button key={c.id} type="button" data-case={c.id} title={c.note} onClick={() => setId(c.id)} style={{ flex: 'none', padding: '0 10px', borderRadius: 99, border: 0, font: '12px system-ui', background: c.id === id ? '#ffd54a' : '#fff', color: '#111' }}>{c.label}</button>
         ))}
       </div>
-      <div data-demo style={{ padding: '6px 10px', background: '#222', color: '#fff', font: '12px/1.4 system-ui' }}>{which.note}</div>
-      {/* The "not yet" answer goes: a beginner picks "Less than a year". */}
-      <style>{"[data-testid='poster-year-none']{display:none!important}@media(min-width:768px){.cream-signup,.poster-signup{max-width:480px;margin-left:auto!important;margin-right:auto!important}}"}</style>
+      {/* The "not yet" answer goes: a beginner picks "Less than a year". The screens give up the demo bar's height. */}
+      <style>{`[data-testid='poster-year-none']{display:none!important}
+      .dc:has(.corner) .count{right:112px!important}
+      .dancer-app{min-height:calc(100dvh - ${BAR}px)!important}
+      .dancer-app:not(:has(.teach-way)){padding:12px 12px 16px;box-sizing:border-box}
+      .dancer-app .poster-signup:has(.poster-signup-foot){min-height:calc(100dvh - ${18 + BAR}px)!important}
+      .dancer-app .poster-signup:has(.poster-signup-rows){height:calc(100dvh - ${18 + BAR}px)!important;min-height:0!important}
+      .dancer-app .cream-signup,.dancer-app .teach-way{min-height:calc(100dvh - ${BAR}px)!important}
+      @media(min-width:768px){.cream-signup,.poster-signup{max-width:480px;margin-left:auto!important;margin-right:auto!important}}`}</style>
       <Drawing key={id} which={which} />
     </>
   );
