@@ -13,6 +13,7 @@ One private link hands over a person's teacher page plus organiser pages. Brief:
 - `src/components/AppChrome.tsx`: the undo page with `?link=1` keeps the site header and footer, as drawn.
 - `src/components/catchallClientPaths.ts`: the new address (a direct load would be a 404).
 - `src/modules/teacher-claim/ClaimAnyonePage.tsx`: its "Check your email" step is exported and takes the address to return to.
+- `src/lib/scrubPathSecrets.ts` and `src/lib/clientErrorReporter.ts`: the link token is kept out of error reports.
 - `src/modules/setup-profile/`: not touched.
 
 ## Different from the brief or the drawing
@@ -44,7 +45,13 @@ One private link hands over a person's teacher page plus organiser pages. Brief:
 7. New guard goes red: n/a, no new guard.
 
 ## CI steps run
-@@CI@@
+Run on this branch, compared with a clean copy of main where red:
+- Green: typecheck (`npx tsc --noEmit -p .`), knip, dancer-area isolation, mojibake, integrity, legacy tables, legacy program RPCs, image widths, build, chunk cycles.
+- `npm run test:unit`, in 4 parts at once: 50,741 tests, 28 failed. One was this branch's (the link token in error reports) and is fixed. 12 need the live database key. 5 in `integrityCouldNotRun` and the ones in `ticketList.routes` also fail on main. The other 8 failed only while the 4 parts shared the machine, and passed when run again.
+- Red on main too: `lint:architecture` (53, same count), `check:images` strict (this branch adds none), `check:rpc-typing` (same entries).
+- Red here, NOT compared with main: `check:bundle-budget` (it cannot read `resolve.alias` in vite.config.ts, which this branch does not change) and `check:lazy-route-css` (53 stylesheets, one of them this branch's `ClaimScreens.css`).
+- Could not measure: `check:first-load-requests` (no index.html in a local build).
+- Not run: e2e smoke and P3 specs, the self-tests of the guards, workflow lint (no workflow changed), Lighthouse.
 
 ## Preview
 The worker cannot read GitHub or Vercel from here: take the URL from the Vercel check on this PR.
