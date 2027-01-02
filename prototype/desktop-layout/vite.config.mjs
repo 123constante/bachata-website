@@ -9,10 +9,15 @@ const here = import.meta.dirname;
 const root = path.resolve(here, '../..');
 // Real data module -> made-up stand-in (shared with the event-top drawing).
 const swaps = {
-  'src/modules/event-page/useEventPageQuery.ts': 'stubs/useEventPageQuery.ts',
-  'src/hooks/useRaffleEventBox.ts': 'stubs/useRaffleEventBox.ts',
-  'src/hooks/useRaffleBoard.ts': 'stubs/useRaffleBoard.ts',
-  'src/lib/raffleWinnersWall.ts': 'stubs/raffleWinnersWall.ts',
+  'src/modules/event-page/useEventPageQuery.ts': '../event-top/stubs/useEventPageQuery.ts',
+  'src/hooks/useRaffleEventBox.ts': '../event-top/stubs/useRaffleEventBox.ts',
+  'src/hooks/useRaffleBoard.ts': '../event-top/stubs/useRaffleBoard.ts',
+  'src/lib/raffleWinnersWall.ts': '../event-top/stubs/raffleWinnersWall.ts',
+  'src/modules/home-map/cards/AllEventsList.tsx': 'views/AllEventsList.tsx',
+  'src/modules/event-page/bento/BentoPage.tsx': 'views/BentoPage.tsx',
+  'src/modules/event-page/bento/EventTopBoxes.tsx': 'views/EventTopBoxes.tsx',
+  'src/modules/event-page/bento/EventStickyActionBar.tsx': 'views/EventStickyActionBar.tsx',
+  'src/modules/event-page/bento/PayBar.tsx': 'views/PayBar.tsx',
 };
 const norm = (p) => p.replace(/\\/g, '/').split('?')[0];
 const swap = {
@@ -23,7 +28,7 @@ const swap = {
     // A stand-in re-exports the real module, so its own imports are never swapped.
     if (!hit || (importer && norm(importer).includes('/prototype/event-top/stubs/'))) return null;
     const key = Object.keys(swaps).find((k) => norm(hit.id).endsWith(k));
-    return key ? norm(path.join(here, '../event-top', swaps[key])) : null;
+    return key ? norm(path.join(here, swaps[key])) : null;
   },
 };
 // Flags the drawing shows ON (same names the live page reads from VITE_ENABLE_*).

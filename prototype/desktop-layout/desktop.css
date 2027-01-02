@@ -1,0 +1,73 @@
+/* Computer layout (from 1024 wide). Phones and tablets are untouched. */
+.hm-bigdate { display: none; }
+
+@media (min-width: 1024px) {
+  /* Home: list 728px beside a 440px map. */
+  html body .home-map-fill {
+    display: grid;
+    grid-template-columns: minmax(0, 728px) 440px;
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 32px;
+    justify-content: center;
+    padding-inline: 16px;
+  }
+  html body .home-map-fill .hm-side { grid-column: 1; grid-row: 1; min-height: 0; }
+  html body .home-map-fill.home-map-fill .hm-mapcard {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+    height: min(420px, calc(100% - 36px));
+    margin: 18px 0 0;
+  }
+
+  /* Big date: day number on the left, that day's rows on the right.
+     The day header stays for screen readers and for the sticky-free list. */
+  html body .hm-daygroup { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 14px; align-items: start; }
+  html body .hm-daygroup > header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  html body .hm-bigdate { display: block; text-align: center; font-size: 12px; color: #ababab; }
+  .hm-bigdate-w { font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #ffa600; }
+  .hm-bigdate-n { font-size: 46px; font-weight: 900; line-height: 1; color: #fff; }
+  .hm-bigdate-c { margin-top: 4px; }
+
+  /* Event: answers in a side panel that stays in view. */
+  .ev-wrap { display: grid; grid-template-columns: minmax(0, 788px) 380px; column-gap: 32px; justify-content: center; align-items: start; padding-inline: 16px; }
+
+  html body .ev-main {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    column-gap: 16px;
+    align-content: start;
+    align-items: start;
+    width: 100%;
+    max-width: none;
+    padding: 18px 0 40px !important;
+  }
+  .ev-main > * { grid-column: 1 / -1; min-width: 0; }
+  .ev-main > [data-testid="event-top-boxes"] { grid-column: 1; }
+  .ev-main > .ev-about { grid-column: 2; }
+  .ev-main [data-testid="top-flyer"] { height: 400px; }
+
+  .ev-panel {
+    position: sticky;
+    top: calc(var(--app-header-h, 60px) + 16px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 14px;
+    border: 1px solid #8a5c00;
+    border-radius: 14px;
+    background: #121214;
+    color: hsl(var(--bento-fg));
+  }
+  .ev-panel:empty { visibility: hidden; }
+  .ev-panel > [data-testid="top-action-boxes"] { order: 0; margin: 0; flex-wrap: wrap; }
+  .ev-panel > [data-testid="top-venue"] { order: 1; }
+  /* The pay bar sits first, in the panel instead of along the bottom of the window. */
+  html body .ev-panel > [data-sticky-action-bar] { position: static; order: -1; border-radius: 12px; overflow: hidden; }
+  /* No bar along the bottom, so the footer needs no room for it. */
+  html body:has(.ev-panel) .site-footer { padding-bottom: 2.5rem; }
+}
+@media (min-width: 1024px) and (max-height: 700px) {
+  .ev-panel { position: static; }
+}
