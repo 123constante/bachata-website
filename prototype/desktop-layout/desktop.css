@@ -16,8 +16,8 @@
     grid-column: 2;
     grid-row: 1;
     align-self: start;
-    height: min(420px, calc(100% - 36px));
-    margin: 18px 0 0;
+    height: min(420px, calc(100% - 24px));
+    margin: 8px 0 0;
   }
 
   /* Big date: day number on the left, that day's rows on the right.
@@ -28,6 +28,13 @@
   .hm-bigdate-w { font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #ffa600; }
   .hm-bigdate-n { font-size: 46px; font-weight: 900; line-height: 1; color: #fff; }
   .hm-bigdate-c { margin-top: 4px; }
+
+  /* Event: short left-aligned title, lined up with the two columns. */
+  html body:has(.ev-panel) section.px-4.overflow-hidden { max-width: 1200px; margin-inline: auto; padding: 52px 0 0; }
+  html body:has(.ev-panel) section.px-4.overflow-hidden > .text-center { text-align: left; }
+  html body:has(.ev-panel) section.px-4.overflow-hidden > .absolute { display: none; }
+  html body:has(.ev-panel) section.px-4.overflow-hidden h1 { font-size: 46px; line-height: 1.08; margin: 0; overflow-wrap: anywhere; }
+  html body:has(.ev-panel) div.absolute.top-0.z-20.px-4 { max-width: 1200px; margin-inline: auto; padding: 14px 0 0; }
 
   /* Event: answers in a side panel that stays in view. */
   .ev-wrap { display: grid; grid-template-columns: minmax(0, 788px) 380px; column-gap: 32px; justify-content: center; align-items: start; padding-inline: 16px; }
