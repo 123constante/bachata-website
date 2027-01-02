@@ -1,0 +1,77 @@
+/* The one first-name field. Sizes in px on purpose: phones set html to about 13.5px. */
+.fnf {
+  --fnf-h: 52px; --fnf-r: 12px; --fnf-size: 18px; --fnf-weight: 600; --fnf-bw: 1px;
+  --fnf-bg: #000; --fnf-fg: #fff; --fnf-ph: #8a8a8a; --fnf-line: #3d3d3d; --fnf-focus: #FFA600;
+  --fnf-quiet: #ababab; --fnf-guide: #f2f2f2; --fnf-error: #ff8f8f; --fnf-ok: #63dba0;
+  --fnf-pip: #3d3d3d; --fnf-pip-on: #FFA600;
+  --fnf-was-bg: rgba(255, 166, 0, 0.1); --fnf-was-line: rgba(255, 166, 0, 0.35); --fnf-was-fg: #f5e7cc;
+  display: flex; flex-direction: column; gap: 6px; text-align: left;
+}
+.fnf[data-look='raffle'] {
+  --fnf-h: 60px; --fnf-r: 18px; --fnf-size: 22px; --fnf-weight: 700; --fnf-bw: 1.5px;
+  --fnf-bg: rgba(247, 236, 217, 0.08); --fnf-fg: #f7ecd9; --fnf-ph: rgba(247, 236, 217, 0.4); --fnf-line: rgba(247, 236, 217, 0.16); --fnf-focus: #ff5470;
+  --fnf-quiet: rgba(247, 236, 217, 0.68); --fnf-guide: #f7ecd9; --fnf-error: #ff8a9d; --fnf-ok: #7be0ae;
+  --fnf-pip: #3a2247; --fnf-pip-on: #ff5470;
+  --fnf-was-bg: rgba(245, 185, 66, 0.14); --fnf-was-line: transparent; --fnf-was-fg: #f5b942;
+}
+.fnf[data-look='light'] {
+  --fnf-bg: #fff; --fnf-fg: #1c2433; --fnf-ph: #8891a0; --fnf-line: #cfd4dc; --fnf-focus: #f0703a;
+  --fnf-quiet: #5b6577; --fnf-guide: #1c2433; --fnf-error: #c0281f; --fnf-ok: #157347;
+  --fnf-pip: #dfe3ea; --fnf-pip-on: #f0703a;
+  --fnf-was-bg: #fff4ec; --fnf-was-line: #f6c9b0; --fnf-was-fg: #5a2a10;
+}
+
+/* poster: the cream sign-up questions. Same box as their other inputs (.poster-signup-f): ink line, hard shadow, cream paper. */
+.fnf[data-look='poster'] {
+  --fnf-h: 56px; --fnf-r: 14px; --fnf-size: 17px; --fnf-weight: 600; --fnf-bw: 2px;
+  --fnf-bg: #fffaf0; --fnf-fg: #151311; --fnf-ph: #6b645b; --fnf-line: #151311; --fnf-focus: #151311;
+  --fnf-quiet: #6b645b; --fnf-guide: #151311; --fnf-error: #b3200f; --fnf-ok: #1d6b3a;
+  --fnf-pip: #fffaf0; --fnf-pip-on: #e23a24;
+  gap: 8px; margin: 0 0 10px;
+}
+.fnf[data-look='poster'] .fnf-box { box-shadow: 3px 3px 0 #151311; }
+.fnf[data-look='poster'] .fnf-box:focus-within { box-shadow: 3px 3px 0 #151311, 0 0 0 3px #fde3dd; }
+.fnf[data-look='poster'][data-tone='error'] .fnf-box { border-color: #b3200f; box-shadow: 3px 3px 0 #b3200f; }
+.fnf[data-look='poster'] .fnf-input { padding-left: 16px; }
+.fnf[data-look='poster'] .fnf-pips { gap: 6px; }
+.fnf[data-look='poster'] .fnf-pips i { box-sizing: border-box; width: 12px; height: 12px; border: 2px solid #151311; }
+.fnf[data-look='poster'] .fnf-tick { width: 26px; height: 26px; border: 2px solid #151311; color: #fffaf0; }
+.fnf[data-look='poster'] .fnf-hint { min-height: 20px; font-size: 15px; line-height: 20px; }
+.fnf[data-look='poster'] .fnf-count { font-size: 14px; }
+
+.fnf-was { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--fnf-was-line); background: var(--fnf-was-bg); color: var(--fnf-was-fg); font-size: 13.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.fnf-was b { font-weight: 700; }
+
+.fnf-box { position: relative; display: flex; align-items: center; height: var(--fnf-h); border-radius: var(--fnf-r); border: var(--fnf-bw) solid var(--fnf-line); background: var(--fnf-bg); }
+.fnf-box:focus-within { border-color: var(--fnf-focus); box-shadow: 0 0 0 1px var(--fnf-focus); }
+.fnf[data-tone='error'] .fnf-box { border-color: var(--fnf-error); box-shadow: 0 0 0 1px var(--fnf-error); }
+.fnf-input { flex: 1; min-width: 0; height: 100%; padding: 0 0 0 14px; border: 0; outline: 0; background: transparent; color: var(--fnf-fg); font: inherit; font-size: var(--fnf-size); font-weight: var(--fnf-weight); border-radius: inherit; }
+.fnf-input::placeholder { color: var(--fnf-ph); font-weight: 500; }
+.fnf-side { flex: none; display: flex; align-items: center; justify-content: flex-end; min-width: 44px; padding: 0 14px 0 8px; }
+
+/* three pips: one fills per letter, so "how many more" needs no reading */
+.fnf-pips { display: flex; gap: 5px; }
+.fnf-pips i { width: 9px; height: 9px; border-radius: 50%; background: var(--fnf-pip); }
+.fnf-pips i[data-on='true'] { background: var(--fnf-pip-on); }
+.fnf-tick { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fnf-ok); color: #06140c; }
+.fnf-tick svg { width: 14px; height: 14px; }
+.fnf-count { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--fnf-quiet); }
+.fnf[data-tone='error'] .fnf-count { color: var(--fnf-error); }
+
+/* one line, always there, so the button under it never moves under the thumb */
+.fnf-hint { margin: 0; min-height: 19px; font-size: 13.5px; line-height: 19px; color: var(--fnf-quiet); overflow-wrap: anywhere; }
+.fnf[data-tone='guide'] .fnf-hint { color: var(--fnf-guide); font-weight: 600; }
+.fnf[data-tone='error'] .fnf-hint { color: var(--fnf-error); font-weight: 600; }
+.fnf[data-tone='ok'] .fnf-hint { color: var(--fnf-ok); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .fnf-pips i, .fnf-box { transition: background-color .15s, border-color .15s, box-shadow .15s; }
+  .fnf-tick { animation: fnfPop .22s cubic-bezier(.2, .9, .3, 1.4) both; }
+  .fnf[data-tone='error'] .fnf-box { animation: fnfNudge .28s ease-in-out; }
+}
+@keyframes fnfPop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fnfNudge { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+/* poster: the focus ring belongs to the whole box, never to the input inside it */
+.dancer-app[data-look="poster"] .fnf[data-look='poster'] .fnf-input,
+.dancer-app[data-look="poster"] .fnf[data-look='poster'] .fnf-input:focus,
+.dancer-app[data-look="poster"] .fnf[data-look='poster'] .fnf-input:focus-visible { outline: 0 !important; box-shadow: none !important; border: 0 !important; }
