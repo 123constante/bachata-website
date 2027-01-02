@@ -240,11 +240,6 @@ jobs:
           # cloudflare-purge-on-deploy.yml validates: 40-hex sha, https url,
           # login-shaped creator, base_sha empty or 40-hex. The Worker answers on
           # the live host, so that is the deploy_url passed.
-          # A new Worker version takes a little while to reach every Cloudflare
-          # location. Until then a new page can ask a location still on the old
-          # version for a new hashed file and get a 404 (P865: Prod Smoke went red
-          # when started the second wrangler returned). Wait before purge and smoke.
-          sleep 90
           SCOPE=html
           [ -n "$BASE" ] || SCOPE=everything
           gh workflow run cloudflare-purge-on-deploy.yml --ref main \
