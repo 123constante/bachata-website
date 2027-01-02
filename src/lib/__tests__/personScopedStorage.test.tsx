@@ -41,6 +41,9 @@ const SUPABASE_TOKEN = 'sb-stsdtacfauprzrdebmzg-auth-token';
 
 /** What person A leaves behind on a shared browser (keys as the code writes them). */
 const seedPersonA = () => {
+  sessionStorage.setItem('bc.ticketOrderId', 'x');
+  sessionStorage.setItem('bc.ticketAttempt', 'x');
+  sessionStorage.setItem('bc.ticketSuperseded', 'x');
   localStorage.setItem('auth_form_state_v1', JSON.stringify({ email: 'a@example.com', firstName: 'Ana', surname: '', cityId: 'c1', cityName: 'London', otpCode: '', role: 'dancer', danceRole: 'Follower' }));
   localStorage.setItem('auth_last_email', 'a@example.com');
   localStorage.setItem('pending_profile_role', 'dancer');
@@ -76,7 +79,7 @@ const PERSON_KEYS_LOCAL = [
   'bc:organiser-edit-draft:v1:org-1', 'vendor_dashboard_draft_u-a', 'dancer_app_linked_notice_dismissed:u-a',
   SUPABASE_TOKEN, `${SUPABASE_TOKEN}-user`,
 ];
-const PERSON_KEYS_SESSION = ['finish_profile_prompt_pending', 'finish_profile_skipped', 'dancer_app_entered', 'auth_code_step_v1', 'da-poster-draft:u-a:name'];
+const PERSON_KEYS_SESSION = ['finish_profile_prompt_pending', 'finish_profile_skipped', 'dancer_app_entered', 'auth_code_step_v1', 'da-poster-draft:u-a:name', 'bc.ticketOrderId', 'bc.ticketAttempt', 'bc.ticketSuperseded'];
 const KEPT = ['activeCitySlug', 'bachata-calendar-view', 'theme', 'cookie-consent'];
 
 const expectAClean = () => {
