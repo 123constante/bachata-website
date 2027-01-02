@@ -45,7 +45,7 @@ const answerLead = async () => {
 /** The join on its bio question: the photo is the last of the four, nothing they must answer is left. */
 const toBioQuestion = async () => {
   state.values = BIO_LEFT;
-  open({ ...NEEDS_LEAD, avatar_url: 'https://x.test/a.jpg' });
+  open({ ...NEEDS_LEAD, nationality: 'GB', avatar_url: 'https://x.test/a.jpg' });
   await answerLead();
   await screen.findByTestId('onboarding-photo');
   fireEvent.click(screen.getByTestId('onboarding-continue'));

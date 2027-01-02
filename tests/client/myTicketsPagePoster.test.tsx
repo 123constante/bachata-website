@@ -67,7 +67,7 @@ describe('My tickets profile box', () => {
     fetchEdit.mockResolvedValue(finished);
     more.mockResolvedValue(musts('nationality', 'start_year', 'partner'));
     mount();
-    expect((await screen.findByTestId(BOX)).textContent).toBe('3 things leftWhere are your roots?Start');
+    expect((await screen.findByTestId(BOX)).textContent).toBe('2 things leftHow long have you danced?Start');
   });
   it('photo and one must missing: the box, photo first; the photo alone keeps its card', async () => {
     fetchEdit.mockResolvedValue({ ...finished, avatar_url: null, strength: { missing: ['photo'] } });

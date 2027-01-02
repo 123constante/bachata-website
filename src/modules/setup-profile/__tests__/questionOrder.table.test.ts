@@ -9,11 +9,13 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 
 describe('orderedQuestions + thingsLeft', () => {
   it.each<[string, ProfileField[], MustKey[], ExtraKey[], string[], number, string | null, ExtraKey[]]>([
-    ['everything, handed over backwards', [...PROFILE_FIELDS].reverse(), [...MUSTS].reverse(), [...EXTRAS].reverse(), [], 8, 'What do we call you?', [...EXTRAS]],
-    ['after paying', [...PROFILE_FIELDS], ['nationality', 'start_year', 'partner'], ['styles'], [], 7, 'What do we call you?', ['styles']],
-    ['photo and musts', ['avatar_url'], ['partner', 'nationality'], [], [], 3, 'Show us your face', []],
+    ['everything, handed over backwards', [...PROFILE_FIELDS].reverse(), [...MUSTS].reverse(), [...EXTRAS].reverse(), [], 7, 'What do we call you?', [...EXTRAS]],
+    ['after paying', [...PROFILE_FIELDS], ['start_year', 'partner'], ['styles'], [], 6, 'What do we call you?', ['styles']],
+    ['photo and musts', ['avatar_url'], ['partner', 'nationality'], [], [], 2, 'Show us your face', []],
     ['photo only', ['avatar_url'], [], [], [], 1, 'Show us your face', []],
-    ['musts only', [], ['nationality', 'start_year', 'partner'], ['bio'], ['bio'], 3, 'Where are your roots?', []],
+    ['musts only', [], ['start_year', 'partner'], ['bio'], ['bio'], 2, 'How long have you danced?', []],
+    ['the old server list still names the country: never counted', [], ['nationality', 'start_year', 'partner'], ['bio'], ['bio'], 2, 'How long have you danced?', []],
+    ['only the country, old server list: nothing left', [], ['nationality'], [], [], 0, null, []],
     ['one must', [], ['partner'], [], [], 1, 'Looking for a dance partner?', []],
     ['WhatsApp only', [], ['whatsapp'], [], [], 1, 'What is your WhatsApp?', []],
     ['optional only: nothing counted', [], [], ['bio', 'languages'], ['languages'], 0, null, ['bio']],

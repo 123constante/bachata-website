@@ -36,7 +36,7 @@ import { clearPersonScopedStorage } from '@/lib/personScopedStorage';
 
 const reply = (over: Record<string, unknown> = {}) => ({ data: { profile_id: 'p1', missing: [], finished: true, values: {}, not_saved: [], ...over }, error: null });
 const saves = () => rpc.mock.calls.filter((c) => c[0] === 'my_profile_finish_save_v2').map((c) => c[1].p_payload);
-const MUSTS: MustKey[] = ['nationality', 'start_year', 'partner', 'whatsapp'];
+const MUSTS: MustKey[] = ['start_year', 'partner', 'whatsapp'];
 const EXTRAS: ExtraKey[] = ['languages', 'styles', 'bio', 'instagram', 'surname', 'phone', 'display', 'songs', 'achievements', 'facebook', 'website'];
 
 const mount = (missing: MustKey[] = MUSTS, extras: ExtraKey[] = [], before = 4, url = '/app/welcome?ask=1', client = new QueryClient()) => {
@@ -67,7 +67,7 @@ beforeEach(() => {
   sessionStorage.clear();
   track.mockReset();
   account.created_at = new Date().toISOString();
-  me.value = { data: { id: 'p1', firstName: 'Sam', cityName: 'London', danceRole: 'Follower', avatarUrl: null } };
+  me.value = { data: { id: 'p1', firstName: 'Sam', cityName: 'London', danceRole: 'Follower', avatarUrl: null, nationalityCode: 'GB' } };
   languages.mockReset().mockResolvedValue(['English', 'Zulu']);
   rpc.mockReset().mockResolvedValue(reply());
   countries.mockReset().mockResolvedValue([{ code: 'AF', name: 'Afghanistan' }, { code: 'GB', name: 'United Kingdom' }]);
@@ -97,26 +97,22 @@ describe('a remembered Going tap', () => {
 });
 
 describe('must-answer questions', () => {
-  it('asked in order, common first, each saved on its own, never a Skip', async () => {
+  it('asked in order, each saved on its own, never a Skip', async () => {
     const { onDone } = mount();
-    expect(await screen.findByText('5 of 8')).toBeTruthy();
-    await tap('United Kingdom');
-    const rows = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(rows.indexOf('United Kingdom')).toBeLessThan(rows.indexOf('Afghanistan'));
-    expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
-    await tap('Continue');
-    await tap('I don\u2019t dance yet');
+    expect(await screen.findByText('5 of 7')).toBeTruthy();
+    expect(screen.queryByText(/dance yet|dancing yet/i)).toBeNull();
+    await tap(THIS_YEAR);
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
     await tap(NO);
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     await tap('Continue');
-    expect(await screen.findByText('8 of 8')).toBeTruthy();
+    expect(await screen.findByText('7 of 7')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Skip/ })).toBeNull();
     type('What is your WhatsApp?', ' +44 7700 900123 ');
     await tap('Continue');
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-    expect(saves()).toEqual([{ nationality: 'GB' }, { not_dancing_yet: true }, { looking_for_partner: false }, { whatsapp: '+44 7700 900123', show_whatsapp_publicly: false }]);
+    expect(saves()).toEqual([{ dance_started_year: new Date().getFullYear() }, { looking_for_partner: false }, { whatsapp: '+44 7700 900123', show_whatsapp_publicly: true }]);
   });
 
   it('a year row saves a number, and only what is missing is asked', async () => {
@@ -130,7 +126,7 @@ describe('must-answer questions', () => {
   it('nothing is pre-filled and Continue is off with a reason', async () => {
     mount();
     expect(off()).toBe(true);
-    expect(screen.getByText('Pick a country to continue.')).toBeTruthy();
+    expect(screen.getByText('Pick one to continue.')).toBeTruthy();
   });
 
   it('partner Yes opens "Your ideal partner", nothing there is required; "5+ years" sends an empty "to" year with the "from" year', async () => {
@@ -199,8 +195,8 @@ describe('must-answer questions', () => {
     });
 
     it('phone Back goes to the yes or no, then one question back; a reload keeps the line', async () => {
-      const { onLeave } = mount(['nationality', 'partner']);
-      await tap('United Kingdom');
+      const { onLeave } = mount(['start_year', 'partner']);
+      await tap(THIS_YEAR);
       await tap('Continue');
       await toLine();
       const phoneBack = () => act(async () => { window.history.back(); await new Promise((d) => setTimeout(d, 50)); });
@@ -210,7 +206,7 @@ describe('must-answer questions', () => {
       expect(line()).toBe(LINE);
       await phoneBack();
       await phoneBack();
-      expect(screen.getByText('Where are your roots?')).toBeTruthy();
+      expect(screen.getByText('How long have you danced?')).toBeTruthy();
       expect(onLeave).not.toHaveBeenCalled();
       cleanup();
       mount(['partner']);
@@ -264,7 +260,7 @@ describe('must-answer questions', () => {
 
   it('a list that did not load says so and can be tried again', async () => {
     countries.mockRejectedValueOnce(new Error('chunk'));
-    mount();
+    mount(['nationality']);
     await tap('Try again');
     expect(await screen.findByRole('button', { name: 'United Kingdom' })).toBeTruthy();
   });
@@ -288,16 +284,16 @@ describe('saving', () => {
 
   it('two taps send one save; Back shows the saved pick; an unchanged answer is not sent again', async () => {
     mount();
-    await tap('United Kingdom');
+    await tap(THIS_YEAR);
     const go = screen.getByRole('button', { name: 'Continue' });
     act(() => { go.click(); go.click(); });
-    await screen.findByText('6 of 8');
+    await screen.findByText('6 of 7');
     expect(saves()).toHaveLength(1);
     await tap('Back');
-    await screen.findByText('5 of 8');
-    expect((await screen.findByRole('button', { name: 'United Kingdom' })).getAttribute('aria-pressed')).toBe('true');
+    await screen.findByText('5 of 7');
+    expect((await screen.findByRole('radio', { name: THIS_YEAR })).getAttribute('aria-checked')).toBe('true');
     await tap('Continue');
-    await screen.findByText('6 of 8');
+    await screen.findByText('6 of 7');
     expect(saves()).toHaveLength(1);
   });
 
@@ -342,7 +338,7 @@ describe('saving', () => {
     ['facebook', 'https://evil.com/facebook.com/ana', null],
     ['facebook', 'javascript:alert(1)', null],
   ] as Array<[MoreKey, string, object | null]>)('%s "%s" is safe to open, or refused before it is sent', (key, text, want) => {
-    const run = () => payloadFor(key, { picks: {}, texts: { [key]: text }, partner: {}, showWhatsApp: false });
+    const run = () => payloadFor(key, { picks: {}, texts: { [key]: text }, partner: {} });
     if (want) expect(run()).toEqual(want);
     else expect(run).toThrow(/invalid_/);
   });
@@ -444,7 +440,7 @@ describe('a typed answer', () => {
     expect((screen.getByLabelText('Say a little about you') as HTMLTextAreaElement).value).toBe('');
   });
 
-  it('picks, the partner choices and the WhatsApp switch come back too; sign-out clears them', async () => {
+  it('picks, the partner choices and the typed WhatsApp number come back too; sign-out clears them', async () => {
     mount(['partner'], [], 0);
     await tap(YES);
     await tap('Continue');
@@ -456,10 +452,11 @@ describe('a typed answer', () => {
     expect(screen.getByRole('button', { name: 'Classes' }).getAttribute('aria-pressed')).toBe('true');
     cleanup();
     mount(['whatsapp'], [], 0);
-    fireEvent.click(screen.getByRole('switch'));
+    expect(screen.queryByRole('switch')).toBeNull();
+    type('What is your WhatsApp?', '+44 77');
     cleanup();
     mount(['whatsapp'], [], 0);
-    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+    expect((screen.getByLabelText('What is your WhatsApp?') as HTMLInputElement).value).toBe('+44 77');
     cleanup();
     clearPersonScopedStorage();
     mount(['partner'], [], 0);

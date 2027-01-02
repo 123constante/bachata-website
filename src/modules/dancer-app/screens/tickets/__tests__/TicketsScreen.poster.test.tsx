@@ -123,7 +123,8 @@ describe('flag ON + unfinished profile', () => {
     mount();
     const mini = await screen.findByTestId('tickets-mini');
     expect(screen.getByText(POSTER_COPY.tapToShow)).toBeTruthy();
-    expect(screen.getByText('7 things left')).toBeTruthy();
+    expect(screen.getByText('Your ticket is ready')).toBeTruthy();
+    expect(screen.getByTestId('tickets-profile-box').textContent).toContain('(7 quick questions)');
     expect(mini.compareDocumentPosition(screen.getByTestId('tickets-profile-box')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByTestId('tickets-finish-bar')).toBeNull();
     fireEvent.click(mini);

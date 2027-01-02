@@ -179,7 +179,7 @@ describe('lead (step 3)', () => {
 /** Complete profile parked on the photo step (the photo hand-off flag), so Continue ends the four (nothing else missing). */
 const atPhoto = () => {
   sessionStorage.setItem('da-onboarding-v3-photo', '1');
-  const p = makeProfile({ buyer_roles: ['dancer'], avatar_url: 'https://x.test/a.jpg', looking_for_partner: false, dance_started_year: 2020, favorite_styles: ['Sensual'] });
+  const p = makeProfile({ nationality: 'GB', buyer_roles: ['dancer'], avatar_url: 'https://x.test/a.jpg', looking_for_partner: false, dance_started_year: 2020, favorite_styles: ['Sensual'] });
   return { ...p, strength: { ...p.strength, missing: [] } };
 };
 

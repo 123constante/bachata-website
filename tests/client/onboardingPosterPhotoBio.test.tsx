@@ -86,7 +86,7 @@ const backHome = (r: ReturnType<typeof open>) => waitFor(() => expect(r.location
 /** What follows the photo: the first must-answer question. */
 const mustsOpen = async () => {
   await screen.findByTestId('onboarding-more');
-  expect(screen.getByText('Where are your roots?')).toBeTruthy();
+  expect(screen.getByText('How long have you danced?')).toBeTruthy();
   expect(screen.queryByTestId('onboarding-done')).toBeNull();
 };
 
@@ -95,7 +95,7 @@ describe('photo (step 4)', () => {
     const r = open(profileAt({ avatar_url: null }));
     await screen.findByTestId('onboarding-photo');
     expect(screen.getByRole('heading').textContent).toBe('Show us your face');
-    expect(screen.getByTestId('poster-step').textContent).toBe('4 of 7');
+    expect(screen.getByTestId('poster-step').textContent).toBe('4 of 6');
     expect(screen.getByTestId('face-empty')).toBeTruthy();
     const opened = vi.spyOn(screen.getByTestId('face-input') as HTMLInputElement, 'click');
     expect(screen.getByTestId('face-pick').textContent).toBe('Upload photo');

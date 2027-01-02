@@ -44,7 +44,7 @@ afterEach(cleanup);
 
 describe('the redirect around /finish-profile, gate fields complete', () => {
   it('something left to ask: stays, with the page on screen', async () => {
-    h.read.mockResolvedValue({ more: ['nationality'] });
+    h.read.mockResolvedValue({ more: ['partner'] });
     mount(FINISH);
     expect(await screen.findByTestId('page')).toBeTruthy();
     expect(screen.queryByTestId('profile-loading')).toBeNull();
@@ -83,7 +83,7 @@ describe('the redirect around /finish-profile, gate fields complete', () => {
     ['making a page', '%2Faccount%2Fo', '/account/o'],
     ['claiming one', '%2Forganisers%2Fx%3Fclaim%3D1', '/organisers/x'],
   ])('%s: a required answer left is asked first; only ones to skip left: on to the page', async (_n, to, end) => {
-    h.read.mockReset().mockResolvedValue({ more: ['nationality'], extras: ['bio'] });
+    h.read.mockReset().mockResolvedValue({ more: ['partner'], extras: ['bio'] });
     mount(`/finish-profile?returnTo=${to}`);
     expect(await screen.findByTestId('page')).toBeTruthy();
     expect(at()).toBe('/finish-profile');
