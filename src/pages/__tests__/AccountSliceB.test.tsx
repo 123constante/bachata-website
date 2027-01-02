@@ -335,8 +335,8 @@ describe('L24: legal pages say the date in words', () => {
   ])('formatLongDate(%s) = %s', (v, out) => {
     expect(formatLongDate(v)).toBe(out);
   });
-  // /privacy was re-dated 26 December 2026 when it named Cloudflare as host and disclosed its analytics, and 27 December 2026 when it named Esri ArcGIS and Photon; /terms was re-dated 5 December 2026 (wording only).
-  for (const [at, said] of [['/privacy', '27 December 2026'], ['/terms', '5 December 2026']]) {
+  // /privacy was re-dated 26 December 2026 when it named Cloudflare as host and disclosed its analytics, and 2 January 2027 when it named Esri ArcGIS and Photon; /terms was re-dated 5 December 2026 (wording only).
+  for (const [at, said] of [['/privacy', '2 January 2027'], ['/terms', '5 December 2026']]) {
     it(`${at}: Last updated ${said}`, () => {
       mount(at);
       expect(screen.getByText(`Last updated ${said}`)).toBeTruthy();
