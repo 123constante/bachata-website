@@ -1635,8 +1635,9 @@ html[data-keyboard-open] body { padding-bottom: var(--keyboard-inset, 0px); }
   .ev-panel > [data-testid="top-venue"] { order: 1; }
   /* The pay bar sits first, in the panel instead of along the bottom of the window. */
   html body .ev-panel > [data-sticky-action-bar] { position: static; order: -1; border-radius: 12px; overflow: hidden; }
-  /* No bar along the bottom, so the footer needs no room for it. */
-  html body:has(.ev-panel) .site-footer { padding-bottom: 2.5rem; }
+  /* No bar along the bottom, so the footer needs no room for it. The class is doubled to
+     outrank the bar-presence rules above; FestivalDetail has no panel and keeps them. */
+  html body:has(.ev-panel) .site-footer.site-footer { padding-bottom: 2.5rem; }
 }
 @media (min-width: 1024px) and (max-height: 700px) {
   .ev-panel { position: static; }
