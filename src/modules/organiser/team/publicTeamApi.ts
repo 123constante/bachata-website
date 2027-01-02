@@ -123,6 +123,7 @@ export const HIDE_ERROR_COPY: Record<string, string> = {
   not_allowed: 'Only an owner or manager of this page, or the person themself, can do this.',
   person_not_on_team: 'That person is not on this page\u2019s team.',
   owner_protected: 'Only an owner can hide or show an owner.',
+  person_opted_out: 'This person chose not to show on the public page. Only they can change that.',
 };
 
 export function hideErrorMessage(err: unknown): string {

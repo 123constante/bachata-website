@@ -281,6 +281,7 @@ export const SAVE_COPY = {
   network: 'We could not reach the server. Check your connection and tap Save again. Your changes are kept.',
   generic: 'Your changes were not saved. Tap Save to try again. Your changes are kept.',
   permission: 'Only the owner or a manager of this page can change it. Nothing was saved.',
+  publicEmailOwnerOnly: 'Only the owner can show the email publicly, so nothing was saved. Tap Edit contact details to switch it off. Your changes are kept.',
   signedOut: 'You are signed out. Sign in again, then tap Save. Your changes are kept.',
   nameTaken: 'That name is already used by another organiser, so nothing was saved. Tap Name to pick a different one. Your changes are kept.',
   field: (field: FieldKey) => `${FIELD_LABEL[field]} was not accepted, so nothing was saved. Tap ${isContactField(field) ? 'Edit contact details' : FIELD_LABEL[field]} to change it. Your changes are kept.`,
@@ -322,6 +323,7 @@ export function describeSaveError(err: unknown): Extract<SaveOutcome, { kind: 'r
   const field = refusedField(code, rest.join(':'));
   if (code === 'organiser_name_taken') return { kind: 'refused', field: 'name', message: SAVE_COPY.nameTaken, fieldError: NAME_COPY.taken };
   if (code === 'city_not_found') return { kind: 'refused', field: 'city', message: SAVE_COPY.field('city'), fieldError: CITY_COPY.notFound };
+  if (code === 'show_email_publicly_owner_only') return { kind: 'refused', field: 'show_email_publicly', message: SAVE_COPY.publicEmailOwnerOnly };
   if (field) return { kind: 'refused', field, message: SAVE_COPY.field(field) };
   if (code === 'permission_denied') return { kind: 'refused', field: null, message: SAVE_COPY.permission };
   if (code === 'authentication_required') return { kind: 'refused', field: null, message: SAVE_COPY.signedOut };
