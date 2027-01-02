@@ -17,7 +17,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 
 import Auth from '../Auth';
-import { isTeacherClaimReturnTo, withTeacherRole } from '@/lib/auth-otp-routing';
+import { claimLinkToken, isTeacherClaimReturnTo, withTeacherRole } from '@/lib/auth-otp-routing';
 import { teacherLinkReturnTo } from '@/modules/teacher-claim/teacherAdminClaimApi';
 import { installJsdomPolyfills } from '../../../tests/client/jsdomPolyfills';
 
@@ -48,6 +48,12 @@ describe('isTeacherClaimReturnTo / withTeacherRole', () => {
     for (const v of [null, undefined, '', '/', '/claim/teacher-link/', '/claim/teacher-link/a/b', '/claim/organiser-link/a', '/x/claim/teacher-link/a']) {
       expect(isTeacherClaimReturnTo(v)).toBe(false);
     }
+  });
+  it('one link per person counts too, but is never peeked as a teacher link', () => {
+    expect(isTeacherClaimReturnTo('/claim/person/abc?next=pages')).toBe(true);
+    expect(isTeacherClaimReturnTo('/claim/person/')).toBe(false);
+    expect(claimLinkToken('/claim/person/abc')).toBeNull();
+    expect(claimLinkToken('/claim/teacher-link/abc')).toBe('abc');
   });
   it('adds Teacher in the on-screen order, never twice', () => {
     expect(withTeacherRole(['dancer'])).toEqual(['dancer', 'teacher']);

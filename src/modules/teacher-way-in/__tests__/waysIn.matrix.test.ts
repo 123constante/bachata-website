@@ -27,6 +27,7 @@ const WAYS: WayIn[] = [
   { name: '"Add your styles" on /teachers (J5)', file: 'src/modules/teacher-way-in/TeachQuestionsPage.tsx', way: 'add', back: '/teachers' },
   { name: 'any-person claim link (J6)', file: 'src/modules/teacher-claim/ClaimAnyonePage.tsx', way: 'link', back: '/account/t', next: '/account/t' },
   { name: 'teacher claim link (J6), the same screens', file: 'src/modules/teacher-claim/ClaimAnyonePage.tsx', way: 'link', back: '/account/t', next: '/account/t' },
+  { name: 'one link per person: Back is the link, the end goes on to the organiser pages', file: 'src/modules/teacher-claim/PersonLinkPage.tsx', way: 'link', back: '/claim/person/tok', next: '/claim/person/tok?next=pages' },
   { name: 'reminder email button (J8)', file: 'src/modules/dancer-app/screens/onboarding/FromReminder.tsx', way: 'visit', back: '/app' },
   { name: 'next visit (J4, J7, J8)', file: 'src/modules/teacher-way-in/JourneyGate.tsx', way: 'visit', back: '/' },
   { name: 'the teacher area', file: 'src/modules/teacher-way-in/JourneyFirst.tsx', way: 'visit', back: '/account/t', next: '/account/t' },

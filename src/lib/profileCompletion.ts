@@ -242,6 +242,8 @@ const BANNER_HIDDEN_ON = (pathname: string) =>
   pathname === "/teach" ||
   pathname.startsWith("/teach/") ||
   pathname.startsWith("/teacher-claim/") ||
+  // One link per person: its own screens ask for what is missing, after the claim.
+  pathname.startsWith("/claim/person/") ||
   // The ambassador queue is the job on that page; reviewing needs no dancer profile.
   pathname === "/ambassador" ||
   // The join journey asks for the same four details on its About step; one button for one job.

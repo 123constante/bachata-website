@@ -374,6 +374,19 @@ describe('the end', () => {
     expect(window.location.pathname + window.location.search).toBe(asked);
     expect(kept()).toBeNull();
   });
+  // Found on the one-link walk: the Back that drops the question entries raced the jump to `next`.
+  it('after more than one question it still ends on `next`, not on a question that never loads', async () => {
+    person(CASE); h.details = { teaching_styles: ['Salsa'] };
+    const asked = '/claim/person/abc?next=pages';
+    const href = startJourney({ uid: 'u1', way: 'link', back: '/claim/person/abc', next: asked }, { hasRole: true, missing: [] });
+    window.history.pushState(null, '', href); mount();
+    await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
+    await heading('Private lessons?'); pick('private-no'); tap('Continue');
+    await screen.findByText('another page');
+    await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
+    expect(window.location.pathname + window.location.search).toBe(asked);
+    expect(kept()).toBeNull();
+  });
   it.each([['part 1', 'p1', 'Who and where?'], ['part 2', 'p2', 'Area and price'], ['part 3', 'p3', 'How do students ask?']])('"Skip for now" on %s jumps past all three and sends nothing', async (_n, step, title) => {
     person(CASE); h.details = { teaching_styles: ['Salsa'], years_teaching: 3, offers_private: true, private_lesson_types: ['Couple'], private_lesson_locations: ['Online'] }; draft(true);
     writeTeachDraft({ ...kept(), uid: 'u1', q: NO_ANSWERS, j: { plan: ['private'], far: step as JourneyStep, intent: true, priv: 'yes' } });

@@ -88,6 +88,7 @@ export const SITE_IA = {
   // own -- the address belongs to admin.teachersUnclaimed and two routes may not share one.
   'admin.peopleWaiting': { label: 'People waiting' },
   'claim.teacherLink': { label: 'Claim your profile' },
+  'claim.personLink': { label: 'Claim your pages' },
   // Signed-in, noindex, linked from nowhere yet (A4 links it).
   ambassador:       { label: 'Pending review', path: '/ambassador' },
   'ambassador.review': { label: 'Review', parent: 'ambassador' },

@@ -66,6 +66,7 @@ const FlyerInbox = lazyWithRetry(() => import("@/modules/organiser/flyer-inbox/I
 const InviteRedeem = lazyWithRetry(() => import("@/modules/admin-organisers/InviteRedeemPage"));
 const AdminTeachersUnclaimed = lazyWithRetry(() => import("@/modules/teacher-claim/AdminTeachersUnclaimedPage"));
 const TeacherLinkClaim = lazyWithRetry(() => import("@/modules/teacher-claim/TeacherLinkClaimPage"));
+const PersonLink = lazyWithRetry(() => import("@/modules/teacher-claim/PersonLinkPage"));
 const ClaimLink = lazyWithRetry(() => import("@/modules/organiser/claim-link/ClaimLinkPage"));
 const SelfSignup = lazyWithRetry(() => import("@/modules/organiser/self-signup/SelfSignupPage"));
 // The organiser front door (flags.organiserDoor): its own lazy chunk, loaded only while the switch is on.
@@ -337,6 +338,8 @@ export const AnimatedRoutes = () => {
             <Route path="/invite" element={<PageTransition><InviteRedeem /></PageTransition>} />
             <Route path="/invite/:token" element={<PageTransition><InviteRedeem /></PageTransition>} />
             {/* Front door on: no PageTransition, for the reason given at /add-events below. */}
+            {/* One link per person: their teacher page plus organiser pages. No switch. */}
+            <Route path="/claim/person/:token" element={<PageTransition><PersonLink /></PageTransition>} />
             <Route path="/claim/:token" element={flags.organiserDoor ? <ClaimLink /> : <PageTransition><ClaimLink /></PageTransition>} />
             <Route path="/start-organiser" element={flags.organiserDoor ? <DoorRedirect to="/add-events" /> : <PageTransition><SelfSignup /></PageTransition>} />
             {/* The organiser front door. Off: the address opens the old sign-up page and nothing else changes.

@@ -41,13 +41,13 @@ type Claim = {
   surface: 'claim_anyone' | 'teacher_link_claim';
 };
 // claim-unproven: the same "Check your email" screen for a new claim and for the owner's own used link.
-function CheckEmail({ token, email, onProven }: { token: string; email: string | undefined; onProven: () => void }) {
+export function CheckEmail({ returnTo, email, onProven }: { returnTo: string; email: string | undefined; onProven: () => void }) {
   // First code send failed: the "sign in with the email code first" line stays hidden until a send works.
   const [sendFailed, setSendFailed] = useState(false);
   return (
     <TeachJoinShell bar="Check your email">
       {!sendFailed && <p className="tj-line" data-testid="claim-unproven">Please sign in with the email code first, so we know it is you.</p>}
-      <EmailCodeProof look={PROOF} onSendFailed={setSendFailed} email={email ?? ''} returnTo={teacherLinkReturnTo(token)} onProven={onProven} />
+      <EmailCodeProof look={PROOF} onSendFailed={setSendFailed} email={email ?? ''} returnTo={returnTo} onProven={onProven} />
     </TeachJoinShell>
   );
 }
@@ -136,10 +136,10 @@ export function ClaimScreen({ token, peekLink, redeemLink, surface }: Claim) {
 
   if (failed) return <InviteBroke onAgain={() => setAttempt((n) => n + 1)} />;
   if (!peek || resolving) return <InviteWait />;
-  if (usedByMe) return mine === 'error' ? <InviteBroke onAgain={mineAgain} /> : mine === 'unproven' ? <CheckEmail token={token} email={user?.email} onProven={mineAgain} /> : mine === 'refused' ? <AlreadyClaimed /> : mine === 'many' ? <TooManyTries /> : <InviteWait />;
+  if (usedByMe) return mine === 'error' ? <InviteBroke onAgain={mineAgain} /> : mine === 'unproven' ? <CheckEmail returnTo={teacherLinkReturnTo(token)} email={user?.email} onProven={mineAgain} /> : mine === 'refused' ? <AlreadyClaimed /> : mine === 'many' ? <TooManyTries /> : <InviteWait />;
   if (link === 'sign_in') return <LinkUsed signIn={authHref('signin')} />;
   if (peek.status !== 'open') return ended(null);
-  if (outcome === 'email_unproven') return <CheckEmail token={token} email={user?.email} onProven={() => { setOutcome(null); void redeem(); }} />;
+  if (outcome === 'email_unproven') return <CheckEmail returnTo={teacherLinkReturnTo(token)} email={user?.email} onProven={() => { setOutcome(null); void redeem(); }} />;
   if (outcome) return ended(outcome);
   if (door.asking) return (
     // The roles /auth?mode=signup stores for a new account from this link: Dancer plus the profile's own.

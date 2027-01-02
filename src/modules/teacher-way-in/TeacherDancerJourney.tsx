@@ -79,7 +79,7 @@ const countOf = (step: JourneyStep, j: JourneyAnswers, plan: readonly JourneySte
 export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: string; start: TeachDraft; missing: readonly string[] | null }) {
   const [start] = useState<TeachDraft>(() => (kept.j ? { ...kept, j: inNewOrder(kept.j) } : kept));
   const navigate = useNavigate();
-  const { search, state } = useLocation();
+  const { search, state, key } = useLocation();
   const entry = state as Entry;
   const qc = useQueryClient();
 
@@ -141,7 +141,11 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   useEffect(() => { if (!finished && !draft.listed && !draft.hasRole && !j.role) markPending(uid); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // After a claim link the end is the teacher area, not the finished page. A switched-off role still says so here.
   const onward = q.done && !q.done.off && draft.next ? draft.next : null;
-  useEffect(() => { if (onward) { clearTeachDraft(); void qc.invalidateQueries(); navigate(onward, { replace: true }); } }, [onward]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The end first goes Back over the question entries, and that lands late: jump before it and the Back undoes the jump.
+  useEffect(() => {
+    if (!onward || historyIdx() > (q.from ?? historyIdx())) return;
+    clearTeachDraft(); void qc.invalidateQueries(); navigate(onward, { replace: true });
+  }, [onward, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The phone's Back is not blocked while a save runs: an answer that lands late never moves the person again.
   const onStep = useRef<JourneyStep | null>(null);
