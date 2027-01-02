@@ -15,7 +15,7 @@ export default defineConfig({
   publicDir: false,
   plugins: [react()],
   resolve: { alias: [{ find: /^@\/hooks\/useAuth$/, replacement: path.join(here, 'mockAuth.tsx') }, { find: '@', replacement: path.join(root, 'src') }] },
-  css: { postcss: { plugins: [tailwind(path.join(here, 'tailwind.config.mjs')), autoprefixer()] } },
+  css: { postcss: { plugins: [tailwind(path.join(here, 'tailwind.config.ts')), autoprefixer()] } },
   define: {
     ...Object.fromEntries(on.map((k) => [`import.meta.env.VITE_ENABLE_${k}`, '"true"'])),
     'import.meta.env.VITE_SUPABASE_URL': '"https://mockup.invalid"',
