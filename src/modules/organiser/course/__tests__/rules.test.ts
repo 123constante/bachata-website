@@ -264,8 +264,9 @@ describe('around the page', () => {
 });
 
 describe('typed price (P1011)', () => {
-  it.each([['\u00a360', '60'], [' \u00a3 7.50', '7.50'], ['1,000', '1000'], ['7,50', '7,50'], ['0,500', '0,500']])('%s', (typed, kept) => {
-    expect(step(at(), 'set:amt', typed).d.a.amt).toBe(kept);
-    expect(step(at(), 'set:amt1', typed).d.a.amt1).toBe(kept);
+  // The box reads on leaving (readCoursePrice, coursePriceBoxes.test.tsx); while typing the text stays as typed.
+  it.each(['\u00a360', ' \u00a3 7.50', '1,000', '7,50'])('%s', (typed) => {
+    expect(step(at(), 'set:amt', typed).d.a.amt).toBe(typed);
+    expect(step(at(), 'set:amt1', typed).d.a.amt1).toBe(typed);
   });
 });

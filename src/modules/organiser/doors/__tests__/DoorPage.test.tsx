@@ -111,6 +111,30 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+describe('from the kind list of /add-course', () => {
+  const fromList = () => render(
+    <QueryClientProvider client={(client = new QueryClient({ defaultOptions: { queries: { retryDelay: 1 } } }))}>
+      <MemoryRouter initialEntries={['/add-course', { pathname: '/add-events', state: { fromKinds: true } }]} initialIndex={1}><Routes><Route path="/add-events" element={<DoorPage />} /><Route path="*" element={<Landed />} /></Routes></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const landed = async () => expect((await screen.findByTestId('landed')).textContent).toBe('/add-course');
+  it('signed out: the email at once, Back is the list, and a later direct visit has the welcome page', async () => {
+    h.user = null; fromList();
+    await title(/your email/);
+    type('Your email', 'ana@example.com'); tap('Back'); await landed();
+    cleanup(); open(); await title('Put your dance events on Bachata Calendar');
+    expect(stored()?.a.email).toBe('ana@example.com');
+  });
+  it('signed out with a set-up half done: nothing of it is reset', async () => {
+    h.user = null; seed('venue', {}, { uid: null }); fromList();
+    await title(/your email/); tap('Back'); await landed();
+    expect(stored()).toMatchObject({ step: 'email', resume: 'venue', a: { name: FULL.name } });
+  });
+  it('signed in: the page name as today, and Back is the list', async () => {
+    fromList(); await title('Name your page'); tap('Back'); await landed();
+  });
+});
+
 describe('who sees what', () => {
   it('signed out: door, email, ONE code across a reload, name step, consent once', async () => {
     h.user = null; open();

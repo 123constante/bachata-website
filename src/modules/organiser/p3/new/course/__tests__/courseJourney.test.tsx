@@ -20,7 +20,7 @@ const { keepCourse, keptCourses, newCourse } = await import('../useCourseSave');
 
 const ORG = { id: 'org-1', name: 'Example Bachata', role: 'owner', city_id: 'c1', lifecycle_status: 'live', series: [] } as unknown as HomeOrganiser;
 const full: CourseMake = {
-  ...blankCourse(), name: 'Example course', venue: { id: 'v1', name: 'Example Hall', place: null, cityName: 'London' }, cover: 'https://example.com/a.jpg',
+  ...blankCourse(), rule: 'sign_up_first', name: 'Example course', venue: { id: 'v1', name: 'Example Hall', place: null, cityName: 'London' }, cover: 'https://example.com/a.jpg',
   pattern: 'week', first: '2027-03-16', count: 4, skipped: ['2027-03-30'], start: '19:30', end: '20:30', price: '80', pay: ['cash'], link: 'https://example.com/book',
 };
 
