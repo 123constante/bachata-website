@@ -44,7 +44,7 @@ function Stub({ t, i, of, count, pile }: StubProps) {
         <div>
           {pile ? (
             <>
-              <span className="count">{count} tickets</span>
+              <span className="stub-count">{count} tickets</span>
               <div className="for" style={{ marginTop: 4 }}>This one is yours</div>
             </>
           ) : (

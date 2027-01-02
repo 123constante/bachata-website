@@ -68,7 +68,7 @@ vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { c
 import AuthCallback from '../AuthCallback';
 import { eventExit } from '@/lib/authRouting';
 import { clearPersonScopedStorage } from '@/lib/personScopedStorage';
-import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
+import { readSkipped, rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 
 const QUESTIONS = ['first_name', 'dance_role', 'avatar_url'];
 let n = 0;
@@ -354,16 +354,33 @@ describe('resume at sign-in: door x account state x destination', () => {
       cleanup();
     }
   });
-  it('"Skip" on each, signed out, signed in again on this device: no optional question returns; a must still does', async () => {
+  // Owner 2027-01-02 (brief signup-basics-lock, point 6): was "no optional question returns"; now every new sign-in asks all that is left.
+  it('"Skip" or "Not now" on each, signed in again on this device: all that is left is asked again, but not the country', async () => {
     OPTIONAL();
-    rememberSkipped(user.id, 'bio', 'surname');
+    rememberSkipped(user.id, 'bio', 'surname', 'nationality');
     clearPersonScopedStorage();
     mount(cb('/event/e1'));
-    expect(await landed()).toBe('/event/e1');
+    expect(await landed()).toBe(more('/event/e1'));
+    expect(readSkipped(user.id)).toEqual(['nationality']);
+    // Skipped again, then the same sign-in's callback opened again: not asked, and what was skipped stays skipped.
+    rememberSkipped(user.id, 'bio', 'surname');
     cleanup();
-    h.more = { missing: ['partner'], values: { ...ALL, bio: '', surname: '' } };
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+    expect(readSkipped(user.id)).toEqual(['nationality', 'bio', 'surname']);
+  });
+  it('only the country left: not asked', async () => {
+    h.completion = 'complete'; h.missing = [];
+    h.more = { missing: ['nationality'], values: ALL };
+    mount(cb('/event/e1'));
+    expect(await landed()).toBe('/event/e1');
+  });
+  it('a sign-in with no time on it is still asked the next time', async () => {
+    MUSTS();
+    user.last_sign_in_at = '';
     mount(cb('/event/e1'));
     expect(await landed()).toBe(more('/event/e1'));
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('resume_asked'))).toEqual([]);
   });
   it('the bring-back switched off: still asked; the sign-up poster off: nothing is read', async () => {
     h.resume = false;

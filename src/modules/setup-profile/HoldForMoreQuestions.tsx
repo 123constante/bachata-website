@@ -1,7 +1,7 @@
 import { useContext, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ProfileGateContext, useAuth } from '@/hooks/useAuth';
-import { useMoreQuestions } from './useMoreQuestions';
+import { useMoreQuestions, useMustFinish } from './useMoreQuestions';
 
 /**
  * Around /finish-profile's redirect. The redirect leaves as soon as the gate's four are there; while must-answer
@@ -14,6 +14,9 @@ export function HoldForMoreQuestions({ children }: { children: ReactNode }) {
   const [params] = useSearchParams();
   const complete = gate !== null && gate !== 'loading' && gate.status === 'complete';
   const more = useMoreQuestions(user?.id, complete, params.get('returnTo'));
-  const hold = complete && (more.loading || more.missing.length + more.extras.length > 0);
+  // A failed question read must not send a locked new account away: held, and FinishProfile offers "Try again".
+  const must = useMustFinish(complete);
+  const lockedOut = more.failed && (must.waiting || must.left);
+  const hold = complete && (more.loading || lockedOut || more.missing.length + more.extras.length > 0);
   return <ProfileGateContext.Provider value={hold ? 'loading' : gate}>{children}</ProfileGateContext.Provider>;
 }

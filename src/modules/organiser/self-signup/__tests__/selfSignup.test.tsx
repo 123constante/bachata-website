@@ -17,6 +17,8 @@ const auth = vi.hoisted(() => ({ value: { user: { id: 'u1', email: 'a@b.co' } as
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => auth.value }));
 const completion = vi.hoisted(() => ({ status: 'complete' as string, missing: [] as string[] }));
 const refetchMock = vi.hoisted(() => vi.fn());
+// An existing account: the server does not ask it to finish first (must_finish has its own tests).
+vi.mock('@/modules/setup-profile/useMoreQuestions', async (original) => ({ ...(await original<object>()), useMustFinish: () => ({ mustFinish: false, left: false, waiting: false }) }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ status: completion.status, missing: completion.missing, profileId: 'p1', refetch: refetchMock }),
 }));

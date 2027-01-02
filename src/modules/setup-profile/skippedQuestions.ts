@@ -12,6 +12,15 @@ export function readSkipped(userId: string | null | undefined): string[] {
   }
 }
 
+/** A new sign-in asks again: every "Skip" and "Not now" kept here is dropped, but for the ones in `keep`. */
+export function forgetSkipped(userId: string, keep: readonly string[]): void {
+  try {
+    localStorage.setItem(keyFor(userId), JSON.stringify(readSkipped(userId).filter((q) => keep.includes(q))));
+  } catch {
+    /* storage blocked: nothing was kept */
+  }
+}
+
 export function rememberSkipped(userId: string | null | undefined, ...questions: string[]): void {
   if (!userId) return;
   try {

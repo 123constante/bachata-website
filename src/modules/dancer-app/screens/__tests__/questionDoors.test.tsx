@@ -91,6 +91,15 @@ const DOORS: ReadonlyArray<[string, string, () => Promise<void>]> = [
     fireEvent.click(screen.getByText(/^Finish( profile)?$/));
   }],
 ];
+/** The tickets tab shows a ticket, so its box says it is ready; My tickets keeps "n things left" and the next question. */
+const box = async (door: string, n: number, next?: string) => {
+  const quick = `${n} quick question${n === 1 ? '' : 's'}`;
+  const things = `${n} thing${n === 1 ? '' : 's'} left`;
+  await waitFor(() => expect(screen.getByTestId('tickets-profile-box').textContent).toContain(door === 'tickets' ? quick : things));
+  const text = screen.getByTestId('tickets-profile-box').textContent!;
+  if (door === 'tickets') expect(text).toContain('Your ticket is ready');
+  else if (next) expect(text).toContain(next);
+};
 const nameAndLead = async () => {
   expect(await screen.findByText('What do we call you?')).toBeTruthy();
   fireEvent.change(await screen.findByLabelText(/first name/i), { target: { value: 'Ana' } });
@@ -112,10 +121,7 @@ const musts = async (first: string) => {
 describe.each(DOORS)('%s', (door, path, open) => {
   it('basics missing: basics, musts, then the ones to skip, and back', async () => {
     const r = start(path, 'basics');
-    if (door !== 'Home') {
-      expect(await screen.findByText('4 things left')).toBeTruthy();
-      expect(screen.getByText('What do we call you?')).toBeTruthy();
-    }
+    if (door !== 'Home') await box(door, 4, 'What do we call you?');
     await open();
     await nameAndLead();
     await musts('3 of 4');
@@ -130,10 +136,7 @@ describe.each(DOORS)('%s', (door, path, open) => {
 
   it('musts only: asked at once; Back returns with nothing lost', async () => {
     const r = start(path, 'musts');
-    if (door !== 'Home') {
-      expect(await screen.findByText('2 things left')).toBeTruthy();
-      expect(screen.getByText('How long have you danced?')).toBeTruthy();
-    }
+    if (door !== 'Home') await box(door, 2, 'How long have you danced?');
     await open();
     await screen.findByText('1 of 2');
     await tap('Less than a year');
@@ -144,7 +147,7 @@ describe.each(DOORS)('%s', (door, path, open) => {
     await tap('Back');
     await at(r, path);
     // The saved one stays saved: only the other is left.
-    if (door !== 'Home') expect(await screen.findByText('1 thing left')).toBeTruthy();
+    if (door !== 'Home') await box(door, 1);
   });
 
   it('optional only: no box; Home still opens them', async () => {

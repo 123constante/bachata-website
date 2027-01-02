@@ -77,7 +77,7 @@ describe('the join records the role choice without asking', () => {
   it('a failed profile save is tried again once the four are answered', async () => {
     localStorage.setItem(KEY, JSON.stringify(['dj']));
     sessionStorage.setItem('da-onboarding-v3-photo', '1');
-    const profile = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
+    const profile = makeProfile({ nationality: 'GB', first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
     const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...profile, strength: { ...profile.strength, missing: [] } } } });
     const real = r.backend.setMyBuyerRoles;
     const down = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
@@ -96,7 +96,7 @@ describe('the join records the role choice without asking', () => {
   it('a role read that failed at the start never drops the stored role at the end', async () => {
     stored.fail = true;
     sessionStorage.setItem('da-onboarding-v3-photo', '1');
-    const p = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
+    const p = makeProfile({ nationality: 'GB', first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: [] });
     const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
     await screen.findByTestId('onboarding-photo');
     await savedRoles(r, ['dancer']);
@@ -110,7 +110,7 @@ describe('the join records the role choice without asking', () => {
 
   it('a save that worked is not sent again at the end, nor the same roles on the next visit', async () => {
     stored.roles = ['dancer'];
-    const p = makeProfile({ first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] });
+    const p = makeProfile({ nationality: 'GB', first_name: 'Ana', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] });
     sessionStorage.setItem('da-onboarding-v3-photo', '1');
     const r = renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
     await screen.findByTestId('onboarding-photo');

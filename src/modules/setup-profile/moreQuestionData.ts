@@ -10,14 +10,13 @@ import { MUST_TITLE } from './questionOrder';
 
 const COMMON_COUNTRIES = ['GB', 'ES', 'IT', 'FR', 'PL', 'PT', 'BR', 'CO'];
 const COMMON_LANGUAGES = ['English', 'Spanish', 'Portuguese', 'French', 'Italian', 'Polish'];
-export const NOT_DANCING = 'none';
 
 type Words = Pick<MoreQuestionsProps, 'title' | 'lead' | 'reason' | 'kind' | 'search' | 'input'>;
 export const WORDS: Record<MoreKey, Words> = {
   nationality: { kind: 'list', title: MUST_TITLE.nationality, lead: 'Pick one country. Type to search.', reason: 'Pick a country to continue.', search: 'Search countries' },
-  start_year: { kind: 'list', title: MUST_TITLE.start_year, lead: 'A rough answer is fine.', reason: 'Pick one to continue.' },
+  start_year: { kind: 'list', title: MUST_TITLE.start_year, lead: 'Pick one.', reason: 'Pick one to continue.' },
   partner: { kind: 'list', title: MUST_TITLE.partner, lead: 'Only shown on your profile if you say yes.', reason: 'Answer to continue.' },
-  whatsapp: { kind: 'text', title: MUST_TITLE.whatsapp, lead: 'So students and partners can reach you.', reason: 'Enter your number to continue.', input: { type: 'tel', placeholder: '+44 7700 900123', autoComplete: 'tel' } },
+  whatsapp: { kind: 'text', title: MUST_TITLE.whatsapp, lead: 'This number shows on your page, so people can call or WhatsApp you.', reason: 'Enter your number to continue.', input: { type: 'tel', placeholder: '+44 7700 900123', autoComplete: 'tel' } },
   languages: { kind: 'list', title: 'Which languages do you speak?', lead: 'Pick every one that applies.', reason: '', search: 'Search languages' },
   styles: { kind: 'chips', title: 'Which styles do you dance?', lead: 'Pick as many as you like.', reason: '' },
   bio: { kind: 'long', title: 'Say a little about you', lead: 'Others see this on your profile.', reason: '', input: { placeholder: 'One or two lines' } },
@@ -43,10 +42,7 @@ const same = (names: readonly string[]): Choice[] => names.map((n) => ({ id: n, 
 const commonFirst = (all: readonly Choice[], common: readonly string[]): Choice[] =>
   [...common.flatMap((id) => all.filter((o) => o.id === id)), ...all.filter((o) => !common.includes(o.id))];
 
-export const YEAR_OPTIONS: readonly Choice[] = [
-  ...YEAR_BANDS.map((b) => ({ id: b.id, name: b.label })),
-  { id: NOT_DANCING, name: 'I don\u2019t dance yet' },
-];
+export const YEAR_OPTIONS: readonly Choice[] = YEAR_BANDS.map((b) => ({ id: b.id, name: b.label }));
 
 /** The lists that are there at once. Nationality and languages are loaded (loadOptions). */
 export const FIXED_OPTIONS: Partial<Record<MoreKey, readonly Choice[]>> = {
@@ -62,13 +58,15 @@ export async function loadOptions(key: MoreKey): Promise<readonly Choice[]> {
 }
 
 export const yearPayload = (id: string): Record<string, unknown> =>
-  id === NOT_DANCING ? { not_dancing_yet: true } : { dance_started_year: /^\d{4}$/.test(id) ? Number(id) : yearForBand(id) };
+  ({ dance_started_year: /^\d{4}$/.test(id) ? Number(id) : yearForBand(id) });
+/** A kept answer from before "I don't dance yet" was taken away ('none') is no answer any more. */
+export const keptPicks = (key: MoreKey, picks: readonly string[]): readonly string[] =>
+  (key === 'start_year' ? picks.filter((id) => yearPayload(id).dance_started_year !== null) : picks);
 
 export type Typed = {
   picks: Partial<Record<MoreKey, readonly string[]>>;
   texts: Partial<Record<MoreKey, string>>;
   partner: Record<string, readonly string[]>;
-  showWhatsApp: boolean;
 };
 
 /** A Facebook name or link as a link on facebook.com, never on another site. Null = not one. */
@@ -95,7 +93,7 @@ export function payloadFor(key: MoreKey, a: Typed): Record<string, unknown> {
         ...(a.partner.details?.[0] ? { partner_details: a.partner.details[0] } : {}),
       };
     }
-    case 'whatsapp': return { whatsapp: text, show_whatsapp_publicly: a.showWhatsApp };
+    case 'whatsapp': return { whatsapp: text, show_whatsapp_publicly: true };
     case 'languages': return { languages: picks };
     case 'styles': return { dance_styles: picks };
     case 'songs': return { favorite_songs: picks };

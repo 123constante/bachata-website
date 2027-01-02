@@ -41,7 +41,7 @@ afterEach(() => {
 describe('the questions after the four do not download', () => {
   it('says so, never ends the sign-up; Back is the photo; Try again asks them', async () => {
     sessionStorage.setItem('da-onboarding-v3-photo', '1');
-    const profile = makeProfile({ first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] });
+    const profile = makeProfile({ nationality: 'GB', first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] });
     const r = renderInShell({ path: '/app/welcome', auth: { id: 'u-chunk' }, backend: { shape: 'emptyStub', profile } });
     await screen.findByTestId('onboarding-photo');
     fireEvent.click(screen.getByTestId('onboarding-continue'));

@@ -39,7 +39,7 @@ describe('poster frame (flags.dancerSignupPoster ON)', () => {
   it('a new account starts on step 1: counter line, no Back, no "You\u2019re in" moment', async () => {
     open();
     await step('name');
-    expect(counter()).toBe('1 of 7');
+    expect(counter()).toBe('1 of 6');
     expect(screen.queryByTestId('onboarding-back')).toBeNull();
     expect(screen.queryByTestId('onboarding-progress')).toBeNull();
   });
@@ -50,7 +50,7 @@ describe('poster frame (flags.dancerSignupPoster ON)', () => {
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ana' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await step('city');
-    expect(counter()).toBe('2 of 7');
+    expect(counter()).toBe('2 of 6');
     expect(screen.getByTestId('onboarding-back')).toBeTruthy();
     expect(backend.calls.filter((c) => c.fn === 'saveMyDancerProfile')).toHaveLength(1);
   });
@@ -58,7 +58,7 @@ describe('poster frame (flags.dancerSignupPoster ON)', () => {
   it('resume opens the first unanswered step; Back shows the saved answer', async () => {
     open({ buyer_roles: ['dancer'], first_name: 'Ana' });
     await step('city');
-    expect(counter()).toBe('2 of 7');
+    expect(counter()).toBe('2 of 6');
     fireEvent.click(screen.getByTestId('onboarding-back'));
     await step('name');
     expect((screen.getByLabelText('First name') as HTMLInputElement).value).toBe('Ana');
@@ -78,7 +78,7 @@ describe('poster frame (flags.dancerSignupPoster ON)', () => {
   it('a finished profile skips ahead to the photo, never back to the questions already answered', async () => {
     open({ buyer_roles: ['dancer'], first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower' });
     await step('photo');
-    expect(counter()).toBe('4 of 7');
+    expect(counter()).toBe('4 of 6');
   });
 });
 

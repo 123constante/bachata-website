@@ -49,7 +49,7 @@ afterEach(() => {
 
 const MISSING = { name: ['first_name', 'city', 'role'], city: ['city', 'role'], lead: ['role'], later: [] } as const;
 const at = (stage: keyof typeof MISSING, over: Partial<MyDancerEdit> = {}): MyDancerEdit => {
-  const p = makeProfile({ buyer_roles: ['dancer'], favorite_styles: [], dance_started_year: null, looking_for_partner: null, ...over });
+  const p = makeProfile({ nationality: 'GB', buyer_roles: ['dancer'], favorite_styles: [], dance_started_year: null, looking_for_partner: null, ...over });
   return { ...p, strength: { ...p.strength, missing: [...MISSING[stage]] as MyDancerEdit['strength']['missing'] } };
 };
 const open = (profile: MyDancerEdit, path = '/app/welcome') => renderInShell({ path, backend: { shape: 'emptyStub', profile } });
@@ -277,7 +277,7 @@ describe('roles (no question)', () => {
 
 describe('bio (from Home)', () => {
   const done = (over: Partial<MyDancerEdit> = {}) => {
-    const p = makeProfile({ buyer_roles: ['dancer'], favorite_styles: ['Zouk'], dance_started_year: NOW - 3, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: 'Saved bio', instagram: null, website_url: null, ...over });
+    const p = makeProfile({ nationality: 'GB', buyer_roles: ['dancer'], favorite_styles: ['Zouk'], dance_started_year: NOW - 3, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: 'Saved bio', instagram: null, website_url: null, ...over });
     return { ...p, strength: { ...p.strength, missing: [] } };
   };
   it('Skip keeps the typed text and link; Home\u2019s ?step=bio opens with them', async () => {
@@ -331,7 +331,7 @@ describe('bio (from Home)', () => {
 describe('"Welcome back" (spec Back-again) shows only after a reload mid-flow', () => {
   const MARK = `poster_in_flow_v1:${FAKE_USER_ID}`;
   const finished = () => {
-    const p = makeProfile({ buyer_roles: ['dancer'], favorite_styles: ['Zouk'], dance_started_year: NOW - 3, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: 'Saved bio' });
+    const p = makeProfile({ nationality: 'GB', buyer_roles: ['dancer'], favorite_styles: ['Zouk'], dance_started_year: NOW - 3, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: 'Saved bio' });
     return { ...p, strength: { ...p.strength, missing: [] } };
   };
   it('a mid-flow reload names the question; "Carry on where I was" opens it', async () => {

@@ -322,6 +322,20 @@ describe.each(CELLS)('$shape.name x $role.name', ({ shape, role }) => {
 describe('the gate: entries and edges', () => {
   const stub = ROW_SHAPES[1].row!;
 
+  it('a new account with a must left (must_finish): the real question opens; Back on it leaves for the site\'s home, no loop', async () => {
+    const backend = makeBackend({ row: { ...FULL }, organisers: 1, requests: [] });
+    const { rpc } = backend.client;
+    backend.client.rpc = ((name: string, args?: Record<string, unknown>) => (name === 'my_profile_missing_v2'
+      ? Promise.resolve({ data: { profile_id: 'persona-1', missing: ['partner'], values: {}, not_saved: [], must_finish: true }, error: null })
+      : rpc(name, args))) as typeof rpc;
+    mount(backend, '/account');
+    expect(await screen.findByText(/Looking for a dance partner/i)).toBeTruthy();
+    expect(location()).toBe(finishProfileHref('/account'));
+    fireEvent.click(screen.getByRole('button', { name: /back/i }));
+    await waitFor(() => expect(location()).toBe('/'), { timeout: 3000 });
+    expect(visited.filter((v) => v.startsWith('/finish-profile'))).toHaveLength(1);
+  });
+
   it('an organiser-intent sign-up lands on /account/o, which now redirects straight to /account/p3', async () => {
     // AuthCallback navigates to landingPathAfterAuth(); sign-in landing is D3's job, so the string stays.
     const landing = landingPathAfterAuth({ organiserSelfServe: true, role: 'organiser', isSignup: true });

@@ -145,7 +145,7 @@ const carryOn = async () => {
   return within(done).getAllByRole('button')[0];
 };
 const toDone = async (buyer: MyDancerEdit['buyer_roles'], path = '/app/welcome') => {
-  const p = makeProfile({ buyer_roles: buyer, favorite_styles: ['Zouk'], dance_started_year: 2020, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: null, instagram: null, website_url: null });
+  const p = makeProfile({ nationality: 'GB', buyer_roles: buyer, favorite_styles: ['Zouk'], dance_started_year: 2020, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: null, instagram: null, website_url: null });
   sessionStorage.setItem('da-onboarding-v3-photo', '1');
   const r = renderInShell({ path, backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
   await screen.findByTestId('onboarding-photo');
@@ -218,7 +218,7 @@ describe('the end: Teacher/DJ landing', () => {
 
 /** Finished apart from the bio, no photo hand-off flag: today this leaves /app/welcome at once. */
 const bioOnlyLeft = (buyer: MyDancerEdit['buyer_roles']) => {
-  const p = makeProfile({ buyer_roles: buyer, favorite_styles: ['Zouk'], dance_started_year: 2020, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: null, instagram: null, website_url: null });
+  const p = makeProfile({ nationality: 'GB', buyer_roles: buyer, favorite_styles: ['Zouk'], dance_started_year: 2020, looking_for_partner: false, avatar_url: 'https://x.test/a.jpg', bio: null, instagram: null, website_url: null });
   return renderInShell({ path: '/app/welcome', backend: { shape: 'emptyStub', profile: { ...p, strength: { ...p.strength, missing: [] } } } });
 };
 const FLOW = posterInFlowMarkKey(FAKE_USER_ID);

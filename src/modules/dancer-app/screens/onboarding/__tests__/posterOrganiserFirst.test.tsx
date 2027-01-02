@@ -32,7 +32,7 @@ afterEach(async () => {
   window.localStorage.clear();
 });
 
-const DONE = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', favorite_styles: ['Sensual'], dance_started_year: 2020, looking_for_partner: false, bio: 'Hi' } as Partial<MyDancerEdit>;
+const DONE = { nationality: 'GB', first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', favorite_styles: ['Sensual'], dance_started_year: 2020, looking_for_partner: false, bio: 'Hi' } as Partial<MyDancerEdit>;
 const ORGANISER_SETUP = 'Next: set up your organiser page';
 
 /** Back on the finished screen (in-flow mark set, nothing left to ask): its button says where it goes. */

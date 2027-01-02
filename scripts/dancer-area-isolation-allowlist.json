@@ -15,7 +15,8 @@
     "prototype/teacher-dancer-profile/",
     "prototype/signup-after-nine/",
     "prototype/short-join/",
-    "prototype/teacher-home/"
+    "prototype/teacher-home/",
+    "prototype/signup-basics/"
   ],
   "seams": [
     "src/components/account/profiles/__tests__/switchSheetV2.test.tsx",
@@ -42,6 +43,7 @@
     "src/modules/teacher-way-in/UndoClaimPage.tsx",
     "src/modules/teacher-way-in/HomeJoinPopup.tsx",
     "src/modules/teacher-way-in/views/Journey.tsx",
+    "src/modules/teacher-way-in/views/JoinQuestions.tsx",
     "src/components/profile/FaceUploader.tsx",
     "src/modules/organiser/home/onboarding/dancer4/dancer4Model.ts",
     "src/modules/tickets/ticketCheckoutApi.ts",

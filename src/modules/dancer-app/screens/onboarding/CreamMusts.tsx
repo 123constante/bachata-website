@@ -3,10 +3,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { trackAuthStep } from '@/lib/trackAuthStep';
 import { sendGoingIntentNow } from '@/modules/going/goingIntent';
+import { keepGoingTap } from '@/modules/setup-profile/YoureIn';
 import { useCountryMark } from '@/modules/setup-profile/countryMark';
 import { clearMoreDraft, readMoreDraft, writeMoreDraft } from '@/modules/setup-profile/moreQuestionDraft';
-import { COUNT_NAME, WORDS, loadOptions, payloadFor, type Typed } from '@/modules/setup-profile/moreQuestionData';
+import { COUNT_NAME, WORDS, keptPicks, loadOptions, payloadFor, type Typed } from '@/modules/setup-profile/moreQuestionData';
 import { finishSaveError, saveProfileFinish, type MustKey } from '@/modules/setup-profile/profileFinishApi';
+import { COUNTRY, COUNTRY_COUNT } from '@/modules/setup-profile/questionOrder';
+import { readSkipped, rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { useMoreQuestions } from '@/modules/setup-profile/useMoreQuestions';
 import type { MyDancerEdit } from '../../api/types';
 import { myDancerEditKey } from '../../api/useMyDancerEdit';
@@ -18,21 +21,20 @@ import { PosterLoading } from './PosterFrame';
 import { usePhoneBack } from './usePhoneBack';
 
 /*
- * The must-answer questions after the photo (country, year, partner, WhatsApp) in the cream look. The reads, the saves,
+ * The must-answer questions after the photo (year, partner, WhatsApp) and then, in a sign-up, the country, in the cream look. The reads, the saves,
  * the kept answers and the words for a refusal are the setup-profile module's own; only the screens are new. What can
  * be skipped is still asked by BeforeLeaving, which comes next and reads the list again.
  */
 
 const READ_CAP_MS = 6000;
-const NOTHING: Typed = { picks: {}, texts: {}, partner: {}, showWhatsApp: false };
+const NOTHING: Typed = { picks: {}, texts: {}, partner: {} };
 const restore = (userId: string | undefined, keys: readonly MustKey[]): Typed => {
   const t: Typed = { ...NOTHING, picks: {}, texts: {} };
   for (const k of keys) {
     const d = readMoreDraft(userId, k);
-    if (d?.picks) t.picks[k] = d.picks;
+    if (d?.picks) t.picks[k] = keptPicks(k, d.picks);
     if (d?.text) t.texts[k] = d.text;
     if (k === 'partner' && d?.partner) t.partner = d.partner;
-    if (k === 'whatsapp' && d?.showWhatsApp) t.showWhatsApp = true;
   }
   return t;
 };
@@ -55,9 +57,13 @@ export type CreamMustsProps = {
   onLeave: () => void;
   /** The list did not load or was slow. */
   onFailed: () => void;
+  /** A member may leave any question for later. A new sign-up and a buyer have none. */
+  onNotNow?: () => void;
+  /** A sign-up: the country is asked last, and can be skipped. */
+  country?: boolean;
 };
 
-export const CreamMusts = ({ onDone, onFailed, target, everyExtra, profile, ...rest }: CreamMustsProps) => {
+export const CreamMusts = ({ onDone, onFailed, target, everyExtra, profile, country = false, ...rest }: CreamMustsProps) => {
   const { user } = useAuth();
   const more = useMoreQuestions(user?.id, true, target, !everyExtra);
   // A saved photo whose file no longer loads: the badge shows the first letter, never a broken picture (P988).
@@ -66,7 +72,11 @@ export const CreamMusts = ({ onDone, onFailed, target, everyExtra, profile, ...r
   const [asked, setAsked] = useState<{ missing: readonly MustKey[]; extras: boolean } | null>(null);
   const ready = !more.loading && !more.failed;
   // Set while rendering, not in an effect: nothing is drawn in between.
-  if (ready && !asked) setAsked({ missing: more.missing, extras: more.extras.length > 0 });
+  if (ready && !asked) {
+    // Never to somebody who had finished before: something else was asked in this visit, or a reload left off on it (its draft).
+    const last = country && !profile.nationality && !readSkipped(user?.id).includes(COUNTRY) && (rest.before + more.missing.length > 0 || readMoreDraft(user?.id, COUNTRY) !== null);
+    setAsked({ missing: last ? [...more.missing, COUNTRY] : more.missing, extras: more.extras.length > 0 });
+  }
   useEffect(() => {
     if (more.failed) { onFailed(); return; }
     if (!more.loading) return;
@@ -83,8 +93,9 @@ export const CreamMusts = ({ onDone, onFailed, target, everyExtra, profile, ...r
   return <div data-testid="onboarding-more" onErrorCapture={spot}><Questions {...rest} profile={shown} missing={asked.missing} extras={asked.extras} onDone={onDone} userId={user?.id} /></div>;
 };
 
-const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }: Pick<CreamMustsProps, 'profile' | 'before' | 'onDone' | 'onLeave'> & { missing: readonly MustKey[]; extras: boolean; userId: string | undefined }) => {
+const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave, onNotNow }: Pick<CreamMustsProps, 'profile' | 'before' | 'onDone' | 'onLeave' | 'onNotNow'> & { missing: readonly MustKey[]; extras: boolean; userId: string | undefined }) => {
   const qc = useQueryClient();
+  // The required ones, then (sign-up) the country.
   const [musts, setMusts] = useState(missing);
   const [idx, setIdx] = useState(0);
   // The ref is what a save reads, the state is what the screen shows.
@@ -97,17 +108,22 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   const [ideal, setIdeal] = useState(false);
   const [query, setQuery] = useState('');
   const key = musts[idx];
-  const mark = useCountryMark(key === 'nationality');
-  const countries = useQuery({ queryKey: ['more-question-options', 'nationality'], queryFn: () => loadOptions('nationality'), enabled: key === 'nationality', staleTime: Infinity, retry: false, networkMode: 'always' });
+  const mark = useCountryMark(key === COUNTRY);
+  const countries = useQuery({ queryKey: ['more-question-options', 'nationality'], queryFn: () => loadOptions('nationality'), enabled: key === COUNTRY, staleTime: Infinity, retry: false, networkMode: 'always' });
 
   const counted = useRef(new Set<string>());
-  const count = (question: MustKey, outcome: 'shown' | 'ok') => {
+  const count = (question: MustKey, outcome: 'shown' | 'ok' | 'skipped') => {
     const id = `${question}:${outcome}`;
     if (counted.current.has(id)) return;
     counted.current.add(id);
     trackAuthStep({ step: COUNT_NAME[question], outcome });
   };
-  useEffect(() => { count(key, 'shown'); window.scrollTo?.(0, 0); }, [key]);
+  useEffect(() => {
+    count(key, 'shown');
+    window.scrollTo?.(0, 0);
+    // Shown and not settled: a reload comes back to it.
+    if (key === COUNTRY && !readMoreDraft(userId, COUNTRY)) writeMoreDraft(userId, COUNTRY, { picks: [] });
+  }, [key, userId]);
 
   const picked = typed.picks[key] ?? [];
   const onIdeal = key === 'partner' && ideal && picked[0] === 'yes';
@@ -125,20 +141,37 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
     if (busy.current) return;
     latest.current = { ...latest.current, ...next };
     setTyped(latest.current);
-    const { picks, texts, partner, showWhatsApp } = latest.current;
-    writeMoreDraft(userId, key, { picks: picks[key], text: texts[key], ...(key === 'partner' ? { partner } : {}), ...(key === 'whatsapp' ? { showWhatsApp } : {}) });
+    const { picks, texts, partner } = latest.current;
+    writeMoreDraft(userId, key, { picks: picks[key], text: texts[key], ...(key === 'partner' ? { partner } : {}) });
   };
   const pick = (id: string) => change({ picks: { ...latest.current.picks, [key]: [id] } });
 
-  const forward = (total: number) => {
-    setError(null);
-    if (idx + 1 < total) { setIdx(idx + 1); return; }
-    // Past the last must: a remembered Going tap does not wait for the optional ones (D16).
-    if (extras) void sendGoingIntentNow(userId);
-    // Home reads the new answers on its next visit; the questions that can be skipped read their list again.
+  // Home reads the new answers on its next visit; the questions that can be skipped read their list again.
+  const readAgain = () => {
     void qc.invalidateQueries({ queryKey: myDancerEditKey(userId), refetchType: 'none' });
     qc.removeQueries({ queryKey: ['profile-finish-more'] });
+  };
+  const forward = (list: readonly MustKey[]) => {
+    setError(null);
+    const then = list[idx + 1];
+    // Past the last must: a remembered Going tap does not wait for the optional ones (D16).
+    if (then === COUNTRY || (!then && extras)) { keepGoingTap(userId); void sendGoingIntentNow(userId); }
+    if (then) { setIdx(idx + 1); return; }
+    readAgain();
     onDone(extras);
+  };
+  const notNow = onNotNow && (() => {
+    if (busy.current) return;
+    readAgain();
+    onNotNow();
+  });
+  /** Writes nothing, and is not asked again on this phone. */
+  const skipCountry = () => {
+    if (busy.current) return;
+    count(COUNTRY, 'skipped');
+    rememberSkipped(userId, COUNTRY);
+    clearMoreDraft(userId, COUNTRY);
+    forward(musts);
   };
 
   const next = async () => {
@@ -146,7 +179,7 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
     busy.current = true;
     setSaving(true);
     setError(null);
-    let total = musts.length;
+    let list = musts;
     try {
       const payload = payloadFor(key, latest.current);
       // The line was saved a moment ago and is empty now: take it off again.
@@ -158,10 +191,12 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
         if (answer.more.some((k) => k === key)) { setError(finishSaveError(null)); return; }
         const added = answer.more.filter((k) => !musts.includes(k));
         if (added.length > 0) {
-          setMusts([...musts, ...added]);
-          total += added.length;
+          list = key === COUNTRY ? [...musts, ...added] : [...musts.filter((k) => k !== COUNTRY), ...added, ...musts.filter((k) => k === COUNTRY)];
+          setMusts(list);
         }
         sent.current[key] = print;
+        // Back to the photo and on again reads the profile on this phone: answered is answered.
+        if (key === COUNTRY) qc.setQueryData<MyDancerEdit>(myDancerEditKey(userId), (p) => p && { ...p, nationality: latest.current.picks.nationality?.[0] ?? p.nationality });
       }
       count(key, 'ok');
       clearMoreDraft(userId, key);
@@ -175,25 +210,26 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
       busy.current = false;
       setSaving(false);
     }
-    forward(total);
+    forward(list);
   };
 
   // A lost connection reads as the drawn line; a refusal keeps its own words and "Continue".
   const plain = error !== null && error !== finishSaveError(null);
   const save = { busy: saving, error: error && !plain ? toDancerError(null).message : error, plain };
   const card = creamCard(profile);
-  const progress = `${before + idx + 1} of ${before + musts.length}`;
+  // The counter counts the required ones only.
+  const progress = key === COUNTRY ? COUNTRY_COUNT : `${before + idx + 1} of ${before + musts.filter((k) => k !== COUNTRY).length}`;
   const base = { card, count: progress, onBack: back, onNext: () => void next(), error: Boolean(save.error && !plain) };
   const line = (why: string) => (saving ? 'Saving\u2026' : why);
-  const reason = picked.length ? '' : key === 'nationality' ? 'Pick a country to continue.' : 'Pick one to continue.';
+  const reason = picked.length ? '' : key === COUNTRY ? 'Pick a country to continue.' : 'Pick one to continue.';
   const note = <SaveNote {...save} />;
 
-  if (key === 'nationality') {
+  if (key === COUNTRY) {
     const all = countries.data ?? [];
     const q = query.trim().toLowerCase();
     const reading = countries.isPending || countries.isFetching;
     return (
-      <CreamPage key={key} hide={[hideFor(save), !all.length && 'nomatch']}
+      <CreamPage key={key} onNotNow={notNow} hide={[hideFor(save), !all.length && 'nomatch']}
         tags={{ '.box': { 'aria-label': 'Search countries' }, '.rows': { role: 'group', 'aria-label': WORDS.nationality.title } }}
         note={<>
           {!all.length && reading ? <p className="hint" aria-busy="true">Loading the countries&hellip;</p> : null}
@@ -206,13 +242,13 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
           {note}
         </>}
       >
-        <CountryScreen step={{ ...base, why: line(reason) }} query={query} onQuery={setQuery} options={all.filter((o) => o.name.toLowerCase().includes(q))} picked={picked[0] ?? ''} pickedName={all.find((o) => o.id === picked[0])?.name ?? ''} onPick={pick} mark={mark} />
+        <CountryScreen step={{ ...base, why: line(reason) }} query={query} onQuery={setQuery} options={all.filter((o) => o.name.toLowerCase().includes(q))} picked={picked[0] ?? ''} pickedName={all.find((o) => o.id === picked[0])?.name ?? ''} onPick={pick} mark={mark} onSkip={skipCountry} />
       </CreamPage>
     );
   }
   if (key === 'start_year') {
     return (
-      <CreamPage key={key} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': 'When you started dancing' }, '.rows .chip:first-child': { 'data-testid': 'poster-year-none' }, '.rows .chip:not(:first-child)': { 'data-testid': 'poster-year' }, '.box': { 'aria-label': 'Longer ago', 'data-testid': 'poster-year-earlier' } }}>
+      <CreamPage key={key} onNotNow={notNow} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': 'When you started dancing' }, '.rows .chip': { 'data-testid': 'poster-year' }, '.box': { 'aria-label': 'Longer ago', 'data-testid': 'poster-year-earlier' } }}>
         {/* The drawn list's empty line is not an answer. */}
         <YearScreen step={{ ...base, why: line(reason) }} picked={picked[0] ?? ''} now={new Date().getFullYear()} onPick={(y) => { if (y) pick(y); }} />
       </CreamPage>
@@ -227,7 +263,7 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
       kinds: v.kinds.flatMap((k) => stored(PARTNER_KINDS_V3, k)), role: stored(PARTNER_ROLES_V3, v.role), years: stored(YEAR_WORDS, v.years), details: v.line ? [v.line] : [],
     } });
     return (
-      <CreamPage key="ideal" hide={[hideFor(save)]} note={<>{note}{saving ? <p className="hint" role="status">Saving&hellip;</p> : null}</>}
+      <CreamPage key="ideal" onNotNow={notNow} hide={[hideFor(save)]} note={<>{note}{saving ? <p className="hint" role="status">Saving&hellip;</p> : null}</>}
         tags={{ '.box': { 'aria-label': 'A line to possible partners', 'data-testid': 'partner-details', maxlength: String(PARTNER_DETAILS_MAX) } }}>
         <IdealScreen step={{ ...base, why: line('') }} value={value} onChange={set} onSkip={() => void next()} problem="" />
       </CreamPage>
@@ -235,15 +271,15 @@ const Questions = ({ profile, before, missing, extras, userId, onDone, onLeave }
   }
   if (key === 'partner') {
     return (
-      <CreamPage key={key} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': WORDS.partner.title }, '.rows .chip:first-child': { 'data-testid': 'poster-partner-yes' }, '.rows .chip:last-child': { 'data-testid': 'poster-partner-no' } }}>
+      <CreamPage key={key} onNotNow={notNow} radios=".rows" hide={[hideFor(save)]} note={note} tags={{ '.rows': { 'aria-label': WORDS.partner.title }, '.rows .chip:first-child': { 'data-testid': 'poster-partner-yes' }, '.rows .chip:last-child': { 'data-testid': 'poster-partner-no' } }}>
         <PartnerScreen step={{ ...base, why: line(reason), onNext: () => (picked[0] === 'yes' ? setIdeal(true) : void next()) }} picked={picked[0] ?? ''} onPick={pick} />
       </CreamPage>
     );
   }
   const number = typed.texts.whatsapp ?? '';
   return (
-    <CreamPage key={key} hide={[hideFor(save)]} note={note} onEnter={() => { if (number.trim()) void next(); }} tags={{ '.box': { 'aria-label': WORDS.whatsapp.title, type: 'tel', autocomplete: 'tel' } }}>
-      <WhatsAppScreen step={{ ...base, why: line(number.trim() ? '' : WORDS.whatsapp.reason) }} value={number} onChange={(v) => change({ texts: { ...latest.current.texts, whatsapp: v } })} shown={typed.showWhatsApp} onShown={() => change({ showWhatsApp: !latest.current.showWhatsApp })} />
+    <CreamPage key={key} onNotNow={notNow} hide={[hideFor(save)]} note={note} onEnter={() => { if (number.trim()) void next(); }} tags={{ '.box': { 'aria-label': WORDS.whatsapp.title, type: 'tel', autocomplete: 'tel' } }}>
+      <WhatsAppScreen step={{ ...base, why: line(number.trim() ? '' : WORDS.whatsapp.reason) }} value={number} onChange={(v) => change({ texts: { ...latest.current.texts, whatsapp: v } })} />
     </CreamPage>
   );
 };

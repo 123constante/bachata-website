@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef, type ReactNode } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { House, Lock, Moon, SlidersHorizontal, Ticket, UserRound } from 'lucide-react';
 import { EmberWorld } from '@/modules/organiser/ui';
@@ -25,7 +25,9 @@ import { DANCER_BELL_ENABLED } from './bellFlag';
 import { GIG_POSTER_ENABLED, loadGigPosterFonts } from './gigPosterFlag';
 // Brief 6 (F13): the tab-word contrast fix and Edit's access fixes hang off this attribute; switch off = no attribute.
 import { editFinishFlag } from '../screens/edit/editFinishFlag';
-import { mayBeFocus, requiredDone, shellChrome } from './focusChrome';
+import { questionsHref } from '@/modules/setup-profile/questionOrder';
+import { useMustFinish } from '@/modules/setup-profile/useMoreQuestions';
+import { lockedPageTo, mayBeFocus, requiredDone, shellChrome } from './focusChrome';
 import { ProfileSheetProvider, useProfileSheet } from './profileSheet';
 import { activeTabFor, isPartyChatPath, photoAskKind, shellTabs, type DancerTab } from './routes';
 import { SiteHomeLink } from './SiteHomeLink';
@@ -70,7 +72,11 @@ const DancerBell = lazyWithRetry(() => import('./DancerBell'));
 
 export const DancerAppShell = () => {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  // The page before this one: leaving the questions ("Not now") must not open them again.
+  const [trail, setTrail] = useState<{ here: string; before: string | null }>({ here: pathname, before: null });
+  if (trail.here !== pathname) setTrail({ here: pathname, before: trail.here });
   // The same cache entry every dancer screen reads (api/useMyDancerEdit), and only on
   // a path that can be focus: the other screens never wait on it.
   const candidate = mayBeFocus(pathname, search);
@@ -88,7 +94,12 @@ export const DancerAppShell = () => {
     status: profile.data ? 'success' : noProfile ? 'no_profile' : profile.isError ? 'error' : 'pending',
     requiredDone: requiredDone(profile.data),
   } as const;
-  const incomplete = ticketsOn && profileIncomplete(viewOnly, read);
+  // A new account (the server's must_finish) with a question left: the dancer screens wait behind the questions.
+  // Only with the poster questions on: the older set-up does not ask them.
+  const must = useMustFinish(flags.dancerSignupPoster && !viewOnly);
+  const mustLock = must.left || (must.mustFinish && Boolean(profile.data) && !requiredDone(profile.data));
+  const lockedTo = mustLock ? lockedPageTo(pathname, search, trail.here === pathname ? trail.before : trail.here, ticketsOn) : null;
+  const incomplete = (ticketsOn && profileIncomplete(viewOnly, read)) || mustLock;
   // Locked tabs: only for a person with no dancer profile to show (view-only, or no_profile).
   // A dancer mid-setup keeps their tabs and sees only the bar.
   // Post-pay teaser (TICKET_TEASER_ENABLED): an ALLOWED person with an unfinished profile gets the four real
@@ -99,7 +110,8 @@ export const DancerAppShell = () => {
   // Layout C drops the Tickets tab, but a view-only buyer still lives on /app/tickets (their QRs), so they keep it.
   const posterHold = flags.dancerSignupPoster && DANCER_LAYOUT_C_ENABLED && incomplete && !viewOnly;
   const keepTicketsTab = DANCER_LAYOUT_C_ENABLED && ((viewOnly && activeTabFor(pathname) === 'tickets') || posterHold);
-  const tabsLocked = ticketsOn && ((!teaser && (viewOnly || noProfile)) || posterHold);
+  const tabsLocked = mustLock || (ticketsOn && ((!teaser && (viewOnly || noProfile)) || posterHold));
+  const askFirst = mustLock ? (path: string) => navigate(questionsHref(path)) : undefined;
   const { focus, notNowTo, bare } = shellChrome(pathname, search, candidate ? profile.data : null, flags.dancerSignupPoster);
   const active = activeTabFor(pathname);
   // dancerSignupPoster: no shell header on focus screens, nor on /app/tickets while the profile is unfinished (tabs stay).
@@ -184,12 +196,12 @@ export const DancerAppShell = () => {
         style={focus ? { paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)' } : undefined}
       >
         <TeaserContext.Provider value={teaserNow}>
-          <Outlet />
+          {lockedTo ? <Navigate to={lockedTo} replace /> : <Outlet />}
         </TeaserContext.Provider>
       </div>
       {!focus && !chatFocus && posterHold && active === 'tickets' && (
         <nav className="dt-ptabs" aria-label="Dancer app" data-testid="dancer-app-tabs">
-          {shellTabs(ticketsOn && !teaser, DANCER_LAYOUT_C_ENABLED, keepTicketsTab).map((tab) => <PosterTab key={tab.id} tab={tab} isActive={active === tab.id} />)}
+          {shellTabs(ticketsOn && !teaser, DANCER_LAYOUT_C_ENABLED, keepTicketsTab).map((tab) => <PosterTab key={tab.id} tab={tab} isActive={active === tab.id} askFirst={askFirst} />)}
         </nav>
       )}
       {!focus && !chatFocus && !(posterHold && active === 'tickets') && (
@@ -202,7 +214,7 @@ export const DancerAppShell = () => {
           data-testid="dancer-app-tabs"
         >
           {shellTabs(ticketsOn && !teaser, DANCER_LAYOUT_C_ENABLED, keepTicketsTab).map((tab) => (
-            <ShellTab key={tab.id} tab={tab} isActive={active === tab.id} locked={tabsLocked && tab.id !== 'tickets'} marked={teaser && !posterHold && tab.id === 'me'} guardRef={guardRef} />
+            <ShellTab key={tab.id} tab={tab} isActive={active === tab.id} locked={tabsLocked && tab.id !== 'tickets'} marked={teaser && !posterHold && tab.id === 'me'} guardRef={guardRef} askFirst={askFirst} />
           ))}
         </nav>
         </PosterStrip>
@@ -218,8 +230,10 @@ export const DancerAppShell = () => {
  * One bottom tab. Locked (Option A: unfinished profile, ticketing on) = the lock mark, and the
  * tap opens the "What are you?" sheet instead of the screen, so it is never a dead control.
  */
-const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: DancerTab; isActive: boolean; locked: boolean; marked?: boolean; guardRef: { current: LeaveGuard | null } }) => {
+const ShellTab = ({ tab, isActive, locked, marked = false, guardRef, askFirst }: { tab: DancerTab; isActive: boolean; locked: boolean; marked?: boolean; guardRef: { current: LeaveGuard | null }; askFirst?: (path: string) => void }) => {
   const sheet = useProfileSheet();
+  // A new account goes straight to its first question, not to "What are you?".
+  const open = askFirst ?? sheet.openTab;
   const Icon = TAB_ICON[tab.id];
   const poster = GIG_POSTER_ENABLED;
   if (locked) {
@@ -227,7 +241,7 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
       <button
         type="button"
         className="da-tap da-tab dt-tab-locked"
-        onClick={() => sheet.openTab(tab.path)}
+        onClick={() => open(tab.path)}
         aria-label={`${tab.label}, locked: finish your profile to unlock`}
         data-testid={`dancer-app-tab-${tab.id}`}
         data-locked="true"
@@ -265,8 +279,9 @@ const ShellTab = ({ tab, isActive, locked, marked = false, guardRef }: { tab: Da
  * screen. The open tab is bold; every other one is locked and opens the same "What are you?" sheet.
  * Spans with role="link" (not links): the approved screen has words, not buttons.
  */
-const PosterTab = ({ tab, isActive }: { tab: DancerTab; isActive: boolean }) => {
+const PosterTab = ({ tab, isActive, askFirst }: { tab: DancerTab; isActive: boolean; askFirst?: (path: string) => void }) => {
   const sheet = useProfileSheet();
+  const open = askFirst ?? sheet.openTab;
   if (isActive) return <b aria-current="page" data-testid={`dancer-app-tab-${tab.id}`}>{tab.label}</b>;
   return (
     <span
@@ -275,8 +290,8 @@ const PosterTab = ({ tab, isActive }: { tab: DancerTab; isActive: boolean }) => 
       aria-label={`${tab.label}, locked: finish your profile to unlock`}
       data-testid={`dancer-app-tab-${tab.id}`}
       data-locked="true"
-      onClick={() => sheet.openTab(tab.path)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sheet.openTab(tab.path); } }}
+      onClick={() => open(tab.path)}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(tab.path); } }}
     >
       {tab.label} {'\u{1F512}'}
     </span>
