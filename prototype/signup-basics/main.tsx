@@ -1,6 +1,7 @@
 // Prototype only. Made-up data; nothing is sent anywhere. The question screens are the app's own files.
-import '../short-join/stub';
+import { answers } from '../short-join/stub';
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,16 +15,19 @@ import '@/modules/dancer-app/screens/tickets/tickets.css';
 import '@/modules/teacher-way-in/teachWayIn.css';
 import { EmberWorld } from '@/modules/organiser/ui';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
-import { CreamPage, PosterCity, PosterLead, PosterName, PosterPhoto, type CreamFrame } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
+import { CreamPage, PosterBackAgain, SaveNote, PosterCity, PosterLead, PosterName, PosterPhoto, type CreamFrame } from '@/modules/dancer-app/screens/onboarding/PosterSteps';
 import { PosterLoading } from '@/modules/dancer-app/screens/onboarding/PosterFrame';
 import { creamCard } from '@/modules/dancer-app/screens/onboarding/modelV3';
-import { ExtraScreen, PartnerScreen, WhatsAppScreen, YearScreen } from '@/modules/dancer-app/screens/cream/Signup';
-import { YoureIn } from '@/modules/setup-profile/YoureIn';
+import { ExtraScreen, PartnerScreen, WhatsAppScreen, YearScreen, CountryScreen } from '@/modules/dancer-app/screens/cream/Signup';
+import { YoureInView } from '@/modules/setup-profile/YoureIn';
+import { useCountryMark } from '@/modules/setup-profile/countryMark';
+import { finishSaveError } from '@/modules/setup-profile/profileFinishApi';
+import { toDancerError } from '@/modules/dancer-app/api/errors';
+import { ProfileBox } from '@/modules/dancer-app/screens/tickets/TicketsScreen';
 import { TeachCountry, TeachDanced } from '@/modules/teacher-way-in/views/JoinQuestions';
-import { QuestionBox } from '../signup-after-nine/TicketQuestionBox';
 import face from '../short-join/face.jpg';
 
-type Step = 'ticket' | 'name' | 'city' | 'lead' | 'photo' | 'year' | 'partner' | 'whatsapp' | 'nation' | 'tnation' | 'tyear' | 'in' | 'gone';
+type Step = 'again' | 'ticket' | 'name' | 'city' | 'lead' | 'photo' | 'year' | 'partner' | 'whatsapp' | 'nation' | 'tnation' | 'tyear' | 'in' | 'gone';
 const NEW: Step[] = ['name', 'city', 'lead', 'photo', 'year', 'partner'];
 const CASES: { id: string; label: string; steps: Step[]; notNow?: boolean; done?: string; note: string }[] = [
   { id: 'new', label: 'New dancer', steps: [...NEW, 'nation', 'in'], note: 'Every question is required except the last one, the country.' },
@@ -31,11 +35,19 @@ const CASES: { id: string; label: string; steps: Step[]; notNow?: boolean; done?
   { id: 'pro', label: 'Teacher, DJ, organiser', steps: [...NEW, 'whatsapp', 'nation', 'in'], note: 'One more required question: WhatsApp.' },
   { id: 'member', label: 'Member with gaps', steps: ['photo', 'year', 'partner', 'in'], notNow: true, note: 'Asked at every sign-in. Only what is missing. "Not now" on each one.' },
   { id: 'buyer', label: 'Just bought a ticket', steps: ['ticket', ...NEW, 'nation', 'in'], note: 'The ticket comes first. Questions start only on "Start".' },
+  { id: 'card', label: 'Dancers page card', steps: ['photo', 'year', 'partner', 'in'], notNow: true, done: 'Back to Dancers', note: 'Only what is missing. "Not now" goes back to Dancers.' },
+  { id: 'reminder', label: 'From a reminder email', steps: ['again', 'photo', 'year', 'partner', 'in'], notNow: true, note: 'Photo reminder email: "Welcome back" first.' },
+  { id: 'locked', label: 'New account leaves', steps: ['photo', 'year', 'partner', 'in'], notNow: true, note: 'A new account that leaves: the dancer area stays locked.' },
   { id: 'journey', label: "Teacher's own questions", steps: ['tyear', 'tnation', 'in'], note: 'No "I don\'t dance yet". The country can be skipped.' },
   { id: 'fail', label: 'A save that fails', steps: [...NEW, 'in'], note: 'The first save fails. What you typed stays.' },
+  { id: 'failq', label: 'Save fails on a choice', steps: ['year', 'partner', 'in'], note: 'Pick a year, tap Continue: the first save fails.' },
+  { id: 'oldname', label: 'Name refused', steps: ['name', 'city', 'in'], note: 'The server keeps the old name, so the screen says so.' },
+  { id: 'expired', label: 'Sign-in ran out', steps: ['name', 'in'], note: 'The sign-in ended in the middle of the questions.' },
+  { id: 'photobusy', label: 'Photo uploading', steps: ['photo', 'in'], note: 'Pick any photo. It stays uploading. Nothing is sent.' },
+  { id: 'photofail', label: 'Photo fails', steps: ['photo', 'in'], note: 'Pick any photo. The upload fails. Nothing is sent.' },
   { id: 'loading', label: 'Loading', steps: ['name'], note: 'While the questions load.' },
 ];
-const COUNTRIES = ['Brazil', 'Colombia', 'Dominican Republic', 'France', 'India', 'Italy', 'Nigeria', 'Poland', 'Spain', 'United Kingdom'].map((name) => ({ id: name, name }));
+const COUNTRIES = [['BR', 'Brazil'], ['CO', 'Colombia'], ['DO', 'Dominican Republic'], ['FR', 'France'], ['IN', 'India'], ['IT', 'Italy'], ['NG', 'Nigeria'], ['PL', 'Poland'], ['ES', 'Spain'], ['GB', 'United Kingdom']].map(([id, name]) => ({ id, name }));
 const ROOTS = { k: 'nationality', title: 'Where are your roots?', sub: 'Pick one country. Type to search.', ph: 'Search countries', kind: 'search' as const, slot: 'your roots' };
 const START = { first_name: null as string | null, display_name: null, city_name: null as string | null, based_city_id: null as string | null, dance_role: null as string | null, avatar_url: null as string | null };
 const MEMBER = { ...START, first_name: 'Sam', city_name: 'London', based_city_id: 'London', dance_role: 'follower' };
@@ -43,7 +55,7 @@ const FAILED = 'We could not save that. Check your connection and try again.';
 
 function Drawing({ which }: { which: (typeof CASES)[number] }) {
   const [at, setAt] = useState(0);
-  const [me, setMe] = useState(which.notNow ? MEMBER : which.id === 'fail' ? { ...START, first_name: 'Sam' } : START);
+  const [me, setMe] = useState(which.notNow || which.id === 'oldname' ? MEMBER : which.id === 'fail' ? { ...START, first_name: 'Sam' } : START);
   const [failed, setFailed] = useState(false);
   const [year, setYear] = useState('');
   const [tyear, setTyear] = useState<number | null>(null);
@@ -54,20 +66,23 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   const [query, setQuery] = useState('');
   const step = which.steps[at];
   useEffect(() => { loadGigPosterFonts(); }, []);
+  // The "You're in" card reads the answers.
+  useEffect(() => { Object.assign(answers, me); }, [me]);
   useEffect(() => { window.scrollTo(0, 0); }, [at]);
   const next = () => setAt((n) => n + 1);
-  // The shared search box says "languages"; the build passes the question's own words (ROOTS.ph).
-  useEffect(() => { if (step === 'nation') document.querySelector('.cream-signup input')?.setAttribute('placeholder', ROOTS.ph); });
   // Demo bar "Next screen": walks on without answering.
   useEffect(() => {
     const jump = () => setAt((n) => Math.min(n + 1, which.steps.length - 1));
     window.addEventListener('demo-next', jump);
     return () => window.removeEventListener('demo-next', jump);
   }, [which]);
-  const back = at > 0 && which.steps[at - 1] !== 'ticket' ? () => setAt((n) => n - 1) : undefined;
+  const back = at > 0 ? () => setAt((n) => n - 1) : undefined;
+  const mark = useCountryMark(step === 'nation');
+  const [foot, setFoot] = useState<Element | null>(null);
+  useEffect(() => { setFoot(step === 'nation' ? document.querySelector('.cream-signup .foot') : null); });
   const leave = which.notNow ? () => setAt(-1) : undefined;
   // The counter counts required questions only.
-  const required = which.steps.filter((s) => !['ticket', 'nation', 'tnation', 'in'].includes(s));
+  const required = which.steps.filter((s) => !['again', 'ticket', 'nation', 'tnation', 'in'].includes(s));
   const frame: CreamFrame = { card: creamCard(me as never), count: required.includes(step) ? `${required.indexOf(step) + 1} of ${required.length}` : undefined, onBack: back, onNotNow: leave };
   const save = (delta: object) => {
     if (which.id === 'fail' && !failed) { setFailed(true); return; }
@@ -88,7 +103,19 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
     <EmberWorld data-profile="dancer" className="dancer-app" data-chrome="focus" data-look="poster">{kids}</EmberWorld>
   );
   if (which.id === 'loading') return world(<PosterLoading />);
-  if (at < 0) return world(plain('You carry on', 'Stand-in: the page you were going to opens as before. You are asked again at your next sign-in.', 'Start again', () => setAt(0)));
+  if (at < 0 && which.id === 'locked') return world(
+    <div className="dt-screen dt-poster" style={{ padding: 16, maxWidth: 420, margin: '0 auto', color: '#151311' }}>
+      <div onClickCapture={() => setAt(0)}><ProfileBox left={{ kind: 'many', left: 3, next: 'Add your photo' } as never} /></div>
+      <p style={{ marginTop: 12 }}>Stand-in: Home, Dancers, Nights and Me are locked for a new account. Account pages send them back to the first missing question.</p>
+    </div>,
+  );
+  if (at === -2) return world(
+    <CreamPage>
+      <ExtraScreen extra={{ k: 'instagram', title: 'What is your Instagram?', sub: 'So dancers can follow you.', ph: '@yourname', kind: 'text', slot: 'your Instagram' } as never} card={frame.card} count="Extra 1 of 1" text={query} onText={setQuery} options={[]} picked={[]} onPick={() => {}} query="" onQuery={() => {}} added={[]} onAdd={() => {}} onRemove={() => {}} problem="" onBack={() => setAt(which.steps.length - 1)} onSkip={() => setAt(-1)} onNext={() => setAt(-1)} />
+    </CreamPage>,
+  );
+  if (at === -1) return world(plain(which.done ?? 'You carry on', 'Stand-in: the page you were going to opens as before. You are asked again at your next sign-in.', 'Start again', () => setAt(0)));
+  if (step === 'again') return world(<PosterBackAgain card={frame.card} n={1} total={required.length} onGo={next} onNotNow={() => setAt(-1)} />);
   if (step === 'ticket') return world(
     <div className="dt-screen dt-poster" style={{ padding: 16, maxWidth: 420, margin: '0 auto' }}>
       <div style={{ border: '2px solid #151311', borderRadius: 16, padding: 16, marginBottom: 12, textAlign: 'center', color: '#151311' }}>
@@ -96,22 +123,25 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
         <div style={{ width: 150, height: 150, margin: '12px auto', background: 'repeating-conic-gradient(#151311 0 25%, #fff 0 50%) 0 0/24px 24px' }} />
         <span>Stand-in for your ticket code</span>
       </div>
-      <QuestionBox left={6} next="Your first name" onStart={next} />
+      <div onClickCapture={next}><ProfileBox left={{ kind: 'many', left: 6, next: 'Your first name' } as never} /></div>
     </div>,
   );
   if (step === 'gone') return null;
   if (step === 'in') return world(
-    <YoureIn carryOnLabel={which.done ?? 'Carry on'} onCarryOn={() => setAt(0)} onMore={() => setAt(0)} />,
+    <YoureInView leaveLabel={which.done ?? (which.id === 'pro' ? 'Carry on' : 'Go to Home')} onLeave={() => setAt(-1)} onAdd={() => setAt(-2)} onOrganiser={which.id === 'pro' ? undefined : () => setAt(-1)} />,
   );
-  if (step === 'name') return world(<PosterName {...card} frame={frame} />);
+  if (step === 'name') {
+    const words = which.id === 'oldname' ? 'That name did not pass our rules, so we kept Sam. Try another.' : which.id === 'expired' ? finishSaveError(new Error('not_signed_in')) : null;
+    return world(<PosterName {...card} {...(words ? { error: words, plain: true } : {})} frame={frame} />);
+  }
   if (step === 'city') return world(<PosterCity {...card} frame={frame} onSubmit={(d: { based_city_id?: string | null }) => save({ ...d, city_name: d.based_city_id })} />);
   if (step === 'lead') return world(<PosterLead {...card} frame={frame} />);
   if (step === 'photo') return world(
-    <PosterPhoto {...card} frame={frame} photoUrl={me.avatar_url} send={async () => save({ avatar_url: face })} onSignIn={() => {}} onStage={() => {}} onContinue={next} />,
+    <PosterPhoto {...card} frame={frame} photoUrl={me.avatar_url} send={which.id === 'photobusy' ? () => new Promise<void>(() => {}) : which.id === 'photofail' ? async () => { throw new Error('made up'); } : async () => save({ avatar_url: face })} onSignIn={() => {}} onStage={() => {}} onContinue={next} />,
   );
   if (step === 'year') return world(
-    <CreamPage onNotNow={leave} radios=".rows" tags={{ '.rows .chip:first-child': { 'data-testid': 'poster-year-none' } }}>
-      <YearScreen step={cream(year ? '' : 'Pick one to continue.', () => year && next())} picked={year} now={new Date().getFullYear()} onPick={setYear} />
+    <CreamPage onNotNow={leave} radios=".rows" tags={{ '.rows .chip:first-child': { 'data-testid': 'poster-year-none' } }} note={failed && which.id === 'failq' ? <SaveNote error={toDancerError(null).message} /> : null}>
+      <YearScreen step={{ ...cream(year ? '' : 'Pick one to continue.', () => { if (!year) return; if (which.id === 'failq' && !failed) { setFailed(true); return; } setFailed(false); next(); }), error: failed }} picked={year} now={new Date().getFullYear()} onPick={setYear} />
     </CreamPage>,
   );
   if (step === 'partner') return world(
@@ -125,11 +155,13 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
     </CreamPage>,
   );
   if (step === 'nation') return world(
-    <CreamPage onNotNow={leave}>
-      <ExtraScreen extra={ROOTS} card={frame.card} count="Optional" text="" onText={() => {}} options={COUNTRIES.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))} picked={nation ? [nation] : []} onPick={setNation} query={query} onQuery={setQuery} added={[]} onAdd={() => {}} onRemove={() => {}} problem="" onBack={() => back?.()} onSkip={next} onNext={next} />
+    <CreamPage onNotNow={leave} tags={{ '.box': { 'aria-label': 'Search countries' } }}>
+      <CountryScreen step={{ ...cream(nation ? '' : 'Pick a country to continue.', () => nation && next()), count: 'Optional' }} query={query} onQuery={setQuery} options={COUNTRIES.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))} picked={nation} pickedName={COUNTRIES.find((c) => c.id === nation)?.name ?? ''} onPick={setNation} mark={mark} />
+      {foot ? createPortal(<button type="button" className="btn line" onClick={next}>Skip for now</button>, foot) : null}
     </CreamPage>,
   );
-  const ask = { n: `${at + 1} of 2`, onBack: back, onNext: next };
+  // On the first one, Back goes to the page of the join before it.
+  const ask = { n: `${at + 1} of 2`, onBack: back ?? (() => setAt(-1)), onNext: next };
   return world(
     <div className="teach-way">
       {step === 'tyear'
