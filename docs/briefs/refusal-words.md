@@ -12,7 +12,7 @@ Confirm the code strings in the admin migration 20270328103138 (branch claude/co
 123constante/bachata-admin) if you can read it; else use the names above. Use HTML entities in JSX. Add unit tests.
 Open one PR. No switch.
 
-## Situations
+## Six situations
 
 - Signed out: no change; every path touched here already needs a signed-in user.
 - No signal: existing error handling stays; no new call is added.
