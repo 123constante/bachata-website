@@ -93,6 +93,12 @@ function Body() {
     say('Copied');
   };
 
+  /** The ticks changed: the link not yet copied has the old pages, so Copy link goes and Share link makes a new one. */
+  const changed = (id: string) => {
+    if (!made.current.delete(id)) return;
+    setOpen((o) => (o?.id === id && o.state === 'notCopied' ? { id, state: 'ready' } : o));
+  };
+
   const share = async (p: Person, ids: string[], own: boolean) => {
     if (making.current.has(p.id)) return;
     making.current.add(p.id);
@@ -136,6 +142,7 @@ function Body() {
       onOpen={(id) => { if (id) void look(id); else setOpen(null); }}
       onShare={(p, ids, own) => void share(p, ids, own)}
       onCopy={(p) => void copy(p)}
+      onChanged={changed}
       onRetry={() => { if (open) void look(open.id); else void q.refetch(); }}
     />
   );

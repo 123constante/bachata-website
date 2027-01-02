@@ -274,6 +274,15 @@ describe('share link', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('We could not make the link. Your ticks are kept. Try again.');
     expect(ticked('Kimberly')).toEqual(['own', 'a', 't']);
   });
+  it('not copied, then a tick changes: the old link is not offered, Share link makes a new one', async () => {
+    share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
+    clip.mockRejectedValueOnce(new Error('denied'));
+    await ready(); await shareIn('Jeff');
+    await screen.findByRole('alert');
+    fireEvent.click(box('Jeff', 'own'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(rowOf('Jeff').textContent).not.toContain('Copy link');
+  });
   it('made but share and clipboard both fail: link kept, Copy link copies the same link, no second issue', async () => {
     share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
     clip.mockRejectedValueOnce(new Error('denied'));

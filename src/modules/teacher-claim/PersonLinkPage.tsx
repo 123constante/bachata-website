@@ -69,7 +69,9 @@ function LinkScreen({ token }: { token: string }) {
   const [answer, setAnswer] = useState<{ uid: string; r: PersonRedeem } | null>(null);
   const fresh = answer && answer.uid === uid ? answer.r : null;
   // Theirs already (a reload, or Back): the same call gives what is still missing, and changes nothing.
-  const mine = useQuery({ queryKey: ['person-link-mine', token, uid], queryFn: () => redeemPersonLink(token), enabled: !fresh && peek.data?.status === 'mine', ...LIVE });
+  // 'used' for a signed-in account may be theirs too: signing in can link their own page before the link is claimed.
+  const ask = peek.data?.status === 'mine' || (!!uid && peek.data?.status === 'used');
+  const mine = useQuery({ queryKey: ['person-link-mine', token, uid], queryFn: () => redeemPersonLink(token), enabled: !fresh && ask, ...LIVE });
   const result = fresh ?? mine.data ?? null;
   const theirs = !!result && ['redeemed', 'partly', 'already_mine'].includes(result.status) && result.got.length > 0;
   const own = theirs && result.got.some((p) => p.kind === 'teacher');
@@ -144,7 +146,7 @@ function LinkScreen({ token }: { token: string }) {
   if (!result && peek.isError) return <InviteBroke onAgain={() => void peek.refetch()} />;
   if (!result && mine.isError) return <InviteBroke onAgain={() => void mine.refetch()} />;
   if (lost) return <InviteBroke onAgain={() => setLost(false)} />;
-  if (resolving || (!result && (!peek.data || peek.data.status === 'mine'))) return <InviteWait />;
+  if (resolving || (!result && (!peek.data || ask))) return <InviteWait />;
   if (theirs) {
     if (!ready || onward) return <InviteWait />;
     if (result.status === 'partly' && !seenPartly) return <Partly missed={missedLine(result.missed)} got={gets} onNext={() => setSeenPartly(true)} />;

@@ -118,7 +118,17 @@ describe('before the claim', () => {
 });
 
 describe('a link that does not work', () => {
-  it.each(['revoked', 'expired', 'invalid', 'used'])('%s, signed in: one message and the help link', async (status) => {
+  it('used, signed in, but their own page was linked at sign-in: theirs, not a dead link', async () => {
+    h.answers.peek_person_link_v1 = ok({ status: 'used', gets: [] });
+    h.answers.redeem_person_link_v1 = red('already_mine', [TODO]);
+    show(); await heading(/It.s yours now/);
+  });
+  it('used by someone else, signed in: one message', async () => {
+    h.answers.peek_person_link_v1 = ok({ status: 'used', gets: [] });
+    h.answers.redeem_person_link_v1 = red('used'); show();
+    await heading(/This link doesn.t work any more/);
+  });
+  it.each(['revoked', 'expired', 'invalid'])('%s, signed in: one message and the help link', async (status) => {
     h.answers.peek_person_link_v1 = ok({ status, name: null, city: null, page_only: false, gets: [] }); show();
     await heading(/This link doesn.t work any more/);
     expect(screen.getByText('Ask Ricky for a new one.')).toBeTruthy();

@@ -151,10 +151,11 @@ function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, 
   );
 }
 
-export function PeopleList({ state, people, loose, total, search, open, toast, addable, onSearch, onOpen, onShare, onCopy, onRetry }: Props) {
+export function PeopleList({ state, people, loose, total, search, open, toast, addable, onSearch, onOpen, onShare, onCopy, onRetry, onChanged }: Props) {
   const [added, setAdded] = useKept<Record<string, LinkPage[]>>('people-waiting.added', {});
   const [ticks, setTicks] = useKept<Ticks>('people-waiting.ticks', {});
-  const onTick = (key: string, v: boolean) => setTicks((t) => ({ ...t, [key]: v }));
+  // The key starts with the row's id. A changed tick makes a link that was not copied out of date.
+  const onTick = (key: string, v: boolean) => { setTicks((t) => ({ ...t, [key]: v })); onChanged?.(key.split(':')[0]); };
   const onAdd = (id: string) => (g: LinkPage) => {
     setAdded((a) => ({ ...a, [id]: [...(a[id] ?? []).filter((x) => x.id !== g.id), { ...g, why: 'You added this', ticked: true }] }));
     onTick(`${id}:${g.id}`, true);
