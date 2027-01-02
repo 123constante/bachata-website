@@ -71,6 +71,8 @@ function Body() {
   const making = useRef<Set<string>>(new Set());
   // The message of a link that was made but not copied, per row: Copy link sends this one, never a second link.
   const made = useRef<Map<string, string>>(new Map());
+  // Rows whose ticks changed while their link was being made: that link has the old pages and is never sent.
+  const stale = useRef<Set<string>>(new Set());
 
   const say = (text: string) => { setToast(text); setTimeout(() => setToast((t) => (t === text ? null : t)), 2000); };
   const settle = (id: string, state: NonNullable<Open>['state']) => setOpen((o) => (o?.id === id ? { id, state } : o));
@@ -96,6 +98,7 @@ function Body() {
 
   /** The ticks changed: the link not yet copied has the old pages, so Copy link goes and Share link makes a new one. */
   const changed = (id: string) => {
+    if (making.current.has(id)) stale.current.add(id);
     if (!made.current.delete(id)) return;
     setOpen((o) => (o?.id === id && o.state === 'notCopied' ? { id, state: 'ready' } : o));
   };
@@ -103,9 +106,11 @@ function Body() {
   const share = async (p: Person, ids: string[], own: boolean) => {
     if (making.current.has(p.id)) return;
     making.current.add(p.id);
+    stale.current.delete(p.id);
     setOpen({ id: p.id, state: 'sharing' });
     try {
       const { token } = await issuePersonLink(own ? p.id : null, ids);
+      if (stale.current.has(p.id)) { void q.refetch(); return settle(p.id, 'ready'); }
       const isPerson = !!q.data?.people.some((x) => x.profileId === p.id && x.name);
       const text = personLinkMessage(isPerson ? p.name : null, own, ids.length, `${window.location.origin}${personLinkPath(token)}`);
       made.current.set(p.id, text);

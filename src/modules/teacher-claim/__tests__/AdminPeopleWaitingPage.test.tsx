@@ -293,6 +293,21 @@ describe('share link', () => {
     await waitFor(() => expect(btn('Kimberly', 'Share link')?.disabled).toBe(false));
     expect(clip).not.toHaveBeenCalled();
   });
+  it('a tick changes while the link is being made: the old pages are never shared, Share link makes a new one', async () => {
+    share = vi.fn().mockResolvedValue(undefined);
+    let done!: (v: { token: string }) => void;
+    api.issue.mockReturnValueOnce(new Promise((ok) => { done = ok; }));
+    await ready(); await shareIn('Kimberly');
+    fireEvent.click(box('Kimberly', 'own'));
+    done({ token: 'old' });
+    await waitFor(() => expect(btn('Kimberly', 'Share link')?.disabled).toBe(false));
+    expect(share).not.toHaveBeenCalled();
+    expect(clip).not.toHaveBeenCalled();
+    fireEvent.click(btn('Kimberly', 'Share link'));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(api.issue).toHaveBeenCalledTimes(2);
+    expect(api.issue.mock.calls[1][0]).toBeNull();
+  });
   it('made but share and clipboard both fail: link kept, Copy link copies the same link, no second issue', async () => {
     share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
     clip.mockRejectedValueOnce(new Error('denied'));
