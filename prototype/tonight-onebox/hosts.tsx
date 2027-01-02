@@ -5,6 +5,7 @@ import WhichParty from '@/modules/dancer-app/screens/meetup/WhichParty';
 import JoinedSheet, { JoinedAfter } from '@/modules/dancer-app/screens/meetup/JoinedSheet';
 import { CITY, NEED } from '../party-meetup/data';
 import MeetPopup from './MeetPopup';
+import MeetRounds from './MeetRounds';
 import MeetAsk from './MeetAsk';
 import { addIdea, closePop, openPop, pick, pickParty, report, set, setDraft, useScene } from './store';
 
@@ -31,32 +32,30 @@ export const PopHost = ({ onOpenChat }: { onOpenChat: () => void }) => {
   const s = useScene();
   if (!s.pop) return null;
   const open = s.mine === 'open';
-  const left = Math.max(NEED - s.joined, 0);
-  const line = open ? 'The chat is open.' : `${left} more and the chat opens`;
   const picked = s.options.some((o) => o.on);
   let body;
-  if (s.status === 'loading') body = <div className="card" data-testid="meet-loading" aria-busy="true"><div className="wait"><i /><i /><i /><i /></div></div>;
+  if (s.status === 'loading') body = <div className="line" data-testid="meet-loading" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="stop"><i className="w" /></div>)}</div>;
   else if (s.status === 'failed') body = (
-    <div className="card" data-testid="meet-failed">
+    <div data-testid="meet-failed">
       <p className="lockd" role="alert">We couldn&rsquo;t load this. Check your connection.</p>
       <button type="button" className="skip go" data-testid="meet-retry" onClick={() => set({ status: 'ready' })}>Try again</button>
-      <button type="button" className="skip" onClick={closePop}>Not now</button>
     </div>
   );
   else if (s.standIn) body = (
-    <div className="card" data-testid="meet-standin">
+    <div data-testid="meet-standin">
       <p className="lockd" role="status">{s.standIn}</p>
-      <button type="button" className="skip" onClick={closePop}>Close</button>
+      <button type="button" className="skip go" onClick={closePop}>Close</button>
     </div>
   );
   else if (s.ask) body = <WhichParty city={CITY} parties={s.parties} unsure={s.unsure} goneName={s.goneName} error={s.error} onPick={pickParty} onBack={() => set({ ask: false, error: null })} />;
   else body = (
-    <MeetCard
+    <MeetRounds
       options={s.options} saving={s.saving} locked={s.locked} canAddIdea={s.canAddIdea} draft={s.draft} onDraft={setDraft} ideaError={s.error} ideaNote={s.note}
-      onPick={pick} onAddIdea={addIdea} onReport={report} foot={open ? 'none' : picked || s.locked ? 'done' : 'skip'} onDone={closePop} onSkip={closePop}
+      onPick={pick} onAddIdea={addIdea} onReport={report} onDone={open ? undefined : closePop}
     />
   );
-  return <MeetPopup joined={s.joined} need={NEED} line={line} onClose={closePop} onOpenChat={open ? onOpenChat : undefined}>{body}</MeetPopup>;
+  const asking = s.ask && s.status === 'ready' && !s.standIn;
+  return <MeetPopup step={picked ? 'Your plan' : 'Last step'} question={asking ? 'Which party?' : 'What are you up for tonight?'} hideQuestion={asking} onClose={closePop} onOpenChat={open ? onOpenChat : undefined}>{body}</MeetPopup>;
 };
 
 /** Today's "Chat is open" pop-up for the fifth to join. Not changed by this drawing. */
