@@ -110,9 +110,9 @@ const letters = (s: string, n: number) => (s.match(/\p{L}/gu) ?? []).length >= n
 /** One price reader for every price box: "\u00a360", "60 \u00a3", "12,50" and "1,000" are read; anything else is left as typed. */
 export const readPrice = (s: string) => {
   const t = s.replace(/[\u00a3\s]/g, '').replace(/^(\d{1,3}),(\d{3})$/, '$1$2').replace(/^(\d+),(\d{1,2})$/, '$1.$2');
-  return /^\d{1,4}(\.\d{1,2})?$/.test(t) && +t >= 1 && +t <= 1000 ? t : s;
+  return /^\d{1,4}(\.\d{1,2})?$/.test(t) && +t >= 1 && +t <= 999 ? t : s;
 };
-const money = (s: string) => { const t = readPrice(s); return /^\d{1,4}(\.\d{1,2})?$/.test(t) && +t >= 1 && +t <= 1000; };
+const money = (s: string) => { const t = readPrice(s); return /^\d{1,4}(\.\d{1,2})?$/.test(t) && +t >= 1 && +t <= 999; };
 export const web = (s: string) => /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(s.trim());
 const picks = (a: Answers) => a.often === 'Dates I pick';
 /** Same start and end, or an end before the start that is not a class running past midnight (the organiser app's rule). */
@@ -125,7 +125,7 @@ export const WHY = {
     : a.own && !picks(a) && !a.days2.length ? 'Tap a day for the second time, or remove it.' : a.own && !picks(a) && (!a.t2s || !a.t2e) ? 'Add both times in the second box.' : endsBefore(a) ? ENDS_BEFORE : ''),
   many: (a: Answers) => (picks(a) ? (a.picked.length < 2 ? 'Add at least 2 dates.' : '') : !a.n ? 'Say how many classes.' : !a.start ? 'Pick the first class date.' : !classes(a).length ? 'Pick the class days first.' : ''),
   venue: (a: Answers) => (a.venue ? '' : 'Choose a venue.'),
-  price: (a: Answers) => (a.free ? '' : !a.amt ? 'Type the amount, or tap Free.' : !money(a.amt) ? 'Numbers only, from 1 to 1000.' : a.one && !(money(a.amt1) && +readPrice(a.amt1) <= +readPrice(a.amt)) ? 'One class must be a number, no more than the whole course.' : ''),
+  price: (a: Answers) => (a.free ? '' : !a.amt ? 'Type the amount, or tap Free.' : !money(a.amt) ? 'Numbers only, from 1 to 999.' : a.one && !(money(a.amt1) && +readPrice(a.amt1) <= +readPrice(a.amt)) ? 'One class must be a number, no more than the whole course.' : ''),
   pay: (a: Answers) => (a.free || a.pay.length ? '' : 'Pick at least one way.'),
   link: (a: Answers) => (a.free || web(a.link) ? '' : 'Type a web address, like example.com/book.'),
   photo: (a: Answers) => (a.photo ? '' : 'Add a photo.'),
