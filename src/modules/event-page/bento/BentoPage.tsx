@@ -899,7 +899,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
 
       <div className="ev-wrap">
       <div
-        className="ev-main mx-auto w-full max-w-[430px] px-2 pt-4"
+        className="mx-auto w-full max-w-[430px] px-2 pt-4 ev-main"
         style={{
           paddingBottom: 'calc(160px + env(safe-area-inset-bottom))',
           color: 'hsl(var(--bento-fg))',

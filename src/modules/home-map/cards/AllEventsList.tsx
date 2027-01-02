@@ -36,12 +36,12 @@ import {
 /** Computer only (index.css): the big day number beside that day's rows. */
 function BigDate({ day, today, tomorrow, count }: { day: string; today: string; tomorrow: string; count: number }) {
   // The undated group has key '' (groupByDate): say so rather than "NaN".
-  if (!day) return <div className="hm-bigdate">Date TBC</div>;
+  if (!day) return <div className="hm-bigdate" aria-hidden="true">Date TBC</div>;
   const d = new Date(`${day}T12:00:00`);
   const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', o);
   const near = day === today ? 'Today' : day === tomorrow ? 'Tomorrow' : null;
   return (
-    <div className="hm-bigdate">
+    <div className="hm-bigdate" aria-hidden="true">
       <div className="hm-bigdate-w">{near ?? part({ weekday: 'short' })}</div>
       <div className="hm-bigdate-n">{d.getDate()}</div>
       <div>{near ? part({ weekday: 'short' }) : part({ month: 'short' })}</div>
