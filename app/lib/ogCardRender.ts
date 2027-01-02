@@ -792,6 +792,18 @@ export const OG_IMAGE_FETCH_DEADLINE_MS = 5000;
 export const OG_IMAGE_FETCH_ATTEMPTS = 2;
 const OG_IMAGE_RETRY_PAUSE_MS = 150;
 const OG_IMAGE_MAX_BYTES = 12_000_000;
+export const OG_IMAGE_MAX_PIXELS = 50_000_000;
+
+/** Reads the header only. False = too many pixels to decode; any other
+ *  unreadable input is left for the card build to report. */
+async function withinPixelLimit(bytes: Buffer): Promise<boolean> {
+  try {
+    await sharp(bytes, { limitInputPixels: OG_IMAGE_MAX_PIXELS }).metadata();
+    return true;
+  } catch (e) {
+    return !/pixel limit/i.test(String(e));
+  }
+}
 
 type ImageAttempt = { bytes: Buffer | null; retry: boolean };
 
@@ -837,7 +849,9 @@ export async function fetchImageBytes(
       if (i > 0) await new Promise((r) => setTimeout(r, retryPauseMs));
       if (deadline.signal.aborted) return null;
       const { bytes, retry } = await fetchImageAttempt(url, headersTimeoutMs, deadline.signal);
-      if (bytes || !retry) return bytes;
+      // Over the pixel limit = no picture: every caller draws its usual card without one.
+      if (bytes) return (await withinPixelLimit(bytes)) ? bytes : null;
+      if (!retry) return null;
     }
     return null;
   } finally {

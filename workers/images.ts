@@ -45,6 +45,8 @@ export const IMAGE_PATH = "/_vercel/image";
 const INTERNAL_PREFIX = "/__img/";
 const INTERNAL_ORIGIN = "https://cached-app.internal";
 const MAX_REDIRECTS = 3;
+// A bigger source is not read into memory: the browser gets the original.
+export const MAX_SOURCE_BYTES = 20_000_000;
 // Formats the binding can encode; any other source format is passed through.
 const ENCODABLE = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 
@@ -79,6 +81,10 @@ export function parseImageQuery(search: URLSearchParams, cfg: ImageConfig = IMAG
   if (isSvgPath(src)) return '"url" parameter is not allowed (SVG)';
   if (!/^\d+$/.test(ws) || !cfg.sizes.includes(Number(ws))) return '"w" parameter (width) is not allowed';
   if (!/^\d+$/.test(qs) || !cfg.qualities.includes(Number(qs))) return '"q" parameter (quality) is not allowed';
+  // Stored picture addresses carry no query string; one here would only mint
+  // another variant of the same picture.
+  src.search = "";
+  src.hash = "";
   return { src, w: Number(ws), q: Number(qs) };
 }
 
@@ -188,6 +194,27 @@ async function fetchSource(src: URL, doFetch: FetchFn): Promise<{ res: Response 
 
 const streamOf = (bytes: ArrayBuffer) => new Response(bytes).body as ReadableStream<Uint8Array>;
 
+/** The body, or null when it is over MAX_SOURCE_BYTES (declared or actual). */
+async function readCapped(res: Response): Promise<ArrayBuffer | null> {
+  if (Number(res.headers.get("content-length") ?? 0) > MAX_SOURCE_BYTES) {
+    await res.body?.cancel();
+    return null;
+  }
+  if (!res.body) return new ArrayBuffer(0);
+  const reader = res.body.getReader();
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  for (let total = 0; ; ) {
+    const { done, value } = await reader.read();
+    if (done) return new Blob(parts).arrayBuffer();
+    total += value.byteLength;
+    if (total > MAX_SOURCE_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(value as Uint8Array<ArrayBuffer>);
+  }
+}
+
 /** Renders one image variant inside CachedApp. Never throws. */
 export async function renderImage(
   { src, w, q }: ImageParams,
@@ -202,7 +229,8 @@ export async function renderImage(
   if (upstreamType === "image/svg+xml") return imageError(400, "SVG is not allowed");
   if (!images) return fallbackToSource(src);
   try {
-    const bytes = await got.res.arrayBuffer();
+    const bytes = await readCapped(got.res);
+    if (!bytes) return fallbackToSource(src);
     const info = await images.info(streamOf(bytes));
     if (info.format === "image/svg+xml") return imageError(400, "SVG is not allowed");
     // GIF (possibly animated) and anything the binding cannot encode: untouched.

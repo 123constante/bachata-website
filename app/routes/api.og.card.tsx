@@ -21,6 +21,7 @@
 // cache anywhere can hold one layout under the other's URL. l-less URLs are the
 // legacy card, byte-identical to before (no new header, same Cache-Control).
 import { createHash } from "node:crypto";
+import { stampEvent, stampFestival } from "../cacheTags";
 import {
   buildCoverCard,
   buildFallbackCard,
@@ -133,7 +134,9 @@ const SLOW_HEALING: ReadonlySet<string> = new Set<FallbackReason>(["cover-unfetc
 // render for every retest. One hour, browser and edge alike, no CDN directive.
 const CACHE_TALL_TEST = "public, max-age=3600";
 
-function imageResponse(buf: Buffer, etag: string, fallback: FallbackReason | null = null, tallTest = false): Response {
+// `tag` is the page's own cache tag, so a purge of the page (a taken-down
+// event) drops its long-lived card with it.
+function imageResponse(buf: Buffer, etag: string, fallback: FallbackReason | null = null, tallTest = false, tag = ""): Response {
   if (tallTest && !fallback) {
     return new Response(buf as unknown as BodyInit, {
       status: 200,
@@ -162,7 +165,7 @@ function imageResponse(buf: Buffer, etag: string, fallback: FallbackReason | nul
       // request that re-renders. A client holding the HEALTHY etag still gets
       // its 304 (the short-circuit above runs before any fetch), which is the
       // safe direction: it keeps a good card rather than a bad one.
-      ...(fallback ? { [FALLBACK_HEADER]: fallback } : { ETag: etag, "Vercel-CDN-Cache-Control": EDGE_CACHE_OK }),
+      ...(fallback ? { [FALLBACK_HEADER]: fallback } : { ETag: etag, "Vercel-CDN-Cache-Control": EDGE_CACHE_OK, ...(tag ? { "Vercel-Cache-Tag": tag } : {}) }),
     },
   });
 }
@@ -263,6 +266,7 @@ function markInvalidWholeFlyerSize(res: Response): Response {
   headers.set(FALLBACK_HEADER, "wf-size-invalid");
   headers.delete("ETag");
   headers.delete("Vercel-CDN-Cache-Control");
+  headers.delete("Vercel-Cache-Tag");
   if (headers.get("Cache-Control") !== CACHE_RENDER_ERROR) headers.set("Cache-Control", CACHE_DEGRADED_FAST);
   return new Response(res.body, { status: res.status, headers });
 }
@@ -381,7 +385,8 @@ export async function loader({ request }: Route.LoaderArgs): Promise<Response> {
     // this route and the bake. kind=image above keeps buildImageCard: it has a
     // source URL and no entity, so there are no facts to draw on the card.
     if (layout === "tall") return imageResponse(await buildTallCard(coverBytes, cardData), etag, null, true);
-    return imageResponse(await buildCoverCard(coverBytes, cardData), etag);
+    const tag = (kind === "festival" ? stampFestival : stampEvent)(id.toLowerCase());
+    return imageResponse(await buildCoverCard(coverBytes, cardData), etag, null, false, tag);
   } catch (err) {
     console.error("[og/card] render_failed", err);
     return redirectToStatic("render-error");
