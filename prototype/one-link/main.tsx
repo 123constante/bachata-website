@@ -36,9 +36,9 @@ const LOOSE: Person[] = [
   { id: 'bt', name: 'Bachata Thursdays', facts: 'Organiser page \u00b7 London', status: null, own: null, pages: [page('bt', 'Organiser page: Bachata Thursdays', 'No owner yet', true)] },
   { id: 'fri', name: 'Friday Social', facts: 'Organiser page \u00b7 Leeds', status: null, own: null, pages: [page('fri', 'Organiser page: Friday Social', 'No owner yet', true)] },
 ];
-// empty = the words the public page itself shows while nobody has filled it in (person-page wall/model.ts, OrganiserProfile.tsx).
+// empty = what the next question steps will fill; teacher words match person-page wall/model.ts.
 const T_EMPTY = 'Styles, levels and years teaching not filled in yet.';
-const O_EMPTY = 'No dates announced.';
+const O_EMPTY = 'Logo and kind of page not filled in yet.';
 const ORG: Gets[] = [{ kind: 'Organiser page', name: 'Friday Social', city: 'Leeds', empty: O_EMPTY }];
 const EMAIL = 'sam@example.invalid';
 const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#c98a5b"/><circle cx="48" cy="38" r="18" fill="#f3d3b5"/><ellipse cx="48" cy="90" rx="32" ry="28" fill="#33415c"/></svg>')}`;
@@ -103,8 +103,8 @@ function Claim({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   if (kase === 'afterNext') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center', color: '#16130f' }}>Next come the question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
   if (kase === 'after' || kase === 'afterOne') return <Setup><InvitePage><Yours gets={kase === 'afterOne' ? ORG : ALL} onNext={() => go('afterNext')} /></InvitePage></Setup>;
   if (kase === 'used') return <Setup><InvitePage><LinkUsed signIn="/auth" /></InvitePage></Setup>;
-  if (kase === 'partly') return <Setup><InvitePage><Partly missed="You got your teacher page. Sensual Sundays was taken by someone else." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
-  if (kase === 'partlyHas') return <Setup><InvitePage><Partly missed="Your account already has an organiser page, so Sensual Sundays was not added." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
+  if (kase === 'partly') return <Setup><InvitePage><Partly missed="Sensual Sundays was taken by someone else." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
+  if (kase === 'partlyHas') return <Setup><InvitePage><Partly missed="Your account already has a teacher page, so the one in this link was not added." got={[ALL[1]]} onNext={() => go('after')} /></InvitePage></Setup>;
   return (
     <Setup><InvitePage>
       <ThisIsMe

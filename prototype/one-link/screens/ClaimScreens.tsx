@@ -77,7 +77,7 @@ export function Yours({ gets, todo = true, onNext }: { gets: Gets[]; todo?: bool
     <TeachJoinShell
       bar="Your pages" big={gets.length === 1 ? <>It&rsquo;s yours now</> : <>They&rsquo;re yours now</>}
       line={todo
-        ? <>{gaps ? <><b style={{ color: '#151311' }}>The empty parts are waiting for you.</b> </> : null}Answer what&rsquo;s missing and your profile is finished.</>
+        ? <>{gaps ? <><b style={{ color: '#151311' }}>The empty parts are waiting for you.</b> </> : null}Answer what&rsquo;s missing and your profile is finished. If you stop now, {gets.length === 1 ? 'it stays' : 'they stay'} yours.</>
         : 'Nothing is missing. Your profile is finished.'}
       foot={<JoinGo onClick={onNext}>{todo ? 'Finish my profile' : 'Continue'}</JoinGo>}
     >
@@ -88,7 +88,7 @@ export function Yours({ gets, todo = true, onNext }: { gets: Gets[]; todo?: bool
 
 export function Partly({ missed, got, onNext }: { missed: string; got: Gets[]; onNext: () => void }) {
   return (
-    <TeachJoinShell bar="Your pages" big="The rest is yours" line={<>{missed} Ricky has been told.</>} foot={<JoinGo onClick={onNext}>Continue</JoinGo>}>
+    <TeachJoinShell bar="Your pages" big={got.length === 1 ? `You got your ${got[0].kind.toLowerCase()}` : 'You got these pages'} line={<>{missed} Ricky has been told.</>} foot={<JoinGo onClick={onNext}>Continue</JoinGo>}>
       <PagePics items={got} yours />
     </TeachJoinShell>
   );
