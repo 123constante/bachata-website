@@ -38,6 +38,8 @@ type Props = {
   onOpen: (id: string | null) => void;
   onShare: (p: Person, ids: string[], own: boolean) => void;
   onCopy: (p: Person) => void;
+  /** A tick or an added page changed on this row. */
+  onChanged?: (id: string) => void;
   onRetry: () => void;
 };
 
