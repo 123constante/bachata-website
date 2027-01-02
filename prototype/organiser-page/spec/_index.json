@@ -1,0 +1,74 @@
+[
+ {
+  "case": "whole-page",
+  "elements": 210
+ },
+ {
+  "case": "did-not-load",
+  "elements": 53
+ },
+ {
+  "case": "back-from-failure",
+  "elements": 210
+ },
+ {
+  "case": "no-flyer",
+  "elements": 203
+ },
+ {
+  "case": "see-all",
+  "elements": 247
+ },
+ {
+  "case": "show-less-keeps-year",
+  "elements": 181
+ },
+ {
+  "case": "year-2025",
+  "elements": 181
+ },
+ {
+  "case": "8-dates",
+  "elements": 210
+ },
+ {
+  "case": "poster-top",
+  "elements": 210
+ },
+ {
+  "case": "claimed-with-bio",
+  "elements": 212
+ },
+ {
+  "case": "owner-view",
+  "elements": 218
+ },
+ {
+  "case": "no-events-yet",
+  "elements": 89
+ },
+ {
+  "case": "part-did-not-load",
+  "elements": 163
+ },
+ {
+  "case": "back-to-full",
+  "elements": 210
+ },
+ {
+  "case": "long-web-address",
+  "elements": 208
+ },
+ {
+  "case": "phone-did-not-load",
+  "elements": 191
+ },
+ {
+  "case": "events-did-not-load",
+  "elements": 162
+ },
+ {
+  "case": "over-20-dates",
+  "elements": 211
+ }
+]
