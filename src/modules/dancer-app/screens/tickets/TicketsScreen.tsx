@@ -71,7 +71,7 @@ function TicketsBody({ left }: { left: ThingsLeft | null }) {
           <PosterTickets view={view} retry={retry} copy={CARD_COPY} />
         </Suspense>
         {(view.kind === 'tickets' || view.kind === 'none') && <TicketRoleCard />}
-        {left && <ProfileBox left={left} />}
+        {left && <ProfileBox left={left} ticket={view.kind === 'tickets'} />}
         {sheet.incomplete && POSTPAY_TICKETS_TAB_ENABLED && params.has('o') && <button type="button" className="dt-peek dt-peek-poster" onClick={sheet.open} aria-label="Home preview, locked: finish your profile to unlock" data-testid="tickets-home-peek">
           <span aria-hidden="true">{'\u{1F512}'} Home</span>
         </button>}
@@ -120,15 +120,15 @@ function TicketsBody({ left }: { left: ThingsLeft | null }) {
  * back to this page; no question is asked here. Also used by the My tickets page. Only the photo missing: the one
  * "Add your photo" card instead (no "Not now" here); a save lands on Home, Back returns to these tickets.
  */
-export function ProfileBox({ left }: { left: ThingsLeft }) {
+export function ProfileBox({ left, ticket = false }: { left: ThingsLeft; /** A ticket is on the page: only then may the box say it is ready. */ ticket?: boolean }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const here = `${pathname}${search}`;
   if (left.kind === 'photo') return <PhotoNudgeCard to={photoScreenHref(DANCER_HOME, here)} flush />;
   return (
     <div className="dt-join" data-testid="tickets-profile-box">
-      <h2 className="dt-join-title">Your ticket is ready</h2>
-      <p className="dt-join-body">Finish your dancer profile ({left.left === 1 ? '1 quick question' : `${left.left} quick questions`}).</p>
+      <h2 className="dt-join-title">{ticket ? 'Your ticket is ready' : left.left === 1 ? '1 thing left' : `${left.left} things left`}</h2>
+      <p className="dt-join-body">{ticket ? <>Finish your dancer profile ({left.left === 1 ? '1 quick question' : `${left.left} quick questions`}).</> : left.next}</p>
       <button type="button" className="dt-go" onClick={() => navigate(questionsHref(here))} data-testid="tickets-profile-start">{POSTER_COPY.start}</button>
     </div>
   );

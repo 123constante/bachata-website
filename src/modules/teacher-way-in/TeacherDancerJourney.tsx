@@ -25,6 +25,8 @@ import { clearPosterDraft, readPosterDraft, writePosterDraft } from '@/modules/d
 import { useFaceSend } from '@/modules/dancer-app/screens/photo/useFaceSend';
 import type { Choice } from '@/modules/setup-profile/MoreQuestions';
 import { WORDS, loadOptions } from '@/modules/setup-profile/moreQuestionData';
+import { COUNTRY, nameRefused } from '@/modules/setup-profile/questionOrder';
+import { readSkipped, rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { finishSaveError, saveProfileFinish } from '@/modules/setup-profile/profileFinishApi';
 import { ensureTeachingRole, searchUnclaimedTeachers } from './api';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, cityDraft, clearTeachDraft, writeTeachDraft, type JourneyAnswers, type JourneyStep, type TeachAnswers, type TeachDraft } from './draft';
@@ -60,6 +62,19 @@ const PARTNER_LISTS = { kinds: PARTNER_KINDS_V3, roles: PARTNER_ROLES_V3, years:
 /** What went wrong with a question; a failed save also offers "Message us". */
 const Trouble = (p: { fault: Fault | null; busy: boolean; again: () => void }) => <><Problem {...p} />{p.fault && !p.fault.plain ? HELP : null}</>;
 
+const DANCER_STEPS: readonly JourneyStep[] = ['name', 'city', 'lead', 'face', 'dyears', 'partner'];
+/** The country can be skipped, and is never asked of somebody who had finished their dancer answers before. */
+const withCountry = (plan: readonly JourneyStep[], wanted: boolean): JourneyStep[] => {
+  const ask = wanted && plan.some((s) => DANCER_STEPS.includes(s));
+  return ORDER.filter((s) => (s === 'nation' ? ask : plan.includes(s)));
+};
+/** The one counting rule: the required questions of this journey, nothing that can be skipped. */
+const countOf = (step: JourneyStep, j: JourneyAnswers, plan: readonly JourneyStep[]): number | string => {
+  if (step === 'nation') return 'Optional';
+  const required = plan.filter((s) => s !== 'nation' && typeof counterOf(s, j) === 'number');
+  return required.includes(step) ? `${required.indexOf(step) + 1} of ${required.length}` : counterOf(step, j);
+};
+
 /** missing: the server's list, read once before the first question; null = this journey already has its questions. */
 export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: string; start: TeachDraft; missing: readonly string[] | null }) {
   const [start] = useState<TeachDraft>(() => (kept.j ? { ...kept, j: inNewOrder(kept.j) } : kept));
@@ -90,7 +105,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
   // The claimed page must be the one the account now edits: never write one person's answers on another's page.
   const wrongPage = !!profile && draft.listed && profile.profile_id !== draft.profileId;
   const settled = !!profile && !!role.data && !wrongPage && (!!j.plan || (!own.isFetching && !role.isFetching));
-  const first = settled && !j.plan ? planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed || !!draft.hasRole, askedExtras(uid)) : null;
+  const first = settled && !j.plan ? withCountry(planJourney(missing ?? [], { details: role.data!.details, whatsapp: profile.whatsapp }, draft.listed || !!draft.hasRole, askedExtras(uid)), !profile.nationality && !readSkipped(uid).includes(COUNTRY)) : null;
   const plan = j.plan ?? first;
   const planned = plan ? plan.join() : null;
   useEffect(() => { if (planned !== null && !live.current.j?.plan) keep({ plan: plan!, order: 2, ...(plan!.includes('styles') && !answers().styles && keptStyles(uid).length ? { styles: keptStyles(uid) } : {}) }); }, [planned]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -238,7 +253,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     if ('teaching_styles' in patch) keepStyles(uid, []);
   };
   /** Answers the dancer save does not mark as answered, or only takes from a teacher. */
-  const saveFinish = async (payload: Partial<Pick<MyDancerEdit, 'nationality' | 'looking_for_partner' | 'whatsapp' | 'instagram'>> & { not_dancing_yet?: true }) => {
+  const saveFinish = async (payload: Partial<Pick<MyDancerEdit, 'nationality' | 'looking_for_partner' | 'whatsapp' | 'show_whatsapp_publicly' | 'instagram'>>) => {
     if (Object.keys(payload).length === 0) return;
     try {
       await asTeacher(() => saveProfileFinish(payload));
@@ -246,12 +261,15 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       if (e instanceof Error && /invalid_/.test(e.message)) throw new Refused(finishSaveError(e));
       throw e;
     }
-    const { not_dancing_yet: none, ...values } = payload;
-    put({ ...fresh(), ...values, ...(none ? { dance_started_year: null } : {}) });
+    put({ ...fresh(), ...payload });
   };
   const saveDancer = async (delta: DancerDelta) => {
-    const changed = diffDelta(fresh(), delta);
-    if (Object.keys(changed).length) await own.save(changed, fresh());
+    const before = fresh();
+    const changed = diffDelta(before, delta);
+    if (!Object.keys(changed).length) return;
+    const saved = await own.save(changed, before);
+    const kept = nameRefused(changed.first_name, before.first_name, saved.first_name);
+    if (kept) throw new Refused(kept);
   };
 
   const partnerNow = (): PartnerDraftV3 => answers().partner ?? partnerPosterBase(fresh());
@@ -260,7 +278,6 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     const a = answers();
     const mine = fresh();
     if (step === 'nation' && a.nation && a.nation !== mine.nationality) await saveFinish({ nationality: a.nation });
-    if (step === 'dyears' && a.notDancing) await saveFinish({ not_dancing_yet: true });
     if (step === 'partner') {
       const partner = partnerNow();
       // The answer always goes: a stored false is also the default of a person never asked.
@@ -271,7 +288,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     if (step === 'wa') {
       const whatsapp = withUkCode((a.wa ?? mine.whatsapp ?? '').trim());
       const instagram = a.insta === undefined ? bare(mine.instagram) : bare(a.insta);
-      await saveFinish({ ...(whatsapp && whatsapp !== mine.whatsapp ? { whatsapp } : {}), ...(instagram && instagram !== bare(mine.instagram) ? { instagram } : {}) });
+      await saveFinish({ ...(whatsapp && whatsapp !== mine.whatsapp ? { whatsapp, show_whatsapp_publicly: true } : {}), ...(instagram && instagram !== bare(mine.instagram) ? { instagram } : {}) });
       if (!instagram && mine.instagram) await saveDancer({ instagram: null });
     }
     if (step === 'p3') {
@@ -324,7 +341,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     // What is still missing is the server's to say. Each is asked again once. No answer = "Try again": never a false "live".
     const list = await readMissingV3();
     if (left()) return;
-    const rest = list === 'absent' ? [] : stepsFor(list).filter((s) => !answers().again?.includes(s));
+    const rest = list === 'absent' ? [] : stepsFor(list).filter((s) => s !== 'nation' && !answers().again?.includes(s));
     if (rest.length) return askAgain(rest, true);
     // The page itself answers whether the role is on.
     const id = fresh().profile_id;
@@ -397,7 +414,7 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
     return q.done.off ? <PageOff help={HELP_URL} onDone={area} /> : <Finished name={name} photo={profile.avatar_url ?? undefined} onContinue={area} />;
   }
 
-  const n = counterOf(step!, j);
+  const n = countOf(step!, j, plan ?? []);
 
   /** For the teacher screens: a refused answer in their own error line, a failed save with "Try again". */
   const shell = { n, busy, onBack: back };
@@ -443,12 +460,12 @@ export function TeacherDancerJourney({ uid, start: kept, missing }: { uid: strin
       const picked = j.nation ?? profile.nationality;
       const { title, lead: line, reason } = WORDS.nationality;
       const onNext = () => (picked ? go() : refuse(reason));
-      return <TeachCountry {...shell} {...countries} title={title} line={line} extra={<Trouble {...failed} again={onNext} />} picked={picked} onPick={(id) => change({ nation: id })} onNext={onNext} />;
+      return <TeachCountry {...shell} {...countries} title={title} line={line} extra={<Trouble {...failed} again={onNext} />} picked={picked} onPick={(id) => change({ nation: id })} onNext={onNext} onSkip={() => { rememberSkipped(uid, COUNTRY); change({ nation: undefined }); go({ skip: true }); }} />;
     }
     case 'dyears': {
       const year = j.dyear ?? validStartYear(profile.dance_started_year);
-      const onNext = () => (j.notDancing ? go({ dancer: {} }) : year === null ? refuse('Pick one to continue.') : go({ dancer: { dance_started_year: year } }));
-      return <TeachDanced {...shell} extra={<Trouble {...failed} again={onNext} />} year={year} notYet={!!j.notDancing} onPick={(y) => change({ dyear: y, notDancing: false })} onNotYet={() => change({ notDancing: true })} onNext={onNext} />;
+      const onNext = () => (year === null ? refuse('Pick one to continue.') : go({ dancer: { dance_started_year: year } }));
+      return <TeachDanced {...shell} extra={<Trouble {...failed} again={onNext} />} year={year} onPick={(y) => change({ dyear: y })} onNext={onNext} />;
     }
     case 'partner': {
       const partner = j.partner ?? partnerPosterBase(profile);

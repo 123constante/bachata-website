@@ -28,7 +28,7 @@ export const TeachLead = ({ roles, value, onPick, ...ask }: Ask & { roles: Optio
 
 type Country = { id: string; name: string };
 /** mark = the flag. onReload = the list did not load. */
-export const TeachCountry = ({ title, line, options, mark, picked, loading, onReload, onPick, ...ask }: Ask & { title: string; line: string; options: readonly Country[]; mark: (c: Country) => ReactNode; picked: string | null; loading: boolean; onReload?: () => void; onPick: (id: string) => void }) => {
+export const TeachCountry = ({ title, line, options, mark, picked, loading, onReload, onPick, ...ask }: Ask & { /** The country can be left out. */ onSkip?: () => void; title: string; line: string; options: readonly Country[]; mark: (c: Country) => ReactNode; picked: string | null; loading: boolean; onReload?: () => void; onPick: (id: string) => void }) => {
   const [query, setQuery] = useState('');
   const wanted = query.trim().toLowerCase();
   const shown = wanted ? options.filter((o) => o.name.toLowerCase().includes(wanted)) : options;
@@ -50,17 +50,17 @@ export const TeachCountry = ({ title, line, options, mark, picked, loading, onRe
 
 const YEAR_CHIPS = 11;
 /** The start year is what is stored. */
-export const TeachDanced = ({ year, notYet, onPick, onNotYet, ...ask }: Ask & { year: number | null; notYet: boolean; onPick: (y: number) => void; onNotYet: () => void }) => {
+export const TeachDanced = ({ year, onPick, ...ask }: Ask & { year: number | null; onPick: (y: number) => void }) => {
   const all = ladderRows();
   const earlier = all.slice(YEAR_CHIPS);
   return (
     <Frame {...ask} title="How long have you danced?" line="Pick one.">
       <Chips
         hideLabel kind="one" label="When you started dancing"
-        options={[{ value: 'none', label: <>I don&rsquo;t dance yet</>, testId: 'poster-year-none' }, ...all.slice(0, YEAR_CHIPS).map((r) => ({ value: String(r.year), label: r.label, testId: 'poster-year' }))]}
-        on={(v) => (v === 'none' ? notYet : !notYet && v === String(year))} pick={(v) => (v === 'none' ? onNotYet() : onPick(Number(v)))}
+        options={all.slice(0, YEAR_CHIPS).map((r) => ({ value: String(r.year), label: r.label, testId: 'poster-year' }))}
+        on={(v) => v === String(year)} pick={(v) => onPick(Number(v))}
       />
-      <select className="tj-f" aria-label="Longer ago" data-testid="poster-year-earlier" value={!notYet && earlier.some((r) => r.year === year) ? String(year) : ''} onChange={(e) => { if (e.target.value) onPick(Number(e.target.value)); }}>
+      <select className="tj-f" aria-label="Longer ago" data-testid="poster-year-earlier" value={earlier.some((r) => r.year === year) ? String(year) : ''} onChange={(e) => { if (e.target.value) onPick(Number(e.target.value)); }}>
         <option value="">Longer ago? Pick a year</option>
         {earlier.map((r) => <option key={r.year} value={r.year}>{r.year}</option>)}
       </select>

@@ -421,7 +421,7 @@ type StepProps = { busy?: boolean; error?: string | null; plain?: boolean; onCon
 const YEAR_ROWS = 11;
 
 /** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
-export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void; notYet?: boolean; onNotYet?: () => void }) => {
+export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
   const all = useMemo(() => ladderRows(), []);
   const rows = all.slice(0, YEAR_ROWS);
   const earlier = all.slice(YEAR_ROWS);
@@ -434,9 +434,8 @@ export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain
   }, []);
   return (
     <>
-      <Head title="How long have you danced?" line="Required. We store the year you started." />
+      <Head title="How long have you danced?" line="Pick one." />
       <div ref={box} className="poster-signup-rows" role="radiogroup" aria-label="When you started dancing">
-        {onNotYet ? <button type="button" role="radio" aria-checked={!!notYet} className="poster-signup-o" data-testid="poster-year-none" onClick={onNotYet}>I don&rsquo;t dance yet</button> : null}
         {rows.map((r) => (
           <button key={r.year} type="button" role="radio" aria-checked={year === r.year} className="poster-signup-o" data-testid="poster-year" onClick={() => onPick(r.year)}>
             {r.label}
@@ -451,7 +450,7 @@ export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain
           </option>
         ))}
       </select>
-      <Foot error={error} plain={plain} busy={busy} disabled={year === null && !notYet} why="Pick one to continue." onGo={onContinue} />
+      <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
     </>
   );
 };

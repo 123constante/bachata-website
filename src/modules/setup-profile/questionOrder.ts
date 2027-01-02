@@ -4,10 +4,17 @@ import { appWelcomeHref } from '@/lib/accountRouting';
 import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
 
 /** Must be answered, after the gate's four: the server's own names (profile_missing_v2), in the order they are asked. */
-export const MUSTS = ['nationality', 'start_year', 'partner', 'whatsapp'] as const;
+export const MUSTS = ['start_year', 'partner', 'whatsapp'] as const;
+/**
+ * Once a must, now asked last in the sign-up and can be skipped (COUNTRY_COUNT, askCountry). Not in EXTRAS: what is in there is
+ * offered to every member later and named on Home, and a person who finished before is never asked the country.
+ * A server list that still names it is fine: a key outside these lists is left out.
+ */
+export const COUNTRY = 'nationality';
+export const COUNTRY_COUNT = 'Last one, optional';
 /** Can be skipped, in the order they are asked. */
 export const EXTRAS = ['languages', 'styles', 'bio', 'instagram', 'surname', 'phone', 'display', 'songs', 'achievements', 'facebook', 'website'] as const;
-export type MustKey = (typeof MUSTS)[number];
+export type MustKey = (typeof MUSTS)[number] | typeof COUNTRY;
 export type ExtraKey = (typeof EXTRAS)[number];
 
 export type MissingAnswers = { basics: readonly ProfileField[]; musts: readonly MustKey[]; extras: readonly ExtraKey[] };
@@ -42,6 +49,14 @@ export const firstTitle = (q: OrderedQuestions): string | null =>
 export const thingsLeft = (q: Pick<OrderedQuestions, 'basics' | 'musts'>): { left: number; next: string } | null => {
   const titles = [...q.basics.map((k) => BASIC_TITLE[k]), ...q.musts.map((k) => MUST_TITLE[k])];
   return titles.length > 0 ? { left: titles.length, next: titles[0] } : null;
+};
+
+/** The server kept the old first name: say so. Null = saved. Capitals alone are its own tidying, not a refusal. */
+export const nameRefused = (sent: string | null | undefined, old: string | null | undefined, saved: string | null | undefined): string | null => {
+  const same = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+  if (!sent || same(sent, saved) || !same(old, saved)) return null;
+  const kept = (saved ?? '').trim();
+  return kept ? `That name did not pass our rules, so we kept ${kept}. Try another.` : 'That name did not pass our rules. Try another.';
 };
 
 /** On /app/welcome: a button asked for the questions, so only what is missing is asked, in the order above. */

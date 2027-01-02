@@ -5,8 +5,8 @@ import { Badge, Btn, Chip, Face, Frame, Who, type Card } from './parts';
 export type Step = { card: Card; count?: string; onBack?: () => void; onNext: () => void; why: string; error?: boolean };
 export type Option = { id: string; name: string };
 
-const Question = ({ step, slot, full, title, sub, children }: { step: Step; slot: string; full?: boolean; title: string; sub: ReactNode; children: ReactNode }) => (
-  <Frame onBack={step.onBack} count={step.count} error={step.error} foot={<><Btn off={!!step.why} onClick={step.onNext}>{step.error ? 'Try again' : 'Continue'}</Btn><p className="reason">{step.why}</p></>}>
+const Question = ({ step, slot, full, title, sub, onSkip, children }: { step: Step; slot: string; full?: boolean; title: string; sub: ReactNode; onSkip?: () => void; children: ReactNode }) => (
+  <Frame onBack={step.onBack} count={step.count} error={step.error} foot={<><Btn off={!!step.why} onClick={step.onNext}>{step.error ? 'Try again' : 'Continue'}</Btn><p className="reason">{step.why}</p>{onSkip ? <Btn cls="line" onClick={onSkip}>Skip for now</Btn> : null}</>}>
     <Badge card={step.card} slot={slot} full={full} />
     <h1>{title}</h1>
     <p className="sub">{sub}</p>
@@ -59,20 +59,19 @@ const Picker = ({ options, picked, onPick, mark }: { options: readonly Option[];
     <p className="hint">Nothing found.</p>
   );
 
-export const CountryScreen = ({ step, query, onQuery, options, picked, pickedName, onPick, mark }: { step: Step; query: string; onQuery: (v: string) => void; options: readonly Option[]; picked: string; pickedName: string; onPick: (id: string) => void; mark: (o: Option) => ReactNode }) => (
-  <Question step={step} slot={pickedName || '+ your roots'} full={!!pickedName} title="Where are your roots?" sub="Pick one country. Type to search.">
+export const CountryScreen = ({ step, query, onQuery, options, picked, pickedName, onPick, mark, onSkip }: { step: Step; query: string; onQuery: (v: string) => void; options: readonly Option[]; picked: string; pickedName: string; onPick: (id: string) => void; mark: (o: Option) => ReactNode; onSkip?: () => void }) => (
+  <Question step={step} onSkip={onSkip} slot={pickedName || '+ your roots'} full={!!pickedName} title="Where are your roots?" sub="Pick one country. Type to search.">
     <Box placeholder="Search countries" value={query} onChange={onQuery} />
     <Picker options={options} picked={(id) => id === picked} onPick={onPick} mark={mark} />
   </Question>
 );
 
 export const YearScreen = ({ step, picked, now, onPick }: { step: Step; picked: string; now: number; onPick: (v: string) => void }) => {
-  const label = picked === 'none' ? 'Not dancing yet' : picked ? `Dancing since ${picked}` : '';
+  const label = picked ? `Dancing since ${picked}` : '';
   const recent = Array.from({ length: 11 }, (_, n) => ({ id: String(now - n), name: n === 0 ? 'Less than a year' : n === 1 ? '1 year ago' : `${n} years ago` }));
   return (
     <Question step={step} slot={label || '+ how long'} full={!!label} title="How long have you danced?" sub="Pick one.">
       <div className="rows">
-        <Chip on={picked === 'none'} onClick={() => onPick('none')}>I don&rsquo;t dance yet</Chip>
         {recent.map((o) => <Chip key={o.id} on={picked === o.id} onClick={() => onPick(o.id)}>{o.name}</Chip>)}
       </div>
       <select className="box" style={{ margin: '10px 0 0' }} value={picked} onChange={(e) => onPick(e.target.value)}>
@@ -114,7 +113,7 @@ export const IdealScreen = ({ step, value, onChange, onSkip, problem }: { step: 
   );
 };
 
-export const WhatsAppScreen = ({ step, value, onChange }: { step: Step; value: string; onChange: (v: string) => void; shown: boolean; onShown: () => void }) => (
+export const WhatsAppScreen = ({ step, value, onChange }: { step: Step; value: string; onChange: (v: string) => void }) => (
   <Question step={step} slot="+ your WhatsApp" title="What is your WhatsApp?" sub="This number shows on your page, so people can call or WhatsApp you.">
     <Box placeholder="+44 7700 900123" tel value={value} onChange={onChange} />
   </Question>
@@ -194,7 +193,7 @@ export const ExtraScreen = ({ extra, card, count, text, onText, options, picked,
       <Badge card={card} slot={full || `+ ${extra.slot}`} full={!!full} />
       <h1>{extra.title}</h1>
       <p className="sub">{extra.sub} You can skip this.</p>
-      {extra.kind === 'search' ? <><Box placeholder="Search languages" value={query} onChange={onQuery} /><Picker options={options} picked={(id) => picked.includes(id)} onPick={onPick} /></> : null}
+      {extra.kind === 'search' ? <><Box placeholder={extra.ph ?? ''} value={query} onChange={onQuery} /><Picker options={options} picked={(id) => picked.includes(id)} onPick={onPick} /></> : null}
       {extra.kind === 'chips' ? <div className="chips">{options.map((o) => <Chip key={o.id} on={picked.includes(o.id)} onClick={() => onPick(o.id)}>{o.name}</Chip>)}</div> : null}
       {extra.kind === 'adds' ? (
         <>
