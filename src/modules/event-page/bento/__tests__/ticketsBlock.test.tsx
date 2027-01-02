@@ -27,7 +27,7 @@ const mk = (p: Partial<PublicTicketType> = {}): PublicTicketType => ({
   id: 'a', occurrenceId: null, name: 'A', pricePence: 1200, status: 'on_sale', remaining: 30, salesOpenAt: null, salesCloseAt: null, ...p,
 });
 
-type Opts = { types?: PublicTicketType[]; link?: string | null; dir?: string | null; ticketing?: boolean; variant?: 'block' | 'default'; doorToo?: boolean; onOpenTickets?: () => void };
+type Opts = { types?: PublicTicketType[]; link?: string | null; dir?: string | null; ticketing?: boolean; variant?: 'block' | 'default'; doorToo?: boolean; onOpenTickets?: () => void; panel?: HTMLElement | null; payWords?: string };
 function renderBar(o: Opts = {}) {
   api.fetchPublicTicketTypes.mockImplementation(async () => o.types ?? []);
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -41,6 +41,8 @@ function renderBar(o: Opts = {}) {
         variant={o.variant ?? 'block'}
         doorToo={o.doorToo}
         onOpenTickets={o.onOpenTickets}
+        panel={o.panel}
+        payWords={o.payWords}
         shareTitle="t"
         shareSubtitle={null}
         canAddToCalendar
@@ -54,6 +56,7 @@ const settle = () => waitFor(() => expect(document.querySelector('[data-testid="
 
 afterEach(() => {
   cleanup();
+  document.body.innerHTML = '';
   vi.clearAllMocks();
   h.flag.eventSheetBar = false;
 });
@@ -170,5 +173,37 @@ describe('default variant is unchanged (FestivalDetail)', () => {
   it('in-site buy still says Buy tickets', async () => {
     renderBar({ types: [mk()], ticketing: true, variant: 'default' });
     expect((await screen.findByTestId('buy-in-site')).textContent).toContain('Buy tickets');
+  });
+});
+
+describe('computer side panel: the bar renders inside it, never along the window bottom too', () => {
+  const panelEl = () => document.body.appendChild(document.createElement('aside'));
+  const shapes: Array<[string, Opts, string]> = [
+    ['buy', { types: [mk()], ticketing: true }, '[data-testid="buy-in-site"]'],
+    ['organiser link', {}, 'a[data-primary="true"]'],
+    ['sold out', { types: [mk({ status: 'sold_out', remaining: 0 })], ticketing: true }, '[data-testid="buy-quiet"]'],
+    ['directions', { link: null }, 'a[data-primary="true"]'],
+    ['how to pay', { link: null, dir: null, payWords: 'Pay at the door' }, '[data-sticky-action-bar]'],
+    ['pill bar', { variant: 'default' }, '[data-sticky-action-bar]'],
+  ];
+  it.each(shapes)('%s', async (_name, opts, primary) => {
+    const panel = panelEl();
+    renderBar({ ...opts, panel });
+    await waitFor(() => expect(panel.querySelector(primary)).not.toBeNull());
+    await settle();
+    expect(document.querySelectorAll('[data-sticky-action-bar]')).toHaveLength(1);
+    expect(panel.contains(bar())).toBe(true);
+  });
+
+  it('nothing to offer: the panel stays empty', async () => {
+    const panel = panelEl();
+    renderBar({ link: null, dir: null, panel });
+    await settle();
+    expect(panel.childElementCount).toBe(0);
+  });
+
+  it('no panel (phones, FestivalDetail): the bar is on the body as before', () => {
+    renderBar({ panel: null });
+    expect(bar()!.parentElement).toBe(document.body);
   });
 });

@@ -33,6 +33,23 @@ import {
   type ChipCat,
 } from '@/modules/home-polish/chips';
 
+/** Computer only (index.css): the big day number beside that day's rows. */
+function BigDate({ day, today, tomorrow, count }: { day: string; today: string; tomorrow: string; count: number }) {
+  // The undated group has key '' (groupByDate): say so rather than "NaN".
+  if (!day) return <div className="hm-bigdate">Date TBC</div>;
+  const d = new Date(`${day}T12:00:00`);
+  const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', o);
+  const near = day === today ? 'Today' : day === tomorrow ? 'Tomorrow' : null;
+  return (
+    <div className="hm-bigdate">
+      <div className="hm-bigdate-w">{near ?? part({ weekday: 'short' })}</div>
+      <div className="hm-bigdate-n">{d.getDate()}</div>
+      <div>{near ? part({ weekday: 'short' }) : part({ month: 'short' })}</div>
+      <div className="hm-bigdate-c">{count} {count === 1 ? 'event' : 'events'}</div>
+    </div>
+  );
+}
+
 /** Date-group header. Today's group is dominant (amber TODAY pill + foreground
  *  label + amber rule/count); every later day is muted, so the eye lands on
  *  tonight first and future dates read as "scroll down for more". */
@@ -491,7 +508,8 @@ export function AllEventsList({
       )}
       <div key={look ? day ?? posterSel : 'static'} className={cn(look && 'hm-shuffle', look && leaving && 'is-leaving', 'space-y-3')} data-shuffle={look ? posterSel : undefined}>
       {orderedGroups.map((g) => (
-        <section key={g.key}>
+        <section key={g.key} className="hm-daygroup">
+          <BigDate day={g.key} today={today} tomorrow={tomorrow} count={g.items.filter((i) => !i.e.is_cancelled).length} />
           <GroupHeader label={g.label} count={g.items.filter((i) => !i.e.is_cancelled).length} isToday={g.key === today} isTomorrow={g.key === tomorrow} sticky={stickyHeaders} />
           <div className="space-y-1">
             {g.items.map(({ e, mi }) => (
