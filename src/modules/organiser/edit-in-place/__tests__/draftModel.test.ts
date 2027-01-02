@@ -459,6 +459,12 @@ describe('saveDrafts', () => {
     expect(describeSaveError(null)).toEqual({ kind: 'network', message: SAVE_COPY.network });
   });
 
+  it('describeSaveError: the owner-only public email refusal names the email switch', () => {
+    const message = 'show_email_publicly_owner_only: only an owner or an admin can show the contact email';
+    expect(describeSaveError({ message })).toEqual({ kind: 'refused', field: 'show_email_publicly', message: SAVE_COPY.publicEmailOwnerOnly });
+    expect(SAVE_COPY.publicEmailOwnerOnly).toMatch(/^Only the owner can show the email publicly/);
+  });
+
   it('fieldInPatch reads facebook out of socials', () => {
     expect(fieldInPatch(buildSavePatch(row(), {}), 'facebook')).toBe('https://www.facebook.com/ritmolatino');
   });

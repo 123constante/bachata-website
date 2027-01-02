@@ -34,6 +34,8 @@ const R4_TEAM_R2_COPY = {
   retry: 'Retry',
   lockOut: "You can't switch off your own sign-in.",
   ownerOnly: 'Only the page owner can change this.',
+  optedOut: 'This person chose not to show on the public page. Only they can change that.',
+  notAccepted: 'They have not accepted a door link yet. Send them one, then list them once they accept.',
   generic: 'Could not save. Try again.',
   noChanges: 'No changes yet.',
   invite: 'Invite link sent - waiting',
@@ -68,6 +70,8 @@ const roleWord = (r: string | null) => (r && r in ROLE_WORD ? ROLE_WORD[r as R4T
 export function switchErrorLine(err: unknown): string {
   const msg = String((err as { message?: unknown } | null)?.message ?? err ?? '').toLowerCase();
   if (msg.includes('cannot_lock_out_owner')) return R4_TEAM_R2_COPY.lockOut;
+  if (msg.includes('person_opted_out')) return R4_TEAM_R2_COPY.optedOut;
+  if (msg.includes('seat_not_accepted')) return R4_TEAM_R2_COPY.notAccepted;
   if (/not_a_member|not_owner|not_authori|not_allowed|use_transfer|forbidden|permission|owner_only/.test(msg)) return R4_TEAM_R2_COPY.ownerOnly;
   return R4_TEAM_R2_COPY.generic;
 }

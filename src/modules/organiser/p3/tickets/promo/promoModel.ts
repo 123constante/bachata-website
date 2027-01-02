@@ -109,7 +109,8 @@ export const NETWORK = 'We could not reach the server. Check your connection, th
 
 /** The server's refusals in plain words, each with what the person can do next. */
 export const REASON_COPY: Record<string, string> = {
-  not_authorised: 'Only an owner or manager of this page can make or change promo codes. Ask one of them to do it for you.',
+  not_authorised: 'Only an owner or manager of this page can see or switch off promo codes. Ask one of them to do it for you.',
+  not_owner_or_admin: 'Only the owner can make or change a discount code. Anyone who manages this page can still switch one off.',
   series_not_organisers: 'This event is no longer run by this page, so it cannot have its codes. Refresh the page to see who runs it now.',
   invalid_code: 'Use 3 to 32 letters, numbers, dashes or underscores, with no spaces.',
   invalid_value: `Pick a discount from 1% to 100%, or an amount from ${AMOUNT_RANGE}.`,
