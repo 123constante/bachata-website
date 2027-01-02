@@ -1,0 +1,5 @@
+[{"name":"List and ticks","taps":["[data-row=sam]"],"shows":["This link hands over","Same phone number","Only on the team list","Pages with no owner"],"gone":[]},
+{"name":"This is me","taps":["[data-case=me]"],"shows":["This link gives you","Sensual Sundays","This is me"],"gone":[]},
+{"name":"Signed in","taps":["[data-case=meIn]"],"shows":["You are signed in as","Not you?"],"gone":[]},
+{"name":"Undo","taps":["[data-case=undo]"],"shows":["Undo all of it","answers stay"],"gone":[]},
+{"name":"Dead link","taps":["[data-case=dead]"],"shows":["Ask Ricky for a new one"],"gone":[]}]
