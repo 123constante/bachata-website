@@ -559,6 +559,7 @@ const OnboardingV3 = () => {
     const steps: readonly AnyStep[] = basicsOnly ? requiredSteps : POSTER_STEPS;
     const before = step ? steps[steps.indexOf(step) - 1] : undefined;
     if (busy || face.working || backAgain) return;
+    if (moving) { restartPhoto(); return; }
     // Back on the first question goes back to the page that sent them.
     if (!before && requiredOnly) dropPhoneBack(() => leaveFor(qc, navigate, end));
     if (!before && missingOnly) backOut();
@@ -723,11 +724,15 @@ const OnboardingV3 = () => {
     setSheet(false);
     if (prev) setStep(prev);
   };
+  // P1030: Back on "Move the photo" goes back to picking a photo, not to the question before (a new key restarts the step).
+  const [photoTake, setPhotoTake] = useState(0);
+  const moving = step === 'photo' && face.stage === 'move';
+  const restartPhoto = () => setPhotoTake((n) => n + 1);
   /** The cream questions draw their own badge, count and Back. */
   const frame: CreamFrame = {
     card: creamCard(profile),
     count: total === null ? undefined : `${position + 1} of ${total}`,
-    onBack: face.working ? undefined : prev ? goBack : missingOnly && !resuming ? () => { if (!busy) backOut(); } : undefined,
+    onBack: face.working ? undefined : moving ? restartPhoto : prev ? goBack : missingOnly && !resuming ? () => { if (!busy) backOut(); } : undefined,
     onNotNow: member && !face.working ? notNow : undefined,
   };
   const shell = (kids: ReactNode) =>
@@ -918,6 +923,7 @@ const OnboardingV3 = () => {
             ) : null}
             {step === 'photo' && poster ? (
               <PosterPhoto
+                key={photoTake}
                 {...card}
                 frame={frame}
                 top={face.signOutFailed && face.stage === 'preview' ? <p ref={bringIntoView} className="err" role="alert" data-testid="photo-sign-out-failed">{SIGN_OUT_FAILED}</p> : null}
