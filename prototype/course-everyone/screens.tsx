@@ -211,6 +211,8 @@ function Frame({ id, p, title, foot, children, noBack, top }: { id: string; p: P
   const chain = p.chain && PCT[id] < 95;
   return (
     <div className="p3-theme p3-ob ce-frame" data-theme="light" data-screen={id}>
+      {/* Desktop (METHOD TWO WIDTHS): the narrow centred column. Phones are unchanged. */}
+      <style>{'@media (min-width: 900px) { .ce-frame.p3-ob { width: 100%; max-width: 560px; margin-inline: auto; } }'}</style>
       {!noBack && (
         <div className="p3-ob-top">
           <button type="button" className="p3-ob-back" aria-label="Back" onClick={() => p.send('back')}><ChevronLeft aria-hidden="true" /></button>
