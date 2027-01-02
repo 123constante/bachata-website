@@ -1,13 +1,15 @@
 import '../party-meetup/stub';
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import '@/index.css';
+import '@/modules/dancer-app/theme/dancer.css';
 import '@/components/tonight/tonight.css';
 import '../photo-nudge/fonts.css';
 import '../party-meetup/proto.css';
+import './proto.css';
 import scriptFont from '@/components/tonight/tonight-script.woff2?inline';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CityProvider } from '@/contexts/CityContext';
@@ -16,17 +18,20 @@ import { GlobalHeader } from '@/components/GlobalHeader';
 import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import PartnerBox from '@/components/tonight/PartnerBox';
 import type { TonightMeet } from '@/components/tonight/meetApi';
-import JoinedSheet, { JoinedAfter } from '@/modules/dancer-app/screens/meetup/JoinedSheet';
-import WhichParty from '@/modules/dancer-app/screens/meetup/WhichParty';
-import MeetCard from '@/modules/dancer-app/screens/meetup/MeetCard';
+import { DancerAppShell } from '@/modules/dancer-app/shell/DancerAppShell';
+import { NightsOff } from '@/modules/dancer-app/screens/nights/NightsOff';
+import PartyWeekPicker from '@/modules/dancer-app/screens/nights/PartyWeekPicker';
+import { myDancerEditKey } from '@/modules/dancer-app/api/useMyDancerEdit';
+import { FAKE_USER_ID, CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 import { formatKeyDayLabel } from '@/lib/londonDate';
 import { client } from '../party-meetup/client';
-import { authState } from '../party-meetup/mockAuth';
-import { CITY, TODAY } from '../party-meetup/data';
-import JoinBox, { isWide } from './JoinBox';
-import TonightCard from './TonightCard';
-import { CASES, pickIn, type Scene } from './scenes';
+import { CITY, NEED, TODAY, YOU } from '../party-meetup/data';
+import JoinBox from './JoinBox';
+import MeetAsk from './MeetAsk';
+import { FifthSheet, PhoneBack, PopHost, useCanAsk, usePicked } from './hosts';
+import { SCREENS } from './scenes';
+import { join, openPop, set, showCase, useCaseId, useNonce, useScene } from './store';
 
 const font = document.createElement('style');
 font.textContent = `@font-face{font-family:"Tonight Script";src:url(${scriptFont}) format("woff2");font-display:swap}`;
@@ -38,69 +43,21 @@ class Safe extends Component<{ children: ReactNode }, { bad: boolean }> {
   render() { return this.state.bad ? null : this.props.children; }
 }
 
-const SAVE_FAILED = 'Couldn\u2019t save. Try again.';
 const none = () => {};
 const LINE_UP = [['20:00', 'Wild Bachata', 'Dance Station', '20:00 - 01:00'], ['21:00', 'NYE Masquerade Ball', 'BPM Dance Studios', '21:00 - 03:00'], ['22:00', 'Outdoor Party', 'Grant\u2019s Quay Wharf', '22:00 - 00:00']];
 
 /** The Tonight page's own markup around the two boxes, with made-up data. */
-const Page = ({ start }: { start: Scene }) => {
-  const [s, set] = useState(start);
-  const [signin, setSignin] = useState(false);
-  const up = (over: Partial<Scene>) => set((x) => ({ ...x, error: null, ...over }));
-  authState.signedIn = s.signedIn;
+const TonightRoute = () => {
+  const s = useScene();
+  const nav = useNavigate();
+  const picked = usePicked();
+  const can = useCanAsk();
   useEffect(() => { loadGigPosterFonts(); }, []);
-  // The phone's Back on "Which party?" returns to the question.
-  useEffect(() => {
-    if (!s.ask) return;
-    window.history.pushState({ ask: true }, '');
-    const back = () => up({ ask: false });
-    window.addEventListener('popstate', back);
-    return () => window.removeEventListener('popstate', back);
-  }, [s.ask]);
-
   const meet = {
-    date: TODAY, joined: s.joined, chatOpen: s.joined >= 5 && s.mine === 'open', paused: s.paused, full: false,
+    date: TODAY, joined: s.joined, chatOpen: s.joined >= NEED && s.mine === 'open', paused: s.paused, full: false,
     mine: { state: s.banned ? 'banned' : s.mine, chatId: s.mine === 'none' ? null : 'demo', otherCity: !!s.otherCity, otherCityName: s.otherCity ?? null, lastNightChatId: null },
     partner: { count: 4, meLooking: false, faces: [] }, needsPhoto: false,
   } as TonightMeet;
-  const join = () => {
-    if (!s.signedIn) return setSignin(true);
-    const joined = s.joined + 1;
-    up({ joined, mine: joined >= 5 ? 'open' : 'joined', sheet: joined >= 5 });
-  };
-  const pick = (id: string) => {
-    if (s.broken) return set((x) => ({ ...x, error: SAVE_FAILED }));
-    if (id === 'party') return up({ ask: true });
-    up({ options: pickIn(s.options, s.sharp, id) });
-  };
-  const card = {
-    options: s.options, saving: s.saving, canAddIdea: s.canAddIdea, draft: s.draft, ideaError: s.error, ideaNote: s.note, foot: 'none' as const,
-    onDraft: (draft: string) => up({ draft }), onPick: pick,
-    onAddIdea: async (text: string) => {
-      if (s.broken) { set((x) => ({ ...x, error: SAVE_FAILED })); return false; }
-      up({ draft: '', canAddIdea: false, options: [...s.options, { id: 'mine', label: text.slice(0, 40), count: 1, on: true, faces: pickIn([{ id: 'mine', label: '', count: 0, faces: [], on: false }], {}, 'mine')[0].faces }] });
-      return true;
-    },
-    onReport: (id: string) => up({ options: s.options.map((o) => (o.id === id ? { ...o, reported: true } : o)) }),
-  };
-  const which = s.ask ? {
-    city: CITY, parties: s.parties, unsure: s.unsure, goneName: s.goneName, error: s.error, onBack: () => window.history.back(),
-    onPick: (id: string | null) => {
-      if (s.broken) return set((x) => ({ ...x, error: SAVE_FAILED }));
-      const p = s.parties.find((x) => x.id === id);
-      up({ ask: false, goneName: null, options: pickIn(s.options, s.sharp, 'party', `Meet at the party: ${p ? p.name : 'not sure yet'}`) });
-    },
-  } : null;
-
-  if (signin) {
-    return (
-      <div className="pm-note" data-testid="signin-standin" style={{ paddingTop: 120 }}>
-        <h1>Sign in to join</h1>
-        <p>The normal sign-in screen goes here. Your tap is kept, so you land back on Tonight, joined.</p>
-        <button type="button" onClick={() => { setSignin(false); set((x) => ({ ...x, signedIn: true, joined: x.joined + 1, mine: 'joined' })); }}>Sign in</button>
-      </div>
-    );
-  }
   return (
     <>
       <Safe><GlobalHeader /></Safe>
@@ -112,10 +69,11 @@ const Page = ({ start }: { start: Scene }) => {
           <p>{formatKeyDayLabel(TODAY)} &middot; {CITY}</p>
         </div>
         <div className="wrap">
-          <div className={isWide(meet) ? 'duo wide' : 'duo'}>
+          <div className="duo">
             <JoinBox
-              meet={meet} failed={false} offline={false} busy={null} error={null} onJoin={join} onRetry={none}
-              card={<TonightCard status={s.status} onRetry={() => up({ status: 'ready' })} which={which} card={card} />}
+              meet={meet} failed={false} offline={false} busy={null} error={s.joinError} onRetry={none}
+              onJoin={() => (s.signedIn ? join() : nav('/signin'))}
+              ask={can ? <MeetAsk look="box" picked={picked} onOpen={openPop} /> : null}
             />
             <PartnerBox partner={meet.partner} city={CITY} onSeeWho={none} onSayLooking={none} />
           </div>
@@ -135,37 +93,84 @@ const Page = ({ start }: { start: Scene }) => {
         </div>
       </div>
       <Safe><GlobalFooter /></Safe>
-      {s.sheet && (
-        <JoinedSheet dateLine="" joined={s.joined} need={5} chatOpen>
-          {s.step !== 'card' ? (
-            <JoinedAfter
-              title={s.step === 'done' ? 'Got it.' : 'No problem.'}
-              line={s.step === 'done' ? 'Now say hello in the chat.' : 'The card stays at the top of the chat.'}
-              button="Open the chat" onOk={() => up({ sheet: false })}
-            />
-          ) : which ? <WhichParty {...which} /> : (
-            <MeetCard {...card} foot={s.options.some((o) => o.on) ? 'done' : 'skip'} onDone={() => up({ step: 'done' })} onSkip={() => up({ step: 'skip' })} />
-          )}
-        </JoinedSheet>
-      )}
     </>
   );
 };
 
+/** Stand-in for the real sign-in screen, which this drawing does not change. */
+const SignInRoute = () => {
+  const nav = useNavigate();
+  return (
+    <div className="pm-note" data-testid="signin-standin" style={{ paddingTop: 120 }}>
+      <h1>Sign in to join</h1>
+      <p>The normal sign-in screen goes here. Your tap on &ldquo;Join the chat&rdquo; is kept, so you land back on Tonight, joined, with the pop-up up.</p>
+      <button type="button" data-testid="signin-go" onClick={() => { set({ signedIn: true }); join(); nav('/tonight'); }}>Sign in</button>
+    </div>
+  );
+};
+
+/** The Home page's chat row on its own: the rest of Home is not part of this drawing. */
+const HomeRowRoute = () => (
+  <div className="pm-home">
+    <p className="pm-cap" data-demo>Home page: only this row is drawn. The rest of Home stays as it is today.</p>
+    <PartyWeekPicker where="home" />
+  </div>
+);
+
+const Elsewhere = () => {
+  const nav = useNavigate();
+  return (
+    <div className="pm-note" data-testid="elsewhere" style={{ paddingTop: 120 }}>
+      <h1>The chat</h1>
+      <p>This tap opens the party chat, which this drawing does not change.</p>
+      <button type="button" onClick={() => nav(-1)}>Back</button>
+    </div>
+  );
+};
+
+/** The pop-ups sit outside the pages, so one copy serves Tonight, Nights and Home. */
+const Pops = () => {
+  const nav = useNavigate();
+  return (
+    <>
+      <PopHost onOpenChat={() => { set({ pop: false }); nav('/chat'); }} />
+      <FifthSheet />
+    </>
+  );
+};
+
+client.setQueryData(myDancerEditKey(FAKE_USER_ID), makeProfile({ first_name: 'Sam', based_city_id: CITY_LONDON.id, dance_role: 'follower', avatar_url: YOU.photo ?? null }));
+
 const App = () => {
-  const [[id, n], setCase] = useState<[string, number]>(['in', 0]);
-  const scene = (CASES.find(([c]) => c === id) ?? CASES[0])[2];
-  useEffect(() => { window.scrollTo(0, 0); }, [n]);
+  const s = useScene();
+  const id = useCaseId();
+  const nonce = useNonce();
+  const screen = SCREENS.find(([, , cs]) => cs.some(([c]) => c === id)) ?? SCREENS[0];
+  useEffect(() => { window.scrollTo(0, 0); }, [nonce]);
   return (
     <div id="pm-app" className="flow">
-      <nav className="pm-bar" data-demo aria-label="Mockup: pick a situation">
-        <div className="r c">{CASES.map(([c, label]) => <button key={c} type="button" data-case={c} aria-pressed={c === id} onClick={() => setCase([c, n + 1])}>{label}</button>)}</div>
+      <nav className="pm-bar" data-demo aria-label="Mockup: pick a screen and a situation">
+        <div className="r">{SCREENS.map(([sid, label, cs]) => <button key={sid} type="button" data-screen={sid} aria-pressed={sid === screen[0]} onClick={() => showCase(cs[0][0])}>{label}</button>)}</div>
+        <div className="r c">
+          {screen[2].map(([c, label]) => <button key={c} type="button" data-case={c} aria-pressed={c === id} onClick={() => showCase(c)}>{label}</button>)}
+          <button type="button" className="bk" data-testid="demo-back" title="Stands in for the phone's own Back button" onClick={() => window.history.back()}>&larr; Phone Back</button>
+        </div>
       </nav>
+      <PhoneBack />
       <div id="stage">
-        <MemoryRouter key={n}>
+        <MemoryRouter key={nonce} initialEntries={[s.route]}>
           <CityProvider>
             <SearchProvider>
-              <Page start={scene} />
+              <Routes>
+                <Route path="/tonight" element={<TonightRoute />} />
+                <Route path="/signin" element={<SignInRoute />} />
+                <Route element={<DancerAppShell />}>
+                  <Route path="/app/nights" element={<NightsOff />} />
+                  <Route path="/app/home-row" element={<HomeRowRoute />} />
+                </Route>
+                <Route path="*" element={<Elsewhere />} />
+              </Routes>
+              <Pops />
             </SearchProvider>
           </CityProvider>
         </MemoryRouter>

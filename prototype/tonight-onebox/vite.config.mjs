@@ -16,6 +16,13 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias: [
     { find: /^@\/hooks\/useAuth$/, replacement: path.join(here, '../party-meetup/mockAuth.tsx') },
+    // The real week picker and Nights screen are drawn as they are; only what they read and the piece under the card are the drawing's.
+    { find: /^\.\.\/meetup\/meetHosts$/, replacement: path.join(here, 'hosts.tsx') },
+    { find: /^\.\.\/meetup\/meetUpApi$/, replacement: path.join(here, 'meetUpApi.ts') },
+    { find: /^\.\/partyWeekApi$/, replacement: path.join(here, 'weekApi.ts') },
+    { find: /^\.\/partyChatApi$/, replacement: path.join(here, 'chatApi.ts') },
+    { find: /^\.\/partyWeekPickerLazy$/, replacement: path.join(here, 'pickerLazy.tsx') },
+    { find: /^\.\/rateListLazy$/, replacement: path.join(here, '../party-meetup/rateOff.tsx') },
     { find: '@', replacement: path.join(root, 'src') },
   ] },
   css: { postcss: { plugins: [tailwind(path.join(here, 'tailwind.config.ts')), autoprefixer()] } },

@@ -1,3 +1,4 @@
+// The live src/components/tonight/JoinBox.tsx plus one addition: the `ask` slot.
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { RetryNotice } from '@/modules/home-map/cards/cards';
@@ -23,13 +24,9 @@ type Props = {
   error: string | null;
   onJoin: () => void;
   onRetry: () => void;
-  /** The meet-up question, shown inside the wide box. */
-  card?: ReactNode;
+  /** The button that opens the meet-up pop-up again. Shown only while in and waiting for the chat to open. */
+  ask?: ReactNode;
 };
-
-/** In for tonight and the chat not open yet: the box takes the full width. */
-export const isWide = (m: TonightMeet | null): boolean =>
-  m !== null && !m.mine.otherCity && m.mine.state === 'joined' && !m.chatOpen;
 
 /** Why there is no Join button, or null when joining is possible. */
 const blockedWords = (m: TonightMeet): string | null => {
@@ -46,7 +43,7 @@ const countWords = (m: TonightMeet): string => {
   return m.joined === 0 ? `${OPENS_AT} people open the chat` : `${OPENS_AT - m.joined} more and the chat opens`;
 };
 
-const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) => {
+const Body = ({ meet: m, busy, error, onJoin, ask }: Props & { meet: TonightMeet }) => {
   const { state, chatId, otherCity, lastNightChatId } = m.mine;
   const blocked = blockedWords(m);
   const inHere = !otherCity && (state === 'joined' || state === 'open');
@@ -73,6 +70,7 @@ const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) =
       </ol>
       {canJoin && others >= OPENS_AT && <div className="after">{joinButton}</div>}
       {state === 'open' && chatId && <div className="after"><Link className="btn" to={`/app/party-chat/${chatId}`} data-testid="tonight-open-chat">Open the chat</Link></div>}
+      {state === 'joined' && !otherCity && !blocked && ask}
       {error && <p className="err" role="alert" data-testid="tonight-join-error">{error}</p>}
       {blocked && <p className="say" data-testid="tonight-blocked">{blocked}</p>}
       {state === 'banned' && <a className="lnk" href={BANNED_HELP} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}
@@ -90,44 +88,19 @@ const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) =
   );
 };
 
-/** Five circles in place of the five lines, then the question. */
-const Wide = ({ meet: m, error, card }: Props & { meet: TonightMeet }) => {
-  const others = Math.max(0, Math.min(m.joined, OPENS_AT) - 1);
-  return (
-    <>
-      <p className="cnt" data-testid="tonight-count">You&rsquo;re in. {countWords(m)}</p>
-      <ol className="dots" aria-label={`${m.joined} joined`}>
-        {Array.from({ length: OPENS_AT }, (_, i) => (
-          <li key={i} className={i < others ? 'in' : i === others ? 'youin' : undefined}>
-            <b>{i === others ? <>&#10003;</> : i + 1}</b>
-          </li>
-        ))}
-      </ol>
-      {error && <p className="err" role="alert" data-testid="tonight-join-error">{error}</p>}
-      {m.paused ? <p className="say" data-testid="tonight-blocked">{PAUSED_WORDS}</p> : card}
-      {m.mine.lastNightChatId && <Link className="lnk" to={`/app/party-chat/${m.mine.lastNightChatId}`} data-testid="tonight-last-night">Open last night&rsquo;s chat</Link>}
-      <div className="tiny">Closes tomorrow 12:00. No phone number shared. We&rsquo;ll tell you when it opens.</div>
-    </>
-  );
-};
-
 /** Tonight's group chat: five numbered lines, the next free one is the button. */
 const JoinBox = (p: Props) => (
   <section className="cb" data-testid="tonight-join-box" aria-label="Tonight&rsquo;s meet-up">
     <p className="eb">Tonight&rsquo;s meet-up</p>
-    {p.meet && isWide(p.meet) ? <Wide {...p} meet={p.meet} /> : (
-      <>
-        <h2>Drinks before? After-party?</h2>
-        <p className="sub">Chat tonight with who&rsquo;s going out.</p>
-        {p.meet ? <Body {...p} meet={p.meet} /> : p.failed ? (
-          <RetryNotice message={p.offline ? 'No signal' : 'We couldn\u2019t load the chat just now.'} onRetry={p.onRetry} />
-        ) : (
-          <div role="status" aria-label="Loading the chat">
-            <p className="cnt">&nbsp;</p>
-            <ol aria-hidden="true">{Array.from({ length: OPENS_AT }, (_, i) => <li key={i}><b>{i + 1}</b></li>)}</ol>
-          </div>
-        )}
-      </>
+    <h2>Drinks before? After-party?</h2>
+    <p className="sub">Chat tonight with who&rsquo;s going out.</p>
+    {p.meet ? <Body {...p} meet={p.meet} /> : p.failed ? (
+      <RetryNotice message={p.offline ? 'No signal' : 'We couldn\u2019t load the chat just now.'} onRetry={p.onRetry} />
+    ) : (
+      <div role="status" aria-label="Loading the chat">
+        <p className="cnt">&nbsp;</p>
+        <ol aria-hidden="true">{Array.from({ length: OPENS_AT }, (_, i) => <li key={i}><b>{i + 1}</b></li>)}</ol>
+      </div>
     )}
   </section>
 );
