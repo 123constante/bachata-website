@@ -28,8 +28,8 @@ export const InviteWait = () => <TeachJoinShell><JoinWait /></TeachJoinShell>;
 export const InviteBroke = ({ onAgain }: { onAgain: () => void }) => (
   <TeachJoinShell onBack={useGoBack()} big="Something went wrong" line="Check your signal and try again." foot={<><JoinGo onClick={onAgain}>Try again</JoinGo>{help}</>} />
 );
-/** line = who can send a new one. */
-export const LinkDead = ({ line }: { line: string }) => <TeachJoinShell bar="Link not working" big={<>This link doesn&rsquo;t work any more</>} line={line} foot={CALENDAR} />;
+/** line = who can send a new one. help = a way to reach us, when the sender is us. */
+export const LinkDead = ({ line, help: more }: { line: string; help?: ReactNode }) => <TeachJoinShell bar="Link not working" big={<>This link doesn&rsquo;t work any more</>} line={line} foot={<>{CALENDAR}{more}</>} />;
 export const LinkUsed = ({ signIn }: { signIn: string }) => (
   <TeachJoinShell bar="Link used" big={USED_SIGNED_OUT.title} line={USED_SIGNED_OUT.body} foot={<><JoinGo to={signIn}>{USED_SIGNED_OUT.button}</JoinGo>{help}</>} />
 );

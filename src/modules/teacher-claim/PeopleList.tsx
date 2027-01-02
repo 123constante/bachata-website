@@ -1,5 +1,5 @@
 // S1: "People waiting" with the pages that go in each link. Shows things only; the data comes in as props.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Input } from '@/components/ui/input';
 
@@ -42,6 +42,17 @@ type Props = {
 };
 
 type Ticks = Record<string, boolean>;
+/** The server's limit: the teacher page counts as one. */
+export const MAX_PAGES = 4;
+
+/** Ticks and added pages survive a reload in this tab. Ids and public page names only. */
+function useKept<T extends object>(key: string, empty: T) {
+  const [v, set] = useState<T>(() => {
+    try { return { ...empty, ...(JSON.parse(sessionStorage.getItem(key) ?? '{}') as T) }; } catch { return empty; }
+  });
+  useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(v)); } catch { /* this page load only */ } }, [key, v]);
+  return [v, set] as const;
+}
 
 // Pages the site did not suggest: search the ones with no owner and add one to this link.
 function AddPage({ choices, onAdd }: { choices: LinkPage[]; onAdd: (g: LinkPage) => void }) {
@@ -69,13 +80,16 @@ function AddPage({ choices, onAdd }: { choices: LinkPage[]; onAdd: (g: LinkPage)
 }
 
 function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, onCopy, onRetry }: { p: Person; open: Open; ticks: Ticks; onTick: (key: string, v: boolean) => void; added: LinkPage[]; onAdd: (g: LinkPage) => void } & Pick<Props, 'addable' | 'onOpen' | 'onShare' | 'onCopy' | 'onRetry'>) {
-  const pages = [...p.pages, ...added];
+  // An added page that got an owner, or is suggested by now, is not listed again.
+  const pages = [...p.pages, ...added.filter((g) => addable.some((c) => c.id === g.id) && !p.pages.some((o) => o.id === g.id))];
   // A tick the owner has not touched follows the suggestion, even when the pages arrive later.
   const isOn = (id: string, suggested: boolean) => ticks[`${p.id}:${id}`] ?? suggested;
   const ownOn = !!p.own && isOn('own', true);
   const mine = open?.id === p.id ? open : null;
   const picked = pages.filter((g) => isOn(g.id, g.ticked)).map((g) => g.id);
   const nothing = !ownOn && picked.length === 0;
+  const count = picked.length + (ownOn ? 1 : 0);
+  const full = count >= MAX_PAGES;
   const sent = !!p.status?.startsWith('Link sent');
   return (
     <li className="mb-[8px] rounded-[12px] border border-border p-[12px]" data-testid="people-row">
@@ -90,7 +104,7 @@ function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, 
           : <button type="button" data-row={p.id} className={mine ? QUIET : BTN} aria-expanded={!!mine} onClick={() => onOpen(mine ? null : p.id)}>{mine ? 'Close' : sent ? 'New link' : 'Choose pages'}</button>}
       </div>
       {p.pair && <p className={`mt-[8px] ${SM}`}>Two people on one profile. Make this one by hand.</p>}
-      {mine && (
+      {mine && !p.pair && (
         <div className="mt-[10px] border-t border-border pt-[10px]">
           {mine.state === 'loading' && <p className={SM} role="status">Looking for their pages&hellip;</p>}
           {mine.state === 'error' && (
@@ -104,21 +118,21 @@ function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, 
               <p className="mb-[4px] text-[14px] font-semibold">{p.own ? `${p.name.split(' ')[0]} will get` : 'This link hands over'}</p>
               {p.own && (
                 <label className="flex min-h-[44px] cursor-pointer items-center gap-[10px] text-[14px]">
-                  <input type="checkbox" data-page="own" className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={ownOn} onChange={() => onTick(`${p.id}:own`, !ownOn)} />
+                  <input type="checkbox" data-page="own" className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={ownOn} disabled={!ownOn && full} onChange={() => onTick(`${p.id}:own`, !ownOn)} />
                   <span className="min-w-0">{p.own}</span>
                 </label>
               )}
               {pages.map((g) => (
                 <label key={g.id} className="flex min-h-[44px] cursor-pointer items-center gap-[10px] py-[4px]">
-                  <input type="checkbox" data-page={g.id} className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={isOn(g.id, g.ticked)} onChange={() => onTick(`${p.id}:${g.id}`, !isOn(g.id, g.ticked))} />
+                  <input type="checkbox" data-page={g.id} className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={isOn(g.id, g.ticked)} disabled={!isOn(g.id, g.ticked) && full} onChange={() => onTick(`${p.id}:${g.id}`, !isOn(g.id, g.ticked))} />
                   <span className="min-w-0"><span className="block text-[14px]">{g.name}</span><span className={`block ${SM}`}>{g.why}</span></span>
                 </label>
               ))}
               {pages.length === 0 && <p className={`my-[6px] ${SM}`}>No organiser page found for them.</p>}
-              {picked.length + (ownOn ? 1 : 0) < 4
+              {!full
                 ? <AddPage choices={addable.filter((c) => !pages.some((g) => g.id === c.id))} onAdd={onAdd} />
                 : <p className={`my-[6px] ${SM}`}>Four pages is the most for one link.</p>}
-              <button type="button" data-share className={`mt-[8px] w-full ${BTN}`} disabled={nothing || mine.state === 'sharing'} onClick={() => onShare(p, picked, ownOn)}>
+              <button type="button" data-share className={`mt-[8px] w-full ${BTN}`} disabled={nothing || count > MAX_PAGES || mine.state === 'sharing'} onClick={() => onShare(p, picked, ownOn)}>
                 {mine.state === 'sharing' ? 'Making the link\u2026' : 'Share link'}
               </button>
               {nothing && <p className={`mt-[6px] ${SM}`}>Tick a page to make a link.</p>}
@@ -138,18 +152,18 @@ function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, 
 }
 
 export function PeopleList({ state, people, loose, total, search, open, toast, addable, onSearch, onOpen, onShare, onCopy, onRetry }: Props) {
-  const [added, setAdded] = useState<Record<string, LinkPage[]>>({});
-  const [ticks, setTicks] = useState<Ticks>({});
+  const [added, setAdded] = useKept<Record<string, LinkPage[]>>('people-waiting.added', {});
+  const [ticks, setTicks] = useKept<Ticks>('people-waiting.ticks', {});
   const onTick = (key: string, v: boolean) => setTicks((t) => ({ ...t, [key]: v }));
   const onAdd = (id: string) => (g: LinkPage) => {
-    setAdded((a) => ({ ...a, [id]: [...(a[id] ?? []), { ...g, why: 'You added this', ticked: true }] }));
+    setAdded((a) => ({ ...a, [id]: [...(a[id] ?? []).filter((x) => x.id !== g.id), { ...g, why: 'You added this', ticked: true }] }));
     onTick(`${id}:${g.id}`, true);
   };
   const row = (p: Person) => <Card key={p.id} p={p} open={open} ticks={ticks} onTick={onTick} added={added[p.id] ?? []} onAdd={onAdd(p.id)} addable={addable} onOpen={onOpen} onShare={onShare} onCopy={onCopy} onRetry={onRetry} />;
   return (
     <div className="mx-auto w-full max-w-md px-[16px] pb-[80px] pt-[12px] text-[14px] leading-[19.6px]" data-testid="people-waiting-page">
       <h1 className="mb-[6px] text-[22px] font-bold leading-[30.8px]">People waiting</h1>
-      {state === 'ready' && <p className={`${MSG} text-muted-foreground`}>{total} people waiting to claim their pages</p>}
+      {state === 'ready' && <p className={`${MSG} text-muted-foreground`} data-testid="people-header">{total} {total === 1 ? 'person' : 'people'} waiting to claim their pages</p>}
       <Input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search by name" aria-label="Search people and pages" className="mb-[10px] mt-[6px] h-[44px] rounded-[12px] px-[12px] text-[16px]" />
       {state === 'loading' && <p className={`${MSG} text-muted-foreground`} role="status">Loading&hellip;</p>}
       {state === 'error' && (
@@ -162,6 +176,8 @@ export function PeopleList({ state, people, loose, total, search, open, toast, a
         <>
           {people.length === 0 && loose.length === 0 && <p className={`${MSG} text-muted-foreground`}>No one matches. Clear the search to see everyone.</p>}
           <ul>{people.map(row)}</ul>
+          {/* The server lists 200 people at most. */}
+          {!search.trim() && total > people.length && people.length > 0 && <p className={`my-[6px] ${SM}`}>Type a name to see the rest.</p>}
           {loose.length > 0 && (
             <>
               <h2 className="mb-[4px] mt-[18px] text-[17px] font-bold leading-[24px]">Pages with no owner</h2>

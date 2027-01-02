@@ -1,6 +1,5 @@
 // S2 "This is me" with a small picture of every page in the link, the moment after ("yours now"), the partial result,
 // and S6 "Undo". Shows things only: every fact comes in by props.
-import type { ReactNode } from 'react';
 import { initials } from '@/modules/person-page/facts';
 import { JoinErr, JoinGo, JoinQuiet, Tick, TeachJoinShell } from '@/modules/teacher-way-in/views/TeachJoinShell';
 import './claimLook.css';
@@ -9,7 +8,7 @@ import './claimLook.css';
  * One page in the link. city and photo are that page's own. empty = the line the public page itself shows while
  * nobody has filled it in (only drawn after the claim); leave it out when the page is filled or not known.
  */
-export type Gets = { kind: 'Teacher page' | 'Organiser page' | 'DJ page'; name: string; city?: string | null; photo?: string | null; empty?: string | null };
+export type Gets = { kind: 'Teacher page' | 'Organiser page' | 'DJ page' | 'Dancer page'; name: string; city?: string | null; photo?: string | null; empty?: string | null };
 
 const List = ({ items }: { items: Gets[] }) => (
   <ul data-testid="claim-gets" style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', textAlign: 'left' }}>
@@ -70,8 +69,11 @@ export function ThisIsMe({ name, city, page, gets, email, busy, error, onMe, onS
   );
 }
 
+/** "A", "A and B", "A, B and C". */
+export const andList = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '');
+
 /** Right after the claim. todo = some questions are still missing (the caller knows); false = nothing left to ask. */
-export function Yours({ gets, todo = true, onNext }: { gets: Gets[]; todo?: boolean; onNext: () => void }) {
+export function Yours({ gets, todo = true, busy, error, onNext }: { gets: Gets[]; todo?: boolean; busy?: boolean; error?: string | null; onNext: () => void }) {
   const gaps = todo && gets.some((g) => g.empty);
   return (
     <TeachJoinShell
@@ -79,7 +81,7 @@ export function Yours({ gets, todo = true, onNext }: { gets: Gets[]; todo?: bool
       line={todo
         ? <>{gaps ? <><b style={{ color: '#151311' }}>The empty parts are waiting for you.</b> </> : null}Answer what&rsquo;s missing and your profile is finished. If you stop now, {gets.length === 1 ? 'it stays' : 'they stay'} yours.</>
         : 'Nothing is missing. Your profile is finished.'}
-      foot={<JoinGo onClick={onNext}>{todo ? 'Finish my profile' : 'Continue'}</JoinGo>}
+      foot={<><JoinErr>{error}</JoinErr><JoinGo onClick={onNext} disabled={busy}>{todo ? 'Finish my profile' : 'Continue'}</JoinGo></>}
     >
       <PagePics items={gets} yours gaps={gaps} />
     </TeachJoinShell>
@@ -94,17 +96,14 @@ export function Partly({ missed, got, onNext }: { missed: string; got: Gets[]; o
   );
 }
 
-export function DeadLink({ help }: { help: ReactNode }) {
-  return <TeachJoinShell bar="Link not working" big={<>This link doesn&rsquo;t work any more</>} line="Ask Ricky for a new one." foot={<><JoinGo to="/">Go to Bachata Calendar</JoinGo>{help}</>} />;
-}
-
-export function UndoAll({ state, email, gets, busy, error, kept, onUndo, onHome, onSignIn }: {
+/** kept = the pages still theirs, by name. rest = other pages did go back to waiting. */
+export function UndoAll({ state, email, gets, busy, error, kept = [], rest = gets.length > 1, onUndo, onHome, onSignIn }: {
   state: 'ask' | 'done' | 'already' | 'kept' | 'denied' | 'missing'; email: string; gets: Gets[]; busy?: boolean; error?: string | null;
-  kept?: string; onUndo: () => void; onHome: () => void; onSignIn: () => void;
+  kept?: string[]; rest?: boolean; onUndo: () => void; onHome: () => void; onSignIn: () => void;
 }) {
   const home = <JoinGo onClick={onHome}>Back to People waiting</JoinGo>;
   if (state === 'missing') return <TeachJoinShell big="No claim here" line="This link does not match a claim. Open the newest email again." foot={home} />;
-  if (state === 'denied') return <TeachJoinShell bar="Undo claim" big="Not for this account" line="Sign in with an admin account." foot={<JoinGo onClick={onSignIn}>Sign in</JoinGo>} />;
+  if (state === 'denied') return <TeachJoinShell bar="Undo claim" big="Not for this account" line="Sign in with an admin account." foot={<><JoinErr>{error}</JoinErr><JoinGo onClick={onSignIn} disabled={busy}>Sign in</JoinGo></>} />;
   if (state === 'ask') return (
     <TeachJoinShell bar="Undo claim" big="Undo this claim?" line={<><b>{email}</b> now owns:</>} foot={<><JoinErr>{error}</JoinErr><JoinGo onClick={onUndo} disabled={busy}>{busy ? 'Undoing\u2026' : 'Undo all of it'}</JoinGo><JoinQuiet onClick={onHome} disabled={busy}>Keep it as it is</JoinQuiet></>}>
       <List items={gets} />
@@ -112,7 +111,7 @@ export function UndoAll({ state, email, gets, busy, error, kept, onUndo, onHome,
     </TeachJoinShell>
   );
   if (state === 'kept') return (
-    <TeachJoinShell bar="Undo claim" big="Partly undone" line={<>{kept} has tickets on sale, so it is still theirs.{gets.length > 1 ? ' The other pages are back to waiting.' : ' Nothing was undone.'}</>} foot={home} />
+    <TeachJoinShell bar="Undo claim" big="Partly undone" line={<>{andList(kept)} {kept.length > 1 ? 'have tickets on sale, so they are' : 'has tickets on sale, so it is'} still theirs.{rest ? ' The other pages are back to waiting.' : ' Nothing was undone.'}</>} foot={home} />
   );
   return <TeachJoinShell bar="Undo claim" big={state === 'done' ? 'Undone' : 'Already undone'} line={state === 'done' ? 'The pages are back to waiting. Their account and answers stay. You can send a new link.' : 'There is nothing more to undo.'} foot={home} />;
 }

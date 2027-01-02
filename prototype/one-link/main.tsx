@@ -17,13 +17,13 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { GeolocationProvider } from '@/hooks/GeolocationProvider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
-import { InvitePage, LinkUsed } from '@/modules/teacher-way-in/views/InviteScreens';
+import { InvitePage, LinkDead, LinkUsed } from '@/modules/teacher-way-in/views/InviteScreens';
 import { MessageUs } from '@/modules/teacher-way-in/views/JoinScreens';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/teacher-way-in/teachWayIn.css';
-import { PeopleList, type Open, type Person } from './screens/PeopleList';
-import { DeadLink, Partly, ThisIsMe, UndoAll, Yours, type Gets } from './screens/ClaimScreens';
+import { PeopleList, type Open, type Person } from '@/modules/teacher-claim/PeopleList';
+import { Partly, ThisIsMe, UndoAll, Yours, type Gets } from '@/modules/teacher-claim/ClaimScreens';
 
 const page = (id: string, name: string, why: string, ticked: boolean) => ({ id, name, why, ticked });
 const PEOPLE: Person[] = [
@@ -99,7 +99,7 @@ function List({ kase }: { kase: Case }) {
 function Claim({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   const [busy, setBusy] = useState(false);
   const help = <MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />;
-  if (kase === 'dead') return <Setup><InvitePage><DeadLink help={help} /></InvitePage></Setup>;
+  if (kase === 'dead') return <Setup><InvitePage><LinkDead line="Ask Ricky for a new one." help={help} /></InvitePage></Setup>;
   if (kase === 'afterNext') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center', color: '#16130f' }}>Next come the question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
   if (kase === 'after' || kase === 'afterOne') return <Setup><InvitePage><Yours gets={kase === 'afterOne' ? ORG : ALL} onNext={() => go('afterNext')} /></InvitePage></Setup>;
   if (kase === 'used') return <Setup><InvitePage><LinkUsed signIn="/auth" /></InvitePage></Setup>;
@@ -130,7 +130,7 @@ function Undo({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   return (
     <Site><div className="teach-way">
       <UndoAll
-        state={state} email={EMAIL} gets={ALL} busy={busy} kept="Sensual Sundays"
+        state={state} email={EMAIL} gets={ALL} busy={busy} kept={['Sensual Sundays']}
         error={kase === 'undoError' ? 'That did not work. Check your connection and try again.' : null}
         onUndo={() => { setBusy(true); wait(() => { setBusy(false); go('undoDone'); }); }} onHome={() => go('list')} onSignIn={() => {}}
       />

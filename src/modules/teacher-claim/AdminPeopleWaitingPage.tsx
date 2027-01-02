@@ -1,148 +1,147 @@
-import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import GlobalLayout from '@/components/layout/GlobalLayout';
-import { Input } from '@/components/ui/input';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
-import { issueTeacherClaimLink, linkUrl } from './teacherAdminClaimApi';
-import { claimAnyoneMessage, fetchUnclaimedPeople, type ClaimRole, type UnclaimedPerson } from './claimAnyoneApi';
+import { useDebounced } from '@/modules/organiser/ui/useDebounced';
+import { MAX_PAGES, PeopleList, type LinkPage, type Open, type Person } from './PeopleList';
+import { fetchWaitingList, issuePersonLink, personLinkMessage, personLinkPath, type LinkStatus, type LoosePage, type WaitingList, type WaitingPerson } from './personLinkApi';
+import type { ClaimRole } from './claimAnyoneApi';
 
-// Sizes are px on purpose: the public site shrinks rem on phones.
-const BTN = 'inline-flex h-[44px] shrink-0 items-center justify-center rounded-[12px] bg-primary px-[12px] text-[14px] font-semibold text-primary-foreground disabled:opacity-50';
-const SM = 'text-[13px] leading-[18.2px] text-muted-foreground';
-const MSG = 'my-[14px] text-[14px] leading-[19.6px]';
-const COPY_FAILED = 'We could not make the link. Try again.';
-const NOT_COPIED = 'Link made but not copied. Tap Copy link to copy it.';
-const PAIR_FAILED = 'Two people share this profile. Make this link by hand.';
 const ROLE_LABEL: Record<ClaimRole, string> = { teaching: 'Teacher', djing: 'DJ', dancing: 'Dancer' };
-
-/** "DJ name (display name)", either alone, or "This person". */
-export function personName(p: Pick<UnclaimedPerson, 'displayName' | 'djName'>): string {
-  if (p.djName && p.displayName && p.djName !== p.displayName) return `${p.djName} (${p.displayName})`;
-  return p.djName ?? p.displayName ?? 'This person';
-}
+const STATUS: Record<LinkStatus, string | null> = { none: null, open: 'Link sent', expired: 'Link expired' };
+const SENT = 'In the link you sent';
+const named = (name: string | null): string => name ?? 'This person';
 
 /** Roles \u00b7 city \u00b7 photo \u00b7 upcoming classes (teachers only). */
-export function personFacts(p: UnclaimedPerson): string {
+export function personFacts(p: Pick<WaitingPerson, 'roles' | 'city' | 'hasPhoto' | 'upcomingClasses'>): string {
   const n = p.upcomingClasses;
   return [
     p.roles.map((r) => ROLE_LABEL[r]).join(', '),
-    p.cityName,
+    p.city,
     p.hasPhoto ? 'photo' : 'no photo',
     p.roles.includes('teaching') && n > 0 ? `${n} upcoming ${n === 1 ? 'class' : 'classes'}` : null,
   ].filter(Boolean).join(' \u00b7 ');
 }
 
-function Body() {
-  const [search, setSearch] = useState('');
-  // Per row: finishing row A never frees row B. The ref is the synchronous guard, so a fast double tap cannot issue twice.
-  const busy = useRef<Set<string>>(new Set());
-  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
-  // Message whose link was made but not shared or copied: the next tap delivers it again, no second issue.
-  const kept = useRef<Map<string, string>>(new Map());
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [madeIds, setMadeIds] = useState<Set<string>>(new Set());
-  const [toast, setToast] = useState<string | null>(null);
-  const q = useQuery({ queryKey: ['admin-unclaimed-people', search.trim()], queryFn: () => fetchUnclaimedPeople(search.trim()) });
-  const rows = q.data?.people ?? [];
-  const total = q.data?.total ?? 0;
+/**
+ * The ticks a link starts with. A live link: exactly its own pages, so "New link" starts from what was sent.
+ * No live link: the suggestions, and never more than the server takes (a person can have 5; `room` = 4 less their own page).
+ */
+export function startPages(suggested: LinkPage[], row: { linkStatus: LinkStatus; linkPageIds: string[] }, names: { id: string; name: string }[], room: number): LinkPage[] {
+  if (row.linkStatus === 'open') {
+    const more = row.linkPageIds.filter((id) => !suggested.some((p) => p.id === id))
+      .flatMap((id) => names.filter((n) => n.id === id)).map((n) => ({ id: n.id, name: `Organiser page: ${n.name}`, why: SENT, ticked: true }));
+    return [...suggested.map((p) => (row.linkPageIds.includes(p.id) ? { ...p, ticked: true, why: p.ticked ? p.why : SENT } : { ...p, ticked: false })), ...more];
+  }
+  let left = room;
+  return suggested.map((p) => ({ ...p, ticked: p.ticked && left-- > 0 }));
+}
 
-  const setBusy = (id: string, on: boolean) => {
-    if (on) busy.current.add(id); else busy.current.delete(id);
-    setBusyIds(new Set(busy.current));
+function personRow(p: WaitingPerson, names: WaitingList['addable']): Person {
+  const name = named(p.name);
+  const why = { phone: `Uses ${name.split(' ')[0]}\u2019s phone number`, email: `Uses ${name.split(' ')[0]}\u2019s email`, team: 'On the team list only, so not ticked' };
+  const kind = p.roles.includes('teaching') ? 'Teacher' : p.roles.includes('djing') ? 'DJ' : 'Dancer';
+  return {
+    id: p.profileId, name, facts: personFacts(p), status: p.isPair ? null : STATUS[p.linkStatus],
+    own: p.own ? `${kind} page: ${name}` : null, pair: p.isPair,
+    pages: startPages(p.pages.map((g) => ({ ...g, name: `Organiser page: ${g.name}`, why: why[g.why] })), p, names, p.own ? MAX_PAGES - 1 : MAX_PAGES),
   };
-  const setError = (id: string, msg: string | null) => setErrors((e) => {
-    const n = { ...e }; if (msg) n[id] = msg; else delete n[id]; return n;
-  });
+}
 
-  const copy = async (p: UnclaimedPerson) => {
-    const id = p.profileId;
-    if (busy.current.has(id)) return;
-    setBusy(id, true);
-    setError(id, null);
-    let text = kept.current.get(id);
-    if (!text) {
-      try {
-        const made = await issueTeacherClaimLink(id);
-        text = claimAnyoneMessage(p.displayName, linkUrl(window.location.origin, made.token));
-        kept.current.set(id, text);
-        setMadeIds((s) => new Set(s).add(id));
-      } catch (err) {
-        const msg = err instanceof Error ? err.message : '';
-        // Claimed, archived or merged since the list loaded: "Try again" can never work, so reload the list.
-        if (msg.includes('not_unclaimed_teacher')) void q.refetch();
-        else setError(id, msg.includes('pair_profile') ? PAIR_FAILED : COPY_FAILED);
-        setBusy(id, false);
-        return;
-      }
-    }
+function looseRow(p: LoosePage, names: WaitingList['addable']): Person {
+  return {
+    id: p.id, name: p.name, facts: ['Organiser page', p.city].filter(Boolean).join(' \u00b7 '), status: STATUS[p.linkStatus], own: null,
+    pages: startPages([{ id: p.id, name: `Organiser page: ${p.name}`, why: 'No owner yet', ticked: true }], p, names, MAX_PAGES),
+  };
+}
+
+function Body() {
+  // The search is in the address: a reload or Back keeps it.
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get('q') ?? '');
+  const asked = useDebounced(search.trim());
+  useEffect(() => { setParams(asked ? { q: asked } : {}, { replace: true }); }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = useQuery({ queryKey: ['admin-person-links', asked], queryFn: () => fetchWaitingList(asked), placeholderData: keepPreviousData, networkMode: 'always' });
+  const [open, setOpen] = useState<Open>(null);
+  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<string | null>(null);
+  // The synchronous guard, per row: a fast double tap cannot make two links (the second would stop the first).
+  const making = useRef<Set<string>>(new Set());
+  // The message of a link that was made but not copied, per row: Copy link sends this one, never a second link.
+  const made = useRef<Map<string, string>>(new Map());
+
+  const say = (text: string) => { setToast(text); setTimeout(() => setToast((t) => (t === text ? null : t)), 2000); };
+  const settle = (id: string, state: NonNullable<Open>['state']) => setOpen((o) => (o?.id === id ? { id, state } : o));
+
+  /** Opening a row reads the list again: a page may have been claimed since, and a live link's pages are the start. */
+  const look = async (id: string) => {
+    setOpen({ id, state: 'loading' });
+    const r = await q.refetch();
+    settle(id, making.current.has(id) ? 'sharing' : r.isError ? 'error' : made.current.has(id) ? 'notCopied' : 'ready');
+  };
+
+  const copy = async (p: Person) => {
+    const text = made.current.get(p.id);
+    if (!text) return;
     try {
+      await navigator.clipboard.writeText(text);
+    } catch { return settle(p.id, 'notCopied'); }
+    made.current.delete(p.id);
+    setOpen((o) => (o?.id === p.id ? null : o));
+    say('Copied');
+  };
+
+  const share = async (p: Person, ids: string[], own: boolean) => {
+    if (making.current.has(p.id)) return;
+    making.current.add(p.id);
+    setOpen({ id: p.id, state: 'sharing' });
+    try {
+      const { token } = await issuePersonLink(own ? p.id : null, ids);
+      const isPerson = !!q.data?.people.some((x) => x.profileId === p.id && x.name);
+      const text = personLinkMessage(isPerson ? p.name : null, own, ids.length, `${window.location.origin}${personLinkPath(token)}`);
+      made.current.set(p.id, text);
+      setSent((s) => new Set(s).add(p.id));
+      void q.refetch();
       let shared = false;
       if (typeof navigator.share === 'function') {
         try { await navigator.share({ text }); shared = true; } catch { /* cancelled or refused: copy instead */ }
       }
-      if (!shared) {
-        await navigator.clipboard.writeText(text);
-        setToast('Copied');
-        setTimeout(() => setToast(null), 2000);
-      }
-      kept.current.delete(id);
+      if (!shared) return await copy(p);
+      made.current.delete(p.id);
+      setOpen((o) => (o?.id === p.id ? null : o));
+      const n = ids.length + (own ? 1 : 0);
+      say(`Link ready for ${p.name}: ${n} ${n === 1 ? 'page' : 'pages'}`);
     } catch {
-      setError(id, NOT_COPIED);
-    } finally { setBusy(id, false); }
+      settle(p.id, 'shareFailed');
+      // Claimed or merged since the list loaded: the fresh list drops what can no longer be sent.
+      void q.refetch();
+    } finally { making.current.delete(p.id); }
   };
 
+  const data = q.data;
+  const mark = (p: Person): Person => (sent.has(p.id) ? { ...p, status: STATUS.open } : p);
+  const names = data?.addable ?? [];
+  const hit = (name: string) => name.toLowerCase().includes(search.trim().toLowerCase());
   return (
-    <div className="mx-auto w-full max-w-md px-[16px] pb-[80px] pt-[12px] text-[14px] leading-[19.6px]" data-testid="people-waiting-page">
-      <h1 className="mb-[6px] text-[22px] font-bold leading-[30.8px]">People waiting</h1>
-      {q.data && (
-        <p className={`${MSG} text-muted-foreground`} data-testid="people-header">
-          {total} {total === 1 ? 'person' : 'people'} waiting to claim their profile
-        </p>
-      )}
-      <Input
-        type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-        placeholder="Search by name" aria-label="Search people"
-        className="mb-[10px] mt-[6px] h-[44px] rounded-[12px] px-[12px] text-[16px]"
-      />
-      {q.isPending && <p className={`${MSG} text-muted-foreground`} role="status">Loading&hellip;</p>}
-      {q.isError && <p role="alert" className={`${MSG} text-destructive`}>We could not load the list. Try again.</p>}
-      {q.data && rows.length === 0 && <p className={`${MSG} text-muted-foreground`}>No one matches. Clear the search to see everyone.</p>}
-      <ul>
-        {rows.map((p) => {
-          const name = personName(p);
-          const sent = p.linkStatus === 'open' || madeIds.has(p.profileId);
-          const status = p.isPair ? null : sent ? 'Link sent \u00b7 re-make' : p.linkStatus === 'expired' ? 'Link expired' : null;
-          return (
-            <li key={p.profileId} className="mb-[8px] rounded-[12px] border border-border p-[12px]" data-testid="people-row">
-              <div className="flex items-center gap-[10px]">
-                <div aria-hidden className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-full bg-muted text-[14px] font-semibold">{name.charAt(0).toUpperCase()}</div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold leading-[21px]">{name}</p>
-                  <p className={SM}>{personFacts(p)}</p>
-                  {status && <p className={SM}>{status}</p>}
-                </div>
-                {p.isPair ? (
-                  <button type="button" className={BTN} disabled aria-describedby={`pair-${p.profileId}`}>Make by hand</button>
-                ) : (
-                  <button type="button" className={BTN} disabled={busyIds.has(p.profileId)} onClick={() => void copy(p)}>Copy link</button>
-                )}
-              </div>
-              {p.isPair && <p id={`pair-${p.profileId}`} className={`mt-[8px] ${SM}`}>Two people on one profile. Make this one by hand.</p>}
-              {errors[p.profileId] && <p role="alert" className="mt-[8px] text-[13px] leading-[18.2px] text-destructive">{errors[p.profileId]}</p>}
-            </li>
-          );
-        })}
-      </ul>
-      <p className={`my-[13px] ${SM}`}>Copy link makes a one-use link, valid 7 days. Making a new link cancels the old one.</p>
-      {/* Portalled: inside GlobalLayout's motion.div (a transform) `fixed` would pin to the page, not the screen. */}
-      {toast && createPortal(<div role="status" className="fixed bottom-[16px] left-1/2 -translate-x-1/2 rounded-[12px] bg-foreground px-[16px] py-[8px] text-[14px] text-background">{toast}</div>, document.body)}
-    </div>
+    <PeopleList
+      state={data ? 'ready' : q.isError ? 'error' : 'loading'}
+      people={(data?.people ?? []).map((p) => mark(personRow(p, names)))}
+      // The server searches people; the pages with no owner always come whole.
+      loose={(data?.loose ?? []).filter((p) => hit(p.name)).map((p) => mark(looseRow(p, names)))}
+      addable={names.map((p) => ({ id: p.id, name: `Organiser page: ${p.name}`, why: 'No owner yet', ticked: true }))}
+      total={data?.total ?? 0} search={search} open={open} toast={toast}
+      onSearch={setSearch}
+      onOpen={(id) => { if (id) void look(id); else setOpen(null); }}
+      onShare={(p, ids, own) => void share(p, ids, own)}
+      onCopy={(p) => void copy(p)}
+      onRetry={() => { if (open) void look(open.id); else void q.refetch(); }}
+    />
   );
 }
 
-/** People waiting (switch CLAIM_ANYONE_ENABLED): every unclaimed person. Same admin gate as Teachers waiting. */
+/** People waiting (switch CLAIM_ANYONE_ENABLED): one link per person. Same admin gate as Teachers waiting. */
 export default function AdminPeopleWaitingPage() {
   const admin = useIsAdmin();
   if (admin.isAdmin) return <GlobalLayout breadcrumbs={buildBreadcrumbs('admin.peopleWaiting')}><Body /></GlobalLayout>;

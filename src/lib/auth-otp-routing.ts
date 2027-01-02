@@ -300,18 +300,19 @@ export const parseSignupRoles = (raw: unknown): SignupRole[] | null => {
 
 /**
  * A sign-up whose returnTo is a teacher claim link (teacherLinkReturnTo in
- * modules/teacher-claim/teacherAdminClaimApi.ts: /claim/teacher-link/<token>).
+ * modules/teacher-claim/teacherAdminClaimApi.ts: /claim/teacher-link/<token>), or the one link per person
+ * (/claim/person/<token>): both already hold the page, so no "Already listed?" step and no finish-profile hop.
  */
 export const isTeacherClaimReturnTo = (returnTo: string | null | undefined): boolean =>
-  !!returnTo && /^\/claim\/teacher-link\/[^/?#]+$/.test(returnTo.split(/[?#]/, 1)[0]);
+  !!returnTo && /^\/claim\/(teacher-link|person)\/[^/?#]+$/.test(returnTo.split(/[?#]/, 1)[0]);
 
 /** The same roles with Teacher ticked as well, in the on-screen order. */
 export const withTeacherRole = (roles: readonly SignupRole[]): SignupRole[] =>
   SIGNUP_ROLE_ORDER.filter((v) => v === "teacher" || roles.includes(v));
 
-/** The token of a claim-link returnTo (/claim/teacher-link/<token>), else null. */
+/** The token of a claim-link returnTo (/claim/teacher-link/<token>), else null. A person link has its own peek. */
 export const claimLinkToken = (returnTo: string | null | undefined): string | null => {
-  if (!isTeacherClaimReturnTo(returnTo)) return null;
+  if (!isTeacherClaimReturnTo(returnTo) || (returnTo as string).startsWith("/claim/person/")) return null;
   const token = (returnTo as string).split(/[?#]/, 1)[0].split("/")[3];
   try {
     return decodeURIComponent(token);
