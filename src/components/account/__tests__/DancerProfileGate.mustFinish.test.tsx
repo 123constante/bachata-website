@@ -81,6 +81,17 @@ describe('DancerProfileGate: must_finish', () => {
     await screen.findByText('the page');
     await waitFor(() => expect(at()).toBe('/account/o'));
   });
+  it('a must that appears while the page is open (organiser sign-up adds WhatsApp) leaves the page where it is', async () => {
+    h.answer = said([], false);
+    const qc = new QueryClient();
+    mount('/account/o', qc);
+    await screen.findByText('the page');
+    h.answer = said(['whatsapp'], true);
+    await act(async () => { await qc.refetchQueries({ queryKey: ['profile-must-finish'] }); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(screen.getByText('the page')).toBeTruthy();
+    expect(at()).toBe('/account/o');
+  });
   it('another person signs in on the same phone: the first one\'s "true" does not lock them', async () => {
     const qc = new QueryClient();
     mount('/account/o', qc);

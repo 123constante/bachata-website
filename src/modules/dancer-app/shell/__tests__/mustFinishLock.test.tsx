@@ -134,6 +134,15 @@ describe('locked: a new account with a must left', () => {
     await screen.findByTestId('screen-welcome');
     expect(r.location()).toBe(ask('/app/nights'));
   });
+  it('a later check that fails keeps the lock the server already gave', async () => {
+    const r = renderInShell({ path: '/app/tickets' });
+    const tab = () => screen.getByTestId('dancer-app-tab-nights').getAttribute('data-locked');
+    await waitFor(() => expect(tab()).toBe('true'));
+    h.mode = 'fail';
+    await act(async () => { await r.queryClient.refetchQueries({ queryKey: ['profile-must-finish'] }); });
+    await settle();
+    expect(tab()).toBe('true');
+  });
   it('a basic left as well: the same questions', async () => {
     h.answer = said([], true);
     const r = renderInShell({ path: '/app/home', backend: { shape: 'nameCityOnly' } });
