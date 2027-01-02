@@ -30,7 +30,6 @@ import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 const UID = 'u-photo-back';
 const NO_PHOTO: Partial<MyDancerEdit> = { first_name: 'Ana', based_city_id: CITY_LONDON.id, city_name: 'London', dance_role: 'Follower', avatar_url: null, buyer_roles: ['dancer'], nationality: 'GB' };
 const pickPhoto = async () => {
-  localStorage.setItem(`poster_in_flow_v1:${UID}`, '1');
   renderInShell({ path: '/app/welcome', auth: { id: UID, created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile(NO_PHOTO) } });
   fireEvent.click(await screen.findByTestId('stub-photo'));
   expect(screen.getByTestId('stub-photo').textContent).toBe('move');
