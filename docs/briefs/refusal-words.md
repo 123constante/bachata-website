@@ -1,0 +1,13 @@
+# Plain words for new server refusals (bachata-website)
+
+Admin PRs 3989 and 3990 add refusal reasons the website has no words for. Add them; no layout change.
+1. `not_owner_or_admin` in `REASON_COPY` (`src/modules/organiser/p3/tickets/promo/promoModel.ts`): only the owner can make
+   or change a discount code; anyone managing can still switch one off. Also fix the `not_authorised` text there if it says
+   a manager can make codes.
+2. `person_opted_out` in `HIDE_ERROR_COPY` (`publicTeamApi.ts`) and `switchErrorLine` (`R4TeamR2.tsx`): this person chose
+   not to show on the public page; only they can change that.
+3. `show_email_publicly_owner_only` (organiser profile save; see `draftModel.ts` `refusedField`): map it to the public
+   email switch with: only the owner can show the email publicly.
+Confirm the code strings in the admin migration 20270328103138 (branch claude/consent-and-review-holes of
+123constante/bachata-admin) if you can read it; else use the names above. Use HTML entities in JSX. Add unit tests.
+Open one PR. No switch.
