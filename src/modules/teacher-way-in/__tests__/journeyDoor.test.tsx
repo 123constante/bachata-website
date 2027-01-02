@@ -127,6 +127,20 @@ describe('the hand-off', () => {
     expect(draft().j).toBeUndefined();
     expect(draft().uid).toBe('u1');
   });
+  const sameDoor = (uid: string | null) => door.startFromTeach(uid, 'teaching', { listed: true, profileId: 'p1', claimId: 'c1', name: 'Ana', city: '' });
+  it.each([['another person', { uid: 'u2' }], ['nobody it can prove', { uid: undefined }]])('/teach never hands over the answers of %s', async (_n, whose) => {
+    sessionStorage.setItem('teach.draft', JSON.stringify({ ...kept, ...whose, q: { steps: null, at: 0, done: null, dup: null, notMe: true, years: '9' } }));
+    (await import('@/lib/personScopedStorage')).notePerson('u1');
+    sameDoor('u1');
+    expect(draft()).toMatchObject({ uid: 'u1', listed: true });
+    expect(draft().j).toBeUndefined();
+    expect(draft().q).toBeUndefined();
+  });
+  it('/teach just after the email code: the draft says whose it is before the page knows', async () => {
+    (await import('@/lib/personScopedStorage')).notePerson('u1');
+    sameDoor(null);
+    expect(draft().uid).toBe('u1');
+  });
   it('claim link: a new page, the typed answers without the old name and plan, then the teacher area', async () => {
     sessionStorage.setItem('teach.draft', JSON.stringify(kept));
     await door.openJourney({ uid: 'u1', way: 'link', back: '/account/t', next: '/account/t' });

@@ -16,6 +16,7 @@ vi.mock('../../../tickets/ticketsApi', async (orig) => ({
 vi.mock('@/modules/organiser/shared/runCommands', async (orig) => ({ ...((await orig()) as object), fetchEventWorkspace: (id: string) => h.ws(id) }));
 import { TicketSheetV2, ticketSheetKey } from '../TicketSheetV2';
 import { ticketDraftKey } from '../useTicketDraft';
+import { clearPersonScopedStorage, notePerson } from '@/lib/personScopedStorage';
 
 const type = { id: 't1', name: 'Class', capacity: 40, occurrenceId: null, salesOpenAt: null, salesCloseAt: null, pricePence: 1200, status: 'on_sale' as const };
 const props = { organiserId: 'o1', seriesId: 's1', seriesLive: true, basePence: 1200, steps: [], oneOff: false, soldMax: 0, pence: 0, onClose: vi.fn(), onDone: vi.fn(), onFail: vi.fn() };
@@ -74,6 +75,24 @@ describe('draft copy on the phone', () => {
     a.unmount();
     open({ ...type, capacity: 99 });
     expect((screen.getByTestId('t-name') as HTMLInputElement).value).toBe('Class');
+    expect(localStorage.getItem(ticketDraftKey('s1', 't1'))).toBeNull();
+  });
+  const nameBox = () => screen.getByTestId('t-name') as HTMLInputElement;
+  it('belongs to one account: kept over an expired session, gone for another account and at sign-out', () => {
+    const type1 = () => { const a = open(); fireEvent.change(nameBox(), { target: { value: 'Typed' } }); a.unmount(); };
+    notePerson('u-a'); type1();
+    notePerson(null); notePerson('u-a');
+    const again = open(); expect(nameBox().value).toBe('Typed'); again.unmount();
+    notePerson(null); notePerson('u-b');
+    const other = open(); expect(nameBox().value).toBe('Class'); other.unmount();
+    type1(); clearPersonScopedStorage();
+    expect(localStorage.getItem(ticketDraftKey('s1', 't1'))).toBeNull();
+  });
+  it('a form left open over an account change is not written under the new account', () => {
+    notePerson('u-a'); open();
+    fireEvent.change(nameBox(), { target: { value: 'Typed' } });
+    notePerson('u-b');
+    fireEvent.change(nameBox(), { target: { value: 'Typed more' } });
     expect(localStorage.getItem(ticketDraftKey('s1', 't1'))).toBeNull();
   });
   it('an untouched form stores nothing', () => { open(); expect(localStorage.getItem(ticketDraftKey('s1', 't1'))).toBeNull(); });

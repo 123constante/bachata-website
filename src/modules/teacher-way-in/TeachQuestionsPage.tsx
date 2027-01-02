@@ -10,6 +10,7 @@ import { AREA_PATHS } from '@/lib/areaPaths';
 import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { flags } from '@/lib/featureFlags';
 import { personPublicName } from '@/lib/personPublicName';
+import { currentPersonId } from '@/lib/personScopedStorage';
 import { TEACHER_NOT_FOUND, fetchTeacherProfile } from '@/lib/teacherProfileData';
 import { validStartYear } from '@/lib/yearsDancing';
 import { answerDoYou } from '@/modules/areas/home/rolesApi';
@@ -45,10 +46,22 @@ import { refusalLine } from './words';
 const HELP_URL = dancerMessageUsUrl(TEACHER_LISTING_MESSAGE);
 const HELP = <MessageUs href={HELP_URL} />;
 
+/** "Sign in again": the answers wait in this page's memory, never on the phone, until the same person is back. */
+let signingBack: (TeachDraft & { uid: string }) | null = null;
+
 export default function TeachQuestionsPage() {
   const { user, authStatus, retryAuth } = useAuth();
   const uid = user && !user.is_anonymous ? user.id : null;
-  const [start, setStart] = useState(readTeachDraft);
+  const [stored, setStart] = useState(readTeachDraft);
+  const start = stored ?? (uid && signingBack?.uid === uid ? signingBack : null);
+  // Back again, or a draft written before the id was known: from here on it says whose it is.
+  if (uid && start && (!stored || !start.uid)) setStart({ ...start, uid });
+  useEffect(() => {
+    if (!uid) return;
+    // The questions below may have written a newer one already.
+    if (start && !readTeachDraft()?.uid) writeTeachDraft({ ...start, uid });
+    signingBack = null;
+  }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
   const { search } = useLocation();
   const adding = journeyOn() && new URLSearchParams(search).has('add');
   if (authStatus === 'resolving') return <div className="teach-way"><Loading /></div>;
@@ -262,11 +275,13 @@ function Questions({ uid, start }: { uid: string; start: TeachDraft }) {
   }, [resume]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const face = useFaceSend(profile, (here) => { if (here) void run(advance); });
-  /** The sign-out clears this tab's answers; they go back for the same person to carry on with. */
+  /** The sign-out clears this tab's answers; the same person gets them back after signing in. */
   const signInAgain = async () => {
     const mine = { ...live.current, uid };
     await face.signInAgain();
-    writeTeachDraft(mine);
+    const now = currentPersonId();
+    if (now === undefined || now === uid) writeTeachDraft(mine);
+    else signingBack = mine;
   };
 
   // ---- what is on screen ------------------------------------------------------------------

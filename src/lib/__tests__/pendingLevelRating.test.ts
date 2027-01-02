@@ -6,8 +6,9 @@ import {
   stashPendingLevelRating,
   takePendingLevelRating,
 } from '@/lib/pendingLevelRating';
+import { notePerson } from '@/lib/personScopedStorage';
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => { notePerson(null); localStorage.clear(); });
 
 describe('pending level rating', () => {
   it('hands the level back exactly once and removes it before returning', () => {
@@ -40,5 +41,28 @@ describe('pending level rating', () => {
     stashPendingLevelRating({ seriesId: 'a', level: 'strong' });
     clearPendingLevelRating();
     expect(takePendingLevelRating('a')).toBeNull();
+  });
+});
+
+describe('whose vote it is', () => {
+  const vote = () => stashPendingLevelRating({ seriesId: 'a', level: 'strong' });
+  it('kept while signed in: only that person sends it', () => {
+    notePerson('u-a'); vote();
+    notePerson(null); notePerson('u-b');
+    expect(takePendingLevelRating('a')).toBeNull();
+    notePerson('u-a');
+    expect(takePendingLevelRating('a')).toBe('strong');
+  });
+  it('kept while signed out: whoever signs in next sends it', () => {
+    vote(); notePerson('u-b');
+    expect(takePendingLevelRating('a')).toBe('strong');
+  });
+  it('kept signed out, signed in, never sent, session over: not for the next person', () => {
+    vote(); notePerson('u-a'); notePerson(null); notePerson('u-b');
+    expect(takePendingLevelRating('a')).toBeNull();
+  });
+  it('an account swap inside one sign-in still sends it', () => {
+    vote(); notePerson('second-email'); notePerson('u-a');
+    expect(takePendingLevelRating('a')).toBe('strong');
   });
 });

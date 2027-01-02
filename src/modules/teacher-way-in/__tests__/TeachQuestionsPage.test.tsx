@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   order: [] as string[],
   auth: 'ready',
   retry: vi.fn(),
+  onSignOut: null as null | (() => void),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: h.auth, retryAuth: h.retry, signOut: vi.fn() }) }));
 vi.mock('@/integrations/supabase/rpcLoose', () => ({ rpcLoose: h.loose }));
@@ -23,13 +24,14 @@ vi.mock('@/lib/teacherProfileData', () => ({ TEACHER_NOT_FOUND: 'Teacher not fou
 vi.mock('@/modules/dancer-app/screens/photo/useFaceSend', () => ({
   useFaceSend: (_p: unknown, onSaved: (here: boolean) => void) => ({
     send: async () => { h.order.push('photo'); await fake.saveMyDancerProfile({ avatar_url: 'https://x/me.jpg' }); put?.(fake.current()!); onSaved(true); },
-    stage: 'idle', setStage: () => undefined, working: false, signInAgain: async () => { sessionStorage.removeItem('teach.draft'); }, signOutFailed: false, section: {},
+    stage: 'idle', setStage: () => undefined, working: false, signInAgain: async () => { sessionStorage.removeItem('teach.draft'); h.onSignOut?.(); }, signOutFailed: false, section: {},
   }),
 }));
 vi.mock('@/components/profile/FaceUploader', async (orig) => ({ ...(await orig<object>()), FaceUploader: ({ send, onSignIn, frame }: { send: (b: Blob) => Promise<void>; onSignIn: () => void; frame: (c: unknown, a: unknown) => JSX.Element }) => frame(<button type="button" onClick={onSignIn}>Sign in again</button>, <button type="button" onClick={() => void send(new Blob())}>Send photo</button>) }));
 
 import TeachQuestionsPage from '../TeachQuestionsPage';
 import { TEACH_DRAFT_KEY, writeTeachDraft } from '../draft';
+import { clearPersonScopedStorage, notePerson } from '@/lib/personScopedStorage';
 import { createFakeBackend, type FakeDancerBackend } from '@/modules/dancer-app/api/fakeBackend';
 import { CITY_LONDON, makeProfile } from '@/modules/dancer-app/api/fixtures';
 import { setFakeBackend } from '@/modules/dancer-app/api/gateRpc';
@@ -73,6 +75,7 @@ const skipTeacher = async () => {
 
 beforeEach(() => {
   sessionStorage.clear(); localStorage.clear(); window.scrollTo = vi.fn() as never;
+  h.onSignOut = null;
   h.auth = 'ready'; h.user = { id: 'u1', email: 'a@b.co' }; h.order = []; h.details = {};
   h.answers = {
     my_role_intent_v1: ok({ roles: ['dancer'], declined: ['teacher'] }),
@@ -280,6 +283,37 @@ describe('not listed', () => {
     await heading('A photo of your face');
     await act(async () => { tap('Sign in again'); });
     expect(kept()).toMatchObject({ uid: 'u1', q: { years: '4' } });
+  });
+  it.each([['the same person', 'u1'], ['another account', 'u2']])('Sign in again signs out: nothing is left on the phone, and %s signing in', async (_n, next) => {
+    h.onSignOut = () => { clearPersonScopedStorage(); notePerson(null); };
+    notePerson('u1');
+    person({ ...DONE, avatar_url: null }); draft(false); open();
+    await heading('What\u2019s your name?'); tap('Next');
+    await heading('How long have you taught?'); type('Years teaching', '4'); tap('Continue');
+    await heading('What do you teach?'); tap('Skip for now');
+    await heading('Private lessons?'); tap('Skip for now');
+    await heading('Looking for a dance partner?'); fireEvent.click(screen.getByTestId('poster-partner-no')); tap('Continue');
+    await heading('A photo of your face');
+    await act(async () => { tap('Sign in again'); });
+    expect(kept()).toBeNull();
+    cleanup();
+    notePerson(next); h.user = { id: next, email: 'x@b.co' }; open();
+    if (next === 'u1') {
+      await heading('A photo of your face');
+      expect(kept()).toMatchObject({ uid: 'u1', q: { years: '4' } });
+    } else {
+      await screen.findByText('teach page');
+      expect(kept()).toBeNull();
+      cleanup(); notePerson('u1'); h.user = { id: 'u1', email: 'a@b.co' }; open();
+      await screen.findByText('teach page');
+    }
+  });
+  it('a hand-off written before the id was known says whose it is at once', async () => {
+    person(LISTED); draft(true); open();
+    await heading('How long have you taught?');
+    expect(kept().uid).toBe('u1');
+    cleanup(); h.user = { id: 'u2', email: 'x@b.co' }; open();
+    await screen.findByText('teach page');
   });
   it('the last save fails: the photo is kept and the button tries again', async () => {
     h.answers.ensure_my_teaching_role_v2 = OFFLINE;

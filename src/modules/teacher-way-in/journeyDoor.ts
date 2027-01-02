@@ -3,6 +3,7 @@
 // off, the new database functions are not there, nothing compulsory is blank, or there was no clear answer. Never an error screen.
 // Light on purpose: the reads load only when a door is used.
 import { flags } from '@/lib/featureFlags';
+import { currentPersonId } from '@/lib/personScopedStorage';
 import { NO_ANSWERS, TEACH_QUESTIONS_PATH, readTeachDraft, typedOnly, writeTeachDraft, type TeachAnswers, type TeachDraft } from './draft';
 
 /** A plain link into the journey for a signed-in person ("Add your styles"): the questions page asks the door itself. */
@@ -69,7 +70,7 @@ const enteredAgain = ({ from: _from, ...q }: TeachAnswers): TeachAnswers => q;
 /** Writes the hand-off for the questions page and gives its address. What this person typed before is kept. */
 export function startJourney({ uid, way, back, next }: JourneyDoor & { uid: string }, due: JourneyDue): string {
   const kept = readTeachDraft();
-  const mine = kept && (!kept.uid || kept.uid === uid) && !kept.q?.done ? kept : null;
+  const mine = kept && kept.uid === uid && !kept.q?.done ? kept : null;
   if (mine && way !== 'link') {
     writeTeachDraft({ ...mine, uid, back, next, hasRole: mine.hasRole || due.hasRole, ...(mine.q ? { q: enteredAgain(mine.q) } : {}) });
   } else {
@@ -84,13 +85,18 @@ export function startJourney({ uid, way, back, next }: JourneyDoor & { uid: stri
 export function startFromTeach(uid: string | null, role: TeachDraft['role'], page: Pick<TeachDraft, 'listed' | 'profileId' | 'claimId' | 'name' | 'city'>): string {
   // Back from the questions because this page may be theirs: what they typed about their teaching goes with them.
   // Back from the first question and on again: the same journey, nothing typed is lost.
-  const kept = readTeachDraft();
+  // Only this person's: just after the email code the page may not hold the id yet, the auth listener does.
+  const person = currentPersonId();
+  const owner = uid ?? person ?? undefined;
+  const found = readTeachDraft();
+  // A draft that names nobody is only taken while nobody is known to be signed in.
+  const kept = found && (found.uid ? found.uid === owner : !person) ? found : null;
   const asked = kept?.q;
   const sameWay = !!asked && !asked.done && kept.listed === page.listed && kept.profileId === page.profileId;
   const q = sameWay ? enteredAgain(asked) : asked?.dup ? { ...NO_ANSWERS, years: asked.years, styles: asked.styles, priv: asked.priv } : null;
   // The teacher + dancer journey: the whole of it, or what was typed when the page turned out to be another one.
   const j = !kept?.j ? undefined : sameWay ? kept.j : asked?.dup ? typedOnly(kept.j) : undefined;
-  writeTeachDraft({ role, ...page, ...(q ? { q } : {}), ...(j ? { j } : {}) });
+  writeTeachDraft({ role, ...page, ...(owner ? { uid: owner } : {}), ...(q ? { q } : {}), ...(j ? { j } : {}) });
   if (uid && journeyOn()) markVisit(uid);
   return TEACH_QUESTIONS_PATH;
 }
