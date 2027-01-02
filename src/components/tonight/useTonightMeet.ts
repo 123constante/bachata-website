@@ -17,8 +17,8 @@ const SAID_BY_BOX = ['full', 'paused'];
 // One join at a time on this tab, whatever is mounted: a double tap and a remembered tap send one.
 let sending = false;
 
-/** The city, and tonight's chat for this person: shared by the boxes and the meet-up card under them. */
-export const useTonightRead = (citySlug: string, todayKey: string) => {
+/** The city, and tonight's chat for this person. */
+const useTonightRead = (citySlug: string, todayKey: string) => {
   const { user, isLoading: authLoading } = useAuth();
   const userId = user && !user.is_anonymous ? user.id : null;
   const city = useQuery({ queryKey: ['tonight-meet-city', citySlug], queryFn: () => fetchMeetCity(citySlug), staleTime: 60 * 60_000 });

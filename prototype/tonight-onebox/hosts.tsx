@@ -4,8 +4,8 @@ import MeetCard from '@/modules/dancer-app/screens/meetup/MeetCard';
 import WhichParty from '@/modules/dancer-app/screens/meetup/WhichParty';
 import JoinedSheet, { JoinedAfter } from '@/modules/dancer-app/screens/meetup/JoinedSheet';
 import { CITY, NEED } from '../party-meetup/data';
-import MeetPopup from './MeetPopup';
-import MeetRounds from './MeetRounds';
+import MeetPopup from '@/components/tonight/MeetPopup';
+import MeetRounds from '@/components/tonight/MeetRounds';
 import MeetAsk from './MeetAsk';
 import { addIdea, closePop, openPop, pick, pickParty, report, set, setDraft, useScene } from './store';
 

@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { addDaysToKey, londonTodayKey } from '@/lib/londonDate';
+import MeetPopup from '@/components/tonight/MeetPopup';
+import MeetRounds from '@/components/tonight/MeetRounds';
 import { loadGigPosterFonts } from '../../shell/gigPosterFlag';
 import { partyChatPath } from '../../shell/routes';
 import { dateParts, fullDate } from '../nights/nightsDates';
@@ -117,6 +119,18 @@ const useCard = (known: Night | null, foot: 'none' | { onDone: () => void; onSki
   };
   const report = (id: string) => void run(id, 'party_meetup_report_v1', { p_kind: 'idea', p_id: id.replace(/^idea:/, ''), p_reason: null });
 
+  /** The same facts and saves, whichever way the options are drawn. */
+  const given = {
+    options, saving, locked: m?.closed === true, canAddIdea: !!m && !m.ideaUsed,
+    draft, onDraft: (t: string) => { setNote(null); setDraft(t); }, ideaError: error, ideaNote: note,
+    onPick: pick, onAddIdea: addIdea, onReport: report,
+  };
+  const which = m && asking ? (
+    <WhichParty
+      city={night.cityName} when={words.when} parties={m.parties} unsure={m.unsure ?? { count: unsureCount(m), faces: [] }} error={error}
+      goneName={m.needsParty && !ask ? m.myPartyName ?? 'Your party' : null} onPick={(id) => void pickParty(id)} onBack={stopAsking}
+    />
+  ) : null;
   const line = (text: string, more?: ReactNode) => (
     <div className="card" data-testid="meet-stand-in">
       <p className="lockd" role="status">{text}</p>
@@ -130,21 +144,14 @@ const useCard = (known: Night | null, foot: 'none' | { onDone: () => void; onSki
       : <div className="card" role="status" aria-label="Loading" data-testid="meet-loading"><div className="wait"><i /><i /><i /></div></div>
     : m.paused ? line(PAUSED_CARD)
       : !m.joined ? line(saveWords('not_joined'))
-        : asking ? (
-          <WhichParty
-            city={night.cityName} when={words.when} parties={m.parties} unsure={m.unsure ?? { count: unsureCount(m), faces: [] }} error={error}
-            goneName={m.needsParty && !ask ? m.myPartyName ?? 'Your party' : null} onPick={(id) => void pickParty(id)} onBack={stopAsking}
-          />
-        ) : (
+        : which ?? (
           <MeetCard
-            options={options} when={words.when} saving={saving} locked={m.closed} canAddIdea={!m.ideaUsed}
-            draft={draft} onDraft={(t) => { setNote(null); setDraft(t); }} ideaError={error} ideaNote={note}
-            onPick={pick} onAddIdea={addIdea} onReport={report}
+            {...given} when={words.when}
             foot={foot === 'none' ? 'none' : any ? 'done' : 'skip'}
             onDone={foot === 'none' ? undefined : foot.onDone} onSkip={foot === 'none' ? undefined : foot.onSkip}
           />
         );
-  return { ...read, body, asking, stopAsking, any, live, words };
+  return { ...read, body, given, which, asking, stopAsking, any, live, words };
 };
 
 /** The phone's own Back while `active`: one step back on this page. The extra history entry goes again afterwards. */
@@ -205,6 +212,95 @@ export const MeetUnder = ({ night }: { night: Night | null }) => {
   if (!uid) return null;
   if (sheet) return <Sheet key={`${sheet.cityId}:${sheet.date}`} night={sheet} />;
   return night ? <MyPicks key={`${night.cityId}:${night.date}`} night={night} /> : null;
+};
+
+// ---- the Tonight page: the dark pop-up ----
+/** Nothing picked yet. A picked party that is no longer listed counts as nothing: it is asked again. */
+const unpicked = (m: Meetup): boolean => m.needsParty || !m.options.some((o) => o.on);
+
+/** In Tonight's join box, while the chat is not open: the way back into the pop-up. */
+export const TonightAsk = ({ night, onOpen }: { night: Night; onOpen: () => void }) => {
+  const { m, missing, failed } = useMeetup(night);
+  if (missing || (!m && !failed) || (m && (!m.joined || m.paused || m.closed))) return null;
+  const mine = m && !unpicked(m) ? m.options.filter((o) => o.on).map((o) => o.label) : [];
+  return mine.length > 0 ? (
+    <>
+      <p className="say" data-testid="meet-mine">You picked: {mine[0]}{mine.length > 1 ? <> +{mine.length - 1}</> : null}</p>
+      <button type="button" className="lnk" data-testid="meet-ask" onClick={onOpen}>See who&rsquo;s in</button>
+    </>
+  ) : (
+    <div className="after"><button type="button" className="btn" data-testid="meet-ask" onClick={onOpen}>Pick your plan</button></div>
+  );
+};
+
+const TonightPop = ({ night, joined, chatId, onClose }: { night: Night; joined: number | null; chatId: string | null; onClose: () => void }) => {
+  const nav = useNavigate();
+  const card = useCard(night, 'none');
+  const { m, given } = card;
+  useMeetBack(true, card.asking ? card.stopAsking : onClose);
+  if (card.missing) return null;
+  const standIn = m?.paused ? PAUSED_CARD : m && !m.joined ? saveWords('not_joined') : null;
+  const picked = !!m && !unpicked(m);
+  const options = m?.needsParty ? given.options.map((o) => (o.id === PARTY ? { ...o, on: false, again: false, faces: [] } : o)) : given.options;
+  // A message stands alone: no question above it as if an answer were still wanted.
+  const done = standIn !== null || (given.locked && !picked);
+  const body = !m
+    ? card.failed ? (
+      <div data-testid="meet-failed">
+        <p className="lockd" role="alert">We couldn&rsquo;t load this. Check your connection.</p>
+        <button type="button" className="skip go" data-testid="meet-retry" disabled={card.fetching} onClick={() => void card.refetch()}>Try again</button>
+      </div>
+    ) : <div className="line" role="status" aria-label="Loading" data-testid="meet-loading">{[0, 1, 2].map((i) => <div key={i} className="stop"><i className="w" /></div>)}</div>
+    : standIn ? (
+      <div data-testid="meet-stand-in">
+        <p className="lockd" role="status">{standIn}</p>
+        <button type="button" className="skip go" onClick={onClose}>Close</button>
+      </div>
+    ) : card.which ?? <MeetRounds {...given} options={options} next={picked && joined !== null ? { joined, need: OPENS_AT } : undefined} onDone={chatId ? undefined : onClose} />;
+  return (
+    <MeetPopup
+      step={picked ? 'Your plan' : 'Last step'}
+      question={card.asking ? 'Which party?' : done ? 'Tonight\u2019s chat' : 'What are you up for tonight?'}
+      hideQuestion={card.asking || done}
+      onClose={onClose}
+      onOpenChat={chatId && !standIn ? () => dropPhoneBack(() => { onClose(); nav(partyChatPath(chatId)); }) : undefined}
+    >
+      {body}
+    </MeetPopup>
+  );
+};
+
+type TonightProps = {
+  /** In for tonight, and the chat is not open yet. */
+  night: Night | null;
+  /** The night the pop-up is up for. The page keeps it, also when the chat opens meanwhile. */
+  up: Night | null;
+  joined: number | null;
+  /** That night's chat, once it is open. */
+  chatId: string | null;
+  /** May open by itself: not closed on this visit and nothing else was opened. */
+  auto: boolean;
+  /** Something else is open on the page. */
+  held: boolean;
+  onUp: (night: Night) => void;
+  onClose: () => void;
+};
+
+/** Tonight: the dark pop-up while the chat is not open yet, or the "Chat is open" sheet for the one who opened it. */
+export const TonightMeet = ({ night, up, joined, chatId, auto, held, onUp, onClose }: TonightProps) => {
+  const uid = useUid();
+  const just = useJoinedNight();
+  const mine = just && just.uid === uid ? just : null;
+  const sheet = mine?.chatId ? mine : null;
+  const { m } = useMeetup(night);
+  const wanted = mine && !sheet ? mine : auto && !held && m && m.joined && !m.closed && !m.paused && unpicked(m) ? night : null;
+  useEffect(() => { if (wanted && !up) onUp(wanted); }, [wanted, up, onUp]);
+  useEffect(() => { if (sheet) loadGigPosterFonts(); }, [sheet]);
+  useEffect(() => closeJoined, []);
+  const close = useCallback(() => { closeJoined(); onClose(); }, [onClose]);
+  if (!uid) return null;
+  if (sheet) return <Sheet key={`${sheet.cityId}:${sheet.date}`} night={sheet} />;
+  return up && !held ? <TonightPop key={`${up.cityId}:${up.date}`} night={up} joined={joined} chatId={chatId} onClose={close} /> : null;
 };
 
 // ---- in the chat ----

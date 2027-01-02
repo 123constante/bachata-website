@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { RetryNotice } from '@/modules/home-map/cards/cards';
 import { dancerMessageUsUrl } from '@/lib/contactLinks';
@@ -22,6 +23,8 @@ type Props = {
   error: string | null;
   onJoin: () => void;
   onRetry: () => void;
+  /** The button that opens the meet-up pop-up again. Shown only while in and waiting for the chat to open. */
+  ask?: ReactNode;
 };
 
 /** Why there is no Join button, or null when joining is possible. */
@@ -39,7 +42,7 @@ const countWords = (m: TonightMeet): string => {
   return m.joined === 0 ? `${OPENS_AT} people open the chat` : `${OPENS_AT - m.joined} more and the chat opens`;
 };
 
-const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) => {
+const Body = ({ meet: m, busy, error, onJoin, ask }: Props & { meet: TonightMeet }) => {
   const { state, chatId, otherCity, lastNightChatId } = m.mine;
   const blocked = blockedWords(m);
   const inHere = !otherCity && (state === 'joined' || state === 'open');
@@ -66,6 +69,7 @@ const Body = ({ meet: m, busy, error, onJoin }: Props & { meet: TonightMeet }) =
       </ol>
       {canJoin && others >= OPENS_AT && <div className="after">{joinButton}</div>}
       {state === 'open' && chatId && <div className="after"><Link className="btn" to={`/app/party-chat/${chatId}`} data-testid="tonight-open-chat">Open the chat</Link></div>}
+      {state === 'joined' && !otherCity && !blocked && ask}
       {error && <p className="err" role="alert" data-testid="tonight-join-error">{error}</p>}
       {blocked && <p className="say" data-testid="tonight-blocked">{blocked}</p>}
       {state === 'banned' && <a className="lnk" href={BANNED_HELP} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>}

@@ -1,6 +1,6 @@
 // The button that opens the pop-up again. Show-only.
 // `box`: inside Tonight's dark join box, in that box's own styles. `row`: under a night card in the dancer app.
-import './meetPopup.css';
+import '@/components/tonight/meetPopup.css';
 
 type Props = {
   look: 'box' | 'row';
