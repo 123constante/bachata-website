@@ -129,13 +129,13 @@ describe.each(layouts)('%s, empty bio, visitor', (_n, photo, mobile) => {
 });
 
 describe.each(layouts)('%s, with a bio, visitor', (_n, photo, mobile) => {
-  it.each(['short bio here', LONG_BIO])('eyebrow stays and bio shown (%#)', async (bio) => {
+  it.each(['short bio here', LONG_BIO])('line stays and bio shown (%#)', async (bio) => {
     feeds.photoHeader = photo; feeds.mobile = mobile;
     await renderPage({ bio, organisation_category: 'Promoter' } as never);
     const text = (document.querySelector('header') as HTMLElement).textContent ?? '';
-    // Photo header: white line is City \u00b7 Category; the other layouts keep the eyebrow.
-    expect(text).toContain(photo ? 'London \u00b7 Promoter' : 'Promoter \u00b7 London');
-    expect(screen.getAllByTestId(mobile === false ? 'hero-bio-desktop' : 'hero-bio').length).toBe(1);
+    // One look now, whatever the switch or the width: City \u00b7 Category under the name.
+    expect(text).toContain('London \u00b7 Promoter');
+    expect(screen.getAllByTestId('hero-bio').length).toBe(1);
   });
 });
 
@@ -145,7 +145,6 @@ describe.each(layouts)('%s, empty bio, owner', (_n, photo, mobile) => {
     await renderPage({ bio: '', organisation_category: 'Promoter' } as never, 'owner');
     await waitFor(() => expect(document.querySelector('[data-eip-pencil]')).toBeTruthy(), { timeout: 3000 });
     expect(screen.queryByTestId('hero-bio')).toBeNull();
-    expect(screen.queryByTestId('hero-bio-desktop')).toBeNull();
     expect(count('London \u00b7 Promoter')).toBe(0);
   });
 });

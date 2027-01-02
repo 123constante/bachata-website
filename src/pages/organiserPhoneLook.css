@@ -13,7 +13,7 @@ body:has(.org-page) { background: #2a1611 !important; }
   font-size: 14px;
   line-height: 1.3;
 }
-.org-page p { margin: 0; }
+/* p sizes are set with .org-page in front: a site-wide p rule would win otherwise. */
 
 /* Section titles */
 .org-page .org-title {
@@ -61,11 +61,12 @@ body:has(.org-page) { background: #2a1611 !important; }
   color: transparent;
 }
 .org-page .org-name-row h1.org-name-long { font-size: 32px; }
-.org-line { font-weight: 700; }
+.org-page .org-line { margin: 0; font-size: 14px; line-height: 1.3; font-weight: 700; }
 .org-badge { margin-top: 8px; }
 .org-page .org-bio {
   margin: 10px auto 0;
   max-width: 340px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.45;
   color: rgba(246, 241, 234, 0.8);
@@ -124,13 +125,15 @@ body:has(.org-page) { background: #2a1611 !important; }
 [data-contact-row='website'] .org-c-tile { background: #e7be6e; color: #1a1208; }
 .org-c-text { flex: 1; min-width: 0; padding-left: 6px; }
 .org-c-label { display: block; font-size: 12px; font-weight: 600; line-height: 1.25; color: rgba(246, 241, 234, 0.7); }
-.org-c-val { display: block; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.org-c-val { font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+/* Three lines at most: the longest stored address is 244 characters. The link keeps it all. */
+.org-c-val { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .org-c-arrow { display: none; width: 15px; height: 15px; margin-left: 5px; vertical-align: -2px; color: #e7be6e; }
 .org-c-link::after { content: '\203A'; flex: none; color: #e7be6e; font-size: 22px; line-height: 1; }
 
 /* A part that did not load */
 .org-fail { padding: 0 16px; text-align: center; }
-.org-fail p { margin: 14px 0; }
+.org-page .org-fail p { margin: 14px 0; font-size: 14px; line-height: 1.3; }
 .org-page .org-fail button {
   min-height: 46px !important;
   padding: 0 20px !important;
@@ -152,12 +155,12 @@ body:has(.org-page) { background: #2a1611 !important; }
 /* Claim line: the line shows while the claim card has nothing open. The card stays mounted
    (it owns every claim state and the ?claim=1 return) and takes the line's place once busy,
    open or finished. Without :has() support both show, so nothing is ever out of reach. */
-.org-claim { margin-top: 52px; text-align: center; font-size: 13px; color: rgba(246, 241, 234, 0.6); }
+.org-page .org-claim { margin: 52px 0 0; text-align: center; font-size: 13px; color: rgba(246, 241, 234, 0.6); }
 .org-claim-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: #e7be6e; font-weight: 700; text-decoration: underline; }
 .org-claim-slot:not(.org-claim-open):not(:has([data-panel], [data-testid='public-claim-done'], [data-testid='public-claim-auto-busy'])) .org-claim-card { display: none; }
 .org-claim-slot:is(.org-claim-open, :has([data-panel], [data-testid='public-claim-done'], [data-testid='public-claim-auto-busy'])) .org-claim { display: none; }
 .org-page .org-wrong { margin-top: 16px; padding-bottom: 68px; }
-.org-page .org-wrong p { padding: 0; }
+.org-page .org-wrong p { margin: 0; padding: 0; }
 .org-page .org-wrong a { min-height: 44px; padding: 0 6px; font-size: 13px; opacity: 1; color: rgba(246, 241, 234, 0.78); }
 
 /* Event sections under the photo-header switch, until their own redraw. */
@@ -187,7 +190,7 @@ body:has(.org-page) { background: #2a1611 !important; }
   .org-c-tile { width: 44px; height: 44px; padding: 10px; }
   .org-c-label { line-height: 1.3; margin-bottom: 2px; }
   .org-c-arrow { display: inline-block; }
-  .org-claim { margin-top: 14px; text-align: left; padding-left: 16px; }
+  .org-page .org-claim { margin-top: 14px; text-align: left; padding-left: 16px; }
   .org-page .org-wrong { margin-top: 0; padding: 0 0 40px 16px; }
   .org-page .org-wrong p { text-align: left; }
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The hero's small uppercase 'Dance School \u00b7 London' line is shown to everyone
+ * The hero's 'London \u00b7 Dance School' line is shown to everyone
  * except the owner layer's people (owner, manager), whose chips already say it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -99,7 +99,7 @@ describe('hero meta line vs the owner layer', () => {
     await screen.findByRole('heading', { level: 1, name: 'Ritmo Latino' });
     if (r.layer) await screen.findByTestId('eip-complete-card');
     else await new Promise((res) => setTimeout(res, 50));
-    const line = screen.queryAllByText('Dance School \u00b7 London');
+    const line = screen.queryAllByText('London \u00b7 Dance School');
     expect(line.length > 0).toBe(!r.layer);
   });
 });

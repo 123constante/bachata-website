@@ -71,8 +71,7 @@ export function OrganiserTeamSection({ team, failed, ownEmptyHref = null, retryi
     if (!ownEmptyHref) return null;
     return (
       <section data-testid="org-team-own-empty">
-        <h2 className="org-title">The team</h2>
-        <p style={{ padding: '0 24px', textAlign: 'center', color: 'rgba(246,241,234,0.75)' }}>
+        <p style={{ margin: 0, padding: '40px 24px 0', textAlign: 'center', fontSize: 14, color: 'rgba(246,241,234,0.75)' }}>
           Your Team is empty. <Link to={ownEmptyHref} className="underline" style={{ color: '#F6F1EA' }}>Add people in Team.</Link>
         </p>
       </section>

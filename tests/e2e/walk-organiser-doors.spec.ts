@@ -299,21 +299,22 @@ test('the public page card at both sizes: signed out, ask to join, its panel, cl
         await page.route('**/rest/v1/organiser_profiles*', (r) => json(r, r.request().headers().accept?.includes('vnd.pgrst.object') ? row : [row]));
         await answer(page, 'organiser_claim_hints_v1', [{ organiser_id: LATIN, hint }]);
         await page.goto(`/organisers/${LATIN}`);
-        await page.getByTestId('public-claim-card').scrollIntoViewIfNeeded();
+        // The page shows one line; the card stands behind it and opens from it.
+        await page.getByTestId('org-claim-line').scrollIntoViewIfNeeded();
         return page;
       };
       let page = await visit('email_differs', { signedOut: true });
-      await expect(page.getByTestId('public-claim-signin')).toBeVisible(); await check(page, '41-public-page', 'Latin Nights'); await page.context().close();
+      await expect(page.getByTestId('org-claim-go')).toHaveAttribute('href', /claim/); await expect(page.getByTestId('public-claim-card')).toBeHidden(); await check(page, '41-public-page', 'Latin Nights'); await page.context().close();
       page = await visit('email_differs');
-      await expect(page.getByTestId('public-claim-open')).toHaveText('Ask to join'); await check(page, '42-public-page-signed-in', 'Latin Nights');
-      await page.getByTestId('public-claim-open').click(); await check(page, '42b-public-ask', 'Latin Nights');
+      await expect(page.getByTestId('public-claim-open')).toHaveText('Ask to join'); await expect(page.getByTestId('org-claim-go')).toBeVisible(); await check(page, '42-public-page-signed-in', 'Latin Nights');
+      await page.getByTestId('org-claim-go').click(); await expect(page.getByTestId('public-request-panel')).toBeVisible(); await expect(page.getByTestId('org-claim-line')).toBeHidden(); await check(page, '42b-public-ask', 'Latin Nights');
       await answer(page, 'request_organiser_access_v1', { request_id: 'r1' });
       await page.getByTestId('public-request-note').fill('I run the Tuesday classes'); await page.getByTestId('public-request-send').click();
       await expect(page.getByText('We are checking')).toBeVisible(); await check(page, '42c-public-asked', 'Latin Nights'); await page.context().close();
       page = await visit('email_matches');
-      await page.getByTestId('public-claim-open').click(); await check(page, '42d-public-claim', 'Latin Nights'); await page.context().close();
+      await page.getByTestId('org-claim-go').click(); await check(page, '42d-public-claim', 'Latin Nights'); await page.context().close();
       page = await visit('email_matches', { method: 'password' });
-      await page.getByTestId('public-claim-open').click(); await expect(page.getByTestId('public-claim-proof')).toBeVisible(); await check(page, '42e-public-code', 'Latin Nights'); await page.context().close();
+      await page.getByTestId('org-claim-go').click(); await expect(page.getByTestId('public-claim-proof')).toBeVisible(); await check(page, '42e-public-code', 'Latin Nights'); await page.context().close();
     }
   } finally { stub.closeAllConnections(); stub.close(); }
 });

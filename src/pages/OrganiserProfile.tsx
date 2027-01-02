@@ -707,7 +707,7 @@ const OrganiserProfile = () => {
   // Contact, upcoming and past all failed: one line for the page, not three
   // (drawing: did-not-load). What did load (stored links, team) still shows.
   const pageFailed = publicContactError && upcomingFailed && pastFailed;
-  const retryPage = () => { void refetchPublicContact(); void refetchAllEvents(); if (futureOccsError) void refetchFutureOccs(); if (pastOccsError) void refetchPastOccs(); };
+  const retryPage = () => { void refetchPublicContact(); if (allEventsError) void refetchAllEvents(); if (futureOccsError) void refetchFutureOccs(); if (pastOccsError) void refetchPastOccs(); };
   const shownStats = posterStats(stats, { count: pastEvents.length, failed: statsPastFailed })
     .filter((s) => statsFeedsSettled && !(pageFailed && s.failed));
   // No empty state while a NIGHTS feed has failed: "no nights" / "nothing

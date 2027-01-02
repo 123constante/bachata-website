@@ -7,8 +7,8 @@
  * Invariants asserted on EVERY shape: no 0 / `--` stat (a failed feed's stat
  * is a marked dash, never a number), no "Not added", no "Just getting started",
  * no "elsewhere in London", no dead Verified badge, no "Online" pills, no
- * Facebook row, section order hero > stats > Get in touch > Team > About >
- * Next nights > Past nights, and no copy that points at a control that is not
+ * Facebook row, section order hero > stats > Contact > The team >
+ * Next events > Past events, and no copy that points at a control that is not
  * on screen.
  *
  * Fix round 1 (docs/briefs/organiser-page-p1-fix1.md): every feed / contact /
@@ -201,7 +201,7 @@ const DASH = '\u2013';
 function noCopyWithoutControl() {
   const t = text();
   const buttons = Array.from(document.querySelectorAll('button')).map((b) => b.textContent?.trim() ?? '');
-  const tryAgainLines = document.querySelectorAll('[data-testid^="org-feed-error-"], [data-testid="org-contact-error"]');
+  const tryAgainLines = document.querySelectorAll('[data-testid^="org-feed-error-"], [data-testid="org-contact-error"], [data-testid="org-page-error"]');
   for (const line of Array.from(tryAgainLines)) expect(line.querySelector('button'), `${line.getAttribute('data-testid')} has its retry`).toBeTruthy();
   if (/Complete your profile/.test(t)) expect(buttons).toContain('Complete your profile');
   if (/Browse events/.test(t)) expect(screen.getByRole('link', { name: 'Browse events' })).toBeTruthy();
@@ -214,7 +214,7 @@ function noCopyWithoutControl() {
     expect(f.getAttribute('aria-label') ?? '').toMatch(/couldn\u2019t load/i);
   }
 }
-const ORDER = ['Get in touch', 'Team', 'Next events', 'Recently hosted', 'Past events'];
+const ORDER = ['Contact', 'The team', 'Next events', 'Recently hosted', 'Past events'];
 
 function visitorOrOwnerInvariants(owner: boolean) {
   if (!owner) return visitorInvariants();
@@ -256,7 +256,7 @@ const ROWS: Row[] = [
   { name: 'weekly class, 4 upcoming + 10 past', shape: shape({ upcoming: 4, past: 10, team: 2 }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: ['Ana', 'Ben'], errors: [] },
   { name: 'brand new, 1 upcoming, nothing else', shape: shape({ upcoming: 1, past: 0 }), stats: ['next_night'], upcomingHeading: true, pastHeading: null, noDates: false, team: ['Ana'], errors: [] },
   { name: 'past-only, 6 past', shape: shape({ upcoming: 0, past: 6 }), stats: ['nights_hosted'], upcomingHeading: false, pastHeading: 'Recently hosted', noDates: true, team: ['Ana'], errors: [] },
-  { name: 'past-only, 2 past (under the hosted threshold)', shape: shape({ upcoming: 0, past: 2, foundedYear: 2019 }), stats: ['running_since'], upcomingHeading: false, pastHeading: 'Recently hosted', noDates: true, team: ['Ana'], errors: [] },
+  { name: 'past-only, 2 past (Events hosted shows from 1 up, FEATURE.md D4)', shape: shape({ upcoming: 0, past: 2, foundedYear: 2019 }), stats: ['nights_hosted', 'running_since'], upcomingHeading: false, pastHeading: 'Recently hosted', noDates: true, team: ['Ana'], errors: [] },
   { name: 'no nights, no founded year: no strip at all', shape: shape({ upcoming: 0, past: 0 }), stats: [], upcomingHeading: false, pastHeading: null, noDates: true, team: ['Ana'], errors: [] },
   { name: 'no nights, founded year set', shape: shape({ upcoming: 0, past: 0, foundedYear: 2019 }), stats: ['running_since'], upcomingHeading: false, pastHeading: null, noDates: true, team: ['Ana'], errors: [] },
   { name: 'no team', shape: shape({ upcoming: 4, past: 10, team: 0 }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: [], errors: [] },
@@ -266,7 +266,7 @@ const ROWS: Row[] = [
   { name: 'past feed fails', shape: shape({ upcoming: 4, past: 10, feeds: { past: 'error' } }), stats: ['next_night', 'nights_hosted'], dashes: ['nights_hosted'], upcomingHeading: true, pastHeading: null, noDates: false, team: ['Ana'], errors: ['past'] },
   { name: 'upcoming feed fails', shape: shape({ upcoming: 4, past: 10, foundedYear: 2019, feeds: { future: 'error' } }), stats: ['next_night', 'nights_hosted', 'running_since'], dashes: ['next_night'], upcomingHeading: false, pastHeading: 'Past events', noDates: false, team: ['Ana'], errors: ['upcoming'] },
   { name: 'team read fails', shape: shape({ upcoming: 4, past: 10, feeds: { team: 'error' } }), stats: ['next_night', 'nights_hosted'], upcomingHeading: true, pastHeading: 'Past events', noDates: false, team: [], errors: ['team'] },
-  { name: 'every feed fails', shape: shape({ upcoming: 4, past: 10, feeds: { events: 'error', future: 'error', past: 'error', team: 'error', contact: 'error' } }), stats: ['next_night', 'nights_hosted'], dashes: ['next_night', 'nights_hosted'], upcomingHeading: false, pastHeading: null, noDates: false, team: [], errors: ['upcoming', 'past', 'team'] },
+  { name: 'every feed fails', shape: shape({ upcoming: 4, past: 10, feeds: { events: 'error', future: 'error', past: 'error', team: 'error', contact: 'error' } }), stats: [], upcomingHeading: false, pastHeading: null, noDates: false, team: [], errors: ['team'] },
 ];
 
 describe('organiser page P1: every section x every shape (visitor)', () => {
@@ -307,6 +307,8 @@ describe('organiser page P1: every section x every shape (visitor)', () => {
     for (const feed of ['upcoming', 'past', 'team'] as const) {
       expect(!!screen.queryByTestId(`org-feed-error-${feed}`)).toBe(row.errors.includes(feed));
     }
+    // Contact and both event feeds down: one line for the page instead (drawing: did-not-load).
+    expect(!!screen.queryByTestId('org-page-error')).toBe(row.name === 'every feed fails');
     if (row.errors.length) expect(screen.getAllByRole('button', { name: 'Try again' }).length).toBeGreaterThanOrEqual(row.errors.length);
 
     // The bio is shown once, in the header: there is no About section any more.
@@ -314,18 +316,20 @@ describe('organiser page P1: every section x every shape (visitor)', () => {
   });
 });
 
-describe('S2 Get in touch', () => {
-  it('four stacked rows in order WhatsApp, Instagram, Website, Email -- each tappable with its own Copy; no Facebook', async () => {
+describe('S2 Contact', () => {
+  it('rows in order WhatsApp, Call, Instagram, Website -- each one link, no Copy, no email, no Facebook', async () => {
     s.shape = shape({ phone: true, instagram: true, website: true, email: true, facebook: true });
     await renderPage();
-    expect(contactKeys()).toEqual(['whatsapp', 'instagram', 'website', 'email']);
+    expect(contactKeys()).toEqual(['whatsapp', 'call', 'instagram', 'website']);
     const rows = Array.from(document.querySelectorAll('[data-contact-row]'));
     for (const r of rows) {
       expect(r.querySelector('a')?.getAttribute('href')).toBeTruthy();
-      expect(r.querySelector('button')?.getAttribute('aria-label')).toMatch(/^Copy /);
+      expect(r.querySelector('button')).toBeNull();
     }
     expect(rows[0].querySelector('a')?.getAttribute('href')).toMatch(/^https:\/\/wa\.me\//);
-    expect(rows[3].querySelector('a')?.getAttribute('href')).toBe('mailto:hello@example.com');
+    expect(rows[1].querySelector('a')?.getAttribute('href')).toBe('tel:+44 7700 900123');
+    expect(rows[3].textContent).not.toMatch(/https?:/);
+    expect(document.body.innerHTML).not.toContain('hello@example.com');
     expect(text()).not.toMatch(/Facebook/);
   });
 
@@ -333,35 +337,24 @@ describe('S2 Get in touch', () => {
     s.shape = shape({ phone: false, instagram: false, website: false, email: false, facebook: true });
     await renderPage();
     expect(screen.queryByTestId('org-get-in-touch')).toBeNull();
-    expect(h2s()).not.toContain('Get in touch');
+    expect(h2s()).not.toContain('Contact');
   });
 
   it('contact RPC fails (E9): stored-link rows stay and one line says so with Try again', async () => {
     s.shape = shape({ phone: true, instagram: true, website: true, feeds: { contact: 'error' } });
     await renderPage();
     expect(contactKeys()).toEqual(['instagram', 'website']);
-    expect(screen.getByTestId('org-contact-error').textContent).toMatch(/Couldn\u2019t load WhatsApp and email/);
+    expect(screen.getByTestId('org-contact-error').textContent).toMatch(/Contact details didn\u2019t load/);
   });
 
   it('phone look hooks: shared title class, arrow, and a failed team line with its own "The team" title', async () => {
     s.shape = shape({ phone: true, instagram: true });
     await renderPage();
     const sec = screen.getByTestId('org-get-in-touch');
-    expect(sec.querySelector('h2.org-title')?.textContent).toBe('Get in touch');
+    expect(sec.querySelector('h2.org-title')?.textContent).toBe('Contact');
     const row = sec.querySelector('[data-contact-row="whatsapp"]')!;
     expect(row.querySelector('.org-c-val .org-c-arrow')).toBeTruthy();
-    expect(row.querySelector('.org-c-val-text')?.textContent).toBeTruthy();
-    expect(sec.querySelector('button[aria-label^="Copy"]')).toBeTruthy();
-  });
-
-  it('Copy copies the value and says so; a missing clipboard says it could not', async () => {
-    s.shape = shape({ phone: true });
-    await renderPage();
-    const writeText = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Copy WhatsApp number' }));
-    expect(writeText).toHaveBeenCalledWith('+44 7700 900123');
-    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    expect(row.querySelector('.org-c-val')?.textContent).toBe('+44 7700 900123');
   });
 });
 
@@ -412,18 +405,21 @@ describe.each([false, true])('fix 1: failure combinations (owner = %s)', (owner)
     const t = text();
     const upcomingFailed = failed.has('events') || failed.has('future');
     const pastFailed = failed.has('events') || failed.has('past');
+    // Contact and both lists down: one page line, no dashes, no per-section lines (drawing: did-not-load).
+    const pageFailed = upcomingFailed && pastFailed && failed.has('contact');
+    expect(!!screen.queryByTestId('org-page-error')).toBe(pageFailed);
     // The names read only runs when the roster has rows (the owner shape has none).
     // P2: names come from organiser_public_team_v1; the dancer_profiles read only
     // carries flags, so its failure drops flags and never fails the Team.
     const teamFailed = failed.has('team');
 
     // (e) per-feed stats: the failed feed's own stat is a marked dash; nothing else qualifies here.
-    expect(failedStats()).toEqual([upcomingFailed && 'next_night', pastFailed && 'nights_hosted'].filter(Boolean));
+    expect(failedStats()).toEqual(pageFailed ? [] : [upcomingFailed && 'next_night', pastFailed && 'nights_hosted'].filter(Boolean));
     expect(statKeys()).toEqual(failedStats());
 
     // Nights: one error line per failed list, never the empty copy while a list failed.
-    expect(!!screen.queryByTestId('org-feed-error-upcoming')).toBe(upcomingFailed);
-    expect(!!screen.queryByTestId('org-feed-error-past')).toBe(pastFailed);
+    expect(!!screen.queryByTestId('org-feed-error-upcoming')).toBe(upcomingFailed && !pageFailed);
+    expect(!!screen.queryByTestId('org-feed-error-past')).toBe(pastFailed && !pageFailed);
 
     // (a) Team: a failed roster OR names read is "Couldn't load the team", never "no team".
     expect(!!screen.queryByTestId('org-feed-error-team')).toBe(teamFailed);
@@ -431,8 +427,8 @@ describe.each([false, true])('fix 1: failure combinations (owner = %s)', (owner)
     if (!owner) expect(!!screen.queryByTestId('org-team')).toBe(!teamFailed);
 
     // Contact: the RPC failing says so; else the WhatsApp row.
-    expect(!!screen.queryByTestId('org-contact-error')).toBe(failed.has('contact'));
-    expect(contactKeys()).toEqual(failed.has('contact') ? [] : ['whatsapp']);
+    expect(!!screen.queryByTestId('org-contact-error')).toBe(failed.has('contact') && !pageFailed);
+    expect(contactKeys()).toEqual(failed.has('contact') ? [] : ['whatsapp', 'call']);
 
     // (b)+(c) The empty state is decided by the nights feeds alone: a team or contact
     // failure never hides it, and (owner) never turns unknown into "blank". The owner
@@ -527,7 +523,7 @@ describe('fix 1 (MED-1, MED-2): Team flags and role-aware links, as on main', ()
 describe('fix 1 (LOW-6): Try again shows a pending state while the refetch runs', () => {
   it.each([
     ['team', { team: 'error' }, 'team', 'org-feed-error-team'],
-    ['Get in touch', { contact: 'error' }, 'contact', 'org-contact-error'],
+    ['Contact', { contact: 'error' }, 'contact', 'org-contact-error'],
     ['nights', { past: 'error' }, 'past', 'org-feed-error-past'],
   ] as const)('%s', async (_n, feeds, key, testId) => {
     s.shape = shape({ upcoming: 4, past: 10, feeds });

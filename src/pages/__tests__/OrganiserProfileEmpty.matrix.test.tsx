@@ -162,9 +162,10 @@ describe('public organiser page: contact buttons follow get_organiser_public_con
     expect(document.querySelector('a[href*="wa.me"]:not([data-testid="report-problem"]), a[href*="whatsapp"]:not([data-testid="report-problem"])')).toBeNull();
   });
 
-  it('flag on: both buttons render from the RPC answer', async () => {
+  it('flag on: WhatsApp and Call render from the RPC answer; the email is never shown (owner, P758)', async () => {
     await renderPage({ name: 'x', expect: 'none', contact: { contact_phone: '+44 7700 900000', contact_email: 'hi@example.com' } });
-    expect(document.querySelector('a[href="mailto:hi@example.com"]')).not.toBeNull();
+    expect(document.querySelector('a[href="tel:+44 7700 900000"]')).not.toBeNull();
+    expect(document.body.innerHTML).not.toContain('hi@example.com');
     expect(document.querySelector('a[href*="wa.me"]:not([data-testid="report-problem"]), a[href*="whatsapp"]:not([data-testid="report-problem"])')).not.toBeNull();
   });
 

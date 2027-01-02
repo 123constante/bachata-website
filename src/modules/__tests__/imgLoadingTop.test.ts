@@ -6,7 +6,7 @@ const TAGS: ReadonlyArray<[file: string, tag: RegExp, loading: string]> = [
   ['src/components/venue/VenueHeroMosaic.tsx', /<img\s+src=\{optimizedImageUrl\(src, 640\)\}[\s\S]*?\/>/, 'loading="eager"'],
   ['src/modules/organiser/p3/screens/DetailsScreen.tsx', /<BrokenImage className="p3-cover"[^\n]*\/>/, 'loading="eager"'],
   ['src/pages/VendorDetail.tsx', /<img\s+src=\{gallery\[0\]\}[\s\S]*?\/>/, 'loading="eager"'],
-  ['src/pages/OrganiserProfile.tsx', /<img src=\{optimizedImageUrl\(avatarUrl,[^\n]*\/>/, 'loading="eager"'],
+  ['src/pages/OrganiserHeroM.tsx', /<img src=\{optimizedImageUrl\(avatarUrl,[^\n]*\/>/, 'loading="eager"'],
   ['src/pages/Tonight.tsx', /<img\s+src=\{event\.image\}[\s\S]*?\/>/, "loading={index < 2 ? 'eager' : 'lazy'}"],
   ['src/components/account/profiles/SideAvatar.tsx', /<PersonAvatar[\s\S]*?\/>/, 'loading="eager"'],
 ];
