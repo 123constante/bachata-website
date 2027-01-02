@@ -214,7 +214,7 @@ describe('a first name the server refuses', () => {
     const backend = createFakeBackend({ shape: 'emptyStub', profile: makeProfile({ ...FOUR, first_name: old, dance_role: null, avatar_url: null, based_city_id: null, city_name: null }) });
     const real = backend.saveMyDancerProfile.bind(backend);
     // As the live server: saved, with the old name kept.
-    backend.saveMyDancerProfile = async (d, c) => ({ ...(await real({ ...d, first_name: old ?? 'x' }, c)), first_name: old });
+    backend.saveMyDancerProfile = async (d) => ({ ...(await real({ ...d, first_name: old ?? 'x' })), first_name: old });
     open({}, {}, backend);
     if (old) fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
     const box = (await screen.findByLabelText(/first name/i)) as HTMLInputElement;

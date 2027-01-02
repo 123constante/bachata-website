@@ -256,7 +256,7 @@ describe('the country and a refused name', () => {
   it('the server keeps the old name: says so and stays', async () => {
     h.missing = ['first_name', 'dance_role']; person({ ...MINE, first_name: 'Carlos', dance_role: null }); draft(false); open();
     const real = fake.saveMyDancerProfile.bind(fake);
-    fake.saveMyDancerProfile = async (d, c) => ({ ...(await real({ ...d, first_name: 'Carlos' }, c)), first_name: 'Carlos' });
+    fake.saveMyDancerProfile = async (d) => ({ ...(await real({ ...d, first_name: 'Carlos' })), first_name: 'Carlos' });
     await heading('What\u2019s your name?');
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Xxbad' } }); tap('Next');
     await screen.findByText('That name did not pass our rules, so we kept Carlos. Try another.');
