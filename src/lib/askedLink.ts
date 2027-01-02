@@ -9,7 +9,7 @@
 // Typing the code never passes here. Nothing throws: storage blocked = the link is refused and the code still works.
 
 import { flags } from '@/lib/featureFlags';
-import { buildCookie, currentHost, isHttps, isSiteHost } from '@/lib/signedInHint';
+import { buildCookie, currentHost, isEventSubdomain, isHttps, isSiteHost } from '@/lib/signedInHint';
 
 /** The id's name in the return address, in localStorage and in the cookie every subdomain reads. */
 const ASKED = 'bc_ask';
@@ -40,6 +40,8 @@ export function stampAskedLink(redirectTo: string): string {
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     const url = new URL(redirectTo);
     url.searchParams.set(ASKED, id);
+    // Auth drops a whole return address on an event subdomain, id included. www keeps it; the shared cookie carries the id there.
+    if (isEventSubdomain(url.hostname)) url.hostname = 'www.bachatacalendar.co.uk';
     const value = [...askedHere(), `${id}.${Math.floor(Date.now() / 1000)}`].slice(-KEEP_IDS).join('_');
     attempt(() => localStorage.setItem(ASKED, value), undefined);
     if (isSiteHost(currentHost())) attempt(() => { document.cookie = buildCookie(ASKED, value, KEEP_S, isHttps(), true); }, undefined);

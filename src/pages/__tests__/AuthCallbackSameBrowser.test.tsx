@@ -43,9 +43,9 @@ const load = async (href = '/') => {
   const { data } = await supabase.auth.getSession();
   return { supabase, who: data.session?.user.id ?? null };
 };
-const ask = async (data?: Record<string, unknown>) => {
+const ask = async (data?: Record<string, unknown>, origin = window.location.origin) => {
   const { supabase } = await load('/auth');
-  await supabase.auth.signInWithOtp({ email: 'a@b.example', options: { data, emailRedirectTo: `${window.location.origin}/auth/callback?mode=signin&returnTo=%2Ffestivals%3Fa%3D1` } });
+  await supabase.auth.signInWithOtp({ email: 'a@b.example', options: { data, emailRedirectTo: `${origin}/auth/callback?mode=signin&returnTo=%2Ffestivals%3Fa%3D1` } });
   const url = new URL(sentTo);
   return `${url.pathname}${url.search}`;
 };
@@ -117,7 +117,9 @@ describe('sameBrowserLink on', () => {
     let jar = '';
     const cookie = vi.spyOn(document, 'cookie', 'set').mockImplementation((c) => { if (c.startsWith('bc_ask=')) jar = c; });
     vi.doMock('@/lib/signedInHint', async (real) => ({ ...(await real<object>()), currentHost: () => 'party.bachatacalendar.co.uk' }));
-    const link = await ask();
+    const link = await ask(undefined, 'https://party.bachatacalendar.co.uk');
+    // Auth drops an event-subdomain return address whole, so the link is asked for on www.
+    expect(new URL(sentTo).origin).toBe('https://www.bachatacalendar.co.uk');
     expect(jar).toContain('Domain=.bachatacalendar.co.uk');
     cookie.mockRestore();
     vi.doUnmock('@/lib/signedInHint');
@@ -125,6 +127,13 @@ describe('sameBrowserLink on', () => {
     document.cookie = jar.split(';')[0];
     expect((await load(link + hash('me'))).who).toBe('me');
     document.cookie = 'bc_ask=; Max-Age=0';
+  });
+
+  it('an id asked for more than a day ago is no longer taken', async () => {
+    const link = await ask();
+    const old = Math.floor(Date.now() / 1000) - 25 * 3600;
+    localStorage.setItem('bc_ask', localStorage.getItem('bc_ask')!.replace(/\.\d+$/, `.${old}`));
+    expect((await load(link + hash('me'))).who).toBeNull();
   });
 
   it('somebody signed in stays signed in to their own account and is told', async () => {

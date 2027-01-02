@@ -727,7 +727,7 @@ const AuthCallback = () => {
           <div className="max-w-sm mx-auto text-center space-y-4">
             <h1 className="text-xl font-semibold text-foreground">Authentication failed</h1>
             <p className="text-sm text-muted-foreground">{error}</p>
-            <Button onClick={() => navigate("/auth?mode=signin", { replace: true })}>
+            <Button onClick={() => navigate(`/auth?mode=signin${safeReturnTo || eventReturn ? `&returnTo=${encodeURIComponent(safeReturnTo ?? eventReturn ?? "")}` : ""}`, { replace: true })}>
               Try again
             </Button>
           </div>
