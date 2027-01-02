@@ -23,7 +23,7 @@ import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/teacher-way-in/teachWayIn.css';
 import { PeopleList, type Open, type Person } from './screens/PeopleList';
-import { DeadLink, Partly, ThisIsMe, UndoAll, type Gets } from './screens/ClaimScreens';
+import { DeadLink, Partly, ThisIsMe, UndoAll, Yours, type Gets } from './screens/ClaimScreens';
 
 const page = (id: string, name: string, why: string, ticked: boolean) => ({ id, name, why, ticked });
 const PEOPLE: Person[] = [
@@ -36,14 +36,18 @@ const LOOSE: Person[] = [
   { id: 'bt', name: 'Bachata Thursdays', facts: 'Organiser page \u00b7 London', status: null, own: null, pages: [page('bt', 'Organiser page: Bachata Thursdays', 'No owner yet', true)] },
   { id: 'fri', name: 'Friday Social', facts: 'Organiser page \u00b7 Leeds', status: null, own: null, pages: [page('fri', 'Organiser page: Friday Social', 'No owner yet', true)] },
 ];
-const ALL: Gets[] = [{ kind: 'Teacher page', name: 'Sam Rivera' }, { kind: 'Organiser page', name: 'Sensual Sundays' }];
-const ORG: Gets[] = [{ kind: 'Organiser page', name: 'Friday Social' }];
+// empty = the words the public page itself shows while nobody has filled it in (person-page wall/model.ts, OrganiserProfile.tsx).
+const T_EMPTY = 'Styles, levels and years teaching not filled in yet.';
+const O_EMPTY = 'No dates announced.';
+const ORG: Gets[] = [{ kind: 'Organiser page', name: 'Friday Social', city: 'Leeds', empty: O_EMPTY }];
 const EMAIL = 'sam@example.invalid';
 const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#c98a5b"/><circle cx="48" cy="38" r="18" fill="#f3d3b5"/><ellipse cx="48" cy="90" rx="32" ry="28" fill="#33415c"/></svg>')}`;
+const ALL: Gets[] = [{ kind: 'Teacher page', name: 'Sam Rivera', city: 'London', photo: PHOTO, empty: T_EMPTY }, { kind: 'Organiser page', name: 'Sensual Sundays', city: 'London', empty: O_EMPTY }];
+const MANY: Gets[] = [...ALL, { kind: 'DJ page', name: 'DJ Samuel Alejandro Rivera-Montenegro', city: 'London', empty: 'No DJ details or events added yet.' }, { kind: 'Organiser page', name: 'Bachata Sensual Wednesdays Hammersmith', city: 'Newcastle upon Tyne' }];
 
 const CASES = [
   ['list', '1 Your list'], ['listLoading', 'loading'], ['listError', 'no load'], ['listBad', 'bad signal'], ['listCopy', 'not copied'],
-  ['me', '2 This is me'], ['meIn', 'signed in'], ['meOrg', 'organiser only'], ['meError', 'error'], ['partly', 'one page taken'], ['partlyHas', 'already has a page'], ['after', 'after This is me'], ['dead', 'old link'], ['used', 'used link'],
+  ['me', '2 This is me'], ['meIn', 'signed in'], ['meOrg', 'organiser only'], ['meError', 'error'], ['partly', 'one page taken'], ['partlyHas', 'already has a page'], ['meThree', '3 pages'], ['meFour', '4 pages, long names'], ['after', 'after This is me'], ['afterOne', 'after, one page'], ['afterNext', 'after Finish'], ['dead', 'old link'], ['used', 'used link'],
   ['undo', '3 Undo'], ['undoDone', 'undone'], ['undoAlready', 'already'], ['undoKept', 'tickets on sale'], ['undoError', 'undo error'], ['undoDenied', 'not admin'], ['undoMissing', 'no claim'], ['mail', 'email to you'], ['mailPartly', 'email, one taken'],
 ] as const;
 type Case = (typeof CASES)[number][0];
@@ -96,14 +100,15 @@ function Claim({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   const [busy, setBusy] = useState(false);
   const help = <MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />;
   if (kase === 'dead') return <Setup><InvitePage><DeadLink help={help} /></InvitePage></Setup>;
-  if (kase === 'after') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center', color: '#16130f' }}>Next come the code and question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
+  if (kase === 'afterNext') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center', color: '#16130f' }}>Next come the question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
+  if (kase === 'after' || kase === 'afterOne') return <Setup><InvitePage><Yours gets={kase === 'afterOne' ? ORG : ALL} onNext={() => go('afterNext')} /></InvitePage></Setup>;
   if (kase === 'used') return <Setup><InvitePage><LinkUsed signIn="/auth" /></InvitePage></Setup>;
   if (kase === 'partly') return <Setup><InvitePage><Partly missed="You got your teacher page. Sensual Sundays was taken by someone else." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
   if (kase === 'partlyHas') return <Setup><InvitePage><Partly missed="Your account already has an organiser page, so Sensual Sundays was not added." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
   return (
     <Setup><InvitePage>
       <ThisIsMe
-        name={kase === 'meOrg' ? 'Friday Social' : 'Sam Rivera'} city={kase === 'meOrg' ? 'Leeds' : 'London'} page={kase === 'meOrg'} photo={kase === 'meOrg' ? undefined : PHOTO} gets={kase === 'meOrg' ? ORG : ALL} email={kase === 'meIn' ? EMAIL : null}
+        name={kase === 'meOrg' ? 'Friday Social' : 'Sam Rivera'} city={kase === 'meOrg' ? 'Leeds' : 'London'} page={kase === 'meOrg'} gets={kase === 'meOrg' ? ORG : kase === 'meThree' ? MANY.slice(0, 3) : kase === 'meFour' ? MANY : ALL} email={kase === 'meIn' ? EMAIL : null}
         busy={busy} error={kase === 'meError' ? 'Something went wrong. Try again.' : null}
         onMe={() => { setBusy(true); wait(() => { setBusy(false); go('after'); }); }} onSwitch={() => go('me')}
       />

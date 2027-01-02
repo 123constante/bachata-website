@@ -1,8 +1,15 @@
-// S2 "This is me" with everything in the link, the partial result, and S6 "Undo". Shows things only.
+// S2 "This is me" with a small picture of every page in the link, the moment after ("yours now"), the partial result,
+// and S6 "Undo". Shows things only: every fact comes in by props.
 import type { ReactNode } from 'react';
+import { initials } from '@/modules/person-page/facts';
 import { JoinErr, JoinGo, JoinQuiet, Tick, TeachJoinShell } from '@/modules/teacher-way-in/views/TeachJoinShell';
+import './claimLook.css';
 
-export type Gets = { kind: 'Teacher page' | 'Organiser page' | 'DJ page'; name: string };
+/**
+ * One page in the link. city and photo are that page's own. empty = the line the public page itself shows while
+ * nobody has filled it in (only drawn after the claim); leave it out when the page is filled or not known.
+ */
+export type Gets = { kind: 'Teacher page' | 'Organiser page' | 'DJ page'; name: string; city?: string | null; photo?: string | null; empty?: string | null };
 
 const List = ({ items }: { items: Gets[] }) => (
   <ul data-testid="claim-gets" style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', textAlign: 'left' }}>
@@ -15,30 +22,74 @@ const List = ({ items }: { items: Gets[] }) => (
   </ul>
 );
 
-export function ThisIsMe({ name, city, photo, page, gets, email, busy, error, onMe, onSwitch }: {
-  name: string; city?: string; photo?: string; page?: boolean; gets: Gets[]; email: string | null; busy?: boolean; error?: string | null; onMe: () => void; onSwitch: () => void;
+/** The gold wave under the name on the public organiser page. */
+const Wave = () => (
+  <svg aria-hidden="true" className="cl-wave" width="66" height="9" viewBox="0 0 88 12" fill="none">
+    <path d="M2 6c6-5 12-5 18 0s12 5 18 0 12-5 18 0 12 5 18 0" stroke="#E7BE6E" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+  </svg>
+);
+
+/** Every page as a small picture in its public page's own colours: photo or initials, name, city. */
+const PagePics = ({ items, yours = false, gaps = false }: { items: Gets[]; yours?: boolean; gaps?: boolean }) => (
+  <ul className="cl-deck" data-testid="claim-gets" data-n={Math.min(items.length, 4)}>
+    {items.map((g) => {
+      const org = g.kind === 'Organiser page';
+      return (
+        <li key={`${g.kind}-${g.name}`} className={`cl-card ${org ? 'cl-org' : 'cl-person'}`}>
+          <div className="cl-in">
+            {yours ? <span className="cl-yours"><Tick /> Yours</span> : null}
+            <span className="cl-face"><span className="cl-face-in">{g.photo ? <img src={g.photo} alt="" /> : initials(g.name)}</span></span>
+            <b className="cl-name">{g.name}</b>
+            {org ? <Wave /> : null}
+            {g.city ? <span className="cl-city">{g.city}</span> : null}
+            {gaps && g.empty ? <span className="cl-empty" data-testid="claim-empty">{g.empty}</span> : null}
+          </div>
+          <span className="cl-kind">{g.kind}</span>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+export function ThisIsMe({ name, city, page, gets, email, busy, error, onMe, onSwitch }: {
+  name: string; city?: string; page?: boolean; gets: Gets[]; email: string | null; busy?: boolean; error?: string | null; onMe: () => void; onSwitch: () => void;
 }) {
   return (
     <TeachJoinShell
-      bar="Your pages" face={{ name, photo }} big={page ? 'Is this your page?' : 'Is this you?'}
-      line={<><b data-testid="claim-name">{name}</b>{city && <><br />{city}</>}</>}
+      bar="Your pages" big={page ? 'Is this your page?' : 'Is this you?'}
+      line={<><b data-testid="claim-name" style={{ color: '#151311' }}>{name}</b>{city ? <>, {city}</> : null}. This link gives you {gets.length === 1 ? 'this page' : 'these pages'}:</>}
       foot={<>
         <JoinErr>{error}</JoinErr>
         <JoinGo onClick={onMe} disabled={busy}>{page ? 'This is mine' : 'This is me'}</JoinGo>
         {email && <JoinQuiet onClick={onSwitch} disabled={busy}>Not you? Use another account</JoinQuiet>}
       </>}
     >
-      <p className="tj-line">This link gives you:</p>
-      <List items={gets} />
-      <p className="tj-line" style={{ marginTop: 12 }}>{email ? <>You are signed in as <b>{email}</b>. This link works once.</> : 'Next: your email, then a code. This link works once.'}</p>
+      <PagePics items={gets} />
+      <p className="tj-line tj-c">{email ? <>You are signed in as <b>{email}</b>. This link works once.</> : 'Next: your email, then a code. This link works once.'}</p>
+    </TeachJoinShell>
+  );
+}
+
+/** Right after the claim. todo = some questions are still missing (the caller knows); false = nothing left to ask. */
+export function Yours({ gets, todo = true, onNext }: { gets: Gets[]; todo?: boolean; onNext: () => void }) {
+  const gaps = todo && gets.some((g) => g.empty);
+  return (
+    <TeachJoinShell
+      bar="Your pages" big={gets.length === 1 ? <>It&rsquo;s yours now</> : <>They&rsquo;re yours now</>}
+      line={todo
+        ? <>{gaps ? <><b style={{ color: '#151311' }}>The empty parts are waiting for you.</b> </> : null}Answer what&rsquo;s missing and your profile is finished.</>
+        : 'Nothing is missing. Your profile is finished.'}
+      foot={<JoinGo onClick={onNext}>{todo ? 'Finish my profile' : 'Continue'}</JoinGo>}
+    >
+      <PagePics items={gets} yours gaps={gaps} />
     </TeachJoinShell>
   );
 }
 
 export function Partly({ missed, got, onNext }: { missed: string; got: Gets[]; onNext: () => void }) {
   return (
-    <TeachJoinShell bar="Your pages" icon={<Tick />} big="The rest is yours" line={<>{missed} Ricky has been told.</>} foot={<JoinGo onClick={onNext}>Continue</JoinGo>}>
-      <List items={got} />
+    <TeachJoinShell bar="Your pages" big="The rest is yours" line={<>{missed} Ricky has been told.</>} foot={<JoinGo onClick={onNext}>Continue</JoinGo>}>
+      <PagePics items={got} yours />
     </TeachJoinShell>
   );
 }
