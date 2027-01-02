@@ -81,7 +81,7 @@ describe('organiserMatchHome', () => {
   it('a festival on its second day is still tonight', () => {
     stripe.row = { charges_enabled: true };
     home.dates = [{ occurrence_id: 'o1', occurrence_date: '2026-12-10', end_date: '2026-12-12', lifecycle_status: 'scheduled' }];
-    match(choice([row('a', '2026-12-10')]), 'night');
+    match(choice([row('a', '2026-12-10', { next: null })]), 'before');
     expect(screen.getByTestId('r4-home-title').textContent).toBe('Scan tickets at the door');
   });
   it('draft night without a cover: put-it-live card asks for the photo', () => {

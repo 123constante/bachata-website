@@ -117,7 +117,8 @@ export function R4HomeMatch({ c, last, clock, jobs, waiting = null }: { c: Event
       link: typeof window === 'undefined' ? null : (() => { const l = nightLinkOf(window.location.origin, n.r.publicEventRef); return l ? refLink(l) : null; })(), sold: doorOf(n)?.totalCount ?? null,
     };
   });
-  const m = r4HomeV2Of({ clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
+  // The app's clock only knows nights that start today or later: a festival already running is on now.
+  const m = r4HomeV2Of({ clock: nights0[0] && nights0[0].from < today ? 'night' : clock, today, nights, last, sales, canPayouts, paidTicket, orgId, hadPast: r4EventsOf(rows, today).past.length > 0 });
   const focusIdx = nights0.findIndex((n) => n.r.id === m.card.seriesId);
   const focusDoor = focusIdx >= 0 ? doorOf(nights0[focusIdx]) : null;
   const focusNight = nights.find((n) => n.seriesId === m.card.seriesId) ?? null;
