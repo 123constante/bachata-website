@@ -39,13 +39,14 @@ beforeEach(() => {
     list: { result: 'ok', rows: [row()], truncated: false, in_count: 0, total_count: 1 }, dates: DATES, format: 'recurring', seats: [],
   };
   h.from.mockReset().mockImplementation((t: string) => {
-    const v = t === 'tickets' ? w.ticket : w.type;
-    const OUT = { data: null, error: { code: '42501', message: 'permission denied' } };
-    const q = { select: () => q, eq: () => q, maybeSingle: async () => (v === 'out' ? OUT : v === 'fail' ? FAIL : { data: v ?? null, error: null }) };
+    if (t !== 'ticket_types') throw new Error(`unexpected table ${t}`);
+    const v = w.type;
+    const q = { select: () => q, eq: () => q, maybeSingle: async () => (v === 'fail' ? FAIL : { data: v ?? null, error: null }) };
     return q;
   });
   h.rpc.mockReset().mockImplementation(async (fn: string) => {
     const give = (v: unknown) => (v === 'fail' ? FAIL : { data: v, error: null });
+    if (fn === 'ticket_by_link_v1') return w.ticket === 'out' ? { data: null, error: { code: '42501', message: 'permission denied' } } : give(w.ticket ?? null);
     if (fn === 'ticket_door_list_v3') return give(w.list);
     if (fn === 'my_door_seats_v1') return give(w.seats === 'fail' ? 'fail' : { result: 'ok', rows: w.seats });
     if (fn === 'admin_event_workspace_p5') return w.ws === 'fail' ? FAIL : give({ series: { series: { id: SER, name: 'Tuesday Bachata Social', format: w.format, timezone: w.zone ?? null, lifecycle_status: 'active', version: 1 }, program: w.program ?? [], organisers: [] }, occurrences: w.dates, meta: { version: 1, has_more: !!w.hasMore } });
