@@ -20,7 +20,7 @@ vi.mock('@/hooks/useProfileCompletion', () => ({
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/lib/saveMyDancerProfile', () => ({ saveMyDancerProfile: h.save }));
-vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: async () => ({ more: [] }), saveProfileFinish: vi.fn(), finishSaveError: () => 'x' }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: async () => ({ more: [] }), saveProfileFinish: vi.fn(), finishSaveError: () => 'x', onFinishSaved: () => () => {} }));
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/profile/AvatarUpload', () => ({ AvatarUpload: ({ onChange }: { onChange: (u: string) => void }) => <button type="button" onClick={() => onChange('https://img.example/a.jpg')}>Upload photo</button> }));
 
