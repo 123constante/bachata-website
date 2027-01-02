@@ -1,5 +1,6 @@
 // S1: "People waiting" with the pages that go in each link. Shows things only; the data comes in as props.
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Input } from '@/components/ui/input';
 
 // Same sizes as AdminPeopleWaitingPage (px on purpose: the public site shrinks rem on phones).
@@ -17,9 +18,11 @@ export type Person = {
   status: string | null;
   /** Their own teacher page; null = the link carries organiser pages only. */
   own: string | null;
+  /** Two people on one profile: no link from here. */
+  pair?: boolean;
   pages: LinkPage[];
 };
-export type Open = { id: string; state: 'loading' | 'ready' | 'error' | 'shareFailed' | 'sharing' } | null;
+export type Open = { id: string; state: 'loading' | 'ready' | 'error' | 'shareFailed' | 'notCopied' | 'sharing' } | null;
 
 type Props = {
   state: 'ready' | 'loading' | 'error';
@@ -31,15 +34,21 @@ type Props = {
   toast: string | null;
   onSearch: (v: string) => void;
   onOpen: (id: string | null) => void;
-  onShare: (p: Person, ids: string[]) => void;
+  onShare: (p: Person, ids: string[], own: boolean) => void;
+  onCopy: (p: Person) => void;
   onRetry: () => void;
 };
 
-function Card({ p, open, onOpen, onShare, onRetry }: { p: Person; open: Open } & Pick<Props, 'onOpen' | 'onShare' | 'onRetry'>) {
-  const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(p.pages.map((g) => [g.id, g.ticked])));
+type Ticks = Record<string, boolean>;
+
+function Card({ p, open, ticks, onTick, onOpen, onShare, onCopy, onRetry }: { p: Person; open: Open; ticks: Ticks; onTick: (key: string, v: boolean) => void } & Pick<Props, 'onOpen' | 'onShare' | 'onCopy' | 'onRetry'>) {
+  // A tick the owner has not touched follows the suggestion, even when the pages arrive later.
+  const isOn = (id: string, suggested: boolean) => ticks[`${p.id}:${id}`] ?? suggested;
+  const ownOn = !!p.own && isOn('own', true);
   const mine = open?.id === p.id ? open : null;
-  const picked = p.pages.filter((g) => on[g.id]).map((g) => g.id);
-  const nothing = !p.own && picked.length === 0;
+  const picked = p.pages.filter((g) => isOn(g.id, g.ticked)).map((g) => g.id);
+  const nothing = !ownOn && picked.length === 0;
+  const sent = !!p.status?.startsWith('Link sent');
   return (
     <li className="mb-[8px] rounded-[12px] border border-border p-[12px]" data-testid="people-row">
       <div className="flex items-center gap-[10px]">
@@ -49,8 +58,10 @@ function Card({ p, open, onOpen, onShare, onRetry }: { p: Person; open: Open } &
           <p className={SM}>{p.facts}</p>
           {p.status && <p className={SM}>{p.status}</p>}
         </div>
-        <button type="button" data-row={p.id} className={mine ? QUIET : BTN} aria-expanded={!!mine} onClick={() => onOpen(mine ? null : p.id)}>{mine ? 'Close' : 'Make link'}</button>
+        {p.pair ? <button type="button" className={BTN} disabled>Make by hand</button>
+          : <button type="button" data-row={p.id} className={mine ? QUIET : BTN} aria-expanded={!!mine} onClick={() => onOpen(mine ? null : p.id)}>{mine ? 'Close' : sent ? 'New link' : 'Choose pages'}</button>}
       </div>
+      {p.pair && <p className={`mt-[8px] ${SM}`}>Two people on one profile. Make this one by hand.</p>}
       {mine && (
         <div className="mt-[10px] border-t border-border pt-[10px]">
           {mine.state === 'loading' && <p className={SM} role="status">Looking for their pages&hellip;</p>}
@@ -62,20 +73,31 @@ function Card({ p, open, onOpen, onShare, onRetry }: { p: Person; open: Open } &
           )}
           {mine.state !== 'loading' && mine.state !== 'error' && (
             <>
-              <p className="mb-[4px] text-[14px] font-semibold">This link hands over</p>
-              {p.own && <p className="flex min-h-[44px] items-center gap-[10px] text-[14px]"><span aria-hidden className="w-[22px] text-center">&#10003;</span>{p.own}</p>}
+              <p className="mb-[4px] text-[14px] font-semibold">{p.own ? `${p.name.split(' ')[0]} will get` : 'This link hands over'}</p>
+              {p.own && (
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-[10px] text-[14px]">
+                  <input type="checkbox" data-page="own" className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={ownOn} onChange={() => onTick(`${p.id}:own`, !ownOn)} />
+                  <span className="min-w-0">{p.own}</span>
+                </label>
+              )}
               {p.pages.map((g) => (
                 <label key={g.id} className="flex min-h-[44px] cursor-pointer items-center gap-[10px] py-[4px]">
-                  <input type="checkbox" data-page={g.id} className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={!!on[g.id]} onChange={() => setOn((s) => ({ ...s, [g.id]: !s[g.id] }))} />
+                  <input type="checkbox" data-page={g.id} className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={isOn(g.id, g.ticked)} onChange={() => onTick(`${p.id}:${g.id}`, !isOn(g.id, g.ticked))} />
                   <span className="min-w-0"><span className="block text-[14px]">{g.name}</span><span className={`block ${SM}`}>{g.why}</span></span>
                 </label>
               ))}
               {p.pages.length === 0 && <p className={`my-[6px] ${SM}`}>No organiser page found for them.</p>}
-              <button type="button" data-share className={`mt-[8px] w-full ${BTN}`} disabled={nothing || mine.state === 'sharing'} onClick={() => onShare(p, picked)}>
+              <button type="button" data-share className={`mt-[8px] w-full ${BTN}`} disabled={nothing || mine.state === 'sharing'} onClick={() => onShare(p, picked, ownOn)}>
                 {mine.state === 'sharing' ? 'Making the link\u2026' : 'Share link'}
               </button>
               {nothing && <p className={`mt-[6px] ${SM}`}>Tick a page to make a link.</p>}
               {mine.state === 'shareFailed' && <p role="alert" className={ERR}>We could not make the link. Your ticks are kept. Try again.</p>}
+              {mine.state === 'notCopied' && (
+                <>
+                  <p role="alert" className={ERR}>Link made but not copied. Tap Copy link to copy it.</p>
+                  <button type="button" className={`mt-[8px] w-full ${QUIET}`} onClick={() => onCopy(p)}>Copy link</button>
+                </>
+              )}
             </>
           )}
         </div>
@@ -84,12 +106,14 @@ function Card({ p, open, onOpen, onShare, onRetry }: { p: Person; open: Open } &
   );
 }
 
-export function PeopleList({ state, people, loose, total, search, open, toast, onSearch, onOpen, onShare, onRetry }: Props) {
-  const row = (p: Person) => <Card key={p.id} p={p} open={open} onOpen={onOpen} onShare={onShare} onRetry={onRetry} />;
+export function PeopleList({ state, people, loose, total, search, open, toast, onSearch, onOpen, onShare, onCopy, onRetry }: Props) {
+  const [ticks, setTicks] = useState<Ticks>({});
+  const onTick = (key: string, v: boolean) => setTicks((t) => ({ ...t, [key]: v }));
+  const row = (p: Person) => <Card key={p.id} p={p} open={open} ticks={ticks} onTick={onTick} onOpen={onOpen} onShare={onShare} onCopy={onCopy} onRetry={onRetry} />;
   return (
     <div className="mx-auto w-full max-w-md px-[16px] pb-[80px] pt-[12px] text-[14px] leading-[19.6px]" data-testid="people-waiting-page">
       <h1 className="mb-[6px] text-[22px] font-bold leading-[30.8px]">People waiting</h1>
-      {state === 'ready' && <p className={`${MSG} text-muted-foreground`}>{total} people waiting to claim their profile</p>}
+      {state === 'ready' && <p className={`${MSG} text-muted-foreground`}>{total} people waiting to claim their pages</p>}
       <Input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search by name" aria-label="Search people and pages" className="mb-[10px] mt-[6px] h-[44px] rounded-[12px] px-[12px] text-[16px]" />
       {state === 'loading' && <p className={`${MSG} text-muted-foreground`} role="status">Loading&hellip;</p>}
       {state === 'error' && (
@@ -105,14 +129,15 @@ export function PeopleList({ state, people, loose, total, search, open, toast, o
           {loose.length > 0 && (
             <>
               <h2 className="mb-[4px] mt-[18px] text-[17px] font-bold leading-[24px]">Pages with no owner</h2>
-              <p className={`mb-[8px] ${SM}`}>These have nobody in the list above. Send one to the person who runs it.</p>
+              <p className={`mb-[8px] ${SM}`}>Nobody is linked to these. Send one to whoever runs it.</p>
               <ul>{loose.map(row)}</ul>
             </>
           )}
           <p className={`my-[13px] ${SM}`}>A link works once, for 7 days. A new link stops the old one.</p>
         </>
       )}
-      {toast && <div role="status" className="fixed bottom-[16px] left-1/2 z-50 w-max max-w-[92vw] -translate-x-1/2 rounded-[12px] bg-foreground px-[16px] py-[8px] text-[14px] text-background">{toast}</div>}
+      {/* Portalled like the live page: inside GlobalLayout `fixed` would pin to the page, not the screen. */}
+      {toast && createPortal(<div role="status" className="fixed bottom-[16px] left-1/2 z-50 w-max max-w-[92vw] -translate-x-1/2 rounded-[12px] bg-foreground px-[16px] py-[8px] text-[14px] text-background">{toast}</div>, document.body)}
     </div>
   );
 }

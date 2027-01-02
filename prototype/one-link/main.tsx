@@ -17,31 +17,34 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import { GeolocationProvider } from '@/hooks/GeolocationProvider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
-import { InvitePage, LinkDead, LinkUsed } from '@/modules/teacher-way-in/views/InviteScreens';
+import { InvitePage, LinkUsed } from '@/modules/teacher-way-in/views/InviteScreens';
 import { MessageUs } from '@/modules/teacher-way-in/views/JoinScreens';
 import '@/modules/dancer-app/theme/dancer-color.css';
 import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/teacher-way-in/teachWayIn.css';
 import { PeopleList, type Open, type Person } from './screens/PeopleList';
-import { Partly, ThisIsMe, UndoAll, type Gets } from './screens/ClaimScreens';
+import { DeadLink, Partly, ThisIsMe, UndoAll, type Gets } from './screens/ClaimScreens';
 
 const page = (id: string, name: string, why: string, ticked: boolean) => ({ id, name, why, ticked });
 const PEOPLE: Person[] = [
   { id: 'sam', name: 'Sam Rivera', facts: 'Teacher \u00b7 London \u00b7 photo \u00b7 3 upcoming classes', status: null, own: 'Teacher page: Sam Rivera',
-    pages: [page('ss', 'Organiser page: Sensual Sundays', 'Same phone number', true), page('bt', 'Organiser page: Bachata Thursdays', 'Only on the team list, so not ticked', false)] },
-  { id: 'maya', name: 'Maya Cole', facts: 'Teacher \u00b7 Bristol \u00b7 no photo', status: 'Link sent \u00b7 send a new one', own: 'Teacher page: Maya Cole', pages: [] },
+    pages: [page('ss', 'Organiser page: Sensual Sundays', 'Uses Sam\u2019s phone number', true), page('bt', 'Organiser page: Bachata Thursdays', 'On the team list only, so not ticked', false)] },
+  { id: 'maya', name: 'Maya Cole', facts: 'Teacher \u00b7 Bristol \u00b7 no photo', status: 'Link sent', own: 'Teacher page: Maya Cole', pages: [] },
+  { id: 'duo', name: 'Alex and Jo', facts: 'Teacher \u00b7 London', status: null, own: 'Teacher page: Alex and Jo', pages: [], pair: true },
 ];
 const LOOSE: Person[] = [
+  { id: 'bt', name: 'Bachata Thursdays', facts: 'Organiser page \u00b7 London', status: null, own: null, pages: [page('bt', 'Organiser page: Bachata Thursdays', 'No owner yet', true)] },
   { id: 'fri', name: 'Friday Social', facts: 'Organiser page \u00b7 Leeds', status: null, own: null, pages: [page('fri', 'Organiser page: Friday Social', 'No owner yet', true)] },
 ];
 const ALL: Gets[] = [{ kind: 'Teacher page', name: 'Sam Rivera' }, { kind: 'Organiser page', name: 'Sensual Sundays' }];
 const ORG: Gets[] = [{ kind: 'Organiser page', name: 'Friday Social' }];
 const EMAIL = 'sam@example.invalid';
+const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#c98a5b"/><circle cx="48" cy="38" r="18" fill="#f3d3b5"/><ellipse cx="48" cy="90" rx="32" ry="28" fill="#33415c"/></svg>')}`;
 
 const CASES = [
-  ['list', '1 Your list'], ['listLoading', 'loading'], ['listError', 'no load'], ['listBad', 'bad signal'],
-  ['me', '2 This is me'], ['meIn', 'signed in'], ['meOrg', 'organiser only'], ['meError', 'error'], ['partly', 'one page taken'], ['dead', 'old link'], ['used', 'used link'],
-  ['undo', '3 Undo'], ['undoDone', 'undone'], ['undoAlready', 'already'], ['undoKept', 'tickets on sale'], ['undoError', 'undo error'], ['mail', 'email to you'],
+  ['list', '1 Your list'], ['listLoading', 'loading'], ['listError', 'no load'], ['listBad', 'bad signal'], ['listCopy', 'not copied'],
+  ['me', '2 This is me'], ['meIn', 'signed in'], ['meOrg', 'organiser only'], ['meError', 'error'], ['partly', 'one page taken'], ['partlyHas', 'already has a page'], ['after', 'after This is me'], ['dead', 'old link'], ['used', 'used link'],
+  ['undo', '3 Undo'], ['undoDone', 'undone'], ['undoAlready', 'already'], ['undoKept', 'tickets on sale'], ['undoError', 'undo error'], ['undoDenied', 'not admin'], ['undoMissing', 'no claim'], ['mail', 'email to you'], ['mailPartly', 'email, one taken'],
 ] as const;
 type Case = (typeof CASES)[number][0];
 
@@ -57,7 +60,7 @@ function List({ kase }: { kase: Case }) {
   const [toast, setToast] = useState<string | null>(null);
   const [sent, setSent] = useState<string[]>([]);
   const match = (p: Person) => p.name.toLowerCase().includes(search.trim().toLowerCase());
-  const mark = (p: Person) => (sent.includes(p.id) ? { ...p, status: 'Link sent \u00b7 send a new one' } : p);
+  const mark = (p: Person) => (sent.includes(p.id) ? { ...p, status: 'Link sent' } : p);
   const bad = kase === 'listBad';
   const onOpen = (id: string | null) => {
     setToast(null);
@@ -69,12 +72,15 @@ function List({ kase }: { kase: Case }) {
       <PeopleList
         state={state} people={PEOPLE.filter(match).map(mark)} loose={LOOSE.filter(match).map(mark)} total={112} search={search} open={open} toast={toast}
         onSearch={setSearch} onOpen={onOpen}
-        onShare={(p, ids) => {
+        onCopy={(p) => { setOpen(null); setSent((s) => [...s, p.id]); setToast('Copied'); window.setTimeout(() => setToast(null), 2000); }}
+        onShare={(p, ids, own) => {
           setOpen({ id: p.id, state: 'sharing' });
           wait(() => {
             if (bad) { setOpen({ id: p.id, state: 'shareFailed' }); return; }
+            if (kase === 'listCopy') { setOpen({ id: p.id, state: 'notCopied' }); return; }
+            window.setTimeout(() => setToast(null), 2000);
             setOpen(null); setSent((s) => [...s, p.id]);
-            setToast(`Link ready for ${p.name}: ${ids.length + (p.own ? 1 : 0)} ${ids.length + (p.own ? 1 : 0) === 1 ? 'page' : 'pages'}`);
+            setToast(`Link ready for ${p.name}: ${ids.length + (own ? 1 : 0)} ${ids.length + (own ? 1 : 0) === 1 ? 'page' : 'pages'}`);
           });
         }}
         onRetry={() => {
@@ -88,15 +94,18 @@ function List({ kase }: { kase: Case }) {
 
 function Claim({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   const [busy, setBusy] = useState(false);
-  if (kase === 'dead') return <Setup><InvitePage><LinkDead line="Ask Ricky for a new one." /></InvitePage></Setup>;
+  const help = <MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />;
+  if (kase === 'dead') return <Setup><InvitePage><DeadLink help={help} /></InvitePage></Setup>;
+  if (kase === 'after') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center' }}>Next come the code and question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
   if (kase === 'used') return <Setup><InvitePage><LinkUsed signIn="/auth" /></InvitePage></Setup>;
-  if (kase === 'partly') return <Setup><InvitePage><Partly missed="Sensual Sundays was taken by someone else." got={[ALL[0]]} onNext={() => go('me')} /></InvitePage></Setup>;
+  if (kase === 'partly') return <Setup><InvitePage><Partly missed="You got your teacher page. Sensual Sundays was taken by someone else." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
+  if (kase === 'partlyHas') return <Setup><InvitePage><Partly missed="Your account already has an organiser page, so Sensual Sundays was not added." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
   return (
     <Setup><InvitePage>
       <ThisIsMe
-        name={kase === 'meOrg' ? 'Friday Social' : 'Sam Rivera'} gets={kase === 'meOrg' ? ORG : ALL} email={kase === 'meIn' ? EMAIL : null}
+        name={kase === 'meOrg' ? 'Friday Social' : 'Sam Rivera'} city={kase === 'meOrg' ? 'Leeds' : 'London'} page={kase === 'meOrg'} photo={kase === 'meOrg' ? undefined : PHOTO} gets={kase === 'meOrg' ? ORG : ALL} email={kase === 'meIn' ? EMAIL : null}
         busy={busy} error={kase === 'meError' ? 'Something went wrong. Try again.' : null}
-        onMe={() => { setBusy(true); wait(() => setBusy(false)); }} onSwitch={() => go('me')}
+        onMe={() => { setBusy(true); wait(() => { setBusy(false); go('after'); }); }} onSwitch={() => go('me')}
       />
     </InvitePage></Setup>
   );
@@ -104,21 +113,20 @@ function Claim({ kase, go }: { kase: Case; go: (c: Case) => void }) {
 
 function Undo({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   const [busy, setBusy] = useState(false);
-  if (kase === 'mail') return (
+  if (kase === 'mail' || kase === 'mailPartly') return (
     <div style={{ background: '#fff', color: '#111', padding: 16, margin: 12, borderRadius: 12 }}>
       <p style={{ fontSize: 13, opacity: 0.7 }}>Email to you, sent at once</p>
       <p style={{ fontWeight: 700, margin: '6px 0' }}>Sam Rivera claimed their pages</p>
-      <p>{EMAIL} now owns:<br />Teacher page: Sam Rivera<br />Organiser page: Sensual Sundays</p>
+      <p>{EMAIL} now owns:<br />Teacher page: Sam Rivera<br />{kase === 'mail' ? 'Organiser page: Sensual Sundays' : 'Not handed over: Sensual Sundays, already taken'}</p>
       <button type="button" onClick={() => go('undo')} style={{ minHeight: 44, marginTop: 10, padding: '0 16px', background: '#111', color: '#fff', border: 0, borderRadius: 10, fontWeight: 700 }}>Undo</button>
     </div>
   );
-  const state = kase === 'undoDone' ? 'done' : kase === 'undoAlready' ? 'already' : kase === 'undoKept' ? 'kept' : 'ask';
+  const state = kase === 'undoDenied' ? 'denied' : kase === 'undoMissing' ? 'missing' : kase === 'undoDone' ? 'done' : kase === 'undoAlready' ? 'already' : kase === 'undoKept' ? 'kept' : 'ask';
   return (
     <Site><div className="teach-way">
       <UndoAll
         state={state} email={EMAIL} gets={ALL} busy={busy} kept="Sensual Sundays"
         error={kase === 'undoError' ? 'That did not work. Check your connection and try again.' : null}
-        help={<MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />}
         onUndo={() => { setBusy(true); wait(() => { setBusy(false); go('undoDone'); }); }} onHome={() => go('list')} onSignIn={() => {}}
       />
     </div></Site>
@@ -128,7 +136,7 @@ function Undo({ kase, go }: { kase: Case; go: (c: Case) => void }) {
 function App() {
   const [kase, setKase] = useState<Case>('list');
   const [menu, setMenu] = useState(false);
-  const group = kase.startsWith('list') ? 'list' : kase.startsWith('undo') || kase === 'mail' ? 'undo' : 'claim';
+  const group = kase.startsWith('list') ? 'list' : kase.startsWith('undo') || kase.startsWith('mail') ? 'undo' : 'claim';
   const path = group === 'list' ? '/admin/people-waiting' : group === 'undo' ? '/teacher-claim/undo/x' : '/claim/teacher-link/x';
   return (
     <>
