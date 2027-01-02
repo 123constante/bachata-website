@@ -32,8 +32,8 @@
 /* Organiser page: dark plum ground, gold ring, gold serif name, wave, cream city. */
 .tj .cl-org .cl-in { background: linear-gradient(155deg, #2a1622, #0c0a0d 72%); color: #F6F1EA; font-family: "Inter Variable", Inter, system-ui, sans-serif; }
 .tj .cl-org .cl-face { padding: 3px; background: linear-gradient(135deg, #FBEFC4, #E7BE6E, #FF6A2C); }
-.tj .cl-org .cl-face-in { border: 3px solid #0C0A0D; background: radial-gradient(circle at 40% 35%, #3a2030, #140d16 75%); color: rgba(251, 239, 196, 0.85); font-family: "Cormorant Garamond", Georgia, serif; font-weight: 400; }
-.tj .cl-org .cl-name { padding-bottom: 3px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 25px; line-height: 25px; font-weight: 600; background: linear-gradient(110deg, #F4D89A, #E7BE6E 30%, #FBEFC4 50%, #D2A350 70%, #F4D89A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.tj .cl-org .cl-face-in { border: 3px solid #0C0A0D; background: radial-gradient(circle at 40% 35%, #3a2030, #140d16 75%); color: rgba(251, 239, 196, 0.85); font-family: Georgia, serif; font-weight: 400; }
+.tj .cl-org .cl-name { padding-bottom: 3px; font-family: Georgia, serif; font-size: 25px; line-height: 25px; font-weight: 600; background: linear-gradient(110deg, #F4D89A, #E7BE6E 30%, #FBEFC4 50%, #D2A350 70%, #F4D89A); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .tj .cl-wave { flex: none; margin-top: 4px; }
 .tj .cl-org .cl-city { margin-top: 5px; color: rgba(246, 241, 234, 0.78); }
 .tj .cl-org .cl-empty { border: 1.5px dashed #E7BE6E; color: rgba(246, 241, 234, 0.72); }
