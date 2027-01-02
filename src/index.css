@@ -1593,7 +1593,7 @@ html[data-keyboard-open] body { padding-bottom: var(--keyboard-inset, 0px); }
   .hm-bigdate-c { margin-top: 4px; }
 
   /* Event: short left-aligned title, lined up with the two columns. */
-  html body:has(.ev-panel) section.px-4.overflow-hidden { max-width: min(1200px, calc(100% - 32px)); margin-inline: auto; padding: 52px 0 6px; margin-bottom: -6px; }
+  html body:has(.ev-panel) section.px-4.overflow-hidden { max-width: min(1200px, calc(100% - 32px)); margin-inline: auto; padding: 52px 0 6px; }
   html body:has(.ev-panel) section.px-4.overflow-hidden > .text-center { text-align: left; }
   html body:has(.ev-panel) section.px-4.overflow-hidden > .absolute { display: none; }
   html body:has(.ev-panel) section.px-4.overflow-hidden h1 { font-size: 46px; line-height: 1.08; margin: 0; overflow-wrap: anywhere; }
