@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 const h = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('@/hooks/useAuth', async (orig) => ({ ...(await orig<object>()), useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/modules/dancer-app/gate/useDancerArea', async (orig) => ({ ...(await orig<object>()), useDancerArea: () => ({ open: true, allowed: true, status: 'ready' }) }));
-vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, onFinishSaved: () => () => {} }));
 vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   fetchMyAccessRequests: async () => [], fetchOrganiserHome: async () => ({ organisers: [] }),
   myAccessRequestsQueryKey: () => ['r'], organiserHomeQueryKey: () => ['h'],
