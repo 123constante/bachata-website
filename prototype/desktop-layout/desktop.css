@@ -15,9 +15,14 @@
   html body .home-map-fill .hm-feed > div:has(input) > * { min-height: 46px; }
 
   /* Picked sketch: orange selected tab, a line above each day, the signed-out box in the middle. */
-  html body .home-map-fill.hm-look .hm-look-tab.is-on { background: #ffa600; color: #000; }
+  html body .home-map-fill.hm-look .hm-poster-row.hm-poster-row::after { background: #ffa600; }
+  html body .home-map-fill.hm-look .hm-poster-row .hm-poster-word.hm-poster-word[aria-pressed="true"] { color: #000; }
   html body .home-map-fill .hm-daygroup { border-top: 2px solid #2c2c31; padding-top: 10px; }
   html body div:has(> [data-testid="join-popup"]) { align-items: center !important; justify-content: center; }
+  /* Date and city boxes sit in the middle. */
+  html body div:has(> [role="dialog"][aria-label="Pick a date"]) { align-items: center; justify-content: center; }
+  html body [role="dialog"][aria-label="Pick a date"] { width: 440px; max-width: 440px; margin: 0; border-radius: 20px; }
+  html body [role="dialog"][aria-label="Change city"] { inset: 40px calc(50% - 320px) !important; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .7); }
   html body [data-testid="join-popup"] { width: 440px !important; border-radius: 22px !important; border: 3px solid #151311 !important; }
 
   /* Tall flyers, bigger names. */
