@@ -24,8 +24,8 @@ import { discardDraft, saveDetails } from './publishApi';
 import { LEVEL_KEY, teachWords, type Todo } from './publishModel';
 import { usePublish } from './usePublish';
 import { flyerResult, fullLink, linkResult, loadCourseState, postFlyer, postLink, type ReadResult } from './reads';
-import { SCREENS, Sheet, type Draft, type Flags, type P } from './screens';
-import { LIVE_IDS, isEmpty, isPast, newDraft, shown, step, type CourseDraft, type From, type View } from './step';
+import { SCREENS, Sheet, saysPublish, type Draft, type Flags, type P } from './screens';
+import { LIVE_IDS, isEmpty, isPast, nameCut, newDraft, shown, step, type CourseDraft, type From, type View } from './step';
 
 /**
  * /add-course (flags.courseEveryone): anyone, signed in or not, from "What kind is it?" to a course that is live. screens.tsx
@@ -65,8 +65,10 @@ export function nearVenue(venues: readonly VenueOption[], name: string, post: st
  * email step (the emailed link opens a new tab) it goes on from there. A read stays a read: the page then finds out whether another tab is still at it.
  */
 function open(reload: boolean, carry = false): CourseDraft {
-  const d = loadDraft();
-  if (!d) return newDraft();
+  const kept = loadDraft();
+  if (!kept) return newDraft();
+  // An untouched draft from when "book first" was picked for the person: nothing is picked until they tap.
+  const d = isEmpty(kept) ? { ...kept, a: { ...kept.a, book: '' } } : kept;
   // "Carry on" never publishes by itself: only a reload in the middle of a publish does.
   if (carry && !isEmpty(d) && !PROVING.includes(d.s) && d.s !== 'read') return { ...d, s: 'check', hist: ['type'], chain: false, pub: { ...d.pub, sending: false } };
   if (reload || d.s === 'read' || PROVING.includes(d.s)) return d;
@@ -259,7 +261,7 @@ export default function CoursePage() {
     queryKey: ['course-everyone-venues', who], staleTime: 10 * 60_000, retry: 1,
     queryFn: () => (who ? loadVenueOptions() : fetchPublicVenuesList()) as Promise<VenueOption[]>,
   }), [who]);
-  const { busy, said, near: nearNow, barred, badMail, stuck, why, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, seen: d, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
+  const { busy, going, said, near: nearNow, barred, badMail, stuck, why, lock, publish, named, join, same, keep, finish, clearNear } = usePublish({ now, seen: d, act, go, photo: useCallback((x: Slot) => pics.current[x]?.blob ?? null, []), who });
   // The venue question lives only as long as its sheet (the phone\u2019s Back shuts it too), so a later venue never inherits it.
   useEffect(() => { if (!v.sheet) clearNear(); }, [v.sheet, clearNear]);
   useEffect(() => { publishing.current = lock; }, [lock]);
@@ -323,7 +325,7 @@ export default function CoursePage() {
     const { s } = now.current.d;
     if (!PROVING.includes(s)) return;
     signedIn.current = true;
-    if (s === 'email' || s === 'code') { act('proven'); void publish(); return; }
+    if (s === 'email' || s === 'code') { act('proven'); void publish(false); return; } // the code screen said Next
     act('authed');
     if (!isEmpty(now.current.d)) void keep();
     void read();
@@ -414,7 +416,7 @@ export default function CoursePage() {
     if (savingNow.current && !['back', 'home'].includes(a)) return;
     switch (a) {
       // ---- publishing
-      case 'golive': void publish(); return;
+      case 'golive': void publish(true); return;
       case 'pagenext': void named(); return;
       case 'join': void join(); return;
       case 'pic': if (!picking) pageInput.current?.click(); return;
@@ -445,7 +447,7 @@ export default function CoursePage() {
         return;
       case 'back': back(); return;
       case 'home': navigate('/'); return;
-      case 'other': navigate(ADD_EVENTS_PATH); return; // the other kinds keep the screens the app has today
+      case 'other': navigate(ADD_EVENTS_PATH, { state: { fromKinds: true } }); return; // the kind is picked: no welcome page
       case 'read':
         if (picking || run.current) return;
         if (val === 'flyer') flyerInput.current?.click(); else begin('link');
@@ -466,7 +468,7 @@ export default function CoursePage() {
         setPhotoKept(true);
         act(a);
         return;
-      case 'publish': void publish(); return;
+      case 'publish': void publish(saysPublish(p)); return;
       default: go(a, val);
     }
   };
@@ -485,7 +487,7 @@ export default function CoursePage() {
   const homeWait = homeAsked && online && (state.isPending || (onPages && home.isPending));
   const homeBad = homeAsked && !homeWait && (state.isError || home.isError || (!online && !home.data));
   const f: Flags = {
-    signed, pages: Math.min(2, pages) as Flags['pages'], from: d.from, off: !online,
+    signed, pages: d.s === 'check' && !state.data ? undefined : Math.min(2, pages) as Flags['pages'], from: d.from, off: !online, going, cut: nameCut(d),
     load: askingState || askingVenues || homeWait || (picking && d.s === 'start'), slow, busy: d.s === 'photo' ? picking : LIVE_IDS.includes(d.s) ? saving : busy,
     noCopy, err: homeBad ? true : d.s === 'read' ? d.stop === 'err' : d.s === 'venue' && !venues.data && (venues.isError || !online),
     refused: d.s === 'read' && d.stop !== 'err' && d.stop !== 'nothing' ? d.stop : '', empty: d.s === 'read' && d.stop === 'nothing',
@@ -511,7 +513,7 @@ export default function CoursePage() {
     consent: <ConsentLine lead="By going on you agree to our" />,
     proof: (d.s === 'gcode' || d.s === 'code') && (
       <EmailCodeProof
-        key={mail} email={mail} createUser returnTo={PATH} look={PROOF_LOOK} onProven={() => { void acceptTerms(); proven(); }}
+        key={mail} email={mail} createUser door="add_course" returnTo={PATH} look={PROOF_LOOK} onProven={() => { void acceptTerms(); proven(); }}
         alreadySent={d.sentTo === mail} autoSend={d.sentTo !== mail} onAutoSent={() => act('sent', mail)}
         onSendFailed={(failed) => { if (failed) act('sent', ''); }}
       />

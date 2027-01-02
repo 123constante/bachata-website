@@ -1,6 +1,7 @@
 import { LEVEL_KEYS } from '@/modules/organiser/shared/programmeModel';
 import { parseTree } from '@/modules/organiser/events/programmeSeriesModel';
 import { emptyForm, everyAddAll } from '@/modules/organiser/p3/data/sessions';
+import { readCoursePrice } from '@/modules/organiser/p3/new/course/courseMake';
 import { courseRefusal } from '@/modules/organiser/p3/new/course/courseSave';
 import type { Town } from '../shared/towns';
 import { LEVELS, type Answers, type Venue } from './answers';
@@ -110,7 +111,7 @@ function programOf(a: Answers): unknown {
 
 /** The same ids on every save: the draft's key with another last digit. */
 const passId = (key: string, n: number) => key.slice(0, -1) + (parseInt(key.slice(-1), 16) ^ n).toString(16);
-const pass = (id: string, name: string, kind: string, amount: string) => ({ id, name, currency: 'GBP', kind, price: Number(amount.trim()) });
+const pass = (id: string, name: string, kind: string, amount: string) => ({ id, name, currency: 'GBP', kind, price: Number(readCoursePrice(amount)) });
 
 /** The `course` part: whole on every save. `cover` '' = not uploaded yet, so it is left out. */
 export function coursePart(a: Answers, key: string, cover: string): Record<string, unknown> {
@@ -122,7 +123,7 @@ export function coursePart(a: Answers, key: string, cover: string): Record<strin
   return {
     name: a.name.trim(), ...datesOf(a), program: programOf(a),
     day_times: own ? Object.fromEntries(Object.entries(usual).map(([d, t]) => [d, { start_time: t.s, end_time: t.e }])) : null,
-    signup_rule: book ? 'sign_up_first' : 'drop_in', late_join: late,
+    signup_rule: book ? 'sign_up_first' : a.book ? 'drop_in' : null, late_join: late,
     default_description: a.desc.trim() || null, default_ticket_url: link ? fullLink(link) : null,
     payment_methods: a.free ? 'free' : a.pay.map((x) => PAY_CODE[x]).filter(Boolean).join(',') || null,
     default_passes: a.free ? [] : [...(a.one && a.amt1 ? [pass(passId(key, 1), 'One class', 'one_class', a.amt1)] : []), pass(passId(key, 2), 'Whole course', 'course', a.amt)],
@@ -159,6 +160,7 @@ const PAGE_BLOCKED = `This page is blocked, so nothing can be published on it. $
 const VENUE_LOST = 'We could not find that place on the map. Check the postcode, or paste a map link.';
 export const SAY = {
   noReply: `The site did not answer. ${KEPT} Tap Publish again: you never get two.`,
+  noReplyNext: `The site did not answer. ${KEPT} Tap Next again.`,
   town: 'We could not find that town. Check the spelling, or type the nearest big town.',
   venueLost: VENUE_LOST,
   photo: `The photo did not upload. Check your connection and try again. ${KEPT}`,

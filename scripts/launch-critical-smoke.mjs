@@ -111,7 +111,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const isAssetPath = (u) => {
   try { return new URL(u, 'http://x').pathname.startsWith('/assets/'); } catch { return false; }
 };
-const OK_NOTE = /^(Console errors:|Failing resources:|map markers\/clusters painted:|No event rows observed|No event links visible|.* not detected$|No \w+ (detail )?link found)/;
+const OK_NOTE = /^(Console errors:|Failing resources:|map markers\/clusters painted:|No event rows observed|No event links visible|No event URL discoverable|.* not detected$|No \w+ (detail )?link found)/;
 
 // Pure: is this failed result set swap-shaped (asset-only 404 / ERR_ABORTED)?
 export const shouldRetryAssetOnly = (rs, retried = false) => {
@@ -123,13 +123,16 @@ export const shouldRetryAssetOnly = (rs, retried = false) => {
     if (res.length === 0) return false;
     if ((r.supabaseFailures || []).length > 0) return false;
     if ((r.supabaseStatuses || []).some((s) => s >= 400)) return false;
-    if (!(r.notes || []).every((n) => OK_NOTE.test(n))) return false;
     // A missing script aborts whatever else was still loading (images, map
     // tiles), so once an asset 404 is seen, aborted requests of any URL count.
     const asset404 = res.some((s) => {
       const m = /^404 (\S+)$/.exec(s);
       return !!m && isAssetPath(m[1]);
     });
+    // The app reloads itself once on a missing chunk, which aborts page.goto (P865).
+    const noteOk = (n) => OK_NOTE.test(n)
+      || (asset404 && /^Runtime exception: page\.goto: net::ERR_ABORTED /.test(n));
+    if (!(r.notes || []).every(noteOk)) return false;
     const resOk = res.every((s) => {
       const a = /^404 (\S+)$/.exec(s);
       if (a) return isAssetPath(a[1]);
@@ -210,6 +213,9 @@ const selfTest = () => {
     ['supabase failure', shouldRetryAssetOnly([{ ...assetOnly(), supabaseFailures: [{ status: 500, url: 'u' }], supabaseStatuses: [500] }]), false],
     ['non-asset 404', shouldRetryAssetOnly([{ ...assetOnly(), failedResources: ['404 https://x.co.uk/api/y'] }]), false],
     ['runtime exception', shouldRetryAssetOnly([{ ...assetOnly(), notes: ['Runtime exception: x'] }]), false],
+    ['no event link found', shouldRetryAssetOnly([{ ...assetOnly(), notes: ['No event URL discoverable from /parties or sitemap - detail check skipped'] }]), true],
+    ['reload aborted goto', shouldRetryAssetOnly([{ ...assetOnly(), notes: ['Runtime exception: page.goto: net::ERR_ABORTED at https://x.co.uk/p'] }]), true],
+    ['aborted goto without asset 404', shouldRetryAssetOnly([{ ...assetOnly(), consoleErrors: [], failedResources: ['FAILED https://x.co.uk/assets/a.js (net::ERR_ABORTED)'], notes: ['Runtime exception: page.goto: net::ERR_ABORTED at https://x.co.uk/p'] }]), false],
     ['no failures', shouldRetryAssetOnly([{ ...assetOnly(), ok: true }]), false],
     ['asset 404 plus other aborted retries', shouldRetryAssetOnly([{ ...assetOnly(), failedResources: [...assetOnly().failedResources, 'FAILED https://x.co.uk/_vercel/image?url=a (net::ERR_ABORTED)'] }]), true],
     ['other aborted without asset 404', shouldRetryAssetOnly([{ ...assetOnly(), consoleErrors: [], failedResources: ['FAILED https://x.co.uk/_vercel/image?url=a (net::ERR_ABORTED)'] }]), false],

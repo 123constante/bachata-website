@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Field } from '@/modules/organiser/p3/new/CreateStepsV2.parts';
 import { PAYMENT_LABEL, PAYMENT_METHODS } from '@/modules/organiser/events/paymentModel';
 import { togglePay } from '@/modules/organiser/p3/new/model';
-import { WORDS, asksLate, classDates, classesWord, clock, dayWords, isFree, isZero, linkBad, priceBad, ticketLinkMissing, type CourseMake, type Late, type Missing, type Rule } from '../courseMake';
+import { WORDS, asksLate, classDates, classesWord, clock, dayWords, isFree, isZero, linkBad, priceBad, readCoursePrice, ticketLinkMissing, type CourseMake, type Late, type Missing, type Rule } from '../courseMake';
 import { CourseStep, Picks, Problem, type StepProps } from './parts';
 
 type Value = Pick<CourseMake, 'price' | 'onePrice' | 'late' | 'upTo' | 'pay' | 'link' | 'rule' | 'raffle'>;
@@ -21,14 +22,18 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, owner,
   const dates = classDates(c);
   const free = isFree(c);
   const priced = !free && c.price.trim() !== '';
+  /** The boxes left so far: a price that cannot be used is said then, not only at the tap. */
+  const [left, setLeft] = useState<string[]>([]);
+  // Kept on the phone half typed: read before anything shows it.
+  useEffect(() => { for (const key of ['price', 'onePrice'] as const) { const t = readCoursePrice(c[key]); if (t !== c[key]) onChange({ [key]: t }); } }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as it opens
   const money = (key: 'price' | 'onePrice', label: string, note: string) => {
-    const bad = tried && priceBad(c[key]);
+    const bad = (tried || left.includes(key)) && priceBad(c[key]);
     return (
       <div className={bad ? 'cm-bad' : undefined}>
         <Field label={label} htmlFor={`cm-${key}`}>
           <div className="cm-money">
             <span aria-hidden="true">&pound;</span>
-            <input id={`cm-${key}`} className="p3-in" inputMode="decimal" autoComplete="off" value={c[key]} aria-invalid={bad} onChange={(e) => onChange({ [key]: e.target.value })} />
+            <input id={`cm-${key}`} className="p3-in" inputMode="decimal" autoComplete="off" value={c[key]} aria-invalid={bad} onChange={(e) => onChange({ [key]: e.target.value })} onBlur={() => { const t = readCoursePrice(c[key]); if (t !== c[key]) onChange({ [key]: t }); setLeft((l) => [...l, key]); }} />
           </div>
         </Field>
         {bad ? <Problem>{!isZero(c[key]) ? WORDS.price : key === 'price' ? WORDS.priceZero : WORDS.onePriceZero}</Problem> : <p className="p3-note">{note}</p>}
@@ -55,8 +60,8 @@ export function CoursePrice({ course: c, onChange, tried, missing, onFix, owner,
       {priced && money('onePrice', 'One class', 'Only if people can pay for a single class. Leave empty if not.')}
       <div>
         <p className="wk-head">Do dancers need to book first?</p>
-        <Picks label="Do dancers need to book first?" items={RULES} on={[c.rule]} onPick={(rule) => onChange({ rule })} />
-        <p className="p3-note">{c.rule === 'sign_up_first' ? 'They book with you before they come.' : 'They can come to any class without booking.'}</p>
+        <Picks id="cm-rule" label="Do dancers need to book first?" items={RULES} on={c.rule ? [c.rule] : []} onPick={(rule) => onChange({ rule })} />
+        <p className="p3-note">{!c.rule ? 'Pick one. It is needed to go live.' : c.rule === 'sign_up_first' ? 'They book with you before they come.' : 'They can come to any class without booking.'}</p>
       </div>
       {/* Joining late has nothing to do with the price: asked with or without one. */}
       {!free && asksLate(c) && (

@@ -9,7 +9,7 @@ const ORG = uid(1);
 const FACTS = { seriesId: uid(2), cityId: uid(3) };
 const NOW: Now = { today: '2027-01-05', minutes: 20 * 60 };
 const full: CourseMake = {
-  ...blankCourse(), name: '  Example course ', venue: { id: uid(4), name: 'Example Hall', place: null, cityName: 'London' },
+  ...blankCourse(), rule: 'sign_up_first', name: '  Example course ', venue: { id: uid(4), name: 'Example Hall', place: null, cityName: 'London' },
   cover: 'https://example.com/a.jpg', description: ' Start from zero. ', pattern: 'week', first: '2027-03-16', count: 4, start: '19:30', end: '20:30',
   level: 'beginner', teachers: [{ id: uid(5), name: 'Ana Example' }, { id: uid(6), name: 'Leo Example' }],
   price: '80', onePrice: '12.50', pay: ['cash', 'bank_transfer'], link: 'https://example.com/book',
