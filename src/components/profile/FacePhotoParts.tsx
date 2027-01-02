@@ -36,7 +36,9 @@ function faceWords(verdict: 'many' | 'cut', canZoom: boolean): string {
 /** The words for a photo refused by frameFacePhoto. The first sentence says what is wrong, the rest what to do. */
 export function frameWords(reason: FrameRefusal, canZoom: boolean): string {
   switch (reason) {
-    case 'none': return 'We can\u2019t see a real face. Choose a clear photo of you.';
+    case 'none': return canZoom
+      ? 'We can\u2019t see a real face. If you\u2019re far away, zoom in on your face, or choose a closer photo.'
+      : 'We can\u2019t see a real face. Choose a clear photo of you.';
     case 'many': return faceWords('many', canZoom);
     case 'cut': return faceWords('cut', canZoom);
     case 'turned': return 'Look at the camera. Choose a photo facing forward.';
