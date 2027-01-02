@@ -122,7 +122,7 @@ test.describe('public organiser page: ownership (W7)', () => {
         return json(route, []);
       });
       await page.goto(`/organisers/${SLUG}`);
-      const link = page.getByTestId('public-claim-signin');
+      const link = page.getByTestId('org-claim-go');
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', `/auth?mode=signin&returnTo=${encodeURIComponent(`/organisers/${SLUG}`)}`);
       await expect(page.getByTestId('managed-badge')).toHaveCount(0);
@@ -148,7 +148,7 @@ test.describe('public organiser page: ownership (W7)', () => {
       return json(route, []);
     });
     await page.goto(`/organisers/${SLUG}`);
-    await page.getByTestId('public-claim-open').click();
+    await page.getByTestId('org-claim-go').click();
     await expect(page.getByTestId('public-request-panel')).toContainText('no contact email');
     await page.getByTestId('public-request-note').fill('I run the Tuesday classes');
     await page.getByTestId('public-request-send').click();

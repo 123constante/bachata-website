@@ -49,19 +49,22 @@ vi.mock('@/hooks/useAuth', async () => ({
 vi.mock('@/components/layout/GlobalLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }));
 
 import OrganiserProfile from '../OrganiserProfile';
+import { organiserFullProfileQueryKey } from '@/modules/profile/organiserPublicProfile';
 import { posterStats } from '@/modules/profile/OrganiserStatsStrip';
 import { buildContactRows } from '@/modules/profile/OrganiserGetInTouch';
 
 afterEach(() => { cleanup(); Object.assign(s, { signedIn: false, managed: false, role: null, hint: 'email_differs', phone: null, failed: [], calls: [] }); });
 
 async function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/organisers/org']}><Routes><Route path="/organisers/:id" element={<OrganiserProfile />} /></Routes></MemoryRouter>
     </QueryClientProvider>,
   );
   await screen.findByRole('heading', { level: 1 });
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));
+  return client;
 }
 
 describe('posterStats (FEATURE.md D4)', () => {
@@ -158,4 +161,10 @@ describe('the whole page did not load', () => {
     for (const f of ['events', 'future', 'past', 'get_organiser_public_contact_v1']) expect(s.calls.filter((c) => c === f).length, f).toBe(1);
     await waitFor(() => expect(document.querySelectorAll('[data-contact-row]').length).toBe(4));
   });
+});
+
+it('the dropped "Full profile" mark costs no request any more (FEATURE.md D3)', async () => {
+  const client = await renderPage();
+  expect(client.getQueryState(organiserFullProfileQueryKey('org-1'))).toBeUndefined();
+  expect(s.calls).not.toContain('organiser_full_profile_v1');
 });
