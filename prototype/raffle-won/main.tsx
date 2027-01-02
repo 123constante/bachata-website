@@ -35,15 +35,15 @@ const App = () => {
         </div>
       )}
       <MemoryRouter key={kase} initialEntries={['/raffle/win/drawing']}>
-        <AppChrome>
+        <CityProvider><SearchProvider><AppChrome>
           {kase === 'today'
             ? <StatusScreen kind="cancel" />
             : <NewerWinScreen kind={kase} onAction={() => setNote(kase === 'out' ? 'Opens sign-in' : 'Opens the new link')} />}
-        </AppChrome>
+        </AppChrome></SearchProvider></CityProvider>
       </MemoryRouter>
     </>
   );
 };
 createRoot(document.getElementById('root')!).render(
-  <QueryClientProvider client={client}><TooltipProvider><CityProvider><SearchProvider><App /></SearchProvider></CityProvider></TooltipProvider></QueryClientProvider>,
+  <QueryClientProvider client={client}><TooltipProvider><App /></TooltipProvider></QueryClientProvider>,
 );
