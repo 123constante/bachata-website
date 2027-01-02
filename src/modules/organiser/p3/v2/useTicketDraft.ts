@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { currentPersonId } from '@/lib/personScopedStorage';
 
 /** What the ticket sheet keeps on the phone: the typed fields only. */
 export interface TicketDraft { name: string; free: boolean; price: string; qty: string; birds: unknown[]; early?: unknown; base: string; /** the sales state the price fields were built in (sheet: formSoldShape) */ sold?: boolean; /** sale dates as typed (London datetime-local text); stored only once touched */ opensAt?: string; closesAt?: string }
@@ -38,9 +39,13 @@ export function useTicketDraft(seriesId: string, ticketId: string | null, base: 
     if (d && d.base !== base) { write(key, null); restored.current = null; } else restored.current = d;
   }
   const dead = useRef(false);
+  const typedBy = useRef(currentPersonId());
   useEffect(() => { dead.current = false; return () => { dead.current = true; }; }, []);
   const save = useCallback((d: Omit<TicketDraft, 'base'>) => {
     if (dead.current) return;
+    // Somebody else signed in while the form was open: this typing is not theirs.
+    const now = currentPersonId();
+    if (now && typedBy.current && now !== typedBy.current) return;
     // an untouched form is not a draft
     const core = JSON.stringify({ name: d.name, free: d.free, price: d.price, qty: d.qty, birds: d.birds });
     write(key, d.early === undefined && d.opensAt === undefined && d.closesAt === undefined && core === untouched ? null : { ...d, base });

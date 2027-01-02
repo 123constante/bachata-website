@@ -105,9 +105,11 @@ it.each([[undefined, 'signed-out'], [ALL, 'signed-out-locally']] as const)('no s
 
 it('the client never loads: failed, and nothing changes', async () => {
   await mount();
+  const before = { ...localStorage };
+  expect(Object.keys(before).some((k) => k.endsWith('-auth-token'))).toBe(true);
   h.getClient = () => Promise.reject(new Error('chunk failed'));
   expect(await run(ALL)).toBe('failed');
-  expect([calls, auth.user?.id, localStorage.length]).toEqual([[], 'u-a', 1]);
+  expect([calls, auth.user?.id, { ...localStorage }]).toEqual([[], 'u-a', before]);
 });
 
 // A refused refresh of an EXPIRED session makes supabase-js emit SIGNED_OUT during step 1 (audit H10).

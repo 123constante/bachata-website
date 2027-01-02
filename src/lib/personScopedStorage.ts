@@ -24,7 +24,11 @@
  * write them).
  */
 
+/** Whose unsaved typing this store holds: the last person signed in here. In each store, so a tab judges its own. */
+const DRAFT_OWNER_KEY = 'drafts_owner_v1';
+
 export const PERSON_SCOPED_LOCAL_KEYS: readonly string[] = [
+  DRAFT_OWNER_KEY,
   'auth_form_state_v1', // contexts/AuthFormContext: e-mail, name, city, role, dance role
   'auth_last_email', // pages/Auth, components/auth/AuthStepper
   'pending_profile_role', // pages/Auth, pages/AuthCallback
@@ -49,6 +53,7 @@ export const PERSON_SCOPED_LOCAL_PREFIXES: readonly string[] = [
   'dancer_app_linked_notice_dismissed:', // dancer app Home, per user id
   'teach.kept:', // teacher-way-in/phoneMemory: ticked styles and skipped extras, per user id
   'org-course:', // organiser/p3/new/course: course drafts and their photos, per user id
+  'tixdraft:', // organiser/p3/v2/useTicketDraft: the ticket form being typed
 ];
 
 /** Whole-key patterns: the Supabase session, whatever the project ref (a regex, since the ref is in the middle). */
@@ -57,6 +62,7 @@ const PERSON_SCOPED_LOCAL_PATTERNS: readonly RegExp[] = [
 ];
 
 const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
+  DRAFT_OWNER_KEY,
   'dancer_app_entered', // dancer app Home: the once-per-session entered event
   'bc.ticketOrderId', // modules/tickets/orderStorage: the order just paid for (ORDER_STORAGE_KEY)
   'bc.ticketAttempt', // modules/tickets/orderStorage: the checkout in progress
@@ -169,21 +175,72 @@ const SIGN_IN_FLOW_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Unsaved typing. An expired session must not lose it (the same person usually signs straight back in). */
-const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft', 'teach.', 'org-course:'];
+const DRAFT_PREFIXES: readonly string[] = ['bc:organiser-edit-draft:', 'vendor_dashboard_draft_', 'da-poster-draft:', 'p3-create-draft', 'teach.', 'org-course:', 'tixdraft:', DRAFT_OWNER_KEY];
+const isDraft = (key: string) => DRAFT_PREFIXES.some((p) => key.startsWith(p));
 
 /**
  * The previous person's leftovers (e-mail, name, city, "skip finish profile") once the auth listener
  * says they are gone. NEVER the sb- session keys: they may already be the next person's.
  * `swapped`: a different person is signed in now, so the first one's drafts go too.
+ * `nextId`: a store that person already owns keeps its drafts (they signed in first in another tab).
  */
-export const clearPreviousPersonStorage = (swapped: boolean): void => {
+export const clearPreviousPersonStorage = (swapped: boolean, nextId?: string | null): void => {
   if (typeof window === 'undefined') return;
-  const keep = (key: string) =>
-    SIGN_IN_FLOW_KEYS.has(key) || (!swapped && DRAFT_PREFIXES.some((p) => key.startsWith(p)));
-  clearFrom(() => window.localStorage, PERSON_SCOPED_LOCAL_KEYS, PERSON_SCOPED_LOCAL_PREFIXES, [], keep);
-  clearFrom(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES, [], keep);
+  const theirs = (get: () => Storage): boolean => {
+    try {
+      return !!nextId && get().getItem(DRAFT_OWNER_KEY) === nextId;
+    } catch {
+      return false;
+    }
+  };
+  const local = theirs(() => window.localStorage);
+  const session = theirs(() => window.sessionStorage);
+  const keep = (own: boolean) => (key: string) => SIGN_IN_FLOW_KEYS.has(key) || ((!swapped || own) && isDraft(key));
+  clearFrom(() => window.localStorage, PERSON_SCOPED_LOCAL_KEYS, PERSON_SCOPED_LOCAL_PREFIXES, [], keep(local));
+  clearFrom(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES, [], keep(session));
   clearCookies();
-  if (swapped) clearFlyers(); // an expired session keeps the flyer with its draft
+  if (swapped && !local) clearFlyers(); // an expired session keeps the flyer with its draft
+};
+
+let person: string | null | undefined;
+/** Who is signed in now, outside React. null = nobody, undefined = not known yet. */
+export const currentPersonId = (): string | null | undefined => person;
+
+/**
+ * The auth listener names the person (null = nobody). Typing kept through an expired session, also over a
+ * reload or a closed tab, goes when somebody else signs in; the same person finds it again.
+ */
+export const notePerson = (uid: string | null): void => {
+  const previous = person;
+  person = uid;
+  if (typeof window === 'undefined') return;
+  if (!uid) {
+    if (previous) ownPendingVote(previous);
+    return;
+  }
+  const claim = (get: () => Storage, keys: readonly string[], prefixes: readonly string[]): boolean => {
+    try {
+      const was = get().getItem(DRAFT_OWNER_KEY);
+      const other = !!was && was !== uid;
+      if (other) clearFrom(get, keys, prefixes, [], (key) => !isDraft(key));
+      if (was !== uid) get().setItem(DRAFT_OWNER_KEY, uid);
+      return other;
+    } catch {
+      return false; // storage blocked: nothing was kept either
+    }
+  };
+  if (claim(() => window.localStorage, PERSON_SCOPED_LOCAL_KEYS, PERSON_SCOPED_LOCAL_PREFIXES)) clearFlyers();
+  claim(() => window.sessionStorage, PERSON_SCOPED_SESSION_KEYS, PERSON_SCOPED_SESSION_PREFIXES);
+};
+
+/** A vote tapped signed out and never sent belongs to the person who then signed in, once they leave. */
+const ownPendingVote = (uid: string): void => {
+  try {
+    const vote = JSON.parse(window.localStorage.getItem('pending_level_rating') ?? 'null') as { uid?: string } | null;
+    if (vote && !vote.uid) window.localStorage.setItem('pending_level_rating', JSON.stringify({ ...vote, uid }));
+  } catch {
+    /* unreadable: take() drops it */
+  }
 };
 
 /**

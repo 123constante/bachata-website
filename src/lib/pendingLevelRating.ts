@@ -1,4 +1,5 @@
 import type { SeriesLevel } from '@/hooks/useSeriesLevelRating';
+import { currentPersonId } from '@/lib/personScopedStorage';
 
 // A level a signed-out visitor tapped, kept across the sign-in round trip so the
 // rating is sent exactly once when they come back (LevelRatingPrompt).
@@ -14,7 +15,7 @@ const PENDING_LEVEL_RATING_TTL_MS = 60 * 60 * 1000;
 
 export const stashPendingLevelRating = (pending: PendingLevelRating) => {
   try {
-    localStorage.setItem(PENDING_LEVEL_RATING_KEY, JSON.stringify({ ...pending, at: Date.now() }));
+    localStorage.setItem(PENDING_LEVEL_RATING_KEY, JSON.stringify({ ...pending, at: Date.now(), uid: currentPersonId() ?? undefined }));
   } catch {
     /* storage blocked: the visitor just taps again after signing in */
   }
@@ -31,7 +32,8 @@ export const clearPendingLevelRating = () => {
 /**
  * Returns the stashed level for THIS series and removes it BEFORE returning, so
  * a second call (a re-render, StrictMode, a second tab) cannot send it again.
- * A value for another series, or a malformed one, is left alone / dropped.
+ * A value for another series or another person is left alone, a malformed one is dropped.
+ * No person on it = tapped signed out: it goes to whoever signs in next.
  */
 export const takePendingLevelRating = (seriesId: string): SeriesLevel | null => {
   let raw: string | null = null;
@@ -48,7 +50,7 @@ export const takePendingLevelRating = (seriesId: string): SeriesLevel | null => 
     clearPendingLevelRating();
     return null;
   }
-  const p = parsed as (Partial<PendingLevelRating> & { at?: unknown }) | null;
+  const p = parsed as (Partial<PendingLevelRating> & { at?: unknown; uid?: unknown }) | null;
   if (
     !p ||
     typeof p.seriesId !== 'string' ||
@@ -60,7 +62,7 @@ export const takePendingLevelRating = (seriesId: string): SeriesLevel | null => 
     clearPendingLevelRating();
     return null;
   }
-  if (p.seriesId !== seriesId) return null;
+  if (p.seriesId !== seriesId || (p.uid && p.uid !== currentPersonId())) return null;
   clearPendingLevelRating();
   return p.level as SeriesLevel;
 };

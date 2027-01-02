@@ -3,7 +3,7 @@ import type { User, Session } from "@supabase/supabase-js";
 import { QueryClientContext, type QueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/integrations/supabase/getSupabase";
 import type { ProfileCompletionStatus, ProfileField, RatingGate } from "@/lib/profileCompletion";
-import { clearPersonScopedStorage, clearPreviousPersonStorage, isPublicQueryKey } from "@/lib/personScopedStorage";
+import { clearPersonScopedStorage, clearPreviousPersonStorage, isPublicQueryKey, notePerson } from "@/lib/personScopedStorage";
 import { markSignedOut } from "@/lib/sharedSessionStorage";
 import { flags } from "@/lib/featureFlags";
 import { syncSignedInHint } from "@/lib/signedInHint";
@@ -182,9 +182,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           }
         }
         if (previousId && previousId !== nextId) {
-          clearPreviousPersonStorage(nextId !== null);
+          clearPreviousPersonStorage(nextId !== null, nextId);
           dropPersonalQueries(queryClient);
         }
+        // Also after a reload, when the previous person is no longer in memory.
+        notePerson(person && !person.is_anonymous ? person.id : null);
         startTransition(() => {
           setSession(next);
           setUser(next?.user ?? null);

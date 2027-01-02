@@ -117,6 +117,53 @@ describe('the signed-in person changes', () => {
   });
 });
 
+describe('typing kept through an expired session', () => {
+  const TYPED: [() => Storage, string][] = [
+    [() => localStorage, 'bc:organiser-edit-draft:v1:o'], [() => localStorage, 'tixdraft:s1:new'], [() => localStorage, 'org-course:x'],
+    [() => sessionStorage, 'p3-create-draft'], [() => sessionStorage, 'teach.draft'], [() => sessionStorage, 'teach.state'],
+  ];
+  const typed = () => TYPED.forEach(([s, k]) => s().setItem(k, 'typed by A'));
+  const left = () => TYPED.filter(([s, k]) => s().getItem(k) !== null).map(([, k]) => k);
+  const all = TYPED.map(([, k]) => k);
+  const reload = async (s: Session) => { cleanup(); await start(s); };
+
+  it.each([['in the same page', false], ['after a reload', true]])('%s: the same account finds it, another one never does', async (_n, reloaded) => {
+    await start(A);
+    typed();
+    await emit('SIGNED_OUT', null);
+    if (reloaded) await reload(null);
+    expect(left()).toEqual(all);
+    await emit('SIGNED_IN', A);
+    expect(left()).toEqual(all);
+    await emit('SIGNED_OUT', null);
+    if (reloaded) await reload(null);
+    await emit('SIGNED_IN', B);
+    expect(left()).toEqual([]);
+  });
+  it('the session ended while the tab was closed: another account gets nothing', async () => {
+    await start(A);
+    typed();
+    await reload(B);
+    expect(left()).toEqual([]);
+  });
+  it('typed signed out on a phone nobody used: the account that signs up keeps it', async () => {
+    await start(null);
+    typed();
+    await emit('SIGNED_IN', B);
+    expect(left()).toEqual(all);
+  });
+  it.each([['after the sign-out', true], ['straight from one to the other', false]])('a second tab judges its own store, %s: it never takes what the new person typed meanwhile', async (_n, out) => {
+    await start(A);
+    if (out) await emit('SIGNED_OUT', null);
+    sessionStorage.setItem('teach.draft', 'typed by A');
+    localStorage.setItem('drafts_owner_v1', 'user-b'); // B signed in in the other tab
+    localStorage.setItem('tixdraft:s1:new', 'typed by B');
+    await emit('SIGNED_IN', B);
+    expect(sessionStorage.getItem('teach.draft')).toBeNull();
+    expect(localStorage.getItem('tixdraft:s1:new')).toBe('typed by B');
+  });
+});
+
 // Written out, not read from the list: a root taken off it by mistake must fail here.
 const MUST_SURVIVE = [
   'dj-profile', 'teacher-profile', 'public-dancer-extras', 'hub-dancer-extras', 'restore-dancer-extras',
