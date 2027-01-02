@@ -35,7 +35,9 @@ describe('vercel.json redirects, one row per rule (read from the file)', () => {
     const { path, params } = fill(r.source);
     const dest = r.destination.replace(/:([A-Za-z0-9_]+)/g, (_m, n: string) => params[n]);
     const hashAt = dest.indexOf('#');
-    const want = q ? (hashAt >= 0 ? dest.slice(0, hashAt) + q + dest.slice(hashAt) : dest + q) : dest;
+    // A destination with its own query takes the visitor's query after an "&".
+    const add = q && dest.split('#')[0].includes('?') ? '&' + q.slice(1) : q;
+    const want = q ? (hashAt >= 0 ? dest.slice(0, hashAt) + add + dest.slice(hashAt) : dest + add) : dest;
     expect(matchRedirect(path, q)).toEqual({ status: r.statusCode ?? (r.permanent === false ? 307 : 308), location: want });
   });
   it.each(['/city/london-gb', '/dancers', '/', '/event/abc'])('no rule matches %s', (p) => {
