@@ -18,7 +18,7 @@ vi.mock('@/components/profile/FaceUploader', async (orig) => ({
   ...(await orig<object>()),
   FaceUploader: ({ frame, onStage }: { frame: (content: ReactNode, actions: ReactNode) => ReactNode; onStage: (stage: string) => void }) => {
     const [stage, setStage] = useState('idle');
-    useEffect(() => { onStage(stage); }, [stage]);
+    useEffect(() => { onStage(stage); }, [stage, onStage]);
     return <>{frame(<button type="button" data-testid="stub-photo" onClick={() => setStage('move')}>{stage}</button>, null)}</>;
   },
 }));
