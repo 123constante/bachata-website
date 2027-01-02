@@ -43,7 +43,7 @@ const ORG: Gets[] = [{ kind: 'Organiser page', name: 'Friday Social', city: 'Lee
 const EMAIL = 'sam@example.invalid';
 const PHOTO = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#c98a5b"/><circle cx="48" cy="38" r="18" fill="#f3d3b5"/><ellipse cx="48" cy="90" rx="32" ry="28" fill="#33415c"/></svg>')}`;
 const ALL: Gets[] = [{ kind: 'Teacher page', name: 'Sam Rivera', city: 'London', photo: PHOTO, empty: T_EMPTY }, { kind: 'Organiser page', name: 'Sensual Sundays', city: 'London', empty: O_EMPTY }];
-const MANY: Gets[] = [...ALL, { kind: 'DJ page', name: 'DJ Samuel Alejandro Rivera-Montenegro', city: 'London', empty: 'No DJ details or events added yet.' }, { kind: 'Organiser page', name: 'Bachata Sensual Wednesdays Hammersmith', city: 'Newcastle upon Tyne' }];
+const MANY: Gets[] = [...ALL, { kind: 'Organiser page', name: 'Salsa and Bachata Social Sheffield', city: 'Sheffield', empty: O_EMPTY }, { kind: 'Organiser page', name: 'Bachata Sensual Wednesdays Hammersmith', city: 'Newcastle upon Tyne' }];
 
 const CASES = [
   ['list', '1 Your list'], ['listLoading', 'loading'], ['listError', 'no load'], ['listBad', 'bad signal'], ['listCopy', 'not copied'],
