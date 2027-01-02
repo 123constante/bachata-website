@@ -27,7 +27,7 @@ const App = () => {
   return (
     <>
       {q.get('bare') ? null : (
-        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 100, display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', padding: 8, background: '#111' }}>
+        <div style={{ position: 'fixed', top: 118, left: 0, right: 0, zIndex: 100, display: 'flex', gap: 6, overflowX: 'auto', whiteSpace: 'nowrap', padding: 8, background: '#111' }}>
           {CASES.map(([k, t]) => <button key={k} type="button" data-case={k} onClick={() => pick(k)} style={{ flex: 'none', font: '600 13px system-ui', padding: '8px 10px', borderRadius: 12, border: '1px solid #666', background: kase === k ? '#f2b544' : '#222', color: kase === k ? '#000' : '#eee' }}>{t}</button>)}
           {note && <span style={{ font: '600 13px system-ui', color: '#fff', alignSelf: 'center' }}>{note}</span>}
         </div>
