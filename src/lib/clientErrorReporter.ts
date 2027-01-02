@@ -53,7 +53,7 @@ const OFFLINE_RE = /^(TypeError: )?(Failed to fetch|Load failed|NetworkError whe
 
 // Same rules as scrubPathSecrets, copied here because this module must import nothing (tests/clientErrorReporterLazy.test.ts).
 const LONG_HEX_RE = /[0-9a-f]{32,}/gi;
-const TOKEN_ROUTE_RE = /(\/(?:raffle\/(?:door|win|gift)|claim\/(?:teacher-link|teacher)|claim|door\/join|join\/(?:a|class)|erase|export|invite|t)\/)(?!<)[^/?#\s"']+/g;
+const TOKEN_ROUTE_RE = /(\/(?:raffle\/(?:door|win|gift)|claim\/(?:teacher-link|teacher|person)|claim|door\/join|join\/(?:a|class)|erase|export|invite|t)\/)(?!<)[^/?#\s"']+/g;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const EMAIL_RE = /[\w.+-]+@[\w-]+(\.[\w-]+)+/g;
 const JWT_RE = /eyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g;
