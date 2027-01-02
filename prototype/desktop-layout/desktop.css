@@ -12,6 +12,13 @@
   /* Filter box and tabs on one line. */
   html body .home-map-fill .hm-feed > div:has(input) { position: absolute; left: 16px; top: 15px; width: 250px; z-index: 5; margin: 0; }
   html body .home-map-fill.hm-look .hm-poster-row { margin: 7px 2px 12px 262px; }
+  html body .home-map-fill .hm-feed > div:has(input) > * { min-height: 46px; }
+
+  /* Picked sketch: orange selected tab, a line above each day, the signed-out box in the middle. */
+  html body .home-map-fill.hm-look .hm-look-tab.is-on { background: #ffa600; color: #000; }
+  html body .home-map-fill .hm-daygroup { border-top: 2px solid #2c2c31; padding-top: 10px; }
+  html body div:has(> [data-testid="join-popup"]) { align-items: center !important; justify-content: center; }
+  html body [data-testid="join-popup"] { width: 440px !important; border-radius: 22px !important; border: 3px solid #151311 !important; }
 
   /* Tall flyers, bigger names. */
   html body .home-map-fill.hm-look .hm-look-row { padding: 10px; }
