@@ -283,6 +283,16 @@ describe('share link', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(rowOf('Jeff').textContent).not.toContain('Copy link');
   });
+  it('a tick changes while the share sheet is open, then cancel: Share link comes back, nothing old is copied', async () => {
+    let cancel!: (e: Error) => void;
+    share = vi.fn().mockReturnValue(new Promise((_, no) => { cancel = no; }));
+    await ready(); await shareIn('Kimberly');
+    await waitFor(() => expect(share).toHaveBeenCalled());
+    fireEvent.click(box('Kimberly', 'own'));
+    cancel(new Error('AbortError'));
+    await waitFor(() => expect(btn('Kimberly', 'Share link')?.disabled).toBe(false));
+    expect(clip).not.toHaveBeenCalled();
+  });
   it('made but share and clipboard both fail: link kept, Copy link copies the same link, no second issue', async () => {
     share = vi.fn().mockRejectedValue(new Error('NotAllowedError'));
     clip.mockRejectedValueOnce(new Error('denied'));

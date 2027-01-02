@@ -84,10 +84,11 @@ function Body() {
 
   const copy = async (p: Person) => {
     const text = made.current.get(p.id);
-    if (!text) return;
+    // The ticks changed while the share sheet was open, so the link is dropped: the row goes back to Share link.
+    if (!text) return settle(p.id, 'ready');
     try {
       await navigator.clipboard.writeText(text);
-    } catch { return settle(p.id, 'notCopied'); }
+    } catch { return settle(p.id, made.current.has(p.id) ? 'notCopied' : 'ready'); }
     made.current.delete(p.id);
     setOpen((o) => (o?.id === p.id ? null : o));
     say('Copied');
