@@ -53,6 +53,8 @@ export function staleReloadTarget(
   isStale: boolean,
 ): string | null {
   if (!isStale || nav.state !== "loading" || nav.formMethod || !nav.location) return null;
+  // Same site only: a path opening // (or /\) would name another host.
+  if (/^\/[\t\r\n]*[/\\]/.test(nav.location.pathname)) return null;
   return nav.location.pathname + nav.location.search + nav.location.hash;
 }
 

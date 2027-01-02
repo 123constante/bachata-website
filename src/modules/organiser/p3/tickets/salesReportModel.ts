@@ -112,6 +112,8 @@ export const CSV_COLUMNS = ['Order', 'Buyer name', 'Ticket type', 'Quantity', 'S
 export const csvCell = (v: string | number): string => {
   let s = String(v);
   if (/^[=+\-@\t\r\n]/.test(s)) s = `'${s}`;
+  // A spreadsheet that splits on ; (or breaks on a line end) starts a new cell mid-value.
+  s = s.replace(/([;\r\n])([ "]*)(?=[=+\-@\t])/g, "$1'$2");
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 

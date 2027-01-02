@@ -75,6 +75,12 @@ function formatOccurrenceDate(yyyymmdd: string): { day: string; month: string; w
   };
 }
 
+/** Percent-encodes what could end a quoted CSS url(). HTML escaping alone does not: the browser
+ *  decodes it before the style is read. */
+const cssUrl = (u: string): string =>
+  // eslint-disable-next-line no-control-regex -- control characters are what this encodes
+  u.replace(/[\u0000-\u0020"'()\\]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase()}`);
+
 // starts_at is a stored wall clock: render it AS STORED (never via new Date(),
 // which would re-read it as an instant and shift the hour). wallClockTimeKey is
 // byte-equal to the previous regex for the T-separated wire form, and also
@@ -121,7 +127,7 @@ function renderEventCard(ev: WidgetEvent, publicOrigin: string): string {
   const url = eventDetailUrl(publicOrigin, ev.event_id);
   const venueLine = [ev.venue_name, ev.city_name].filter(Boolean).map(escapeHtml).join(", ");
   const type = ev.type ? ev.type.toLowerCase() : "";
-  const cover = ev.cover_image_url ? escapeHtml(ev.cover_image_url) : "";
+  const cover = ev.cover_image_url ? escapeHtml(cssUrl(ev.cover_image_url)) : "";
   return `<li class="card"><a class="card-link" href="${escapeHtml(url)}" target="_top" rel="noopener"><div class="card-cover" ${cover ? `style="background-image:url('${cover}')"` : ""}>${type ? `<span class="type type-${escapeHtml(type)}">${escapeHtml(type)}</span>` : ""}<div class="card-date"><span class="card-weekday">${escapeHtml(weekday)}</span><span class="card-day">${escapeHtml(day)}</span><span class="card-month">${escapeHtml(month)}</span></div></div><div class="card-body"><div class="name">${escapeHtml(ev.name)}</div>${courseLine(ev.course)}<div class="meta">${venueLine ? `<span class="venue">${venueLine}</span>` : ""}${time ? `<span class="time">${escapeHtml(time)}</span>` : ""}</div></div></a></li>`;
 }
 
