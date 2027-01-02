@@ -100,6 +100,10 @@ describe('opening by itself on a later visit', () => {
     h.card = good(c);
     visit();
     await el('tonight-count');
+    // In and waiting: the meet-up has been read before anything is said about it.
+    if ((h.meet.mine as Raw).state === 'joined' && !(h.meet.mine as Raw).other_city) await waitFor(() => expect(calls('get_party_meetup_v1').length).toBeGreaterThan(0));
+    if (button) await waitFor(() => expect(document.querySelector('[data-testid="meet-ask"]')).toBeTruthy());
+    if (opens) await el('meet-popup');
     await settle();
     expect(Boolean(pop())).toBe(opens);
     expect(Boolean(screen.queryByTestId('meet-ask'))).toBe(button);
@@ -108,6 +112,8 @@ describe('opening by itself on a later visit', () => {
   it.each([['not in the database', MISSING, false], ['the read failed', DOWN, true]])('%s: nothing opens', async (_n, reply, button) => {
     h.card = reply;
     visit();
+    await waitFor(() => expect(calls('get_party_meetup_v1').length).toBeGreaterThan(0));
+    if (button) await el('meet-ask');
     await settle();
     expect(pop()).toBeNull();
     expect(Boolean(screen.queryByTestId('meet-ask'))).toBe(button);
@@ -281,7 +287,7 @@ describe('"What happens next"', () => {
     await el('meet-next');
     h.meet = meet({ joined_count: 5, chat_open: true, mine: mine('open', { chat_id: 'chat-1' }) });
     await again('tonight-meet');
-    expect(pop()!.textContent).toContain('The chat is open.');
+    await waitFor(() => expect(pop()!.textContent).toContain('The chat is open.'));
     expect(screen.queryByTestId('meet-next')).toBeNull();
     expect(screen.queryByTestId('meet-done')).toBeNull();
     await tap('meet-popup-open-chat');
@@ -299,7 +305,7 @@ describe('while it is up', () => {
     await el('meet-opt-after');
     h.card = good(c);
     await again('party-meetup');
-    expect(pop()!.textContent).toContain(words);
+    await waitFor(() => expect(pop()!.textContent).toContain(words));
     expect(pop()!.querySelectorAll('.b:not(:disabled)')).toHaveLength(0);
   });
   it('before the read answers: three empty rounds', async () => {
