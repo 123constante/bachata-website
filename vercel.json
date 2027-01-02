@@ -1,6 +1,16 @@
 {
   "redirects": [
     {
+      "source": "/organiser/events/:seriesId/nights/:occurrenceId",
+      "destination": "/account/p3/events/:seriesId?night=:occurrenceId",
+      "permanent": false
+    },
+    {
+      "source": "/organiser/events/:seriesId",
+      "destination": "/account/o/events/:seriesId",
+      "permanent": false
+    },
+    {
       "source": "/:slug([a-z-]+-[a-z]{2})/dancers",
       "destination": "/dancers",
       "permanent": true
