@@ -17,6 +17,8 @@ import type { MyDancerEdit } from '@/modules/dancer-app/api/types';
 import { CreamPage } from '@/modules/dancer-app/screens/cream/CreamPage';
 import { Badge, Btn, Frame } from '@/modules/dancer-app/screens/cream/parts';
 import { CountryScreen, ExtraScreen, type Extra, type Option } from '@/modules/dancer-app/screens/cream/Signup';
+// The poster colours: a cold load of /finish-profile has no dancer-area shell to bring them, and headings came out white.
+import '@/modules/dancer-app/theme/gigPoster.css';
 import '@/modules/teacher-way-in/teachWayIn.css';
 import { useCountryMark } from './countryMark';
 import { MoreQuestions } from './MoreQuestions';
