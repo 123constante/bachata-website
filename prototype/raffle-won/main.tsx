@@ -10,7 +10,7 @@ import '@/modules/dancer-app/theme/dancer.css';
 import { AppChrome } from '@/components/AppChrome';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { CityProvider } from '@/contexts/CityContext';
-import { SearchProvider } from '@/contexts/SearchContext';
+import { SearchProvider } from '@/components/search/SearchProvider';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import NewerWinScreen from './screens/NewerWinScreen';
 
