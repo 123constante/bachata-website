@@ -86,7 +86,7 @@ const backHome = (r: ReturnType<typeof open>) => waitFor(() => expect(r.location
 /** What follows the photo: the first must-answer question. */
 const mustsOpen = async () => {
   await screen.findByTestId('onboarding-more');
-  expect(screen.getByText('How long have you danced?')).toBeTruthy();
+  expect(screen.getByText('When did you start dancing?')).toBeTruthy();
   expect(screen.queryByTestId('onboarding-done')).toBeNull();
 };
 

@@ -162,6 +162,8 @@
 .cream-signup [hidden] { display: none !important; }
 .cream-signup button:focus-visible, .cream-signup input:focus-visible, .cream-signup select:focus-visible { outline: 3px solid #151311; outline-offset: 2px; }
 .cream-signup .rows .chip { display: flex; align-items: center; }
+/* A long list takes the room down to the buttons, three rows at the least (owner click 2027-01-02; the drawing stops it at 232px). */
+.dc.dc.dc.cream-signup > .rows { flex: 1 0 156px; max-height: none; }
 /* "Not now" has the corner: the count moves beside it. Four classes: the drawing's own `.dc.dc.dc .count` wins over less, and the button then covers it. */
 .dc.dc.dc.cream-signup:has(> .corner) > .count { right: 112px; }
 /* A tablet or a computer: one phone-wide column in the middle. */

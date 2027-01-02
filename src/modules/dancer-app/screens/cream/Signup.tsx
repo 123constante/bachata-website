@@ -70,7 +70,7 @@ export const YearScreen = ({ step, picked, now, onPick }: { step: Step; picked: 
   const label = picked ? `Dancing since ${picked}` : '';
   const recent = Array.from({ length: 11 }, (_, n) => ({ id: String(now - n), name: n === 0 ? 'Less than a year' : n === 1 ? '1 year ago' : `${n} years ago` }));
   return (
-    <Question step={step} slot={label || '+ how long'} full={!!label} title="How long have you danced?" sub="Pick one.">
+    <Question step={step} slot={label || '+ how long'} full={!!label} title="When did you start dancing?" sub="Pick one.">
       <div className="rows">
         {recent.map((o) => <Chip key={o.id} on={picked === o.id} onClick={() => onPick(o.id)}>{o.name}</Chip>)}
       </div>
