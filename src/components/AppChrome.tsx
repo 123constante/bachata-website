@@ -59,10 +59,11 @@ const HOME_RE = /^\/city\/[^/]+\/?$/i;
 // spacers are not drawn there. Case-folded, as the router matches. Kept inline
 // (not imported from the dancer app) so no dancer-app module joins this
 // every-page chunk. The teacher way in (/teach, flags.teacherWayIn) is drawn as a full page of its own too.
-const isDancerAppPath = (pathname: string) => {
+// The owner's undo of one link per person (?link=1) is drawn inside the site, so it keeps the header and footer.
+const isDancerAppPath = (pathname: string, search: string) => {
   const p = pathname.toLowerCase();
   if (flags.teacherWayIn && (p === '/teach' || p.startsWith('/teach/'))) return true;
-  if (p.startsWith('/teacher-claim/')) return true;
+  if (p.startsWith('/teacher-claim/')) return new URLSearchParams(search).get('link') !== '1';
   return p === '/app' || p.startsWith('/app/');
 };
 
@@ -78,7 +79,7 @@ const isDancerAppPath = (pathname: string) => {
 export function AppChrome({ children }: { children?: React.ReactNode }) {
   const { pathname, search } = useLocation();
   const isHome = HOME_RE.test(pathname);
-  const ownChrome = isDancerAppPath(pathname);
+  const ownChrome = isDancerAppPath(pathname, search);
   // Sign-up focus mode (lib/focusMode): logo + "Not now" only. The /app setup
   // screens are focus paths too, but the dancer-app shell draws those itself, so
   // here only the pre-account /auth paths matter (profileComplete is moot there).

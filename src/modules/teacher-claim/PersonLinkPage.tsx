@@ -30,7 +30,7 @@ const Dead = () => <LinkDead line="Ask Ricky for a new one." help={HELP} />;
 const LIVE = { networkMode: 'always', retry: 1, refetchOnWindowFocus: false, refetchOnReconnect: false, gcTime: 0 } as const;
 
 /** What was not handed over, and why. */
-export function missedLine(missed: Missed[]): string {
+function missedLine(missed: Missed[]): string {
   const taken = missed.filter((m) => m.reason === 'taken').map((m) => m.name);
   return [
     missed.some((m) => m.reason === 'has_teacher_page') ? 'Your account already has a teacher page, so the one in this link was not added.' : null,
@@ -139,7 +139,6 @@ function LinkScreen({ token }: { token: string }) {
 
   const open = !resolving && !result && peek.data?.status === 'open';
   const door = useInviteTap({ link, signedIn: !!uid, open, run: () => void claim() });
-  useSetupScreen(theirs || open || result?.status === 'email_unproven');
   const authHref = (mode: 'signup' | 'signin') => `/auth?mode=${mode}&returnTo=${encodeURIComponent(link)}`;
 
   if (!result && peek.isError) return <InviteBroke onAgain={() => void peek.refetch()} />;
@@ -175,6 +174,8 @@ export default function PersonLinkPage() {
   useNoindexMeta(true);
   useSeo({ title: 'Claim your pages', description: 'Make your pages yours on Bachata Calendar.' });
   const { token = '' } = useParams<{ token: string }>();
+  // Every screen of this link has the small header with "Not now", the dead link too (as drawn).
+  useSetupScreen(true);
   // key: a new token starts clean, so a late answer for the old one never shows.
   return <InvitePage testId="person-link"><LinkScreen key={token} token={token} /></InvitePage>;
 }
