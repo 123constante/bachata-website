@@ -42,10 +42,14 @@ export function DancerProfileGate({ children, fallback }: { children: ReactNode;
   // The questions go back with a replace; a link or a tap is a push, and is asked again.
   const replaced = useNavigationType() === "REPLACE";
   const [leftThem] = useState(() => replaced && sentFrom === page);
+  // The lock is decided on arrival. A page already on screen is never taken away, as that loses what is typed there
+  // (organiser sign-up makes WhatsApp a must halfway through); the next arrival asks.
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
   if (pathname.toLowerCase() === INVITE_PATH || pathname.toLowerCase().startsWith(`${INVITE_PATH}/`)) return <>{children}</>;
   const gate = dancerGate(completion.status);
   if (gate === "gate") return <Navigate to={finishProfileHref(page)} replace />;
-  if (gate === "pass" && must.left) return <MustFinish page={page} leftThem={leftThem} />;
+  if (gate === "pass" && must.left && !open) return <MustFinish page={page} leftThem={leftThem} />;
   if (gate === "wait" || must.waiting) {
     return (
       fallback ?? (
@@ -56,5 +60,6 @@ export function DancerProfileGate({ children, fallback }: { children: ReactNode;
       )
     );
   }
+  if (gate === "pass" && !open) setOpenPath(pathname);
   return <>{children}</>;
 }

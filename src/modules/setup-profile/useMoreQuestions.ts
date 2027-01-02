@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
@@ -45,9 +45,11 @@ export const useMustFinish = (on = true): { mustFinish: boolean; left: boolean; 
       qc.setQueryData<FinishAnswer>(['profile-must-finish', userId], (old) => (old?.profileId === answer.profileId ? answer : old));
     });
   }, [enabled, userId, qc]);
-  const said = enabled && q.isSuccess && q.data.mustFinish;
+  // A later check that fails keeps what the server said during this visit; only an answer never had stays open.
+  const [mountedAt] = useState(() => Date.now());
+  const said = enabled && Boolean(q.data?.mustFinish) && (q.isSuccess || q.dataUpdatedAt >= mountedAt);
   const mustFinish = said && q.isFetchedAfterMount;
-  return { mustFinish, left: mustFinish && q.data.more.length > 0, waiting: enabled && (q.isPending || (said && !mustFinish)) };
+  return { mustFinish, left: mustFinish && Boolean(q.data?.more.length), waiting: enabled && (q.isPending || (said && !mustFinish)) };
 };
 
 const NO_MUSTS: readonly MustKey[] = [];
