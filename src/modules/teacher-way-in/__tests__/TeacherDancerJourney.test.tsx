@@ -369,7 +369,7 @@ describe('the end', () => {
     const asked = '/account/t/details/styles';
     const href = startJourney({ uid: 'u1', way: 'visit', back: asked, next: asked }, { hasRole: true, missing: [] });
     writeTeachDraft({ ...kept(), uid: 'u1', q: { ...NO_ANSWERS, from: 4, done: { off: false } } });
-    window.history.pushState({ idx: 4 }, '', href); window.history.pushState({ idx: 5 }, '', href); mount();
+    window.history.pushState({ idx: 4, key: 'a' }, '', href); window.history.pushState({ idx: 5, key: 'b' }, '', href); mount();
     await screen.findByText('another page');
     expect(window.location.pathname).toBe(asked);
     expect(kept()).toBeNull();
