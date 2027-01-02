@@ -158,7 +158,7 @@ function AllBody({ state, feed = null, onRetry }: { state: UseMapListResult; fee
       {/* NOT wrapped in a space-y-* parent: the field is display:none on mobile but is
           still a sibling, so `> * + *` would leave a phantom gap above the feed. Its own
           md:mb-3 carries the spacing only where it is actually visible. */}
-      <div className="hidden md:mb-3 md:block">
+      <div className="hm-filterbox hidden md:mb-3 md:block">
         <SearchField
           value={state.q}
           onChange={state.setQ}
@@ -568,12 +568,18 @@ export default function HomeMapShell({
             // lifts it over the .hm-side::after foot fade (index.css), which
             // would otherwise smudge the panel's bottom edge dark; rows above
             // still fade, and the scroller's overflow clips the panel.
-            <div className="relative z-[1] -mx-3 -mb-3 mt-10 bg-primary px-3 pb-6 pt-10 md:-mx-4 md:-mb-8 md:px-4 lg:mt-16 lg:pb-10 lg:pt-14">
+            <div className="lg:hidden relative z-[1] -mx-3 -mb-3 mt-10 bg-primary px-3 pb-6 pt-10 md:-mx-4 md:-mb-8 md:px-4 lg:mt-16 lg:pb-10 lg:pt-14">
               <FooterLinks label="Explore bachata in London" />
             </div>
           )}
         </div>
       </div>
+      {/* Computer only: the same footer across the whole page, under the list and the map. */}
+      {!loading && !error && (
+        <div className="hm-deskfoot hidden bg-primary px-[60px] pb-6 pt-10 lg:block">
+          <FooterLinks label="Explore bachata in London" />
+        </div>
+      )}
     </div>
   );
 }

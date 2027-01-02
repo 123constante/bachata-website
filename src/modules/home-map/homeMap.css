@@ -622,3 +622,43 @@ body:has(.home-map-fill.hm-look) { background: hsl(230 10% 11%); }
 .home-map-fill.hm-look .hm-look-row.ring-1 { box-shadow: var(--hm-soft-up), 0 0 0 1px hsl(var(--hm-look-amber) / .6); }
 .home-map-fill.hm-look .hm-look-num, .home-map-fill.hm-look .hm-stamp-num { color: #e4e5ea; }
 .home-map-fill.hm-look .hm-mapcard .hm-hook a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Computer home, redrawn to the picked sketch (from 1024 wide). Phones and tablets are untouched. */
+@media (min-width: 1024px) {
+  /* The whole page scrolls, so the footer can span it; the map stays in view. */
+  html body .home-map-fill.home-map-fill { height: auto; overflow: visible; grid-template-rows: auto auto; align-content: start; }
+  html body .home-map-fill .hm-side { overflow: visible; }
+  html body .home-map-fill .hm-side::after { display: none; }
+  html body .home-map-fill .hm-side .hm-feed { overflow: visible; min-height: 80vh; padding-bottom: 40px; }
+  html body .home-map-fill.home-map-fill .hm-mapcard { position: sticky; top: calc(var(--app-header-h, 60px) + 16px); height: 420px; }
+  html body .home-map-fill .hm-deskfoot { grid-column: 1 / -1; grid-row: 2; justify-self: center; width: 100vw; }
+  /* The sticky map stays in view down to the page end, so the footer paints over it (its links were hidden). */
+  html body .home-map-fill .hm-deskfoot { position: relative; z-index: 1; }
+  html:has(.home-map-fill) body { overflow-x: clip; }
+
+  /* Filter box and tabs on one line. */
+  html body .home-map-fill.hm-look.hm-one .hm-feed > .hm-filterbox { position: absolute; left: 16px; top: 15px; width: 250px; z-index: 5; margin: 0; }
+  html body .home-map-fill.hm-look.hm-one .hm-poster-row { margin: 7px 2px 12px 262px; }
+  html body .home-map-fill.hm-look.hm-one .hm-feed > .hm-filterbox > * { min-height: 46px; }
+  /* `/` also renders the site footer (AppChrome hides it on /city only): keep one footer. */
+  html body:has(.hm-deskfoot) .site-footer { display: none; }
+
+  /* Picked sketch: orange selected tab, a line above each day, the signed-out box in the middle. */
+  html body .home-map-fill.hm-look .hm-poster-row.hm-poster-row::after { background: #ffa600; }
+  html body .home-map-fill.hm-look .hm-poster-row .hm-poster-word.hm-poster-word[aria-pressed="true"] { color: #000; }
+  html body .home-map-fill .hm-daygroup { border-top: 2px solid #2c2c31; padding-top: 10px; }
+  html:has(.home-map-fill) body div:has(> [data-testid="join-popup"]) { align-items: center !important; justify-content: center; }
+  /* Date and city boxes sit in the middle. The boxes live outside the home root, so they are
+     scoped to it being on screen: this sheet stays loaded after leaving home. */
+  html:has(.home-map-fill) body div:has(> [role="dialog"][aria-label="Pick a date"]) { align-items: center; justify-content: center; }
+  html:has(.home-map-fill) body [role="dialog"][aria-label="Pick a date"] { width: 440px; max-width: 440px; margin: 0; border-radius: 20px; }
+  html:has(.home-map-fill) body [role="dialog"][aria-label="Change city"] { inset: 40px calc(50% - 320px) !important; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .7); }
+  html:has(.home-map-fill) body [data-testid="join-popup"] { width: 440px !important; border-radius: 22px !important; border: 3px solid #151311 !important; }
+
+  /* Tall flyers, bigger names. */
+  html body .home-map-fill.hm-look .hm-look-row { padding: 10px; }
+  html body .home-map-fill.hm-look .hm-look-row .hm-look-thumb { width: 84px; height: 104px; flex: 0 0 84px; }
+  html body .home-map-fill.hm-look .hm-look-row .min-w-0.font-bold { font-size: 18px; font-weight: 800; }
+  html body .home-map-fill.hm-look .hm-look-row [data-feed-times] *,
+  html body .home-map-fill.hm-look .hm-look-row [data-feed-venue] { font-size: 14px; }
+}

@@ -1,6 +1,7 @@
 // DRAWING ONLY (never in the live build): the real home and event pages with made-up data.
 // `?` nothing = home; `#<case name from ../event-top/data>` = event page.
 import '../home-row/stub';
+import './cities';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import '@fontsource-variable/inter';

@@ -2,17 +2,22 @@
 const path = require('node:path');
 const { chromium } = require(path.resolve(__dirname, '../../node_modules/playwright'));
 const dir = path.resolve(process.argv[2]);
-const SHOTS = [['', 390], ['', 1280], ['normal', 390], ['normal', 1280]];
+const SHOTS = [['', 390], ['', 1280], ['', 1280, 'popup'], ['', 1280, 'pick'], ['', 1280, 'city']];
 (async () => {
   const b = await chromium.launch();
-  for (const [hash, w] of SHOTS) {
+  for (const [hash, w, moment] of SHOTS) {
+    const name = moment || hash || 'home';
     const p = await b.newPage({ viewport: { width: w, height: w > 500 ? 800 : 844 } });
     const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
     await p.goto('file://' + dir + '/page.html' + (hash ? '#' + hash : ''));
-    await p.waitForTimeout(3000);
+    await p.waitForTimeout(moment === 'popup' ? 7000 : 3000);
+    if (moment === 'pick') await p.getByText('Pick date').first().click();
+    if (moment === 'city') await p.getByText('Change city').first().click();
+    if (moment) await p.waitForTimeout(1000);
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    await p.screenshot({ path: `${dir}/${hash || 'home'}-${w}.png` });
-    console.log(hash || 'home', w, 'over', over, 'errors', errs.slice(0, 3).join(' | '));
+    await p.screenshot({ path: `${dir}/${name}-${w}.png` });
+    await p.screenshot({ path: `${dir}/${name}-${w}-full.png`, fullPage: true });
+    console.log(name, w, 'over', over, 'errors', errs.slice(0, 3).join(' | '));
     await p.close();
   }
   await b.close();

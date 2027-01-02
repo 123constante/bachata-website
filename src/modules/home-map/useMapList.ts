@@ -34,6 +34,10 @@ export function goToEvent(href: string, navigate: (to: string) => void): void {
   else navigate(href);
 }
 
+/** From 1024 wide the home page scrolls as a document, not inside the feed (homeMap.css). */
+export const PAGE_SCROLL_MQ = '(min-width: 1024px)';
+const pageScrolls = (): boolean => window.matchMedia?.(PAGE_SCROLL_MQ).matches ?? false;
+
 export interface UseMapListOptions {
   /** The page's city slug. Pins are scoped to it so a feed-wide festival in
    *  another city (real foreign coords) stays listable but never pins on the map
@@ -128,7 +132,8 @@ export function useMapList(
     setTabState(t);
     setDayState(null);
     setSelected(null);
-    listRef.current?.scrollTo({ top: 0 });
+    if (pageScrolls()) window.scrollTo({ top: 0 });
+    else listRef.current?.scrollTo({ top: 0 });
   }, []);
 
   // Picking a different Calendar day re-filters the day-scoped map; clear the
@@ -244,16 +249,19 @@ export function useMapList(
   // mobile; EventMap intercepts the click and calls this instead.
   const openEvent = useCallback((href: string) => goToEvent(href, navigate), [navigate]);
 
-  // After a pin click, scroll the feed to the matching card. The feed (.hm-feed)
-  // is now the ONE scroller at every viewport -- the desktop rail no longer
-  // scrolls itself -- so offsetTop is always measured from the same offset
-  // parent as the element it scrolls.
+  // After a pin click, scroll to the matching card. Below 1024 the feed
+  // (.hm-feed) is the scroller, so offsetTop is measured from it; from 1024 the
+  // window is, so measure from the viewport and clear the app header too.
   useEffect(() => {
     if (wantScroll.current && selected && listRef.current) {
       const el = listRef.current.querySelector(
         `[data-occ="${selected}"]`,
       ) as HTMLElement | null;
-      if (el) {
+      if (el && pageScrolls()) {
+        const header = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--app-header-h'), 10) || 60;
+        const top = el.getBoundingClientRect().top + window.scrollY - header - 96;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      } else if (el) {
         listRef.current.scrollTo({ top: Math.max(0, el.offsetTop - 96), behavior: 'smooth' });
       }
     }

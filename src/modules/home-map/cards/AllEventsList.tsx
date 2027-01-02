@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigation } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { UseMapListResult } from '../useMapList';
+import { PAGE_SCROLL_MQ, type UseMapListResult } from '../useMapList';
 import {
   windowGroups,
   INITIAL_FEED_DAYS,
@@ -252,26 +252,37 @@ export function AllEventsList({
     [searching, groups, visibleDays],
   );
 
-  // Grow the window when the reader reaches the end of it. An IntersectionObserver
-  // rooted on the FEED scroller (state.listRef) -- not the viewport: the feed is an
-  // overflow-y-auto container, so a viewport-rooted observer would never fire for a
-  // sentinel nested inside it. Re-armed on each expansion (the sentinel moves down
-  // as rows render), and torn down once every day-group is shown (hasMore false).
+  // Grow the window when the reader reaches the end of it. Below 1024 the
+  // IntersectionObserver is rooted on the FEED scroller (state.listRef): the feed is
+  // an overflow-y-auto container, so a viewport-rooted observer would never fire for
+  // a sentinel nested inside it. From 1024 the page scrolls instead, so the root is
+  // the viewport (null). Re-armed on crossing 1024 and on each expansion, and torn
+  // down once every day-group is shown (hasMore false).
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (searching || !hasMore) return;
     const node = sentinelRef.current;
     if (!node || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisibleDays((v) => v + FEED_DAYS_CHUNK);
-        }
-      },
-      { root: state.listRef.current ?? null, rootMargin: '600px 0px' },
-    );
-    io.observe(node);
-    return () => io.disconnect();
+    const mq = window.matchMedia?.(PAGE_SCROLL_MQ);
+    let io: IntersectionObserver;
+    const arm = () => {
+      io?.disconnect();
+      io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            setVisibleDays((v) => v + FEED_DAYS_CHUNK);
+          }
+        },
+        { root: mq?.matches ? null : state.listRef.current ?? null, rootMargin: '600px 0px' },
+      );
+      io.observe(node);
+    };
+    arm();
+    mq?.addEventListener('change', arm);
+    return () => {
+      mq?.removeEventListener('change', arm);
+      io.disconnect();
+    };
   }, [searching, hasMore, visibleDays, state.listRef]);
   // When located, optionally re-order each day's rows nearest-first -- kept
   // WITHIN the day so the date timeline is preserved (not a global distance sort).
