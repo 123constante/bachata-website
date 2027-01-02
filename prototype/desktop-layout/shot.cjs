@@ -11,7 +11,7 @@ const SHOTS = [['', 390], ['', 1280], ['', 1280, 'popup'], ['', 1280, 'pick'], [
     const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 200)));
     await p.goto('file://' + dir + '/page.html' + (hash ? '#' + hash : ''));
     await p.waitForTimeout(moment === 'popup' ? 7000 : 3000);
-    if (moment === 'pick') await p.getByRole('tab', { name: 'Pick date' }).click();
+    if (moment === 'pick') await p.getByText('Pick date').first().click();
     if (moment === 'city') await p.getByText('Change city').first().click();
     if (moment) await p.waitForTimeout(1000);
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
