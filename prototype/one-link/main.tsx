@@ -131,14 +131,14 @@ function App() {
   const path = group === 'list' ? '/admin/people-waiting' : group === 'undo' ? '/teacher-claim/undo/x' : '/claim/teacher-link/x';
   return (
     <>
-      <div data-demo style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: 6, background: '#333' }}>
+      <div data-demo style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 2147483000, display: 'flex', overflowX: 'auto', whiteSpace: 'nowrap', gap: 4, padding: 6, background: '#333' }}>
         {CASES.map(([k, label]) => (
-          <button key={k} type="button" data-case={k} onClick={() => setKase(k)} style={{ fontSize: 12, padding: '4px 8px', borderRadius: 6, border: 0, background: k === kase ? '#fff' : '#555', color: k === kase ? '#000' : '#fff' }}>{label}</button>
+          <button key={k} type="button" data-case={k} onClick={() => setKase(k)} style={{ flexShrink: 0, fontSize: 12, padding: '8px 10px', borderRadius: 6, border: 0, background: k === kase ? '#fff' : '#555', color: k === kase ? '#000' : '#fff' }}>{label}</button>
         ))}
       </div>
       <MemoryRouter key={kase} initialEntries={[path]}><CityProvider><SearchProvider><GeolocationProvider><TooltipProvider>
         {group === 'list' ? <Site><List kase={kase} /></Site> : group === 'undo' ? <Undo kase={kase} go={setKase} /> : <Claim kase={kase} go={setKase} />}
-      </TooltipProvider></GeolocationProvider></SearchProvider></CityProvider></MemoryRouter>
+      </TooltipProvider></GeolocationProvider></SearchProvider></CityProvider></MemoryRouter><div style={{ height: 48 }} />
     </>
   );
 }
