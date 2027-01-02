@@ -101,7 +101,7 @@ const Privacy = () => {
         <p>
           The site is hosted on Cloudflare, with Vercel as the server behind it, and accounts and data are held with
           Supabase. They process data for us under their own terms. When you add a profile photo, we send a small copy
-          to Anthropic, an AI company, which tells us whether it is a real photo and not a drawing or AI picture. We do
+          to Cloudflare, whose AI model tells us whether it is a real photo and not a drawing or AI picture. We do
           not save that copy.
         </p>
       </Section>
