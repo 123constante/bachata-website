@@ -51,7 +51,7 @@ export const PopHost = ({ onOpenChat }: { onOpenChat: () => void }) => {
   else body = (
     <MeetRounds
       options={s.options} saving={s.saving} locked={s.locked} canAddIdea={s.canAddIdea} draft={s.draft} onDraft={setDraft} ideaError={s.error} ideaNote={s.note}
-      onPick={pick} onAddIdea={addIdea} onReport={report} onDone={open ? undefined : closePop}
+      onPick={pick} onAddIdea={addIdea} onReport={report} next={{ joined: s.joined, need: NEED }} onDone={open ? undefined : closePop}
     />
   );
   const asking = s.ask && s.status === 'ready' && !s.standIn;

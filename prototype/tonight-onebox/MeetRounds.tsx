@@ -20,14 +20,17 @@ type Props = {
   onPick: (id: string) => void;
   onAddIdea: (text: string) => Promise<boolean>;
   onReport?: (id: string) => void;
+  /** How many are in and how many open the chat. Shown once something is picked. */
+  next?: { joined: number; need: number };
   /** Left out when the chat has opened: "Open the chat" is then the one button. */
   onDone?: () => void;
 };
 
-const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, onDraft, ideaError = null, ideaNote = null, onPick, onAddIdea, onReport, onDone }: Props) => {
+const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, onDraft, ideaError = null, ideaNote = null, onPick, onAddIdea, onReport, next, onDone }: Props) => {
   const [open, setOpen] = useState(draft !== '');
   const ready = draft.trim() !== '';
   const picked = options.filter((o) => o.on);
+  const more = next ? next.need - next.joined : 0;
   const add = () => {
     if (ready) void onAddIdea(draft.trim()).then((taken) => { if (taken) setOpen(false); });
   };
@@ -65,6 +68,14 @@ const MeetRounds = ({ options, saving = [], locked = false, canAddIdea, draft, o
           <MeetFaces faces={o.faces} total={o.count} />
         </div>
       ))}
+      {onDone && !locked && picked.length > 0 && next && more > 0 && (
+        <div className="next" role="status" data-testid="meet-next">
+          <p className="nh">What happens next</p>
+          <span className="dots" aria-hidden="true">{Array.from({ length: next.need }, (_, i) => <i key={i} className={i < next.joined ? 'f' : undefined} />)}</span>
+          <p className="nb">{more} more {more === 1 ? 'person' : 'people'} and the chat opens.</p>
+          <p className="ns">We&rsquo;ll tell you. Then sort the plan there.</p>
+        </div>
+      )}
       {canAddIdea && !locked && !open && (
         <button type="button" className="mine" data-testid="meet-own" onClick={() => setOpen(true)}>My own idea +</button>
       )}
