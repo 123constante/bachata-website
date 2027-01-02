@@ -22,7 +22,7 @@ import { flags } from "@/lib/featureFlags";
 import { TICKETS_CALLBACK_MODE } from "@/hooks/useCheckoutReturn";
 import { fetchProfileCompletion } from "@/hooks/useProfileCompletion";
 import { appWelcomeHref, resumeOnSignInActive } from "@/lib/accountRouting";
-import { PHOTO_ASK_MARK, askAtSignIn, askSkips, isSetupTask, readResume, resumeLanding, resumeSkips, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
+import { PHOTO_ASK_MARK, askAtSignIn, askSkips, isSetupTask, readResume, resumeLanding, resumeSkips, takeQuestions, takeResume, type ResumeKind } from "@/lib/resumeOnSignIn";
 import { PHOTO_ASK_PREFIX, photoAskLanding, readPhotoAsk, type PhotoAskRead } from "@/lib/signinPhotoAsk";
 import { moreLeft } from "@/modules/setup-profile/useMoreQuestions";
 import { journeyDue } from "@/modules/teacher-way-in/journeyDoor";
@@ -436,17 +436,17 @@ const AuthCallback = () => {
       if (resumeOnSignInActive() && !landed.current && mayAsk && !isFirstSignIn(user)) {
         try {
           const left = await withTimeout(readResume(readCompletion()));
-          if (left !== "timeout" && left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) {
+          if (left !== "timeout" && left && !(await teacherJourneyAsks()) && !landed.current && takeQuestions(user)) {
             resume.current = left;
-            if (left === "photo" && (await withTimeout(moreLeft(user.id), ASK_READ_TIMEOUT_MS)) === true) resume.current = "photo-more";
+            if (left === "photo" && (await withTimeout(moreLeft(), ASK_READ_TIMEOUT_MS)) === true) resume.current = "photo-more";
           }
         } catch { /* today's landing */ }
       }
       // The four basics are done (a first sign-in included): the musts and the optional questions still left, then on.
       if (flags.dancerSignupPoster && !landed.current && mayAsk && !posterWelcome.current && !resume.current && !askSkips(headedTo ?? eventReturn)) {
         try {
-          const left = (await withTimeout(askAtSignIn(user.id, readCompletion()), ASK_READ_TIMEOUT_MS)) === true;
-          if (left && !(await teacherJourneyAsks()) && !landed.current && takeResume(user)) resume.current = "more";
+          const left = (await withTimeout(askAtSignIn(readCompletion()), ASK_READ_TIMEOUT_MS)) === true;
+          if (left && !(await teacherJourneyAsks()) && !landed.current && takeQuestions(user)) resume.current = "more";
         } catch { /* today's landing */ }
       }
       const read = await photoRead;
