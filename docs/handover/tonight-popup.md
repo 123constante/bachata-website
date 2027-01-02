@@ -61,7 +61,7 @@ None was wrong.
 ## Verified on real data
 - Shapes surveyed: read-only counts on prod. 36 city-nights with joins, 33 of them under five; most joined 14; 3 picks in total (2 before, 1 after); no ideas, no "not sure yet", no removed picks yet. Those shapes are covered by made-up data in tests.
 - Checks run: unit suite in four shards (50,445 passed) with the contract tests left out; 5 failures in `tests/integrityCouldNotRun.test.ts`, which fails the same 5 on a clean `main` here; one timing miss in this PR's own new test, since fixed and run 15 times under load; timing tests 64 passed; production build; the integrity job's steps, knip, isolation, mojibake and hook lint; 8 deliberate breaks, each turning the new tests red; browser walk.
-- For the words change (e916bd7): nights, meet-up, Tonight and Home tests (954 passed), unit suite, tsc, knip, dancer-area isolation, mojibake.
+- For the words change (e916bd7): nights, meet-up, Tonight and Home tests (954 passed), every test in four shards (17 failures, all in files this change does not touch: 12 live-database contract tests that cannot reach the database here, and 5 in `integrityCouldNotRun.test.ts` as on a clean `main`), tsc, knip, dancer-area isolation, mojibake.
 - NOT verified: a real signed-in join on prod; the preview build; PR checks (this worker cannot read them); the live database contract tests. the e2e smoke suite (left to CI). Already red on a clean `main` here with the same findings: lint:architecture, check:images (strict), check:rpc-typing, check:wallclock-brand; check:p3-refusal-reasons cannot run here on either (exit 2).
 
 ## Phone QA
