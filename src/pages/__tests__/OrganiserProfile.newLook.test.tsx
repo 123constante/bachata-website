@@ -37,11 +37,14 @@ vi.mock('@/integrations/supabase/client', () => {
     s.calls.push(fn);
     if (fn === 'organiser_public_team_v1') return { data: [], error: null };
     if (fn === 'organiser_ownership_v1') return { data: { is_managed: s.managed, i_own_it: false, my_role: s.role }, error: null };
-    if (fn === 'organiser_claim_hints_v1') return { data: [{ organiser_id: 'org-1', hint: s.hint }], error: null };
     if (fn === 'get_organiser_public_contact_v1') return s.failed.includes('contact') ? { data: null, error: { message: 'boom' } } : { data: { contact_email: 'hidden@example.com', contact_phone: s.phone }, error: null };
     return { data: null, error: null };
   } } };
 });
+vi.mock('@/modules/organiser/shared/selfServeApi', async (orig) => ({
+  ...(await orig<typeof import('@/modules/organiser/shared/selfServeApi')>()),
+  fetchClaimHint: async () => s.hint,
+}));
 vi.mock('@/hooks/useAuth', async () => ({
   useAuth: () => ({ user: s.signedIn ? { id: 'u1', email: 'a@example.com' } : null, session: null }),
   ProfileGateContext: (await import('react')).createContext(null),
