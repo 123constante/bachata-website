@@ -122,7 +122,7 @@ export function MoreQuestionsFlow({ missing, extras = [], before, onDone, onLeav
   const nation = useMyDancerSummary().data;
   const [country, setCountry] = useState(false);
   const blank = Boolean(nation && !nation.nationalityCode);
-  useEffect(() => { if (joins && blank && idx < musts.length && !readSkipped(userId).includes(COUNTRY)) setCountry(true); }, [joins, blank, idx, musts.length, userId]);
+  if (!country && joins && blank && idx < musts.length && !readSkipped(userId).includes(COUNTRY)) setCountry(true);
   // The ref is what a save reads: Continue adds a half-typed song and saves in the same tap.
   const [typed, setTyped] = useState<Typed>(() => restore(userId, [...missing, ...extras]));
   const latest = useRef<Typed>(typed);
