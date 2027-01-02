@@ -85,7 +85,6 @@ export const useMoreQuestions = (userId: string | undefined, hasProfile: boolean
   return {
     loading: enabled && q.isLoading,
     failed: enabled && q.isError,
-    retry: () => void q.refetch(),
     missing: asked?.musts ?? NO_MUSTS,
     extras: asked?.extras ?? NO_EXTRAS,
   };

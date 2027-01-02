@@ -389,7 +389,7 @@ export const FinishProfileScreen = () => {
     return (
       <div className="min-h-[100dvh] px-6 pt-16 text-center space-y-4" style={{ background: "#f2eadb", color: "#1c1a17" }}>
         <p role="alert">We couldn&rsquo;t load your questions. Check your connection and try again.</p>
-        <Button type="button" className={`${PILL} max-w-xs`} onClick={more.retry}>Try again</Button>
+        <Button type="button" className={`${PILL} max-w-xs`} onClick={() => window.location.reload()}>Try again</Button>
       </div>
     );
   }
