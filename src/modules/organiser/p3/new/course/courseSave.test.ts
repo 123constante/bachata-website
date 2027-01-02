@@ -79,6 +79,9 @@ describe('the other answers', () => {
     expect(p).toMatchObject({ default_venue_id: null, default_city_id: null, default_cover_image_url: null, default_description: null, default_ticket_url: null, payment_methods: null, default_passes: [] });
     expect(itemOf(p)).toMatchObject({ people: [], level_keys: [] });
   });
+  it('sends no city while there is no venue, even when the page has one', () => {
+    expect(coursePayload(course({ venue: null }), ORG, NOW, FACTS)).toMatchObject({ default_venue_id: null, default_city_id: null });
+  });
   it.each(['blob:https://example.com/1', 'data:image/png;base64,AAAA'])('leaves out a picture not uploaded yet: %s', (cover) => {
     expect(save({ cover })).not.toHaveProperty('default_cover_image_url');
   });
