@@ -352,8 +352,10 @@ describe('the page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(screen.queryByTestId('share-stuck')).toBeNull());
     expect([...h.disk.keys()]).toEqual(['k2']);
+    // k2 may still be sending: wait for its failure to show before the server starts saying yes (P1051).
+    const retry = await screen.findByRole('button', { name: 'Try again' });
     add = () => ({ data: { ok: true, already_here: false, card }, error: null });
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    fireEvent.click(retry);
     await waitFor(() => expect(h.disk.size).toBe(0));
     expect(screen.queryByTestId('share-retry')).toBeNull();
   });
