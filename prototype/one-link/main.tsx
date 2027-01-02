@@ -70,7 +70,7 @@ function List({ kase }: { kase: Case }) {
   return (
     <GlobalLayout breadcrumbs={buildBreadcrumbs('admin.peopleWaiting')}>
       <PeopleList
-        state={state} people={PEOPLE.filter(match).map(mark)} loose={LOOSE.filter(match).map(mark)} total={112} search={search} open={open} toast={toast}
+        state={state} people={PEOPLE.filter(match).map(mark)} loose={LOOSE.filter(match).map(mark)} total={112} search={search} open={open} toast={toast} addable={LOOSE.flatMap((p) => p.pages)}
         onSearch={setSearch} onOpen={onOpen}
         onCopy={(p) => { setOpen(null); setSent((s) => [...s, p.id]); setToast('Copied'); window.setTimeout(() => setToast(null), 2000); }}
         onShare={(p, ids, own) => {
@@ -96,7 +96,7 @@ function Claim({ kase, go }: { kase: Case; go: (c: Case) => void }) {
   const [busy, setBusy] = useState(false);
   const help = <MessageUs href={dancerMessageUsUrl(TEACHER_LISTING_MESSAGE)} />;
   if (kase === 'dead') return <Setup><InvitePage><DeadLink help={help} /></InvitePage></Setup>;
-  if (kase === 'after') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center' }}>Next come the code and question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
+  if (kase === 'after') return <Setup><InvitePage><p style={{ padding: 24, textAlign: 'center', color: '#16130f' }}>Next come the code and question screens you already have. They are not redrawn here.</p></InvitePage></Setup>;
   if (kase === 'used') return <Setup><InvitePage><LinkUsed signIn="/auth" /></InvitePage></Setup>;
   if (kase === 'partly') return <Setup><InvitePage><Partly missed="You got your teacher page. Sensual Sundays was taken by someone else." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;
   if (kase === 'partlyHas') return <Setup><InvitePage><Partly missed="Your account already has an organiser page, so Sensual Sundays was not added." got={[ALL[0]]} onNext={() => go('after')} /></InvitePage></Setup>;

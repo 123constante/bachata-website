@@ -32,6 +32,8 @@ type Props = {
   search: string;
   open: Open;
   toast: string | null;
+  /** Organiser pages with no owner, for "Add a page". */
+  addable: LinkPage[];
   onSearch: (v: string) => void;
   onOpen: (id: string | null) => void;
   onShare: (p: Person, ids: string[], own: boolean) => void;
@@ -41,12 +43,37 @@ type Props = {
 
 type Ticks = Record<string, boolean>;
 
-function Card({ p, open, ticks, onTick, onOpen, onShare, onCopy, onRetry }: { p: Person; open: Open; ticks: Ticks; onTick: (key: string, v: boolean) => void } & Pick<Props, 'onOpen' | 'onShare' | 'onCopy' | 'onRetry'>) {
+// Pages the site did not suggest: search the ones with no owner and add one to this link.
+function AddPage({ choices, onAdd }: { choices: LinkPage[]; onAdd: (g: LinkPage) => void }) {
+  const [on, setOn] = useState(false);
+  const [q, setQ] = useState('');
+  const found = choices.filter((g) => g.name.toLowerCase().includes(q.trim().toLowerCase()));
+  if (!on) return <button type="button" data-add className={`mt-[6px] w-full ${QUIET}`} onClick={() => setOn(true)}>Add a page</button>;
+  return (
+    <div className="mt-[6px] rounded-[12px] border border-border p-[10px]">
+      <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Page name" aria-label="Search pages with no owner" className="h-[44px] rounded-[12px] px-[12px] text-[16px]" />
+      <p className={`mt-[6px] ${SM}`}>Only pages with no owner.</p>
+      <ul>
+        {found.map((g) => (
+          <li key={g.id} className="flex min-h-[44px] items-center gap-[10px] py-[4px]">
+            <span className="min-w-0 flex-1 text-[14px]">{g.name}</span>
+            <button type="button" data-pick={g.id} className={BTN} onClick={() => { onAdd(g); setOn(false); setQ(''); }}>Add</button>
+          </li>
+        ))}
+      </ul>
+      {found.length === 0 && <p className={`my-[6px] ${SM}`}>No other page with that name.</p>}
+      <button type="button" className={`mt-[6px] w-full ${QUIET}`} onClick={() => { setOn(false); setQ(''); }}>Cancel</button>
+    </div>
+  );
+}
+
+function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, onCopy, onRetry }: { p: Person; open: Open; ticks: Ticks; onTick: (key: string, v: boolean) => void; added: LinkPage[]; onAdd: (g: LinkPage) => void } & Pick<Props, 'addable' | 'onOpen' | 'onShare' | 'onCopy' | 'onRetry'>) {
+  const pages = [...p.pages, ...added];
   // A tick the owner has not touched follows the suggestion, even when the pages arrive later.
   const isOn = (id: string, suggested: boolean) => ticks[`${p.id}:${id}`] ?? suggested;
   const ownOn = !!p.own && isOn('own', true);
   const mine = open?.id === p.id ? open : null;
-  const picked = p.pages.filter((g) => isOn(g.id, g.ticked)).map((g) => g.id);
+  const picked = pages.filter((g) => isOn(g.id, g.ticked)).map((g) => g.id);
   const nothing = !ownOn && picked.length === 0;
   const sent = !!p.status?.startsWith('Link sent');
   return (
@@ -80,13 +107,14 @@ function Card({ p, open, ticks, onTick, onOpen, onShare, onCopy, onRetry }: { p:
                   <span className="min-w-0">{p.own}</span>
                 </label>
               )}
-              {p.pages.map((g) => (
+              {pages.map((g) => (
                 <label key={g.id} className="flex min-h-[44px] cursor-pointer items-center gap-[10px] py-[4px]">
                   <input type="checkbox" data-page={g.id} className="h-[22px] w-[22px] shrink-0 accent-[hsl(var(--primary))]" checked={isOn(g.id, g.ticked)} onChange={() => onTick(`${p.id}:${g.id}`, !isOn(g.id, g.ticked))} />
                   <span className="min-w-0"><span className="block text-[14px]">{g.name}</span><span className={`block ${SM}`}>{g.why}</span></span>
                 </label>
               ))}
-              {p.pages.length === 0 && <p className={`my-[6px] ${SM}`}>No organiser page found for them.</p>}
+              {pages.length === 0 && <p className={`my-[6px] ${SM}`}>No organiser page found for them.</p>}
+              <AddPage choices={addable.filter((c) => !pages.some((g) => g.id === c.id))} onAdd={onAdd} />
               <button type="button" data-share className={`mt-[8px] w-full ${BTN}`} disabled={nothing || mine.state === 'sharing'} onClick={() => onShare(p, picked, ownOn)}>
                 {mine.state === 'sharing' ? 'Making the link\u2026' : 'Share link'}
               </button>
@@ -106,10 +134,15 @@ function Card({ p, open, ticks, onTick, onOpen, onShare, onCopy, onRetry }: { p:
   );
 }
 
-export function PeopleList({ state, people, loose, total, search, open, toast, onSearch, onOpen, onShare, onCopy, onRetry }: Props) {
+export function PeopleList({ state, people, loose, total, search, open, toast, addable, onSearch, onOpen, onShare, onCopy, onRetry }: Props) {
+  const [added, setAdded] = useState<Record<string, LinkPage[]>>({});
   const [ticks, setTicks] = useState<Ticks>({});
   const onTick = (key: string, v: boolean) => setTicks((t) => ({ ...t, [key]: v }));
-  const row = (p: Person) => <Card key={p.id} p={p} open={open} ticks={ticks} onTick={onTick} onOpen={onOpen} onShare={onShare} onCopy={onCopy} onRetry={onRetry} />;
+  const onAdd = (id: string) => (g: LinkPage) => {
+    setAdded((a) => ({ ...a, [id]: [...(a[id] ?? []), { ...g, why: 'You added this', ticked: true }] }));
+    onTick(`${id}:${g.id}`, true);
+  };
+  const row = (p: Person) => <Card key={p.id} p={p} open={open} ticks={ticks} onTick={onTick} added={added[p.id] ?? []} onAdd={onAdd(p.id)} addable={addable} onOpen={onOpen} onShare={onShare} onCopy={onCopy} onRetry={onRetry} />;
   return (
     <div className="mx-auto w-full max-w-md px-[16px] pb-[80px] pt-[12px] text-[14px] leading-[19.6px]" data-testid="people-waiting-page">
       <h1 className="mb-[6px] text-[22px] font-bold leading-[30.8px]">People waiting</h1>
