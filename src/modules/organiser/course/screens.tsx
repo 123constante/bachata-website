@@ -7,16 +7,19 @@ import { ObSheet } from '@/modules/organiser/p3/onboarding/ObShell';
 import { Card, EmptyState, ErrorState, LoadingShapes, NoSignalBanner, SlowSignal, SummaryRow } from '@/modules/organiser/ui';
 import { R4_TAB_WORD, r4TabsFor } from '@/modules/organiser/p3/r4/r4Model';
 import { ConsentLine } from '@/components/auth/ConsentLine';
-import { classifyVenueInput } from '../shared/venueAdd';
+import { classifyVenueInput } from '@/modules/organiser/shared/venueAdd';
 import '@/modules/organiser/p3/r4/r4.css';
-import { DAYS, LEVELS, OFTEN, PAY, type Answers, type Page, type Venue } from './answers';
-import { LIMITS, sessionMinutes } from '../shared/programmeModel';
+import { DAYS, LEVELS, OFTEN, PAY, type Answers, type Page, type Venue } from '@/modules/organiser/course/answers';
+import { LIMITS, sessionMinutes } from '@/modules/organiser/shared/programmeModel';
+import { PRICE_MAX, readCoursePrice } from '@/modules/organiser/p3/new/course/courseMake';
 
 export interface Flags {
   signed?: boolean; pages?: 0 | 1 | 2; manager?: boolean; load?: boolean; slow?: boolean; err?: boolean; off?: boolean;
   noAccess?: boolean; refused?: '' | 'refused' | 'limit' | 'notcourse' | 'blurry'; past?: boolean; busy?: boolean; many?: boolean;
-  empty?: boolean; resent?: boolean; expired?: boolean; taken?: boolean; surname?: boolean; from?: '' | 'flyer' | 'link'; adding?: boolean;
+  empty?: boolean; resent?: boolean; expired?: boolean; taken?: boolean; surname?: boolean; from?: '' | 'flyer' | 'link'; adding?: boolean; cut?: boolean;
   noCopy?: boolean;
+  /** The work under way puts the course live (busy alone may only be looking up the pages). */
+  going?: boolean;
 }
 /** One course not published yet. `id` '' = the one on this phone. */
 export interface Draft { id: string; name: string; past?: boolean; keep?: boolean }
@@ -102,12 +105,12 @@ const weeks = (a: Answers) => {
   return out;
 };
 export const classes = (a: Answers) => weeks(a).flatMap((w) => w.items);
-const COST = (a: Answers) => (a.free ? 'Free' : a.amt ? `\u00a3${a.amt} for the whole course${a.one && a.amt1 ? `, \u00a3${a.amt1} one class` : ''}` : '');
+const COST = (a: Answers) => (a.free ? 'Free' : a.amt ? `\u00a3${readCoursePrice(a.amt)} for the whole course${a.one && a.amt1 ? `, \u00a3${readCoursePrice(a.amt1)} one class` : ''}` : '');
 const MANYLINE = (a: Answers) => (a.often === 'Dates I pick' ? a.picked.map(day).join(', ') : a.n ? `${a.n} classes, ${a.often.toLowerCase()}${a.start ? `, from ${day(classes(a)[0]?.at ?? a.start)}` : ''}` : '');
 
 // The sketch's checks. One list: the question screens and the check page both ask it, so they cannot disagree.
 const letters = (s: string, n: number) => (s.match(/\p{L}/gu) ?? []).length >= n;
-const money = (s: string) => /^\d{1,4}(\.\d{1,2})?$/.test(s.trim()) && +s >= 1 && +s <= 1000;
+const money = (s: string) => +readCoursePrice(s) >= 1 && +readCoursePrice(s) <= PRICE_MAX;
 export const web = (s: string) => /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(s.trim());
 const picks = (a: Answers) => a.often === 'Dates I pick';
 /** Same start and end, or an end before the start that is not a class running past midnight (the organiser app's rule). */
@@ -120,7 +123,7 @@ export const WHY = {
     : a.own && !picks(a) && !a.days2.length ? 'Tap a day for the second time, or remove it.' : a.own && !picks(a) && (!a.t2s || !a.t2e) ? 'Add both times in the second box.' : endsBefore(a) ? ENDS_BEFORE : ''),
   many: (a: Answers) => (picks(a) ? (a.picked.length < 2 ? 'Add at least 2 dates.' : '') : !a.n ? 'Say how many classes.' : !a.start ? 'Pick the first class date.' : !classes(a).length ? 'Pick the class days first.' : ''),
   venue: (a: Answers) => (a.venue ? '' : 'Choose a venue.'),
-  price: (a: Answers) => (a.free ? '' : !a.amt ? 'Type the amount, or tap Free.' : !money(a.amt) ? 'Numbers only, from 1 to 1000.' : a.one && !(money(a.amt1) && +a.amt1 <= +a.amt) ? 'One class must be a number, no more than the whole course.' : ''),
+  price: (a: Answers) => (a.free ? '' : !a.amt ? 'Type the amount, or tap Free.' : !money(a.amt) ? 'Numbers only, from 1 to 999.' : a.one && !(money(a.amt1) && +readCoursePrice(a.amt1) <= +readCoursePrice(a.amt)) ? 'One class must be a number, no more than the whole course.' : ''),
   pay: (a: Answers) => (a.free || a.pay.length ? '' : 'Pick at least one way.'),
   link: (a: Answers) => (a.free || web(a.link) ? '' : 'Type a web address, like example.com/book.'),
   photo: (a: Answers) => (a.photo ? '' : 'Add a photo.'),
@@ -164,7 +167,7 @@ const Hint = ({ empty, words, children }: { empty: boolean; words: string; child
   <span className="ce-pick" data-empty={empty || undefined}>{children}{empty && <span aria-hidden="true">{words}</span>}</span>
 );
 function Box({ k, label, ph, p, type = 'text', mode }: { k: keyof Answers; label: string; ph?: string; p: P; type?: string; mode?: 'numeric' | 'decimal' | 'url' | 'email' }) {
-  return <input className="p3-ob-inp" type={type} inputMode={mode} aria-label={label} placeholder={ph ?? label} maxLength={k === 'link' || k === 'url' ? 200 : 80} value={String(p.a[k])} onChange={(e) => p.send(`set:${k}`, e.target.value)} />;
+  return <input className="p3-ob-inp" type={type} inputMode={mode} aria-label={label} placeholder={ph ?? label} maxLength={k === 'link' || k === 'url' ? 200 : 80} value={String(p.a[k])} onChange={(e) => p.send(`set:${k}`, e.target.value)} onBlur={k === 'amt' || k === 'amt1' ? (e) => { const t = readCoursePrice(e.target.value); if (t !== e.target.value) p.send(`set:${k}`, t); } : undefined} />;
 }
 const Chips = ({ list, on, act, send }: { list: string[]; on: string[]; act: string; send: P['send'] }) => (
   <div className="ce-chips">{list.map((x) => <button key={x} type="button" aria-pressed={on.includes(x)} onClick={() => send(act, x)}>{x}</button>)}</div>
@@ -206,6 +209,8 @@ function Frame({ id, p, title, foot, children, noBack, top }: { id: string; p: P
   const chain = p.chain && PCT[id] < 95;
   return (
     <div className="p3-theme p3-ob ce-frame" data-theme="light" data-screen={id}>
+      {/* Desktop (METHOD TWO WIDTHS): the narrow centred column. Phones are unchanged. */}
+      <style>{'@media (min-width: 900px) { .ce-frame.p3-ob { width: 100%; max-width: 560px; margin-inline: auto; } }'}</style>
       {!noBack && (
         <div className="p3-ob-top">
           <button type="button" className="p3-ob-back" aria-label="Back" onClick={() => p.send('back')}><ChevronLeft aria-hidden="true" /></button>
@@ -235,6 +240,8 @@ function State({ p, layout = 'form' }: { p: P; layout?: 'form' | 'list' | 'hero'
   return <Kit><LoadingShapes layout={layout} />{p.f.slow && <SlowSignal onRetry={() => p.send('retry')} />}</Kit>;
 }
 const waiting = (p: P) => p.f.load || p.f.slow || p.f.err;
+/** "Publish" only when this tap puts the course live; every other tap says "Next". The button and the tap both ask here. */
+export const saysPublish = (p: P): boolean => !!p.f.signed && p.f.pages === 1 && !gaps(p.a).length && !!p.a.book && !p.f.past && !waiting(p);
 /** Required questions: one Save / Next button, the reason it is off, Finish later only when signed in. No skip. */
 function Ask({ id, p, title, why, below, children }: { id: string; p: P; title: string; why: string; below?: ReactNode; children: ReactNode }) {
   return (
@@ -344,15 +351,20 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   },
   check: (p) => {
     const g = gaps(p.a);
-    const next = p.f.signed ? (p.f.pages === 1 ? 'It goes live under your page.' : p.f.pages === 2 ? 'Next: which page it goes under.' : 'Next: your page name and photo.') : 'Next: email, code, page name, your photo.';
+    // Pages not read yet: nothing is said about them.
+    const next = p.f.signed ? (p.f.pages === undefined ? '' : p.f.pages === 1 ? 'It goes live under your page.' : p.f.pages === 2 ? 'Next: which page it goes under.' : 'Next: your page name and photo.') : 'Next: email, code, page name, your photo.';
+    const noBook = !p.a.book;
+    const left = g.length + (noBook ? 1 : 0);
+    const publishes = saysPublish(p);
     return (
-      <Frame id="check" p={p} title={g.length || p.f.past ? 'Your course so far' : 'Your course is ready'} foot={<>
-        <Btn act="publish" send={p.send} off={p.f.off || p.f.noAccess} busy={p.f.busy}>{p.f.busy ? <>Publishing&hellip;</> : 'Publish'}</Btn>
-        <p className="ce-why" role="status">{p.f.off ? 'No signal. Publish needs internet. Your course is kept.' : p.f.noAccess ? 'This page is blocked, so nothing can be published on it. Your course is kept.' : p.f.busy ? 'One tap is enough.' : p.f.past ? 'The first class has passed. Publish takes you to the date.' : g.length ? `${g.length} ${g.length === 1 ? 'thing' : 'things'} left. Publish takes you to the first.` : next}</p>
+      <Frame id="check" p={p} title={left || p.f.past ? 'Your course so far' : 'Your course is ready'} foot={<>
+        <Btn act="publish" send={p.send} off={p.f.off || p.f.noAccess} busy={p.f.busy}>{p.f.busy && p.f.going ? <>Publishing&hellip;</> : publishes && !p.f.busy ? 'Publish' : 'Next'}</Btn>
+        <p className="ce-why" role="status">{p.f.off ? 'No signal. You need internet to carry on. Your course is kept.' : p.f.noAccess ? 'This page is blocked, so nothing can be published on it. Your course is kept.' : p.f.busy ? 'One tap is enough.' : p.f.past ? 'Not live yet. The first class has passed. Next takes you to the date.' : left ? `Not live yet. ${left} ${left === 1 ? 'thing' : 'things'} left. Next takes you to the first.` : publishes ? next : `Not live yet. ${next}`.trim()}</p>
       </>}>
         {waiting(p) ? <State p={p} layout="list" /> : <>
           {p.f.from && <M>From your {p.f.from}. Untick a line to leave it out.</M>}
           {p.f.past && <Err>The first class date is over. Pick a new one.</Err>}
+          {p.f.from && p.f.cut && p.a.name.length >= 80 && <Err>The name was cut to 80 letters. Check it.</Err>}
           <Card>
             {linesFor(p.a).map((l) => {
               // A good booking link reads on the "How dancers pay" line, not on a row of its own.
@@ -385,7 +397,15 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
             })}
           </Card>
           <Row label="Description" value={p.a.desc || 'Optional'} act="sheet" v="desc" send={p.send} />
-          <Row label="Booking" value={p.a.book} act="sheet" v="book" send={p.send} />
+          {p.a.book ? <Row label="Booking" value={p.a.book} act="sheet" v="book" send={p.send} /> : (
+            <Card>
+              <button type="button" className="ce-f gap" data-line="book" onClick={() => p.send('sheet', 'book')}>
+                <span className="ce-tg"><span className="ce-add" aria-hidden="true"><Plus size={16} /></span></span>
+                <span className="tx"><small>Booking</small><b>Do dancers book first?</b></span>
+                <ChevronRight aria-hidden="true" size={18} />
+              </button>
+            </Card>
+          )}
           {!p.a.free && p.a.book.startsWith('Yes') && <Row label="Joining late" value={p.a.join} act="sheet" v="join" send={p.send} />}
           {!p.a.free && !p.f.noAccess && !p.f.manager && <Row label="Raffle" value={p.a.raffle === 'On' ? 'On, one free class' : 'Off'} act="sheet" v="raffle" send={p.send} />}
           {p.f.from && <Lnk act="redo" send={p.send}>{p.f.from === 'flyer' ? 'Try another photo' : 'Try another link'}</Lnk>}
@@ -397,6 +417,7 @@ export const SCREENS: Record<string, (p: P) => JSX.Element> = {
   name: (p) => (
     <Ask id="name" p={p} title="What is your course called?" why={WHY.name(p.a)}>
       <Box k="name" label="Course name" ph="For example Bachata for Beginners" p={p} />
+      <M>{p.a.name.length >= 80 ? 'That is the most: 80 letters.' : `${p.a.name.length} of 80 letters`}</M>
     </Ask>
   ),
   first: (p) => {

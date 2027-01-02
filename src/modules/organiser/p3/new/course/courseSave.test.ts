@@ -9,7 +9,7 @@ const ORG = uid(1);
 const FACTS = { seriesId: uid(2), cityId: uid(3) };
 const NOW: Now = { today: '2027-01-05', minutes: 20 * 60 };
 const full: CourseMake = {
-  ...blankCourse(), name: '  Example course ', venue: { id: uid(4), name: 'Example Hall', place: null, cityName: 'London' },
+  ...blankCourse(), rule: 'sign_up_first', name: '  Example course ', venue: { id: uid(4), name: 'Example Hall', place: null, cityName: 'London' },
   cover: 'https://example.com/a.jpg', description: ' Start from zero. ', pattern: 'week', first: '2027-03-16', count: 4, start: '19:30', end: '20:30',
   level: 'beginner', teachers: [{ id: uid(5), name: 'Ana Example' }, { id: uid(6), name: 'Leo Example' }],
   price: '80', onePrice: '12.50', pay: ['cash', 'bank_transfer'], link: 'https://example.com/book',
@@ -78,6 +78,9 @@ describe('the other answers', () => {
     const p = coursePayload(course({ venue: null, cover: null, description: ' ', link: ' ', pay: [], price: '', onePrice: '', teachers: [], level: null }), ORG, NOW, { ...FACTS, cityId: null });
     expect(p).toMatchObject({ default_venue_id: null, default_city_id: null, default_cover_image_url: null, default_description: null, default_ticket_url: null, payment_methods: null, default_passes: [] });
     expect(itemOf(p)).toMatchObject({ people: [], level_keys: [] });
+  });
+  it('sends no city while there is no venue, even when the page has one', () => {
+    expect(coursePayload(course({ venue: null }), ORG, NOW, FACTS)).toMatchObject({ default_venue_id: null, default_city_id: null });
   });
   it.each(['blob:https://example.com/1', 'data:image/png;base64,AAAA'])('leaves out a picture not uploaded yet: %s', (cover) => {
     expect(save({ cover })).not.toHaveProperty('default_cover_image_url');

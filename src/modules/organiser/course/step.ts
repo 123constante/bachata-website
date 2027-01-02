@@ -41,6 +41,10 @@ const READING = ['read', 'gate', 'gcode'];
 /** Left for good once answered: Back goes past them. */
 const PASSING = [...READING, 'email', 'code'];
 const HIST_MAX = 60;
+/** What the name box takes. */
+const NAME_MAX = 80;
+/** The flyer's name was longer than the box, and the cut one is still there. */
+export const nameCut = (d: CourseDraft): boolean => (d.filled.name?.length ?? 0) > NAME_MAX && d.filled.name?.slice(0, NAME_MAX) === d.a.name;
 
 const newKey = (): string => {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
@@ -56,9 +60,11 @@ const fresh = (d: CourseDraft): CourseDraft => ({ ...newDraft(), live: d.live })
 /** The answers on screen: the live course's on its own screens. */
 export const shown = (d: CourseDraft): Answers => (d.live && LIVE_IDS.includes(d.s) ? d.live.a : d.a);
 
+/** "Yes, book first" that nobody tapped: this page used to pick it itself. A tap leaves `book` in `filled`. */
+const oldPick = (d: CourseDraft): boolean => d.a.book === 'Yes, book first' && !('book' in d.filled);
 /** Nothing typed, picked or read yet: there is nothing to carry on with. The email and searches do not count. */
 export const isEmpty = (d: CourseDraft): boolean =>
-  (Object.keys(BLANK) as (keyof Answers)[]).every((k) => ['me', 'code', 'q', 'out'].includes(k) || isBlank(d.a, k)) && !Object.keys(d.a.out).length;
+  (Object.keys(BLANK) as (keyof Answers)[]).every((k) => ['me', 'code', 'q', 'out'].includes(k) || isBlank(d.a, k) || (k === 'book' && oldPick(d))) && !Object.keys(d.a.out).length;
 
 /** A class on a day that is over. */
 export const isPast = (a: Answers, today = londonTodayKey()): boolean => {
@@ -82,7 +88,8 @@ export function fillEmpty(a: Answers, fill: Partial<Answers>): Partial<Answers> 
 
 /** Takes back what the read filled in and nobody has changed since. */
 function takeBack(d: CourseDraft): CourseDraft {
-  const same = (k: keyof Answers) => isBlank(d.a, k) || JSON.stringify(d.filled[k]) === JSON.stringify(d.a[k]);
+  const was = { ...d.filled, ...(d.filled.name ? { name: d.filled.name.slice(0, NAME_MAX) } : {}) };
+  const same = (k: keyof Answers) => isBlank(d.a, k) || JSON.stringify(was[k]) === JSON.stringify(d.a[k]);
   // One line of the check page is one answer: a line with anything changed in it stays whole.
   // `often` sits on two lines, so every line that holds a key has to be unchanged.
   const linesOf = (k: keyof Answers) => [k, ...Object.values(KEYS).filter((keys) => keys.includes(k)).flat()];
@@ -95,7 +102,7 @@ function takeBack(d: CourseDraft): CourseDraft {
   // One the person typed and then left out keeps its "Put back".
   // The person's own photo reads the same as the flyer's (just "yes"), so it is told apart by where it came from.
   const out = Object.fromEntries(Object.entries(d.a.out).filter(([line, left]) => (line === 'photo' && d.photoFrom === 'own') || (Object.keys(left.data) as (keyof Answers)[])
-    .some((k) => !isBlank(left.data as Answers, k) && JSON.stringify(left.data[k]) !== JSON.stringify(d.filled[k])))) as Answers['out'];
+    .some((k) => !isBlank(left.data as Answers, k) && JSON.stringify(left.data[k]) !== JSON.stringify(was[k])))) as Answers['out'];
   return { ...d, a: { ...d.a, ...clear, out }, filled: {}, oldDates: false, photoFrom: clear.photo === false ? '' : d.photoFrom };
 }
 
@@ -125,10 +132,10 @@ function tapped(v: View, act: string, val?: unknown): View {
   };
   const fill = (f: Found) => {
     const got = fillEmpty(a, f.fill);
-    return { a: { ...a, ...got }, filled: { ...d.filled, ...got }, oldDates: f.oldDates };
+    // `filled` keeps the whole name, so the check page can say it was cut, after a reload too.
+    return { a: { ...a, ...got, ...(got.name ? { name: got.name.slice(0, NAME_MAX) } : {}) }, filled: { ...d.filled, ...got }, oldDates: f.oldDates };
   };
-  // A price typed as "\u00a360" or "1,000" is taken as the number; "7,50" stays as typed, so it is never read as 750.
-  if (act === 'set:amt' || act === 'set:amt1') val = String(val).replace(/[\u00a3\s]/g, '').replace(/^([1-9]\d*),(?=\d{3}(?!\d))/, '$1');
+  if (act === 'set:book') return put({ a: { ...a, book: x }, filled: { ...d.filled, book: '' } }, { sheet: '' });
   if (act.startsWith('set:')) return set({ [act.slice(4)]: val } as Partial<Answers>);
   switch (act) {
     case 'go': return go(x, x === 'check' ? { chain: false } : d.live && ['level', 'teacher'].includes(x) ? { live: { ...d.live, was: { level: d.live.a.level, teachers: d.live.a.teachers } } } : {});
@@ -167,7 +174,8 @@ function tapped(v: View, act: string, val?: unknown): View {
     case 'publish': {
       if (isPast(a)) return go('many', { chain: false });
       const g = gaps(a)[0]?.k;
-      return g ? go(screenOf(g), { chain: true }) : v;
+      if (g) return go(screenOf(g), { chain: true });
+      return a.book ? v : { ...go('check'), sheet: 'book' };
     }
     case 'tg': {
       const k = val as keyof typeof KEYS;

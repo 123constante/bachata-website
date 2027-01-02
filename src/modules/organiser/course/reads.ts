@@ -72,9 +72,9 @@ function answersOf(read: FlyerRead, venues: readonly VenueOption[], today: strin
   const { draft, venueSaid } = flyerToDraft(read, venues, today);
   const { fill, oldDates } = whenOf(read, today);
   const row = draft.prices[0];
-  const amt = row?.currency === 'GBP' && Number(row.price) >= 1 && Number(row.price) <= 1000 ? row.price : '';
+  const amt = row?.currency === 'GBP' && Number(row.price) >= 1 && Number(row.price) <= 999 ? row.price : '';
   const all: Partial<Answers> = {
-    name: draft.name.slice(0, 80), ...fill, t1s: read.start_time ?? '', t1e: read.end_time ?? '',
+    name: draft.name, ...fill, t1s: read.start_time ?? '', t1e: read.end_time ?? '',
     venue: draft.venue?.name ?? '', venueId: draft.venue?.id ?? '', vname: draft.venue ? '' : (venueSaid ?? '').slice(0, 80), amt,
     ...(link && web(link) && link.length <= 200 ? { link, pay: ['Booking link'] } : {}),
   };

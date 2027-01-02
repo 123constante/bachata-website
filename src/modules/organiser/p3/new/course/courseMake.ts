@@ -23,7 +23,7 @@ export interface CourseMake {
   /** Dates I pick: chosen in the date box, not on the list yet. */
   adding: string;
   level: LevelKey | null; teachers: Teacher[];
-  price: string; onePrice: string; late: Late; upTo: number; pay: PaymentMethod[]; link: string; rule: Rule;
+  price: string; onePrice: string; late: Late; upTo: number; pay: PaymentMethod[]; link: string; /** '' = not chosen yet. */ rule: Rule | '';
   /** The app's raffle switch: starts Off, as on every new event. */
   raffle: boolean;
 }
@@ -35,7 +35,7 @@ export const SKIP_MAX = 20;
 
 export const blankCourse = (): CourseMake => ({
   name: '', venue: null, cover: null, description: '', pattern: null, first: '', count: 8, start: '', end: '', skipped: [], picked: [], adding: '',
-  level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '', rule: 'sign_up_first', raffle: false,
+  level: null, teachers: [], price: '', onePrice: '', late: 'any', upTo: 2, pay: [], link: '', rule: '', raffle: false,
 });
 
 export const WORDS = {
@@ -173,14 +173,19 @@ export const withAdding = (c: CourseMake, now: Now): CourseMake =>
 export const timesBad = (c: CourseMake): boolean => !!c.start && !!c.end && c.end <= c.start;
 
 export const isPrice = (t: string): boolean => /^\d{1,3}([.]\d{1,2})?$/.test(t.trim()) && Number(t) > 0 && Number(t) <= PRICE_MAX;
+/** What is typed in any course price box, as the number: "\u00a360", "60 \u00a3" and "12,50" are 60, 60 and 12.50. Anything else, or over 999, stays as typed. */
+export const readCoursePrice = (s: string): string => {
+  const t = s.trim().replace(/^\u00a3\s*|\s*\u00a3$/g, '').replace(/^(\d+),(\d{1,2})$/, '$1.$2');
+  return /^\d{1,3}([.]\d{1,2})?$/.test(t) && Number(t) <= PRICE_MAX ? t : s;
+};
 /** 0 is not a price: Free is its own choice. */
 export const isZero = (t: string): boolean => /^0+([.]0*)?$/.test(t.trim());
-export const priceBad = (t: string): boolean => t.trim() !== '' && !isPrice(t);
+export const priceBad = (t: string): boolean => t.trim() !== '' && !isPrice(readCoursePrice(t));
 export const linkBad = (t: string): boolean => t.trim() !== '' && !/^https?:\/\/[^\s/]+[.][^\s]+$/i.test(t.trim());
 
 /** Free stands on its own: typed prices are kept but not used. */
 export const isFree = (c: CourseMake): boolean => c.pay.includes('free');
-export const priceOf = (c: CourseMake): string => (isFree(c) ? '' : c.price.trim());
+export const priceOf = (c: CourseMake): string => (isFree(c) ? '' : readCoursePrice(c.price).trim());
 /** A course you just turn up to has nothing to join late. */
 export const asksLate = (c: CourseMake): boolean => c.rule === 'sign_up_first';
 export const ticketLinkMissing = (c: CourseMake): boolean => c.pay.includes('ticket_link') && !c.link.trim();
@@ -244,6 +249,7 @@ export function missingFor(c: CourseMake, now: Now): Missing[] {
   if (!c.start || !c.end) out.push({ words: WORDS.noTimes.slice(0, -1), step: 'dates', field: onDates(c.start ? 'cm-end' : 'cm-start') });
   else if (timesBad(c)) out.push({ words: 'Fix the end time', step: 'dates', field: onDates('cm-end') });
   if (c.pay.length === 0) out.push({ words: 'Pick how dancers pay', step: 'price', field: 'cm-pay' });
+  if (!c.rule) out.push({ words: 'Pick if dancers book first', step: 'price', field: 'cm-rule' });
   if (ticketLinkMissing(c)) out.push({ words: WORDS.ticketLink.slice(0, -1), step: 'price', field: 'cm-link' });
   return out;
 }

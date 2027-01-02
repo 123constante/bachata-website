@@ -49,7 +49,8 @@ async function fetchDoors(): Promise<OpenDoor[]> {
 }
 
 async function fetchAccess(code: string): Promise<Access> {
-  const t = await supabase.from('tickets').select('id, ticket_type_id, occurrence_id, checked_in_at').eq('qr_token', code).maybeSingle();
+  // By RPC: the qr_token column cannot be read by a signed-in caller (admin 20270328103002).
+  const t = await db().rpc('ticket_by_link_v1', { p_qr_token: code });
   if (t.error) throw failed(t.error);
   if (t.data) {
     const ticket = t.data as unknown as TicketRow;

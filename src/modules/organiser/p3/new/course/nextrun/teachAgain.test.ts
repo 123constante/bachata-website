@@ -14,7 +14,7 @@ const PROG = program([item('c', 'class', 'Week by week', '19:30', '20:30', [['An
 const RUN = weekly('2026-10-07', 8);
 const ws = (series: Record<string, unknown> = {}, dates: unknown[] = RUN.map((d) => occ(d))) =>
   parseEventWorkspace(wsRaw({ name: 'Example course', format: 'course', category: 'class', recurrence_rule: { mode: 'weekly', weekdays: [3], interval: 1, end: { kind: 'none' } }, ...series }, PROG, dates));
-const make = (p: Partial<CourseMake>): CourseMake => ({ ...blankCourse(), name: 'x', start: '19:30', end: '20:30', first: '2026-12-01', count: 3, pattern: 'week', ...p });
+const make = (p: Partial<CourseMake>): CourseMake => ({ ...blankCourse(), rule: 'sign_up_first', name: 'x', start: '19:30', end: '20:30', first: '2026-12-01', count: 3, pattern: 'week', ...p });
 
 describe('what is sent', () => {
   it.each([

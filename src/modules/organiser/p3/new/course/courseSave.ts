@@ -9,7 +9,7 @@ import { isSessionEndedError } from '@/modules/organiser/p3/data/sessionEnded';
 import { coursePriceSave, coursePriceView, type NewPassIds } from '@/modules/organiser/p3/v2/coursePriceModel';
 import { quotaMessage } from '../serverDraft';
 import {
-  asksLate, blankCourse, classDates, classRows, isFree, isPrice, priceOf, timesBad, withAdding, WORDS,
+  asksLate, blankCourse, classDates, classRows, isFree, isPrice, priceOf, readCoursePrice, timesBad, withAdding, WORDS,
   type CourseMake, type Late, type Now, type Pattern, type Step,
 } from './courseMake';
 
@@ -41,7 +41,7 @@ const lateOf = (c: CourseMake, classes: number): Late => (c.late === 'upto' && c
 function passesOf(c: CourseMake, seriesId: string): unknown {
   const priced = isPrice(priceOf(c));
   const course = priced ? priceOf(c) : '';
-  const oneClass = priced && isPrice(c.onePrice) ? c.onePrice.trim() : '';
+  const oneClass = priced && isPrice(readCoursePrice(c.onePrice)) ? readCoursePrice(c.onePrice).trim() : '';
   if (!course) return [];
   const empty = { series: { name: c.name, passes: null, late_join: null }, dates: [], program: [] } as unknown as EventWorkspace;
   const view = coursePriceView(empty);
@@ -84,10 +84,11 @@ export function coursePayload(course: CourseMake, organiserId: string, now: Now,
     ...(picked ? { dates } : {}),
     skip_dates: classRows(c).filter((r) => r.n === null).map((r) => r.date),
     program: programOf(c),
-    signup_rule: c.rule,
+    signup_rule: c.rule || null,
     late_join: !asksLate(c) || isFree(c) ? null : late === 'upto' ? { rule: late, up_to: c.upTo } : { rule: late },
     default_venue_id: c.venue?.id ?? null,
-    default_city_id: facts.cityId,
+    // The city follows the venue: the server refuses a city on a course with no venue.
+    default_city_id: c.venue ? facts.cityId : null,
     default_description: c.description.trim() || null,
     ...(!c.cover || /^https?:/i.test(c.cover) ? { default_cover_image_url: c.cover || null } : {}),
     default_ticket_url: c.link.trim() || null,
@@ -195,6 +196,6 @@ export function courseFromWorkspace(workspace: EventWorkspace, programme: unknow
     upTo: saved.upTo,
     pay: parsePayment(s.payment_methods),
     link: s.default_ticket_url ?? '',
-    rule: s.signup_rule === 'drop_in' ? 'drop_in' : 'sign_up_first',
+    rule: s.signup_rule === 'drop_in' || s.signup_rule === 'sign_up_first' ? s.signup_rule : '',
   };
 }
