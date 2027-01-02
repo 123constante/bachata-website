@@ -88,7 +88,8 @@ describe('ZoomConfirm', () => {
 
 describe('frameWords and FaceRefusal words', () => {
   it.each([
-    ['none', true, 'We can’t see a real face. Choose a clear photo of you.'],
+    ['none', true, 'We can’t see a real face. If you’re far away, zoom in on your face, or choose a closer photo.'],
+    ['none', false, 'We can’t see a real face. Choose a clear photo of you.'],
     ['many', true, 'We found more than one person. Choose a photo of just you.'],
     ['cut', true, 'Your whole face isn’t in the picture. Drag to fit your face in, or choose another photo.'],
     ['cut', false, 'Your whole face isn’t in the picture. Choose another photo.'],
