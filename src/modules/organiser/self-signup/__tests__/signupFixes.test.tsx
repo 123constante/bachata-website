@@ -18,6 +18,8 @@ vi.mock('../selfSignupApi', () => ({
   onboardOrganiser: (...a: unknown[]) => h.onboard(...a),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: h.user, authStatus: 'ready' }) }));
+// An existing account: the server does not ask it to finish first (must_finish has its own tests).
+vi.mock('@/modules/setup-profile/useMoreQuestions', async (original) => ({ ...(await original<object>()), useMustFinish: () => ({ mustFinish: false, left: false, waiting: false }) }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ status: h.user ? 'complete' : 'signed_out', missing: [], profileId: h.user ? 'p1' : null, refetch: vi.fn() }),
 }));

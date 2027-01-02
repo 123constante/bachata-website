@@ -16,6 +16,8 @@ const h = vi.hoisted(() => {
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn(), auth: { signInWithOtp: h.otp, verifyOtp: h.verify }, from: vi.fn() } }));
 vi.mock('@/lib/featureFlags', () => ({ flags: h.flags }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: useSyncExternalStore((l) => { h.listeners.add(l); return () => h.listeners.delete(l); }, () => h.user), authStatus: 'ready' }) }));
+// An existing account: the server does not ask it to finish first (must_finish has its own tests).
+vi.mock('@/modules/setup-profile/useMoreQuestions', async (original) => ({ ...(await original<object>()), useMustFinish: () => ({ mustFinish: false, left: false, waiting: false }) }));
 vi.mock('@/hooks/useProfileCompletion', () => ({ useProfileCompletion: () => ({ status: h.user ? 'complete' : 'signed_out', missing: [], profileId: null, refetch: vi.fn() }) }));
 vi.mock('@/hooks/useNoindexMeta', () => ({ useNoindexMeta: () => undefined }));
 vi.mock('@/lib/termsConsent', async (orig) => ({ ...(await orig<typeof import('@/lib/termsConsent')>()), acceptTerms: h.terms }));

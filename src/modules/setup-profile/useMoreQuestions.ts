@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
-import { readProfileFinish, type ExtraKey, type FinishAnswer, type MustKey } from './profileFinishApi';
+import { onFinishSaved, readProfileFinish, type ExtraKey, type FinishAnswer, type MustKey } from './profileFinishApi';
 import { readSetupMarker } from './setupMarker';
 import { accountAge, orderedQuestions, pageComesFirst } from './questionOrder';
 import { readSkipped } from './skippedQuestions';
@@ -15,15 +16,38 @@ export const readCapped = () => new Promise<FinishAnswer>((resolve, reject) => {
   readProfileFinish().then(resolve, reject).finally(() => clearTimeout(t));
 });
 
-/** Is a must, or an optional question not skipped on this device, still unanswered? A failed or slow read is "no". */
-export const moreLeft = async (userId: string): Promise<boolean> => {
+/** Is a must or an optional question still unanswered? Asked at sign-in: a "Not now" or "Skip" of an earlier one does not count. A failed or slow read is "no". */
+export const moreLeft = async (): Promise<boolean> => {
   try {
     const { more, extras } = await readCapped();
-    const asked = orderedQuestions({ basics: [], musts: more, extras }, readSkipped(userId));
+    const asked = orderedQuestions({ basics: [], musts: more, extras }, []);
     return asked.musts.length + asked.extras.length > 0;
   } catch {
     return false;
   }
+};
+
+/**
+ * The server's "this account must finish first" (must_finish), for the two gates. Never on doubt: no key, a failed or slow
+ * read, no profile, and an old cached answer all read as false. `left`: a must the questions can ask (else a lock would send
+ * the person round for ever). `waiting`: no answer yet; only the gate that replaces a whole page waits.
+ */
+export const useMustFinish = (on = true): { mustFinish: boolean; left: boolean; waiting: boolean } => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const userId = user?.is_anonymous ? undefined : user?.id;
+  const enabled = on && Boolean(userId);
+  const q = useQuery({ queryKey: ['profile-must-finish', userId ?? null], queryFn: readCapped, enabled, retry: false, networkMode: 'always', staleTime: 0, refetchOnMount: 'always' });
+  useEffect(() => {
+    if (!enabled) return;
+    // Another profile's late answer is not this person's.
+    return onFinishSaved((answer) => {
+      qc.setQueryData<FinishAnswer>(['profile-must-finish', userId], (old) => (old?.profileId === answer.profileId ? answer : old));
+    });
+  }, [enabled, userId, qc]);
+  const said = enabled && q.isSuccess && q.data.mustFinish;
+  const mustFinish = said && q.isFetchedAfterMount;
+  return { mustFinish, left: mustFinish && q.data.more.length > 0, waiting: enabled && (q.isPending || (said && !mustFinish)) };
 };
 
 const NO_MUSTS: readonly MustKey[] = [];
