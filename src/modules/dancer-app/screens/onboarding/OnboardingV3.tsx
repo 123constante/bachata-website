@@ -554,6 +554,11 @@ const OnboardingV3 = () => {
   /** "Welcome back" left for now: the mark stays, so the next visit says welcome back again. */
   const laterAgain = () => dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
 
+  // P1030: Back on "Move the photo" goes back to picking a photo, not to the question before (a new key restarts the step).
+  const [photoTake, setPhotoTake] = useState(0);
+  const moving = step === 'photo' && face.stage === 'move';
+  const restartPhoto = () => setPhotoTake((n) => n + 1);
+
   // P776: the phone's Back button, one question back; on the first question it stays where it is.
   usePhoneBack(poster && !bioOnly && !done && !leaving && !waiting && step !== null, () => {
     const steps: readonly AnyStep[] = basicsOnly ? requiredSteps : POSTER_STEPS;
@@ -724,10 +729,6 @@ const OnboardingV3 = () => {
     setSheet(false);
     if (prev) setStep(prev);
   };
-  // P1030: Back on "Move the photo" goes back to picking a photo, not to the question before (a new key restarts the step).
-  const [photoTake, setPhotoTake] = useState(0);
-  const moving = step === 'photo' && face.stage === 'move';
-  const restartPhoto = () => setPhotoTake((n) => n + 1);
   /** The cream questions draw their own badge, count and Back. */
   const frame: CreamFrame = {
     card: creamCard(profile),
