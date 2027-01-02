@@ -1593,11 +1593,11 @@ html[data-keyboard-open] body { padding-bottom: var(--keyboard-inset, 0px); }
   .hm-bigdate-c { margin-top: 4px; }
 
   /* Event: short left-aligned title, lined up with the two columns. */
-  html body:has(.ev-panel) section.px-4.overflow-hidden { max-width: 1200px; margin-inline: auto; padding: 52px 0 0; }
+  html body:has(.ev-panel) section.px-4.overflow-hidden { max-width: min(1200px, calc(100% - 32px)); margin-inline: auto; padding: 52px 0 0; }
   html body:has(.ev-panel) section.px-4.overflow-hidden > .text-center { text-align: left; }
   html body:has(.ev-panel) section.px-4.overflow-hidden > .absolute { display: none; }
   html body:has(.ev-panel) section.px-4.overflow-hidden h1 { font-size: 46px; line-height: 1.08; margin: 0; overflow-wrap: anywhere; }
-  html body:has(.ev-panel) div.absolute.top-0.z-20.px-4 { max-width: 1200px; margin-inline: auto; padding: 14px 0 0; }
+  html body:has(.ev-panel) div.absolute.top-0.z-20.px-4 { max-width: min(1200px, calc(100% - 32px)); margin-inline: auto; padding: 14px 0 0; }
 
   /* Event: answers in a side panel that stays in view. */
   .ev-wrap { display: grid; grid-template-columns: minmax(0, 788px) 380px; column-gap: 32px; justify-content: center; align-items: start; padding-inline: 16px; }

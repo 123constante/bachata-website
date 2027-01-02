@@ -1080,7 +1080,7 @@ export const BentoPage = ({ eventId, occurrenceId, eventSlug: resolvedEventSlug,
           event={calendarInput}
         />
       </div>
-      {desktop && <aside className="ev-panel" ref={setPanelEl} />}
+      {desktop && <aside className="ev-panel" aria-label="Tickets and venue" ref={setPanelEl} />}
       </div>
 
       {/* Sticky bottom action bar -- primary "Get directions" plus Tickets,
