@@ -13,6 +13,9 @@ import { GlobalFooter } from '@/components/layout/GlobalFooter';
 import { buildBreadcrumbs } from '@/lib/breadcrumbs';
 import { useSetupScreen } from '@/lib/focusMode';
 import { CityProvider } from '@/contexts/CityContext';
+import { SearchProvider } from '@/components/search/SearchProvider';
+import { GeolocationProvider } from '@/hooks/GeolocationProvider';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { TEACHER_LISTING_MESSAGE, dancerMessageUsUrl } from '@/lib/contactLinks';
 import { InvitePage, LinkDead, LinkUsed } from '@/modules/teacher-way-in/views/InviteScreens';
 import { MessageUs } from '@/modules/teacher-way-in/views/JoinScreens';
@@ -133,9 +136,9 @@ function App() {
           <button key={k} type="button" data-case={k} onClick={() => setKase(k)} style={{ fontSize: 12, padding: '4px 8px', borderRadius: 6, border: 0, background: k === kase ? '#fff' : '#555', color: k === kase ? '#000' : '#fff' }}>{label}</button>
         ))}
       </div>
-      <MemoryRouter key={kase} initialEntries={[path]}><CityProvider>
+      <MemoryRouter key={kase} initialEntries={[path]}><CityProvider><SearchProvider><GeolocationProvider><TooltipProvider>
         {group === 'list' ? <Site><List kase={kase} /></Site> : group === 'undo' ? <Undo kase={kase} go={setKase} /> : <Claim kase={kase} go={setKase} />}
-      </CityProvider></MemoryRouter>
+      </TooltipProvider></GeolocationProvider></SearchProvider></CityProvider></MemoryRouter>
     </>
   );
 }
