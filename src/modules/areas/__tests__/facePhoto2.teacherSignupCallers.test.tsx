@@ -30,6 +30,8 @@ vi.mock('@/components/profile/AvatarUpload', () => ({
 // startOrganiserGate: the organiser sign-up only opens on a finished dancer profile, so its helper sets 'complete'.
 const pc = vi.hoisted(() => ({ status: 'incomplete' }));
 afterEach(() => { pc.status = 'incomplete'; });
+// An existing account: the server does not ask it to finish first (must_finish has its own tests).
+vi.mock('@/modules/setup-profile/useMoreQuestions', async (original) => ({ ...(await original<object>()), useMustFinish: () => ({ mustFinish: false, left: false, waiting: false }) }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ status: pc.status, missing: ['avatar_url'], profileId: 'p1', refetch: vi.fn() }),
 }));

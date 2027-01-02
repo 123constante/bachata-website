@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /** DancerProfileGate and the server's must_finish: a new account goes to the questions, doubt never closes a page. */
+import { useEffect } from 'react';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -16,7 +17,7 @@ import { DancerProfileGate } from '../DancerProfileGate';
 
 const said = (missing: string[], must?: unknown) => ({ profile_id: 'p1', missing, values: {}, ...(must === undefined ? {} : { must_finish: must }) });
 let go: ReturnType<typeof useNavigate>;
-const Here = () => { go = useNavigate(); const l = useLocation(); return <i data-testid="at">{l.pathname + l.search}</i>; };
+const Here = () => { const n = useNavigate(); useEffect(() => { go = n; }); const l = useLocation(); return <i data-testid="at">{l.pathname + l.search}</i>; };
 const at = () => screen.getByTestId('at').textContent;
 const Page = () => <DancerProfileGate><p>the page</p></DancerProfileGate>;
 const mount = (path: string, qc = new QueryClient()) => render(
