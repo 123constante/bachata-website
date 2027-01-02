@@ -628,6 +628,52 @@ describe('"You\'re in" stands between the musts and the questions that can be sk
   });
 });
 
+describe('the country, last and optional', () => {
+  const ROOTS = 'Where are your roots?';
+  const SIGN_UP = '/app/welcome';
+  const inFlow = () => localStorage.setItem('poster_in_flow_v1:u1', '1');
+  beforeEach(() => { me.value = { data: { id: 'p1', firstName: 'Sam', cityName: 'London', danceRole: 'Follower', avatarUrl: null, nationalityCode: null } }; });
+
+  it.each([['sign-up', SIGN_UP, inFlow], ['/finish-profile', '/finish-profile', () => localStorage.setItem('setup-profile:started:u1', 'create')]])('%s: after the musts, the common ones first; a skip sends nothing and is remembered', async (_n, url, before) => {
+    before();
+    mount(['partner'], ['bio'], 4, url);
+    expect(await screen.findByText('5 of 5')).toBeTruthy();
+    await tap(NO);
+    await tap('Continue');
+    expect(await screen.findByText(ROOTS)).toBeTruthy();
+    expect(screen.getByText('Last one, optional')).toBeTruthy();
+    await screen.findByRole('button', { name: 'United Kingdom' });
+    const rows = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(rows.indexOf('United Kingdom')).toBeLessThan(rows.indexOf('Afghanistan'));
+    await tap('Skip for now');
+    await screen.findByTestId('youre-in');
+    expect(saves()).toEqual([{ looking_for_partner: false }]);
+    expect(readSkipped('u1')).toEqual(['nationality']);
+    cleanup();
+    mount(['partner'], ['bio'], 4, url);
+    await tap(NO);
+    await tap('Continue');
+    await screen.findByTestId('youre-in');
+    expect(screen.queryByText(ROOTS)).toBeNull();
+  });
+  it('a member past sign-up is never asked it', async () => {
+    const { onDone } = mount(['partner'], [], 0);
+    await tap(NO);
+    await tap('Continue');
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(screen.queryByText(ROOTS)).toBeNull();
+  });
+  it.each([['a saved tap', true, '/event/e1'], ['no tap', false, '/event/e1'], ['a tap, but the way out is not the event', true, '/dancers']])('"You will be marked as going": %s', async (_n, tapped, to) => {
+    if (tapped) localStorage.setItem('going_intent_v1', JSON.stringify({ eventId: 'e1', occurrenceId: 'o1', at: Date.now(), userId: 'u1', profile: 'unfinished' }));
+    localStorage.setItem('setup-profile:started:u1', 'create');
+    mount(['partner'], ['bio'], 4, `/finish-profile?returnTo=${encodeURIComponent(to)}`);
+    await tap(NO);
+    await tap('Continue');
+    await tap('Skip for now');
+    expect((await screen.findByTestId('youre-in')).textContent!.includes('You will be marked as going.')).toBe(tapped && to.startsWith('/event'));
+  });
+});
+
 describe('the cream question screens', () => {
   it('all 183 languages, searched, more than one picked, saved by name', async () => {
     languages.mockResolvedValue([...LANGUAGES]);

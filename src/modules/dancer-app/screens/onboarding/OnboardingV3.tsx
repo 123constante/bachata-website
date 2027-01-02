@@ -15,7 +15,7 @@ import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from
 import { myDancerEditKey, resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
-import { ASK_PARAM, MUSTS, accountAge, asksWhatIsMissing, nameRefused } from '@/modules/setup-profile/questionOrder';
+import { ASK_PARAM, MUSTS, accountAge, asksWhatIsMissing, eventWayOut, nameRefused } from '@/modules/setup-profile/questionOrder';
 import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
@@ -629,7 +629,7 @@ const OnboardingV3 = () => {
         <Suspense fallback={<PosterLoading />}>
           <JoinedScreen
             onCarryOn={finishSetup}
-            carryOnLabel={onboardingEndLabel(landing)}
+            carryOnLabel={eventWayOut(landing) ?? onboardingEndLabel(landing)}
             onMore={roles.some((r) => r !== 'dancer') ? undefined : () => { setToAreas(true); finishSetup(); }}
           />
         </Suspense>

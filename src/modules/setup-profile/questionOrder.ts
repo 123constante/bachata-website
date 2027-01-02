@@ -51,6 +51,9 @@ export const thingsLeft = (q: Pick<OrderedQuestions, 'basics' | 'musts'>): { lef
   return titles.length > 0 ? { left: titles.length, next: titles[0] } : null;
 };
 
+/** The way out of "You're in" when it is an event page; null = not an event. One rule for the sign-up and the questions after it. */
+export const eventWayOut = (end: string): 'Back to the event' | null => (/^\/event\//.test(end) ? 'Back to the event' : null);
+
 /** The server kept the old first name: say so. Null = saved. Capitals alone are its own tidying, not a refusal. */
 export const nameRefused = (sent: string | null | undefined, old: string | null | undefined, saved: string | null | undefined): string | null => {
   const same = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();

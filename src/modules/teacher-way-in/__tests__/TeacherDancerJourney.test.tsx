@@ -243,6 +243,27 @@ describe('"I don\u2019t dance yet"', () => {
   });
 });
 
+describe('the country and a refused name', () => {
+  it('"Skip for now" sends nothing, and the next visit does not ask it', async () => {
+    h.missing = ['partner']; person({ ...MINE, whatsapp: '+44 7700 900123' }); h.details = { teaching_styles: ['Salsa'], years_teaching: 3 }; draft(true); open();
+    await heading('Where are your roots?'); tap('Skip for now');
+    await heading('Looking for a dance partner?');
+    expect(finishSaves()).toEqual([]);
+    cleanup(); sessionStorage.clear(); draft(true); open();
+    await heading('Looking for a dance partner?');
+    expect(screen.queryByText('Where are your roots?')).toBeNull();
+  });
+  it('the server keeps the old name: says so and stays', async () => {
+    h.missing = ['first_name', 'dance_role']; person({ ...MINE, first_name: 'Carlos', dance_role: null }); draft(false); open();
+    const real = fake.saveMyDancerProfile.bind(fake);
+    fake.saveMyDancerProfile = async (d, c) => ({ ...(await real({ ...d, first_name: 'Carlos' }, c)), first_name: 'Carlos' });
+    await heading('What\u2019s your name?');
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Xxbad' } }); tap('Next');
+    await screen.findByText('That name did not pass our rules, so we kept Carlos. Try another.');
+    expect((screen.getAllByRole('textbox')[0] as HTMLInputElement).value).toBe('Xxbad');
+  });
+});
+
 describe('a journey kept half-done in the old order (teach was the third question)', () => {
   const OLD: JourneyStep[] = ['name', 'city', 'styles', 'lead', 'face', 'nation', 'wa', 'years', 'private'];
   it.each<[JourneyStep, string]>([['styles', 'Lead, follow, or both?'], ['lead', 'Lead, follow, or both?'], ['face', 'A photo of your face'], ['wa', 'What is your WhatsApp?']])('stopped at %s: on from the first one not passed', async (far, want) => {

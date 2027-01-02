@@ -23,7 +23,7 @@ import { MoreQuestions } from './MoreQuestions';
 import { COUNT_NAME, FIXED_OPTIONS, WORDS, isLoaded, keptPicks, loadOptions, payloadFor, type Typed } from './moreQuestionData';
 import { PHONE_TAKEN, finishSaveError, saveProfileFinish, type ExtraKey, type MoreKey, type MustKey } from './profileFinishApi';
 import { clearMoreDraft, readMoreDraft, writeMoreDraft } from './moreQuestionDraft';
-import { ASK_PARAM, COUNTRY, COUNTRY_COUNT, asksWhatIsMissing, readYoureInTap, writeYoureInTap, type YoureInTap } from './questionOrder';
+import { ASK_PARAM, COUNTRY, COUNTRY_COUNT, asksWhatIsMissing, eventWayOut, readYoureInTap, writeYoureInTap, type YoureInTap } from './questionOrder';
 import { readSetupMarker } from './setupMarker';
 import { readSkipped, rememberSkipped } from './skippedQuestions';
 import { YoureInView, cameGoing, keepGoingTap, useMyCard } from './YoureIn';
@@ -90,7 +90,8 @@ const joining = (pathname: string, search: string, user: { id: string; created_a
 };
 /** Where "Not now" goes. /finish-profile goes back to the exact page, and to the calendar when there is none. */
 const leaveLabel = (pathname: string, end: string): string => {
-  if (/^\/event\//.test(end)) return 'Back to the event';
+  const event = eventWayOut(end);
+  if (event) return event;
   const label = onboardingEndLabel(end);
   return pathname !== APP_WELCOME_PATH && label === 'Go to Home' ? 'Carry on' : label;
 };

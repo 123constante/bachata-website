@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PROFILE_FIELDS, type ProfileField } from '@/lib/profileCompletion';
 import { WORDS } from '../moreQuestionData';
-import { BASIC_TITLE, EXTRAS, EXTRA_TITLE, MUSTS, firstTitle, asksWhatIsMissing, orderedQuestions, pageComesFirst, questionsHref, thingsLeft, type ExtraKey, type MustKey } from '../questionOrder';
+import { BASIC_TITLE, EXTRAS, EXTRA_TITLE, MUSTS, firstTitle, asksWhatIsMissing, eventWayOut, nameRefused, orderedQuestions, pageComesFirst, questionsHref, thingsLeft, type ExtraKey, type MustKey } from '../questionOrder';
 
 const day = 24 * 60 * 60 * 1000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -37,6 +37,20 @@ describe('orderedQuestions + thingsLeft', () => {
     expect(q([], [], [])).toBeNull();
   });
   it('every basic has a heading', () => expect(PROFILE_FIELDS.every((f) => BASIC_TITLE[f])).toBe(true));
+});
+
+describe('a first name the server refuses', () => {
+  const KEPT = 'That name did not pass our rules, so we kept Ana. Try another.';
+  it.each<[string, string | null | undefined, string | null, string | null, string | null]>([
+    ['refused, old name kept', 'Xx', 'Ana', 'Ana', KEPT],
+    ['refused, no old name', 'Xx', null, null, 'That name did not pass our rules. Try another.'],
+    ['saved', 'Bea', 'Ana', 'Bea', null],
+    ['capitals tidied', 'BEA', 'Ana', 'Bea', null],
+    ['the same name again', ' ana ', 'Ana', 'Ana', null],
+    ['tidied into something new', 'Bea!!', 'Ana', 'Bea', null],
+    ['no name sent', undefined, 'Ana', 'Ana', null],
+  ])('%s', (_n, sent, old, saved, want) => expect(nameRefused(sent, old, saved)).toBe(want));
+  it('only an event page is "Back to the event"', () => expect(['/event/e1?x=1', '/events', '/app/home'].map(eventWayOut)).toEqual(['Back to the event', null, null]));
 });
 
 describe('who /app/welcome asks only what is missing', () => {
