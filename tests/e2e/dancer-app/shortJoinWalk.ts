@@ -101,6 +101,12 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { 
     test('no signal: the list says so with Try again; a failed answer stays picked', async ({ page }) => {
       const { state } = await open(page, { four: true, path: '/app/welcome?ask=1&returnTo=%2Fapp%2Fme' });
       await expect(page.getByText('How long have you danced?')).toBeVisible();
+      // A member: the counter stands between Back and "Not now", under neither.
+      const at = async (name: 'onboarding-back' | 'poster-step' | 'onboarding-not-now') => (await page.getByTestId(name).boundingBox())!;
+      await expect(page.getByTestId('poster-step')).toHaveText('1 of 2');
+      const [back, count, later] = [await at('onboarding-back'), await at('poster-step'), await at('onboarding-not-now')];
+      expect(count.x).toBeGreaterThanOrEqual(back.x + back.width);
+      expect(count.x + count.width).toBeLessThanOrEqual(later.x);
       await shot(page, '8b-missing-only');
       state.listDown = true;
       await page.reload();
