@@ -36,7 +36,7 @@ const App = () => {
         <CityProvider><SearchProvider><AppChrome>
           {kase === 'today'
             ? <StatusScreen kind="cancel" />
-            : <NewerWinScreen kind={kase} onAction={() => setNote('Opens the new link')} />}
+            : <NewerWinScreen kind={kase} onAction={() => setNote(kase === 'kept' ? 'Checks again' : 'Opens your nights')} />}
         </AppChrome></SearchProvider></CityProvider>
       </MemoryRouter>
     </>

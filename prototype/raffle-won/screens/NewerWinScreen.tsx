@@ -1,13 +1,12 @@
 // An old winner link when the same person has a newer win (drawing 2027-01-02). Shows things only.
 import { useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 
 export type NewerWinKind = 'new' | 'kept';
 
-const COPY: Record<NewerWinKind, { icon: string; h: string; p: string; button?: string }> = {
-  new: { icon: '\u2605', h: 'You have a new free night', p: 'That link was for an earlier win. You have won again since.', button: 'Pick your night' },
-  kept: { icon: '\u2605', h: 'You have a new free night', p: 'No nights are open right now. Check back soon. Your new prize is kept.' },
+const COPY: Record<NewerWinKind, { icon: string; h: string; p: string; button: string }> = {
+  new: { icon: '\u2605', h: 'You have a new free night', p: 'That link was for an earlier win. You have a new one.', button: 'Pick your night' },
+  kept: { icon: '\u263E', h: 'No nights open right now', p: 'That link was for an earlier win. Check back soon. Your new prize is kept.', button: 'Check again' },
 };
 
 export default function NewerWinScreen({ kind, onAction }: { kind: NewerWinKind; onAction: () => void }) {
@@ -21,9 +20,7 @@ export default function NewerWinScreen({ kind, onAction }: { kind: NewerWinKind;
           <h1 style={{ fontSize: 34, fontWeight: 800, letterSpacing: 'normal', lineHeight: 1.05 }}>{c.h}</h1>
           <p className="max-w-[300px] text-[#f7ecd9]/70" style={{ fontSize: 16, fontWeight: 400, lineHeight: 1.4 }}>{c.p}</p>
         </div>
-        {c.button
-          ? <button type="button" className="flex h-[56px] w-full items-center justify-center rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white" onClick={onAction}>{c.button}</button>
-          : <Link to="/" className="flex h-[44px] w-full items-center justify-center" style={{ fontSize: 16, fontWeight: 600, color: '#f7ecd9', textDecoration: 'underline' }}>See what is on</Link>}
+        <button type="button" className="flex h-[56px] w-full items-center justify-center rounded-[18px] bg-[#ec3458] text-[17px] font-bold text-white" onClick={onAction}>{c.button}</button>
       </div>
     </main>
   );
