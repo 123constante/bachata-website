@@ -27,6 +27,7 @@ import { GateWithFriend, GiveGone, KeepMeIn, PickGiveLink, WonWithFriend } from 
 import { GiveFlow, GiveWaitingBox } from '@/modules/raffle-win/give/GiveFlow';
 import { markGoneSeen, NO_GIFT_TOKEN, readClaimGive, readOffer, type Give } from '@/modules/raffle-win/give/giveApi';
 import HonestySheet, { nightParts } from '@/modules/raffle-win/screens/HonestySheet';
+import NewerWinScreen from '@/modules/raffle-win/screens/NewerWinScreen';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import WonScreen from '@/modules/raffle-win/screens/WonScreen';
 import { ShareStep } from '@/modules/raffle-win/share/ShareStep';
@@ -78,10 +79,23 @@ const initialFrom = (row: Record<string, unknown> | null): Partial<ProfileValues
 const REFUSALS: readonly string[] = ['spot_taken', 'already_been_to_event', 'night_not_open', 'role_not_fit', 'honesty_required'];
 const refusalKey = (reason: string): PickRefusal | null => (REFUSALS.includes(reason) ? (reason as PickRefusal) : null);
 
+/** The claim and keep-in-state replies for a link whose person has a newer win. `broken`: no token to go to. */
+type Newer = { kind: 'new'; token: string } | { kind: 'kept' | 'broken' };
+const parseNewer = (d: unknown): Newer | null => {
+  const r = d as { ok?: unknown; reason?: unknown; newer_token?: unknown } | null;
+  if (r?.ok !== false) return null;
+  if (r.reason === 'newer_win_kept') return { kind: 'kept' };
+  if (r.reason !== 'newer_win') return null;
+  return typeof r.newer_token === 'string' && r.newer_token ? { kind: 'new', token: r.newer_token } : { kind: 'broken' };
+};
 
-
+// Keyed by token: nothing carries over between two links in one tab.
 export default function RaffleWin() {
   const { token = '' } = useParams();
+  return <RaffleWinLink key={token} token={token} />;
+}
+
+function RaffleWinLink({ token }: { token: string }) {
   const navigate = useNavigate();
   // ?again=1 = "Choose another night" for a signed-in winner: straight to the list, no "You won!" again.
   const [params, setParams] = useSearchParams();
@@ -143,6 +157,8 @@ export default function RaffleWin() {
   const [keepFor, setKeepFor] = useState<{ token: string; is: 'off' | 'ask' | 'failed' | 'kept' } | null>(null);
   const keep = keepFor?.token === token ? keepFor.is : 'checking';
   const keeping = useRef(false);
+  const [newer, setNewer] = useState<Newer | null>(null);
+  const [asked, setAsked] = useState(0); // bumped by "Check again": ask both questions afresh
   useEffect(() => {
     let live = true;
     void (async () => {
@@ -150,12 +166,16 @@ export default function RaffleWin() {
       try {
         const res = await rpcLoose('raffle_win_keep_in_state_v1', { p_link_token: token });
         const d = res.data as { ok?: unknown; ended?: unknown; paused?: unknown; kept?: unknown } | null;
+        const n = res.error ? null : parseNewer(d);
+        if (live && n) setNewer(n);
         if (!res.error && d?.ok === true && d.ended === true) is = d.paused === true ? 'ask' : d.kept === true ? 'kept' : 'off';
       } catch { /* the page as it was */ }
       if (live) setKeepFor({ token, is });
     })();
     return () => { live = false; };
-  }, [token]);
+  }, [token, asked]);
+
+  const checkAgain = () => { setNewer(null); setKeepFor(null); setStep('loading'); setAsked((a) => a + 1); };
 
   const keepMeIn = async () => {
     if (keeping.current) return;
@@ -176,6 +196,8 @@ export default function RaffleWin() {
     let g: Give | null = null;
     try {
       const res = await rpcLoose('raffle_win_claim_link_v1', { p_link_token: token });
+      const n = res.error ? null : parseNewer(res.data);
+      if (n) { setNewer(n); return; }
       if (!res.error) g = readClaimGive(res.data);
       r = res.error ? ({ kind: 'error' } as const) : parseClaim(res.data);
     } catch { r = { kind: 'error' } as const; }
@@ -191,6 +213,8 @@ export default function RaffleWin() {
   const rereadGive = async () => {
     try {
       const res = await rpcLoose('raffle_win_claim_link_v1', { p_link_token: token });
+      const n = res.error ? null : parseNewer(res.data);
+      if (n) { setNewer(n); return; }
       const g = res.error ? null : readClaimGive(res.data);
       if (g) { setGive(g); if (g.givenTo) setStep('gone'); }
     } catch { /* the page as it was */ }
@@ -215,8 +239,9 @@ export default function RaffleWin() {
   useEffect(() => {
     if (keep !== 'off' || isLoading) return;
     if (!signedIn) { setStep('claim'); return; }
+    if (newer) { clearFromAuth(); return; }
     void claim();
-  }, [keep, isLoading, signedIn, claim]);
+  }, [keep, isLoading, signedIn, claim, newer]);
 
   const openGive = () => setParams((p) => { const n = new URLSearchParams(p); n.set('give', '1'); return n; });
   const closeGive = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('give'); return n; }, { replace: true });
@@ -247,6 +272,8 @@ export default function RaffleWin() {
     let r;
     try {
       const res = await rpcLoose('raffle_win_claim_link_v1', { p_link_token: token });
+      const n = res.error ? null : parseNewer(res.data);
+      if (n) { setNewer(n); return; }
       r = res.error ? ({ kind: 'error' } as const) : parseClaim(res.data);
     } catch { r = { kind: 'error' } as const; }
     if (r.kind !== 'ok') { setStep('honest'); return; }
@@ -364,7 +391,15 @@ export default function RaffleWin() {
   let body;
   // Waiting for a friend: today's screens with the band above them. Otherwise the ones with the friend button.
   const offerFriend = canGive && !give?.waiting;
-  if (keep !== 'off' && keep !== 'checking') {
+  // Signed out keeps today's sign-in gate first. Asked before the keep-in branch.
+  const showNewer = signedIn ? newer : null;
+  if (showNewer?.kind === 'new') {
+    body = <NewerWinScreen kind="new" onAction={() => navigate(`${winReturnTo(encodeURIComponent(showNewer.token))}?again=1`)} />;
+  } else if (showNewer?.kind === 'kept') {
+    body = <NewerWinScreen kind="kept" onAction={checkAgain} />;
+  } else if (showNewer) {
+    body = <StatusScreen kind="error" onAction={checkAgain} />;
+  } else if (keep !== 'off' && keep !== 'checking') {
     body = <KeepMeIn kept={keep === 'kept'} failed={keep === 'failed'} onKeep={() => void keepMeIn()} onHome={() => navigate('/')} />;
   } else if (giving && give) {
     body = <GiveFlow winId={winId} night={give.night} onBack={closeGive} onRefused={() => void rereadGive()} />;
@@ -412,7 +447,7 @@ export default function RaffleWin() {
   else if (step === 'other' || step === 'cancel' || step === 'ended') body = <StatusScreen kind={step} />;
   else body = <StatusScreen kind="error" afterLock={afterLock} onAction={() => void claim()} />;
 
-  const picking = !giving && signedIn && keep === 'off' && (step === 'won' || step === 'pick' || step === 'none');
+  const picking = !showNewer && !giving && signedIn && keep === 'off' && (step === 'won' || step === 'pick' || step === 'none');
   const band = picking && give?.waiting
     ? <GiveWaitingBox give={give} onChanged={(how) => { if (how !== 'cancelled') { void rereadGive(); return; } setGiveNote('Cancelled. Your night is still yours.'); void claim(); }} />
     : picking && giveNote ? <p role="status" className="bg-[#150a1c] px-5 pt-3 text-center text-[15px] font-semibold text-[#f7ecd9]">{giveNote}</p> : null;
