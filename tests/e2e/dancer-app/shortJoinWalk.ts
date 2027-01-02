@@ -38,7 +38,7 @@ async function open(page: Page, { four = false, path = '/app/welcome' } = {}) {
   return { state, addPhoto: () => { profile = withDerived({ ...profile, avatar_url: PHOTO }); } };
 }
 
-for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
+for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1280, height: 800 }]) {
   test.describe(`short join ${size.width}x${size.height}`, () => {
     test.skip(!ON, 'needs both sign-up switches on');
     test.use({ viewport: size });
@@ -48,9 +48,9 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
     };
     const go = (page: Page) => page.getByTestId('onboarding-continue').click();
 
-    test('the four, then the three left, then "You\u2019re in"', async ({ page }) => {
+    test('the four, the two left, the optional country, then "You\u2019re in"', async ({ page }) => {
       const { state, addPhoto } = await open(page);
-      await expect(page.getByTestId('poster-step')).toHaveText('1 of 7');
+      await expect(page.getByTestId('poster-step')).toHaveText('1 of 6');
       await shot(page, '1-name');
       await page.getByLabel('First name').fill('Bartholomew-Alexander');
       await go(page);
@@ -60,18 +60,16 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.getByTestId('poster-lead-both').click();
       await shot(page, '3-lead');
       await go(page);
-      await expect(page.getByTestId('poster-step')).toHaveText('4 of 7');
+      await expect(page.getByTestId('poster-step')).toHaveText('4 of 6');
       await shot(page, '4-photo');
       // The uploader has its own walk (photo.spec): the photo is saved elsewhere, then the join is opened again.
       addPhoto();
       await page.reload();
-      await expect(page.getByText('5 of 7')).toBeVisible();
-      await page.getByRole('button', { name: /United Kingdom/ }).click();
-      await shot(page, '5-country');
-      await page.getByRole('button', { name: 'Continue' }).click();
+      await expect(page.getByText('5 of 6')).toBeVisible();
       await page.getByTestId('poster-year').nth(3).click();
-      // The same edge as the country question before it.
+      // Never against the edge; on a wide screen, one 480px column.
       expect((await page.getByTestId('onboarding-continue').boundingBox())!.x).toBeGreaterThanOrEqual(12);
+      expect((await page.getByTestId('onboarding-continue').boundingBox())!.width).toBeLessThanOrEqual(480);
       await shot(page, '6-years');
       await go(page);
       await page.getByTestId('poster-partner-yes').click();
@@ -85,36 +83,43 @@ for (const size of [{ width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await go(page);
       await expect(page.getByTestId('partner-details')).toHaveValue('I practise on Tuesdays');
       await page.getByRole('button', { name: 'Continue' }).click();
+      await expect(page.getByText('Last one, optional')).toBeVisible();
+      await shot(page, '5-country');
+      // A reload comes back to it; then it is left for later.
+      await page.reload();
+      await page.getByRole('button', { name: 'Skip for now' }).click();
       await expect(page.getByTestId('youre-in')).toBeVisible();
       await shot(page, '8-youre-in');
-      expect(state.missing).toEqual([]);
+      // This (old) server list still names the country: nothing was sent for it.
+      expect(state.missing).toEqual(['nationality']);
       expect(state.lines).toEqual(['I practise on Tuesdays']);
-      expect(state.sent).toHaveLength(3);
+      expect(state.sent).toHaveLength(2);
       await page.getByRole('button', { name: 'Go to Home' }).click();
       await expect(page).toHaveURL(/\/app\/home$/);
     });
 
     test('no signal: the list says so with Try again; a failed answer stays picked', async ({ page }) => {
       const { state } = await open(page, { four: true, path: '/app/welcome?ask=1&returnTo=%2Fapp%2Fme' });
-      await expect(page.getByText('Where are your roots?')).toBeVisible();
+      await expect(page.getByText('How long have you danced?')).toBeVisible();
+      await shot(page, '8b-missing-only');
       state.listDown = true;
       await page.reload();
       await expect(page.getByTestId('onboarding-questions-error')).toBeVisible();
       await shot(page, '9-list-failed');
       state.listDown = false;
       await page.getByTestId('onboarding-questions-retry').click();
-      await page.getByRole('button', { name: /United Kingdom/ }).click();
+      await page.getByTestId('poster-year').nth(3).click();
       state.saveDown = true;
       await page.getByRole('button', { name: 'Continue' }).click();
       await expect(page.getByRole('alert')).toContainText('Something went wrong. Check your connection and try again.');
-      await expect(page.getByRole('button', { name: /United Kingdom/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('poster-year').nth(3)).toHaveAttribute('aria-checked', 'true');
       await shot(page, '10-save-failed');
       state.saveDown = false;
       await page.getByRole('button', { name: /Continue|Try again/ }).click();
-      await expect(page.getByTestId('poster-year').first()).toBeVisible();
+      await expect(page.getByTestId('poster-partner-no')).toBeVisible();
       // Reload: only what is left, typed place kept.
       await page.reload();
-      await expect(page.getByTestId('poster-year').first()).toBeVisible();
+      await expect(page.getByTestId('poster-partner-no')).toBeVisible();
     });
   });
 }
