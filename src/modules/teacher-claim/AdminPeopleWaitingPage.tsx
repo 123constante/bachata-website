@@ -88,7 +88,7 @@ function Body() {
     if (!text) return settle(p.id, 'ready');
     try {
       await navigator.clipboard.writeText(text);
-    } catch { return settle(p.id, 'notCopied'); }
+    } catch { return settle(p.id, made.current.has(p.id) ? 'notCopied' : 'ready'); }
     made.current.delete(p.id);
     setOpen((o) => (o?.id === p.id ? null : o));
     say('Copied');
