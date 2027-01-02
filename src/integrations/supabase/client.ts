@@ -2,9 +2,15 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { createSharedSessionStorage } from '@/lib/sharedSessionStorage';
+import { stampAskedLink, takesSessionFrom } from '@/lib/askedLink';
+import { flags } from '@/lib/featureFlags';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+// P975: a sign-in link works only in the browser that asked for it (src/lib/askedLink.ts). Off = today exactly.
+const sameBrowserLink = flags.sameBrowserLink && typeof window !== 'undefined';
+const storedSession = () => createSharedSessionStorage().getItem(`sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`);
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -24,8 +30,19 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
+    ...(sameBrowserLink
+      ? { detectSessionInUrl: (url: URL, params: Record<string, string>) => takesSessionFrom(url, params, storedSession) }
+      : {}),
     // S11: pinned so a supabase-js / @supabase/ssr upgrade cannot move sign-in to
     // PKCE (a code verifier the shared cookie does not carry). Today's default.
     flowType: 'implicit',
   }
 });
+
+// Every send in the app goes through here, so no screen can forget to mark its link.
+if (sameBrowserLink) {
+  const send = supabase.auth.signInWithOtp.bind(supabase.auth);
+  supabase.auth.signInWithOtp = (credentials) => send('email' in credentials && credentials.options?.emailRedirectTo
+    ? { ...credentials, options: { ...credentials.options, emailRedirectTo: stampAskedLink(credentials.options.emailRedirectTo) } }
+    : credentials);
+}
