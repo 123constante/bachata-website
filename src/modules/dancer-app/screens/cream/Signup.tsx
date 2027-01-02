@@ -22,14 +22,14 @@ const Box = ({ value, onChange, placeholder, tel, area }: { value: string; onCha
   );
 
 export const NameScreen = ({ step, name, onName }: { step: Step; name: string; onName: (v: string) => void }) => (
-  <Question step={step} slot="+ your first name" title="What do we call you?" sub="Your first name is enough.">
+  <Question step={step} slot="+ your first name" title="What do we call you?" sub="Your first name is enough, at least 3 letters.">
     <Box placeholder="First name" value={name} onChange={onName} />
-    <p className="hint">The name people call you. At least 3 letters.</p>
+    <p className="hint">The name people call you.</p>
   </Question>
 );
 
 export const CityScreen = ({ step, query, onQuery, matches, picked, onPick, onMessage }: { step: Step; query: string; onQuery: (v: string) => void; matches: string[]; picked: string; onPick: (v: string) => void; onMessage: () => void }) => (
-  <Question step={step} slot={picked || '+ your city'} full={!!picked} title="Where do you dance?" sub="Search hundreds of cities, or tap one below.">
+  <Question step={step} slot={picked || '+ your city'} full={!!picked} title="Where do you dance?" sub="Search for your town. Not listed? Pick the nearest city.">
     <Box placeholder="Type your city" value={query} onChange={onQuery} />
     {matches.length ? (
       <>
@@ -46,7 +46,7 @@ export const CityScreen = ({ step, query, onQuery, matches, picked, onPick, onMe
 );
 
 export const LeadScreen = ({ step, picked, onPick }: { step: Step; picked: string; onPick: (v: string) => void }) => (
-  <Question step={step} slot={picked || '+ lead or follow'} full={!!picked} title="Lead, follow, or both?" sub="Helps partners find you.">
+  <Question step={step} slot={picked || '+ lead or follow'} full={!!picked} title="Lead, follow, or both?" sub="Pick one.">
     <div className="chips">{['Leader', 'Follower', 'Both'].map((r) => <Chip key={r} on={picked === r} onClick={() => onPick(r)}>{r}</Chip>)}</div>
   </Question>
 );
@@ -70,7 +70,7 @@ export const YearScreen = ({ step, picked, now, onPick }: { step: Step; picked: 
   const label = picked === 'none' ? 'Not dancing yet' : picked ? `Dancing since ${picked}` : '';
   const recent = Array.from({ length: 11 }, (_, n) => ({ id: String(now - n), name: n === 0 ? 'Less than a year' : n === 1 ? '1 year ago' : `${n} years ago` }));
   return (
-    <Question step={step} slot={label || '+ how long'} full={!!label} title="How long have you danced?" sub="Required. We store the year you started.">
+    <Question step={step} slot={label || '+ how long'} full={!!label} title="How long have you danced?" sub="Pick one.">
       <div className="rows">
         <Chip on={picked === 'none'} onClick={() => onPick('none')}>I don&rsquo;t dance yet</Chip>
         {recent.map((o) => <Chip key={o.id} on={picked === o.id} onClick={() => onPick(o.id)}>{o.name}</Chip>)}
@@ -114,10 +114,9 @@ export const IdealScreen = ({ step, value, onChange, onSkip, problem }: { step: 
   );
 };
 
-export const WhatsAppScreen = ({ step, value, onChange, shown, onShown }: { step: Step; value: string; onChange: (v: string) => void; shown: boolean; onShown: () => void }) => (
-  <Question step={step} slot="+ your WhatsApp" title="What is your WhatsApp?" sub="So students and partners can reach you.">
+export const WhatsAppScreen = ({ step, value, onChange }: { step: Step; value: string; onChange: (v: string) => void; shown: boolean; onShown: () => void }) => (
+  <Question step={step} slot="+ your WhatsApp" title="What is your WhatsApp?" sub="This number shows on your page, so people can call or WhatsApp you.">
     <Box placeholder="+44 7700 900123" tel value={value} onChange={onChange} />
-    <div className="chips"><Chip on={shown} onClick={onShown}>Show my WhatsApp on my page: {shown ? 'On' : 'Off'}</Chip></div>
   </Question>
 );
 
@@ -161,7 +160,7 @@ const PhotoScreen = ({ step, state, tries, had, onUpload, onAsIs, onKeepOld, onM
 };
 
 const CONFETTI = ['#e23a24', '#151311', '#f2a900', '#2a7de1'];
-export const YoureInScreen = ({ card, fromEvent, onMore, onLeave, onOrganiser }: { card: Card; fromEvent: boolean; onMore: () => void; onLeave: () => void; onOrganiser: () => void }) => (
+export const YoureInScreen = ({ card, fromEvent, going, onMore, onLeave, onOrganiser }: { card: Card; fromEvent: boolean; going?: boolean; onMore: () => void; onLeave: () => void; onOrganiser: () => void }) => (
   <>
     <div className="in">
       <div className="confetti" aria-hidden="true">
@@ -170,7 +169,7 @@ export const YoureInScreen = ({ card, fromEvent, onMore, onLeave, onOrganiser }:
       <div className="strap" /><div className="clip" />
       <div className="badge"><Face card={card} /><Who card={card} /><span className="tag">Your dancer profile</span></div>
       <h1>You&rsquo;re in! &#127881;</h1>
-      <p className="sub">Welcome to the Bachata Community.</p>
+      <p className="sub">Welcome to the Bachata Community.{going ? ' You will be marked as going.' : ''}</p>
     </div>
     <div className="foot">
       <Btn onClick={onMore}>Add more</Btn>

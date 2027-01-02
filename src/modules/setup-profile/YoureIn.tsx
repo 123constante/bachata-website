@@ -35,12 +35,14 @@ type ViewProps = {
   /** Questions that can be skipped are left: opens them. */
   onAdd?: () => void;
   onOrganiser?: () => void;
+  /** Came from "I'm going": say the night will be marked. */
+  going?: boolean;
 };
 
 const CONFETTI = ['#e23a24', '#151311', '#f2a900', '#2a7de1'];
 
 /** "You're in". Every button works once. */
-export function YoureInView({ leaveLabel, onLeave, onAdd, onOrganiser }: ViewProps) {
+export function YoureInView({ leaveLabel, onLeave, onAdd, onOrganiser, going }: ViewProps) {
   const queryClient = useQueryClient();
   // The last save happened a moment ago: ask again rather than show the cached row.
   useEffect(() => {
@@ -61,7 +63,7 @@ export function YoureInView({ leaveLabel, onLeave, onAdd, onOrganiser }: ViewPro
     <CreamPage testId="youre-in" locked={tapped}>
       <div style={{ display: 'contents' }} onErrorCapture={onPhotoError}>
         {onAdd && onOrganiser && (event || leaveLabel === 'Go to Home') ? (
-          <YoureInScreen card={card} fromEvent={event} onMore={once(onAdd)} onLeave={once(onLeave)} onOrganiser={once(onOrganiser)} />
+          <YoureInScreen card={card} fromEvent={event} going={going} onMore={once(onAdd)} onLeave={once(onLeave)} onOrganiser={once(onOrganiser)} />
         ) : (
           // Not drawn: nothing left to add, or a way out the drawn words would name wrongly. The same badge, the real way out.
           <>

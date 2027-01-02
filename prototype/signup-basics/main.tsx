@@ -61,7 +61,6 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   const [tyear, setTyear] = useState<number | null>(null);
   const [partner, setPartner] = useState('');
   const [wa, setWa] = useState('');
-  const [shown, setShown] = useState(false);
   const [nation, setNation] = useState('');
   const [query, setQuery] = useState('');
   const step = which.steps[at];
@@ -128,7 +127,7 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   );
   if (step === 'gone') return null;
   if (step === 'in') return world(
-    <YoureInView leaveLabel={which.done ?? (which.id === 'pro' ? 'Carry on' : 'Go to Home')} onLeave={() => setAt(-1)} onAdd={() => setAt(-2)} onOrganiser={which.id === 'pro' ? undefined : () => setAt(-1)} />,
+    <YoureInView going={which.id === 'event'} leaveLabel={which.done ?? (which.id === 'pro' ? 'Carry on' : 'Go to Home')} onLeave={() => setAt(-1)} onAdd={() => setAt(-2)} onOrganiser={which.id === 'pro' ? undefined : () => setAt(-1)} />,
   );
   if (step === 'name') {
     const words = which.id === 'oldname' ? 'That name did not pass our rules, so we kept Sam. Try another.' : which.id === 'expired' ? finishSaveError(new Error('not_signed_in')) : null;
@@ -137,7 +136,7 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   if (step === 'city') return world(<PosterCity {...card} frame={frame} onSubmit={(d: { based_city_id?: string | null }) => save({ ...d, city_name: d.based_city_id })} />);
   if (step === 'lead') return world(<PosterLead {...card} frame={frame} />);
   if (step === 'photo') return world(
-    <PosterPhoto {...card} frame={frame} photoUrl={me.avatar_url} send={which.id === 'photobusy' ? () => new Promise<void>(() => {}) : which.id === 'photofail' ? async () => { throw new Error('made up'); } : async () => save({ avatar_url: face })} onSignIn={() => {}} onStage={() => {}} onContinue={next} />,
+    <PosterPhoto {...card} startWhy={which.notNow ? 'Add a photo so partners and organisers know you. You can do it later.' : undefined} frame={frame} photoUrl={me.avatar_url} send={which.id === 'photobusy' ? () => new Promise<void>(() => {}) : which.id === 'photofail' ? async () => { throw new Error('made up'); } : async () => save({ avatar_url: face })} onSignIn={() => {}} onStage={() => {}} onContinue={next} />,
   );
   if (step === 'year') return world(
     <CreamPage onNotNow={leave} radios=".rows" tags={{ '.rows .chip:first-child': { 'data-testid': 'poster-year-none' } }} note={failed && which.id === 'failq' ? <SaveNote error={toDancerError(null).message} /> : null}>
@@ -151,12 +150,12 @@ function Drawing({ which }: { which: (typeof CASES)[number] }) {
   );
   if (step === 'whatsapp') return world(
     <CreamPage onNotNow={leave}>
-      <WhatsAppScreen step={cream(wa.replace(/\D/g, '').length >= 10 ? '' : 'Type your WhatsApp number.', () => wa.replace(/\D/g, '').length >= 10 && next())} value={wa} onChange={setWa} shown={shown} onShown={() => setShown((s) => !s)} />
+      <WhatsAppScreen step={cream(wa.replace(/\D/g, '').length >= 10 ? '' : 'Type your WhatsApp number.', () => wa.replace(/\D/g, '').length >= 10 && next())} value={wa} onChange={setWa} />
     </CreamPage>,
   );
   if (step === 'nation') return world(
     <CreamPage onNotNow={leave} tags={{ '.box': { 'aria-label': 'Search countries' } }}>
-      <CountryScreen step={{ ...cream(nation ? '' : 'Pick a country to continue.', () => nation && next()), count: 'Optional' }} query={query} onQuery={setQuery} options={COUNTRIES.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))} picked={nation} pickedName={COUNTRIES.find((c) => c.id === nation)?.name ?? ''} onPick={setNation} mark={mark} />
+      <CountryScreen step={{ ...cream(nation ? '' : 'Pick a country to continue.', () => nation && next()), count: 'Last one, optional' }} query={query} onQuery={setQuery} options={COUNTRIES.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))} picked={nation} pickedName={COUNTRIES.find((c) => c.id === nation)?.name ?? ''} onPick={setNation} mark={mark} />
       {foot ? createPortal(<button type="button" className="btn line" onClick={next}>Skip for now</button>, foot) : null}
     </CreamPage>,
   );

@@ -127,8 +127,8 @@ export function ProfileBox({ left }: { left: ThingsLeft }) {
   if (left.kind === 'photo') return <PhotoNudgeCard to={photoScreenHref(DANCER_HOME, here)} flush />;
   return (
     <div className="dt-join" data-testid="tickets-profile-box">
-      <h2 className="dt-join-title">{left.left === 1 ? '1 thing left' : `${left.left} things left`}</h2>
-      <p className="dt-join-body">{left.next}</p>
+      <h2 className="dt-join-title">Your ticket is ready</h2>
+      <p className="dt-join-body">Finish your dancer profile ({left.left === 1 ? '1 quick question' : `${left.left} quick questions`}).</p>
       <button type="button" className="dt-go" onClick={() => navigate(questionsHref(here))} data-testid="tickets-profile-start">{POSTER_COPY.start}</button>
     </div>
   );

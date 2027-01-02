@@ -54,7 +54,7 @@ export const TeachDanced = ({ year, notYet, onPick, onNotYet, ...ask }: Ask & { 
   const all = ladderRows();
   const earlier = all.slice(YEAR_CHIPS);
   return (
-    <Frame {...ask} title="How long have you danced?" line="We store the year you started.">
+    <Frame {...ask} title="How long have you danced?" line="Pick one.">
       <Chips
         hideLabel kind="one" label="When you started dancing"
         options={[{ value: 'none', label: <>I don&rsquo;t dance yet</>, testId: 'poster-year-none' }, ...all.slice(0, YEAR_CHIPS).map((r) => ({ value: String(r.year), label: r.label, testId: 'poster-year' }))]}
