@@ -58,6 +58,9 @@ const PERSON_SCOPED_LOCAL_PATTERNS: readonly RegExp[] = [
 
 const PERSON_SCOPED_SESSION_KEYS: readonly string[] = [
   'dancer_app_entered', // dancer app Home: the once-per-session entered event
+  'bc.ticketOrderId', // modules/tickets/orderStorage: the order just paid for (ORDER_STORAGE_KEY)
+  'bc.ticketAttempt', // modules/tickets/orderStorage: the checkout in progress
+  'bc.ticketSuperseded', // modules/tickets/orderStorage: replaced checkout attempts
   'teach.state', // teacher-way-in/teachState: the typed name, email and words on /teach
   'teach.draft', // teacher-way-in/draft: the hand-off to /teach/questions
   'teach.city', // teacher-way-in/draft CITY_DRAFT_KEY: the city search being typed on /teach/questions

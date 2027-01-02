@@ -76,7 +76,7 @@ const PERSON_KEYS_LOCAL = [
   'bc:organiser-edit-draft:v1:org-1', 'vendor_dashboard_draft_u-a', 'dancer_app_linked_notice_dismissed:u-a',
   SUPABASE_TOKEN, `${SUPABASE_TOKEN}-user`,
 ];
-const PERSON_KEYS_SESSION = ['finish_profile_prompt_pending', 'finish_profile_skipped', 'dancer_app_entered', 'auth_code_step_v1', 'da-poster-draft:u-a:name'];
+const PERSON_KEYS_SESSION = ['finish_profile_prompt_pending', 'finish_profile_skipped', 'dancer_app_entered', 'auth_code_step_v1', 'da-poster-draft:u-a:name', 'bc.ticketOrderId', 'bc.ticketAttempt', 'bc.ticketSuperseded'];
 const KEPT = ['activeCitySlug', 'bachata-calendar-view', 'theme', 'cookie-consent'];
 
 const expectAClean = () => {
