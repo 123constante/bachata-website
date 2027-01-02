@@ -129,3 +129,18 @@ describe('no raw U+FEFF in the sales report sources', () => {
     expect(readFileSync(join(dir, f), 'utf8').includes('\uFEFF')).toBe(false);
   });
 });
+
+describe('csvCell: a sheet that splits on ;', () => {
+  it.each([
+    ['a;=1+1', "a;'=1+1"],
+    ['a; +1', "a;' +1"],
+    ['a;"-1', "\"a;'\"\"-1\""],
+    ['a;b;@x', "a;b;'@x"],
+    ['a\n=1', "\"a\n'=1\""],
+  ])('%j starts no formula after a split', (v, want) => {
+    expect(csvCell(v)).toBe(want);
+  });
+  it('an ordinary ; or hyphen is left alone', () => {
+    expect(csvCell('Ana; Bo-Lee')).toBe('Ana; Bo-Lee');
+  });
+});

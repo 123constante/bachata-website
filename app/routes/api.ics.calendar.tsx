@@ -62,7 +62,7 @@ const naiveLocalToCompactUtc = (
 };
 
 const escapeIcsText = (v: string): string =>
-  v.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+  v.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 
 const foldLine = (line: string): string => {
   if (line.length <= 75) return line;

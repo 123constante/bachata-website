@@ -50,6 +50,11 @@ describe("staleTab", () => {
     expect(staleReloadTarget({ state: "loading", formMethod: "POST", location }, true)).toBeNull();
     expect(staleReloadTarget({ state: "idle" }, true)).toBeNull();
   });
+  it("a path that names another host is never a reload target", () => {
+    const to = (pathname: string) => staleReloadTarget({ state: "loading", location: { pathname, search: "", hash: "" } }, true);
+    for (const p of ["//other.test/a", "/\\other.test", "/\t/other.test"]) expect(to(p)).toBeNull();
+    expect(to("/a//b")).toBe("/a//b");
+  });
   it("ownDeploymentId: baked id wins; else __vdpl cookie; else undefined", () => {
     expect(ownDeploymentId("dpl_a", "__vdpl=dpl_b")).toBe("dpl_a");
     expect(ownDeploymentId(undefined, "x=1; __vdpl=dpl_b; y=2")).toBe("dpl_b");
