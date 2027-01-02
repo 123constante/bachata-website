@@ -54,13 +54,14 @@ function AddPage({ choices, onAdd }: { choices: LinkPage[]; onAdd: (g: LinkPage)
       <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Page name" aria-label="Search pages with no owner" className="h-[44px] rounded-[12px] px-[12px] text-[16px]" />
       <p className={`mt-[6px] ${SM}`}>Only pages with no owner.</p>
       <ul>
-        {found.map((g) => (
+        {found.slice(0, 8).map((g) => (
           <li key={g.id} className="flex min-h-[44px] items-center gap-[10px] py-[4px]">
             <span className="min-w-0 flex-1 text-[14px]">{g.name}</span>
             <button type="button" data-pick={g.id} className={BTN} onClick={() => { onAdd(g); setOn(false); setQ(''); }}>Add</button>
           </li>
         ))}
       </ul>
+      {found.length > 8 && <p className={`my-[6px] ${SM}`}>Type a name to see the rest.</p>}
       {found.length === 0 && <p className={`my-[6px] ${SM}`}>No other page with that name.</p>}
       <button type="button" className={`mt-[6px] w-full ${QUIET}`} onClick={() => { setOn(false); setQ(''); }}>Cancel</button>
     </div>
@@ -114,7 +115,9 @@ function Card({ p, open, ticks, onTick, added, onAdd, addable, onOpen, onShare, 
                 </label>
               ))}
               {pages.length === 0 && <p className={`my-[6px] ${SM}`}>No organiser page found for them.</p>}
-              <AddPage choices={addable.filter((c) => !pages.some((g) => g.id === c.id))} onAdd={onAdd} />
+              {picked.length + (ownOn ? 1 : 0) < 4
+                ? <AddPage choices={addable.filter((c) => !pages.some((g) => g.id === c.id))} onAdd={onAdd} />
+                : <p className={`my-[6px] ${SM}`}>Four pages is the most for one link.</p>}
               <button type="button" data-share className={`mt-[8px] w-full ${BTN}`} disabled={nothing || mine.state === 'sharing'} onClick={() => onShare(p, picked, ownOn)}>
                 {mine.state === 'sharing' ? 'Making the link\u2026' : 'Share link'}
               </button>
