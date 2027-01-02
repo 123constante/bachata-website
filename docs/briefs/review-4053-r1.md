@@ -1,5 +1,7 @@
 # Review: PR 4053 (website), round 1
 
+Size: 1 files, 20 lines
+
 Review only. Change no code, do not merge or approve.
 
 Builder branch: `claude/flaky-ci-tests`, head `e7445a324cc8eb0dde5bc2fbfc3378991baebd5a`.
