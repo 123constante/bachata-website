@@ -37,7 +37,7 @@ const PagePics = ({ items, yours = false, gaps = false }: { items: Gets[]; yours
         <li key={`${g.kind}-${g.name}`} className={`cl-card ${org ? 'cl-org' : 'cl-person'}`}>
           <div className="cl-in">
             {yours ? <span className="cl-yours"><Tick /> Yours</span> : null}
-            <span className="cl-face"><span className="cl-face-in">{g.photo ? <img src={g.photo} alt="" /> : initials(g.name)}</span></span>
+            <span className="cl-face"><span className="cl-face-in">{g.photo ? <img src={g.photo} alt="" loading="eager" /> : initials(g.name)}</span></span>
             <b className="cl-name">{g.name}</b>
             {org ? <Wave /> : null}
             {g.city ? <span className="cl-city">{g.city}</span> : null}

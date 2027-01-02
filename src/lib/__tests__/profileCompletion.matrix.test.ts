@@ -137,6 +137,10 @@ describe.each(SHAPES)('$name: every surface reads the same fact', ({ c }) => {
     }
   });
 
+  it('the banner is hidden on one link per person, not on the other claim links', () => {
+    expect(bannerModel(c, { dismissed: false, pathname: '/claim/person/abc' })).toBeNull();
+    expect(bannerModel(c, { dismissed: false, pathname: '/claim/teacher-link/abc' }) !== null).toBe(unfinished);
+  });
   it('the banner is hidden on /ambassador and everything under it, but not on look-alike paths', () => {
     for (const pathname of ['/ambassador', '/ambassador/', '/ambassador/review/abc']) {
       expect(bannerModel(c, { dismissed: false, pathname })).toBeNull();
