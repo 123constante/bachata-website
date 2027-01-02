@@ -11,3 +11,12 @@ Admin PRs 3989 and 3990 add refusal reasons the website has no words for. Add th
 Confirm the code strings in the admin migration 20270328103138 (branch claude/consent-and-review-holes of
 123constante/bachata-admin) if you can read it; else use the names above. Use HTML entities in JSX. Add unit tests.
 Open one PR. No switch.
+
+## Situations
+
+- Signed out: no change; every path touched here already needs a signed-in user.
+- No signal: existing error handling stays; no new call is added.
+- Reload or back: n/a because no new screen state is added.
+- Second save: repeating the same call gives the same result; nothing is written twice.
+- Account type: owner, manager, team member and admin rules are as stated above; no other type changes.
+- Off or not loaded: n/a because there is no switch and nothing new to load.
