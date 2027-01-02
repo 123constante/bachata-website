@@ -8,7 +8,7 @@ for (const [w, h] of [[390, 844], [1280, 800], [320, 700]]) {
   const p = await b.newPage({ viewport: { width: w, height: h } });
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));
-  for (const k of ['new', 'kept', 'out', 'today']) {
+  for (const k of ['new', 'kept', 'today']) {
     await p.goto(`${pathToFileURL(path.join(out, 'page.html')).href}?bare=1&case=${k}`);
     await p.waitForTimeout(1500);
     const spill = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);

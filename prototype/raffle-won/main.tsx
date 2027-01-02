@@ -1,4 +1,4 @@
-// Drawing only. ?case=new|kept|out|today, ?bare=1 hides the case picker.
+// Drawing only. ?case=new|kept|today, ?bare=1 hides the case picker.
 import './stub';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -14,18 +14,16 @@ import { SearchProvider } from '@/components/search/SearchProvider';
 import StatusScreen from '@/modules/raffle-win/screens/StatusScreen';
 import NewerWinScreen from './screens/NewerWinScreen';
 
-const CASES = [['new', 'Old link, signed in'], ['kept', 'No open nights'], ['out', 'Old link, signed out'], ['today', 'Today (unchanged)']] as const;
+const CASES = [['new', 'Old link, signed in'], ['kept', 'No open nights'], ['today', 'Today (unchanged)']] as const;
 type Case = (typeof CASES)[number][0];
 const q = new URLSearchParams(location.search);
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 
-const signed = (k: string) => { (window as { __signedOut?: boolean }).__signedOut = k === 'out'; };
-signed(q.get('case') ?? 'new');
 
 const App = () => {
   const [kase, setKase] = useState<Case>((q.get('case') as Case) || 'new');
   const [note, setNote] = useState('');
-  const pick = (k: Case) => { signed(k); setNote(''); setKase(k); };
+  const pick = (k: Case) => { setNote(''); setKase(k); };
   return (
     <>
       {q.get('bare') ? null : (
@@ -38,7 +36,7 @@ const App = () => {
         <CityProvider><SearchProvider><AppChrome>
           {kase === 'today'
             ? <StatusScreen kind="cancel" />
-            : <NewerWinScreen kind={kase} onAction={() => setNote(kase === 'out' ? 'Opens sign-in' : 'Opens the new link')} />}
+            : <NewerWinScreen kind={kase} onAction={() => setNote('Opens the new link')} />}
         </AppChrome></SearchProvider></CityProvider>
       </MemoryRouter>
     </>

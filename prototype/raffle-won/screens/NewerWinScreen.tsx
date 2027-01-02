@@ -3,12 +3,11 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { loadGigPosterFonts } from '@/modules/dancer-app/shell/gigPosterFlag';
 
-export type NewerWinKind = 'new' | 'kept' | 'out';
+export type NewerWinKind = 'new' | 'kept';
 
 const COPY: Record<NewerWinKind, { icon: string; h: string; p: string; button?: string }> = {
   new: { icon: '\u2605', h: 'You have a new free night', p: 'That link was for an earlier win. You have won again since.', button: 'Pick your night' },
   kept: { icon: '\u2605', h: 'You have a new free night', p: 'No nights are open right now. Check back soon. Your new prize is kept.' },
-  out: { icon: '\u263E', h: 'Sign in to check your link', p: 'This may be an old link. Sign in and we will show you what is waiting for you.', button: 'Sign in' },
 };
 
 export default function NewerWinScreen({ kind, onAction }: { kind: NewerWinKind; onAction: () => void }) {
