@@ -110,7 +110,7 @@ const screen = (route: Scene['route'], p: string): Case[] => [
 
 export const SCREENS: [string, string, Case[]][] = [
   ['tonight', 'Tonight page', TONIGHT],
-  ['nights', 'App: Nights', screen('/app/nights', 'n')],
-  ['home', 'App: Home', screen('/app/home-row', 'h')],
+  // App Home and Nights get the pop-up when they are redrawn in cream (P1003, owner 2027-01-02).
 ];
+export const APP_SCREENS = screen; // kept for that redraw
 export const CASES: Case[] = SCREENS.flatMap(([, , cs]) => cs);
