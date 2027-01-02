@@ -5,9 +5,12 @@
  * the "Not now" destination.
  */
 import { isSignupFocusPath } from '@/lib/focusMode';
-import { RETURN_TO_PARAM, isDancerGatedTarget, onwardReturnTo } from '@/lib/accountRouting';
+import { ACCOUNT_SETTINGS_PATH, RETURN_TO_PARAM, isDancerGatedTarget, onwardReturnTo } from '@/lib/accountRouting';
 import type { MyDancerEdit } from '../api/types';
+import { questionsHref } from '@/modules/setup-profile/questionOrder';
 import { firstRequiredStage } from '../screens/onboarding/model';
+import { DANCER_LAYOUT_C_ENABLED } from '../screens/home/layoutCFlag';
+import { DANCER_TICKETS, DANCER_WELCOME } from './routes';
 
 /** Where "Not now" goes when nothing better is known: the site home (still signed in, nothing deleted). */
 const NOT_NOW_HOME = '/';
@@ -40,6 +43,23 @@ const carried = (search: string): string | null => {
 export const notNowTarget = (search: string): string => {
   const onward = onwardReturnTo(carried(search));
   return onward && !isDancerGatedTarget(onward) ? onward : NOT_NOW_HOME;
+};
+
+/**
+ * A new account that must finish first (must_finish): where the shell sends a page, or null = it stays open. Open: the
+ * questions, the photo screen (one of them), the tickets (the QR at the door comes before any question) and settings.
+ * `before`: the page just left. Leaving the questions goes to the site's home, or "Not now" would open them again.
+ */
+export const lockedPageTo = (pathname: string, search: string, before: string | null, ticketsOn: boolean): string | null => {
+  const at = (p: string | null) => (p ?? '').toLowerCase().replace(/\/+$/, '');
+  const path = at(pathname);
+  if ([DANCER_WELCOME, '/app/me/photo', DANCER_TICKETS].includes(path)) return null;
+  // Layout C has no Options page (its address opens Me, maybe before the answer is here): sign out is on the account settings page.
+  if (DANCER_LAYOUT_C_ENABLED && (path === '/app/options' || (path === '/app/me' && at(before) === '/app/options'))) return ACCOUNT_SETTINGS_PATH;
+  if (path === '/app/options') return null;
+  // Back from paying: this order's ticket, not the questions.
+  if (ticketsOn && new URLSearchParams(search).has('o')) return `${DANCER_TICKETS}${search}`;
+  return at(before) === DANCER_WELCOME ? NOT_NOW_HOME : questionsHref(`${pathname}${search}`);
 };
 
 /** Only these paths can be focus at all; the shell reads the profile only for them. */

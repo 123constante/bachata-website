@@ -59,7 +59,7 @@ describe('hide/show refusal copy: one mapping', () => {
     expect(hideErrorMessage({ message: code, hint: 'server words' })).toBe(copy);
   });
   it('the six codes are exactly the RPC refusals', () => {
-    expect(Object.keys(HIDE_ERROR_COPY).sort()).toEqual(['invalid_input', 'not_allowed', 'not_signed_in', 'organiser_not_found', 'owner_protected', 'person_not_on_team']);
+    expect(Object.keys(HIDE_ERROR_COPY).sort()).toEqual(['invalid_input', 'not_allowed', 'not_signed_in', 'organiser_not_found', 'owner_protected', 'person_not_on_team', 'person_opted_out']);
   });
   it('a network error or an unknown code falls back to the generic team error', () => {
     const generic = hideErrorMessage({ message: 'zzz_unknown' });

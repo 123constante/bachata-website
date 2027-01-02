@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export const PayBar = ({ words }: { words: string | null }) => {
+export const PayBar = ({ words, panel = null }: { words: string | null; panel?: HTMLElement | null }) => {
   // Client-only, like the Tickets bar: a body portal must not render during SSR.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -28,6 +28,6 @@ export const PayBar = ({ words }: { words: string | null }) => {
         {words}
       </div>
     </div>,
-    document.body,
+    panel ?? document.body,
   );
 };

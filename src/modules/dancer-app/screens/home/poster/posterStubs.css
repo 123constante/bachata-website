@@ -18,7 +18,7 @@
 .dancer-app[data-look="poster"] .pile::before{transform:translate(12px,12px) rotate(1.6deg)}
 .dancer-app[data-look="poster"] .pile::after{transform:translate(6px,6px) rotate(-1deg)}
 .dancer-app[data-look="poster"] .pile .stub{z-index:1;box-shadow:none}
-.dancer-app[data-look="poster"] .count{display:inline-flex;align-items:center;gap:6px;background:var(--b-red);color:#fff;font-weight:800;font-size:14px;height:30px;padding:0 10px;border-radius:4px;transform:rotate(-2deg);align-self:flex-start}
+.dancer-app[data-look="poster"] .stub-count{display:inline-flex;align-items:center;gap:6px;background:var(--b-red);color:#fff;font-weight:800;font-size:14px;height:30px;padding:0 10px;border-radius:4px;transform:rotate(-2deg);align-self:flex-start}
 .dancer-app[data-look="poster"] .fanbtn{margin:16px 0 0;width:100%;min-height:46px;border:2px solid var(--b-ink);border-radius:23px;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--b-stub);color:var(--b-ink)}
 .dancer-app[data-look="poster"] .fan{display:flex;flex-direction:column;gap:10px}
 .dancer-app[data-look="poster"] .fan .stub:nth-child(1){transform:rotate(-1deg)}

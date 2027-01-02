@@ -130,7 +130,7 @@ describe('picker wiring, switch on', () => {
     fireEvent.click(screen.getByTestId('poster-join'));
     await waitFor(() => expect(joins()).toHaveLength(1));
     expect(joins()[0].args).toEqual({ p_city_id: 'c-lon', p_party_date: DATES[1] });
-    await waitFor(() => expect(screen.getByTestId('poster-note').textContent).toContain('tell you when it opens'));
+    await waitFor(() => expect(screen.getByTestId('poster-note').textContent).toContain('Check the bell here. It shows when the chat opens.'));
     expect(screen.queryByTestId('poster-leave')).toBeNull();
     expect(screen.getByTestId(`poster-day-${DATES[0]}`).className).toContain('in');
     expect(screen.getByTestId(`poster-day-${DATES[1]}`).className).toContain('in');
@@ -153,7 +153,7 @@ describe('picker wiring, switch on', () => {
     expect(screen.queryByTestId('poster-leave')).toBeNull();
     fireEvent.click(screen.getByTestId('poster-more'));
     fireEvent.click(screen.getByTestId(`poster-day-${DATES[0]}`));
-    expect(screen.getByTestId('poster-note').textContent).toContain('tell you when it opens');
+    expect(screen.getByTestId('poster-note').textContent).toContain('Check the bell here. It shows when the chat opens.');
     expect(screen.queryByTestId('poster-leave')).toBeNull();
   });
 

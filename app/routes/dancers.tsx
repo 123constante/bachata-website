@@ -16,7 +16,7 @@ import {
   throwDetailNotFound,
   cacheHeaders,
   taggedData,
-  redirectUuidToSlug,
+  redirectToCanonicalSlug,
   normalizeOgImage,
 } from "../detailLoader";
 import { withSsrLoaderTimeout } from "../lib/ssrLoaderTimeout";
@@ -40,7 +40,8 @@ export const loader = withSsrLoaderTimeout("dancer-loader", async function loade
   const qc = createServerQueryClient();
   const ref = await resolveEntityInLoader(qc, "dancer_profiles", params.id);
   if (!ref.id) throwDetailNotFound("Dancer");
-  redirectUuidToSlug(ref, request, "/dancers");
+  // A uuid, or the old unclaimed- address of someone who has since typed their name.
+  redirectToCanonicalSlug(ref, params.id, request, "/dancers");
 
   // Public page v2 (dancer rebuild W2f): decided HERE so the server HTML and the
   // first paint agree. Started beside today's read below; it never rejects and

@@ -497,7 +497,8 @@ describe('fixed amount boundaries and limits (client side)', () => {
 
 describe('literal copy for every server reason', () => {
   const LITERAL: Record<string, string> = {
-    not_authorised: 'Only an owner or manager of this page can make or change promo codes. Ask one of them to do it for you.',
+    not_authorised: 'Only an owner or manager of this page can see or switch off promo codes. Ask one of them to do it for you.',
+    not_owner_or_admin: 'Only the owner can make or change a discount code. Anyone who manages this page can still switch one off.',
     series_not_organisers: 'This event is no longer run by this page, so it cannot have its codes. Refresh the page to see who runs it now.',
     invalid_code: 'Use 3 to 32 letters, numbers, dashes or underscores, with no spaces.',
     invalid_value: 'Pick a discount from 1% to 100%, or an amount from \u00A30.01 to \u00A31,000.',

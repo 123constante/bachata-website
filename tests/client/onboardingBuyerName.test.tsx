@@ -156,7 +156,7 @@ describe('name step: Stripe buyer name pre-fill', () => {
     expect(box().value).toBe('');
     expect(title()).toBe(TODAY);
     expect(asks()).toBe(false);
-    expect(line()).toBe('Your first name is enough.');
+    expect(line()).toBe('Your first name is enough, at least 3 letters.');
     expect(go().disabled).toBe(true);
   });
 

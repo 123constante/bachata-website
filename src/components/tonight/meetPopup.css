@@ -1,0 +1,104 @@
+/* The dark meet-up pop-up, in the look of Tonight's join box. It carries its own colours, so it is the same on Tonight and in the dancer app. px on purpose. */
+.tnp-shade{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.42)}
+.tnp{--g:#22262d;--hi:rgba(255,255,255,.055);--lo:rgba(0,0,0,.6);--tx:#eef1f5;--mu:#9aa3b2;--or:#ff7f1f;
+ --up-s:-3px -3px 7px var(--hi),4px 4px 9px var(--lo);
+ --in:inset 3px 3px 7px rgba(0,0,0,.62),inset -2px -2px 5px rgba(255,255,255,.05);
+ --gloss:linear-gradient(180deg,#ffb45c 0%,#ff7f1f 52%,#ee5f0c 100%);
+ position:fixed;left:0;right:0;bottom:0;z-index:81;box-sizing:border-box;width:100%;max-width:430px;margin:0 auto;padding:14px 18px 26px;max-height:88vh;max-height:88dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ border-radius:22px 22px 0 0;background:var(--g);border-top:2px solid #ffc79a;box-shadow:0 -2px 10px #ff7f1f,0 -8px 40px rgba(255,90,0,.45);outline:none;
+ color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;line-height:1.3;text-align:center;animation:tnp-up .22s ease-out}
+@keyframes tnp-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.tnp *,.tnp *::before,.tnp *::after{box-sizing:border-box}
+.tnp h2,.tnp h3,.tnp p,.tnp ol{margin:0;padding:0}
+.tnp ol{list-style:none}
+.tnp button{font-family:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:inherit;cursor:pointer}
+.tnp :focus-visible{outline:3px solid #ffb45c;outline-offset:2px}
+.tnp .x{position:absolute;top:4px;right:6px;display:grid;place-items:center;width:44px;height:44px;font-size:22px;line-height:1;text-align:center;color:var(--mu)}
+.tnp .step{margin:4px 0 6px;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--or)}
+.tnp .big{margin:0 24px 6px;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:-.02em;color:#fff;text-shadow:0 0 12px rgba(255,127,31,.8)}
+.tnp .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Round buttons on the neon line. Three to a row; each row carries its own piece of line. */
+.tnp .line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:18px;margin:20px -18px 0}
+.tnp .stop{position:relative;display:grid;justify-items:center;align-content:start;gap:14px;font-size:14px;font-weight:800;line-height:1.15;padding:0 4px}
+.tnp .stop::before{content:"";position:absolute;left:0;right:0;top:31px;height:3px;background:#ffc79a;box-shadow:0 0 5px #ff7f1f,0 0 12px rgba(255,127,31,.8)}
+.tnp .stop:nth-child(3n+1)::before{background:linear-gradient(90deg,transparent,#ffc79a 42%)}
+.tnp .stop:nth-child(3n)::before{background:linear-gradient(270deg,transparent,#ffc79a 42%)}
+/* The line runs through the first row only. */
+.tnp .stop:nth-child(n+4)::before{display:none}
+.tnp .stop .b{position:relative;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;font-size:34px;line-height:1;font-weight:800;text-align:center;color:#fff;background:var(--gloss);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 0 #a83f06,0 9px 16px rgba(0,0,0,.55),0 0 14px rgba(255,127,31,.55)}
+.tnp .stop .b:active:not(:disabled),.tnp .stop.on .b{transform:translateY(4px);box-shadow:inset 0 3px 8px rgba(90,30,0,.6),0 1px 0 #a83f06}
+.tnp .stop.on .b{background:#fff;color:#b34c00;cursor:default}
+.tnp .stop .b[aria-busy="true"]{opacity:.55}
+.tnp .stop .b:disabled{cursor:default}
+.tnp .stop:not(.on) .b:disabled{opacity:.5}
+.tnp .lb{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.tnp .lb small{display:block;margin-top:3px;font-size:12px;font-weight:500;color:var(--mu)}
+.tnp .stop .w{position:relative;display:block;width:64px;height:64px;border-radius:50%;background:#1e2127;box-shadow:var(--in)}
+.tnp .peek{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:-6px}
+.tnp .peek .veil .pic{width:26px;height:26px;box-shadow:0 0 0 2px var(--g)}
+.tnp .peek .ct{font-size:12px;font-weight:800;color:var(--or)}
+.tnp .who{margin-top:14px}
+.tnp .next{margin-top:14px;padding:12px;border-radius:14px;background:rgba(255,255,255,.07);text-align:center}
+.tnp .next p{margin:0}
+.tnp .next .nh{font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--or)}
+.tnp .next .dots{display:flex;justify-content:center;gap:8px;margin:9px 0}
+.tnp .next .dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--or);box-sizing:border-box}
+.tnp .next .dots i.f{background:var(--or)}
+.tnp .next .nb{font-size:17px;font-weight:800;color:#fff}
+.tnp .next .ns{margin-top:3px;font-size:13px;color:#b9bec7}
+.tnp .whot{font-size:12px;font-weight:700;color:var(--mu)}
+.tnp .mine{display:block;margin:18px auto 0;min-height:44px;padding:0 12px;color:var(--mu);font-size:14px;font-weight:700;text-align:center}
+.tnp .done{display:block;width:100%;min-height:50px;margin-top:10px;border-radius:25px;font-size:17px;font-weight:800;text-align:center;color:#fff;background:var(--gloss);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 18px rgba(255,127,31,.8)}
+.tnp .done:disabled{color:#6d7482;background:#1e2127;box-shadow:var(--in);cursor:default}
+/* "Which party?" keeps the live rows, dark. */
+.tnp .card{margin-top:4px;text-align:left}
+.tnp .card h3{padding-right:36px}
+.tnp .card h3{font-size:21px;font-weight:800;line-height:1.1;letter-spacing:-.02em;color:var(--tx)}
+.tnp .card .sub{margin-top:4px;font-size:13px;color:var(--mu)}
+.tnp .opt{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;margin-top:10px;border-radius:26px;padding:6px 12px 6px 18px;background:#262b33;box-shadow:var(--up-s);color:var(--tx);font-size:16px;font-weight:800;line-height:1.2;transition:transform .12s,box-shadow .12s}
+.tnp .opt:active:not(:disabled){transform:translateY(1px);box-shadow:var(--in)}
+.tnp .opt .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.tnp .opt .nm small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--mu)}
+.tnp .opt .pl{flex:0 0 auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;box-shadow:var(--in);background:#1e2127;font-size:20px;line-height:1;color:var(--or)}
+.tnp .opt .ct{flex:0 0 auto;display:grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:999px;background:#1e2127;box-shadow:var(--in);color:var(--or);font-size:14px}
+.tnp .opt.on{background:#1e2127;box-shadow:var(--in),0 0 0 2px var(--or);cursor:default}
+.tnp .opt.on .ct{background:var(--gloss);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);color:#fff}
+.tnp .opt[aria-busy="true"]{opacity:.55}
+.tnp .opt:disabled{cursor:default}
+.tnp .opt:disabled:not(.on){opacity:.6}
+.tnp .pic{display:block;flex:0 0 auto;width:36px;height:36px;border-radius:50%;overflow:hidden;background:#3a404a;--da-avatar:#3a404a;--da-text:#eef1f5}
+.tnp .pic>*,.tnp .pic img{display:block;width:100%!important;height:100%!important;object-fit:cover}
+.tnp .veil{display:flex;flex:0 0 auto;padding-left:9px}
+.tnp .veil .pic{width:30px;height:30px;margin-left:-9px;box-shadow:0 0 0 2px #262b33}
+.tnp .veil .pic img{filter:blur(4px);transform:scale(1.15)}
+.tnp .veil .pic span{filter:blur(3px)}
+.tnp .faces{display:flex;flex-wrap:wrap;gap:10px;padding:10px 4px 2px 8px}
+.tnp .faces .p{display:grid;justify-items:center;gap:3px;min-width:44px;max-width:64px;font-size:12px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.tnp .faces .more{align-self:center;font-size:13px;font-weight:700;color:var(--mu)}
+.tnp .own{display:flex;gap:6px;margin-top:10px}
+.tnp .own input{flex:1;min-width:0;height:52px;border:0;border-radius:26px;background:#1e2127;box-shadow:var(--in);padding:0 18px;font-family:inherit;font-size:16px;color:var(--tx)}
+.tnp .own input::placeholder{color:#6f7886}
+.tnp .own button{flex:0 0 auto;min-width:68px;height:52px;border-radius:26px;background:var(--gloss);color:#fff;font-size:15px;font-weight:800;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),4px 4px 10px rgba(0,0,0,.55)}
+.tnp .own button:disabled{background:#2b3038;color:var(--mu);box-shadow:none;cursor:default}
+.tnp .cnt{margin:4px 8px 0;font-size:12px;font-weight:700;color:var(--mu);text-align:right}
+.tnp .said{margin:8px 8px 0;font-size:13px;font-weight:700;color:var(--mu)}
+.tnp .note{margin-top:10px;padding:8px 12px;border:1px dashed var(--or);border-radius:14px;font-size:14px;font-weight:700}
+.tnp .err{margin:10px 8px 0;font-size:13px;font-weight:700;color:#ff9a8a}
+.tnp .lockd{margin-top:12px;font-size:14px;font-weight:700;color:var(--mu);text-align:center}
+.tnp .skip{display:block;width:100%;min-height:44px;margin-top:8px;text-align:center;font-size:14px;font-weight:700;color:var(--mu);text-decoration:underline}
+.tnp .who .faces{justify-content:center;text-align:center}
+.tnp form.own{margin-top:18px;text-align:left}
+.tnp .stop .rep{min-height:44px;margin-top:-12px;padding:0 8px;font-size:12px;font-weight:700;text-align:center}
+.tnp .stop .said{margin:0;font-size:12px}
+.tnp .skip.go{display:grid;place-items:center;width:100%;min-height:50px;margin-top:18px;border-radius:25px;background:var(--gloss);color:#fff;font-size:17px;font-weight:800;text-align:center;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 18px rgba(255,127,31,.8)}
+@media (min-width:700px){.tnp{bottom:auto;top:50%;transform:translateY(-50%);border-radius:22px;animation:none}}
+@media (prefers-reduced-motion:reduce){.tnp{animation:none}.tnp *{transition:none!important}}
+
+/* The way back into the pop-up, under a night card in the dancer app (Tonight's box uses its own button styles). */
+.tnp-ask{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:56px;margin:12px 0 0;padding:8px 8px 8px 16px;border:0;border-radius:28px;background:#22262d;color:#eef1f5;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;cursor:pointer;box-shadow:0 6px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)}
+.tnp-ask .d{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#ff7f1f;box-shadow:0 0 8px rgba(255,127,31,.8)}
+.tnp-ask .t{flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.tnp-ask .t small{display:block;margin-bottom:1px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#ff7f1f}
+.tnp-ask .go{flex:0 0 auto;display:grid;place-items:center;min-width:64px;height:40px;padding:0 14px;border-radius:20px;background:linear-gradient(180deg,#ffb45c 0%,#ff7f1f 52%,#ee5f0c 100%);color:#fff;font-size:14px;font-weight:800;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.tnp-ask.on .go{background:#1e2127;color:#ff7f1f;box-shadow:inset 3px 3px 7px rgba(0,0,0,.62),inset -2px -2px 5px rgba(255,255,255,.05)}
+.tnp-ask:focus-visible{outline:3px solid #ffb45c;outline-offset:2px}

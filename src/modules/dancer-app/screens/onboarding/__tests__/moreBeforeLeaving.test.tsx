@@ -37,7 +37,7 @@ beforeEach(() => {
     if (fn === 'my_profile_missing_v2') return read();
     if (fn !== 'my_profile_finish_save_v2') return { data: null, error: { message: 'not in this test' } };
     const p = args!.p_payload;
-    const got = [p.nationality && 'nationality', 'looking_for_partner' in p && 'partner', (p.dance_started_year || p.not_dancing_yet) && 'start_year'];
+    const got = [p.nationality && 'nationality', 'looking_for_partner' in p && 'partner', p.whatsapp && 'whatsapp', (p.dance_started_year || p.not_dancing_yet) && 'start_year'];
     missing = missing.filter((m) => !got.includes(m));
     return answer();
   });
@@ -114,12 +114,15 @@ describe('no onboarding ending skips the must-answer questions', () => {
     await asked();
     expect(location()).toBe('/app/welcome');
     expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull();
-    await tap('United Kingdom');
-    await tap('Continue');
     await tap('Less than a year');
     await tap('Continue');
     await tap('No, just social dancing');
     await tap('Continue');
+    // The sign-up asks the country last, and it can be skipped. Nobody else is asked it, though this (old) server list still names it.
+    if (flags.poster && !name.includes('arrival')) {
+      expect(await screen.findByText('Last one, optional')).toBeTruthy();
+      await tap('Skip for now');
+    }
     // The poster's own finished screen comes after the questions, except on a plain return.
     if (flags.poster && !name.includes('arrival')) {
       const done = await screen.findByTestId('onboarding-done');
@@ -138,7 +141,7 @@ describe('a new account that started at question 1', () => {
     const values = { languages: ['English'], dance_styles: ['Sensual'], bio: '', instagram: 'x', surname: '', phone: '', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
     read = async () => ({ ...answer(), data: { ...answer().data, values } });
     window.sessionStorage.setItem('da-onboarding-v3-photo', '1');
-    const { location } = renderInShell({ path: '/app/welcome', auth: { id: 'u-new', created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE }) } });
+    const { location } = renderInShell({ path: '/app/welcome', auth: { id: 'u-new', created_at: new Date().toISOString() }, backend: { shape: 'emptyStub', profile: makeProfile({ ...DONE, nationality: 'GB' }) } });
     await screen.findByTestId('onboarding-photo');
     rememberSkipped('u-new', 'bio');
     await press('onboarding-continue');
@@ -163,17 +166,17 @@ describe('the questions before leaving', () => {
   beforeEach(() => { on.v3 = true; });
 
   it('a start year already saved is not asked; the rest save once each, then it leaves with no entry left behind', async () => {
-    missing = ['nationality', 'partner'];
+    missing = ['partner', 'whatsapp'];
     const { location } = finished();
     expect(await screen.findByText('1 of 2')).toBeTruthy();
-    await tap('United Kingdom');
+    await tap('No, just social dancing');
     const go = screen.getByRole('button', { name: 'Continue' });
     fireEvent.click(go);
     fireEvent.click(go);
-    await tap('No, just social dancing');
+    fireEvent.change(await screen.findByPlaceholderText('+44 7700 900123'), { target: { value: '+447700900123' } });
     await tap('Continue');
     await waitFor(() => expect(location()).toBe('/app/home'));
-    expect(saves()).toEqual([{ nationality: 'GB' }, { looking_for_partner: false }]);
+    expect(saves()).toEqual([{ looking_for_partner: false }, { whatsapp: '+447700900123', show_whatsapp_publicly: true }]);
     // Back from Home cannot land on a leftover question entry.
     expect((window.history.state as { smq?: number } | null)?.smq).toBeUndefined();
   });
@@ -225,7 +228,7 @@ describe('the questions before leaving', () => {
     read = async () => answer();
     await tap('Try again');
     await asked();
-    expect(screen.getByText('5 of 7')).toBeTruthy();
+    expect(screen.getByText('5 of 6')).toBeTruthy();
   });
 
   it('Back on the first question leaves for where they were going, never the finished screen (older cards)', async () => {

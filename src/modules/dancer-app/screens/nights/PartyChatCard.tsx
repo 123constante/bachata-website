@@ -42,7 +42,7 @@ export const PartyChatCard = () => {
     return (
       <section data-testid="party-card-in" className="grid gap-[6px] rounded-[16px] bg-[var(--da-violet,#7c5cff)] p-[14px] text-[#14101f]">
         <h3 className="m-0 text-[17px] font-extrabold">You&rsquo;re in{n ? ` \u00b7 ${n}` : ''}</h3>
-        <p className="m-0 text-[14px]">The chat opens tonight if enough people join. You&rsquo;ll get a notification.</p>
+        <p className="m-0 text-[14px]">The chat opens tonight if enough people join. Check the bell here to see when it does.</p>
       </section>
     );
   }

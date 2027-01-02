@@ -61,6 +61,8 @@ describe('R4 Team R2 model', () => {
     ['raise exception cannot_lock_out_owner', "You can't switch off your own sign-in."],
     ['not_a_member', 'Only the page owner can change this.'],
     ['use_transfer', 'Only the page owner can change this.'],
+    ['person_opted_out', 'This person chose not to show on the public page. Only they can change that.'],
+    ['seat_not_accepted', 'They have not accepted a door link yet. Send them one, then list them once they accept.'],
     ['network down', 'Could not save. Try again.'],
   ])('error %s -> line', (m, line) => expect(switchErrorLine({ message: m })).toBe(line));
   it('door_until is London time (BST and GMT)', () => {

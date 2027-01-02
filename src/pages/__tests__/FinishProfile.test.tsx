@@ -23,7 +23,7 @@ vi.mock('@/lib/featureFlags', async (orig) => {
   const real = await orig<typeof import('@/lib/featureFlags')>();
   return { ...real, flags: new Proxy(real.flags, { get: (t, k) => (k === 'dancerSignupPoster' ? h.poster : Reflect.get(t, k)) }) };
 });
-vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ more: [], extras: [], winner: [], notSaved: [] })), finishSaveError: () => 'x' }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, saveProfileFinish: vi.fn(async () => ({ more: [], extras: [], winner: [], notSaved: [] })), finishSaveError: () => 'x', onFinishSaved: () => () => {} }));
 vi.mock('@/hooks/useProfileCompletion', () => ({
   useProfileCompletion: () => ({ ...h.completion, refetch: async () => h.after }),
   profileCompletionQueryKey: (id: string) => ['profile-completion', id],

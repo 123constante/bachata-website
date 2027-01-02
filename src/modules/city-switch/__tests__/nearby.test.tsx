@@ -153,7 +153,7 @@ describe('"/" with a guess', () => {
     await screen.findByText('London, United Kingdom');
     expect(screen.getAllByText('Madrid').length).toBeGreaterThan(0);
     expect(screen.queryByText('London home')).toBeNull();
-    expect(root.hasAttribute(WAIT)).toBe(false);
+    await waitFor(() => expect(root.hasAttribute(WAIT)).toBe(false));
     expect(go).not.toHaveBeenCalled();
     expect(localStorage.getItem('activeCitySlug')).toBeNull();
     fireEvent.click(screen.getByText('Fest a'));

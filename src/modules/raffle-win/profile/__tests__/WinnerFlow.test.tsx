@@ -29,7 +29,8 @@ describe('WinnerFlow', () => {
     const off = () => (screen.getByRole('button', { name: /Continue|Finish/ }) as HTMLButtonElement).disabled;
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
     expect(off()).toBe(true);
-    tap('I don\u2019t dance yet'); tap('Continue');
+    expect(screen.queryByText(/dance yet|dancing yet/i)).toBeNull();
+    tap('Under 1 year'); tap('Continue');
     await heading('What is your surname?');
     expect(off()).toBe(true);
     type('Surname', ' Perez '); tap('Continue');
@@ -44,7 +45,7 @@ describe('WinnerFlow', () => {
     type('Your bio', 'Hello'); tap('Finish');
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(saves()).toEqual([
-      { not_dancing_yet: true }, { surname: 'Perez' }, { no_instagram: true }, { phone: '07700 900123' }, { dance_styles: ['Zouk'] }, { bio: 'Hello' },
+      { dance_started_year: new Date().getFullYear() }, { surname: 'Perez' }, { no_instagram: true }, { phone: '07700 900123' }, { dance_styles: ['Zouk'] }, { bio: 'Hello' },
     ]);
   });
 

@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 const h = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('@/hooks/useAuth', async (orig) => ({ ...(await orig<object>()), useAuth: () => ({ user: { id: 'u1' } }) }));
 vi.mock('@/modules/dancer-app/gate/useDancerArea', async (orig) => ({ ...(await orig<object>()), useDancerArea: () => ({ open: true, allowed: true, status: 'ready' }) }));
-vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read }));
+vi.mock('@/modules/setup-profile/profileFinishApi', () => ({ readProfileFinish: h.read, onFinishSaved: () => () => {} }));
 vi.mock('@/modules/organiser/shared/selfServeApi', () => ({
   fetchMyAccessRequests: async () => [], fetchOrganiserHome: async () => ({ organisers: [] }),
   myAccessRequestsQueryKey: () => ['r'], organiserHomeQueryKey: () => ['h'],
@@ -44,7 +44,7 @@ afterEach(cleanup);
 
 describe('the redirect around /finish-profile, gate fields complete', () => {
   it('something left to ask: stays, with the page on screen', async () => {
-    h.read.mockResolvedValue({ more: ['nationality'] });
+    h.read.mockResolvedValue({ more: ['partner'] });
     mount(FINISH);
     expect(await screen.findByTestId('page')).toBeTruthy();
     expect(screen.queryByTestId('profile-loading')).toBeNull();
@@ -71,6 +71,13 @@ describe('the redirect around /finish-profile, gate fields complete', () => {
       vi.useRealTimers();
     }
   });
+  it('the question read failed but the account is locked: stays, never dropped on the home page', async () => {
+    h.read.mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ more: ['partner'], mustFinish: true });
+    mount(FINISH);
+    await settle();
+    expect(at()).toBe('/finish-profile');
+    expect(screen.getByTestId('page')).toBeTruthy();
+  });
   it.each([
     ['nothing left', () => h.read.mockResolvedValue({ more: [] })],
     ['the read failed', () => h.read.mockRejectedValue(new Error('offline'))],
@@ -83,7 +90,7 @@ describe('the redirect around /finish-profile, gate fields complete', () => {
     ['making a page', '%2Faccount%2Fo', '/account/o'],
     ['claiming one', '%2Forganisers%2Fx%3Fclaim%3D1', '/organisers/x'],
   ])('%s: a required answer left is asked first; only ones to skip left: on to the page', async (_n, to, end) => {
-    h.read.mockReset().mockResolvedValue({ more: ['nationality'], extras: ['bio'] });
+    h.read.mockReset().mockResolvedValue({ more: ['partner'], extras: ['bio'] });
     mount(`/finish-profile?returnTo=${to}`);
     expect(await screen.findByTestId('page')).toBeTruthy();
     expect(at()).toBe('/finish-profile');

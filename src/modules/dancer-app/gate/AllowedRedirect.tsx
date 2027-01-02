@@ -75,7 +75,7 @@ const AllowedRedirect = ({ area, children }: { area: DancerAreaState; children: 
     returnTo,
     // P491: tapped "Set up my profile": /finish-profile draws the questions and "You're in" itself, until Carry on.
     setupMarker: view === 'finish' && readSetupMarker(userId) !== null,
-    asksMore: held && more.missing.length + more.extras.length > 0,
+    asksMore: held && (more.failed || more.missing.length + more.extras.length > 0),
   };
   const step = profileTapStep(facts, view);
 

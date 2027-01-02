@@ -15,6 +15,8 @@ import type { LiveOffer } from '@/modules/tickets/ticketCheckoutApi';
 const InSiteTicketProbe = lazyWithRetry(() => import('./InSiteTicketProbe'));
 
 type EventStickyActionBarProps = {
+  /** Computer only: the side panel the bar renders into. */
+  panel?: HTMLElement | null;
   eventId: string | null;
   /** The night on screen; the in-site probe reads that night's ticket types (S1a). */
   occurrenceId?: string | null;
@@ -143,6 +145,7 @@ export const EventStickyActionBar = ({
   payWords = null,
   ticketLabel = 'TICKETS',
   onAsk,
+  panel = null,
 }: EventStickyActionBarProps) => {
   // This bar renders via a body portal (client-only) and, unlike the modals, is
   // shown unconditionally — so under SSR it must render nothing until mounted, or
@@ -262,7 +265,7 @@ export const EventStickyActionBar = ({
     // Ended, cancelled, paused (nothing to offer): no block at all.
     if (kind === 'none') return createPortal(<>{probe}</>, document.body);
     // How to pay: words only, its own approved bar (PayBar portals itself); the probe stays mounted.
-    if (kind === 'pay' && !onAsk) return <>{createPortal(<>{probe}</>, document.body)}<PayBar words={payWords} /></>;
+    if (kind === 'pay' && !onAsk) return <>{createPortal(<>{probe}</>, document.body)}<PayBar words={payWords} panel={panel} /></>;
     const BLOCK_BASE: React.CSSProperties = {
       display: 'flex',
       alignItems: 'center',
@@ -355,7 +358,7 @@ export const EventStickyActionBar = ({
           </div>
         </div>
       </>,
-      document.body,
+      panel ?? document.body,
     );
   }
 
@@ -518,6 +521,6 @@ export const EventStickyActionBar = ({
       </div>
     </div>
     </>,
-    document.body,
+    panel ?? document.body,
   );
 };

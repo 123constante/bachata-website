@@ -162,8 +162,12 @@
 .cream-signup [hidden] { display: none !important; }
 .cream-signup button:focus-visible, .cream-signup input:focus-visible, .cream-signup select:focus-visible { outline: 3px solid #151311; outline-offset: 2px; }
 .cream-signup .rows .chip { display: flex; align-items: center; }
-/* "Not now" has the corner: the count moves beside it. */
-.cream-signup:has(> .corner) > .count { right: 112px; }
+/* "Not now" has the corner: the count moves beside it. Four classes: the drawing's own `.dc.dc.dc .count` wins over less, and the button then covers it. */
+.dc.dc.dc.cream-signup:has(> .corner) > .count { right: 112px; }
+/* A tablet or a computer: one phone-wide column in the middle. */
+@media (min-width: 768px) {
+  .cream-signup, .cream-page.cream-page, .dancer-app[data-look="poster"] .poster-signup { max-width: 480px; margin-left: auto; margin-right: auto; }
+}
 /* Photo: the shared uploader inside the drawn frame. */
 /* Three classes on the h1: the drawing's own `.dc.dc.dc h1` (margin 14px) wins over less, and Back then covers it. */
 .cream-signup.cream-signup.cream-signup h1.cream-clear { margin-top: 46px; }

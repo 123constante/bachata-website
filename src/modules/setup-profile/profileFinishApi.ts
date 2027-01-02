@@ -17,6 +17,8 @@ export type FinishAnswer = {
   winner: WinnerKey[];
   /** Keys the server kept as they were ("phone": another account holds that number). */
   notSaved: string[];
+  /** A new account: the dancer area stays closed until the questions are answered. Only the server's own `true` counts (no key = an older server). */
+  mustFinish: boolean;
 };
 
 function parseFinish(data: unknown): FinishAnswer {
@@ -40,8 +42,10 @@ function parseFinish(data: unknown): FinishAnswer {
   };
   const winner: WinnerKey[] = (['surname', 'instagram', 'phone', 'styles', 'bio'] as const).filter((k) => empty[k]);
   if (missing.includes('start_year')) winner.unshift('year');
+  const profileId = typeof raw.profile_id === 'string' ? raw.profile_id : null;
   return {
-    profileId: typeof raw.profile_id === 'string' ? raw.profile_id : null,
+    profileId,
+    mustFinish: raw.must_finish === true && profileId !== null,
     more: MUSTS.filter((k) => missing.includes(k)),
     extras: EXTRAS.filter((k) => empty[k]),
     winner,
@@ -55,8 +59,31 @@ async function call(fn: string, args?: Record<string, unknown>): Promise<FinishA
   return parseFinish(data);
 }
 
-export const readProfileFinish = (): Promise<FinishAnswer> => call('my_profile_missing_v2');
-export const saveProfileFinish = async ({ partner_details, ...payload }: Record<string, unknown>): Promise<FinishAnswer> => {
+// The newest save's answer. A read that was already on its way, or an older save that answers late, never replaces it.
+let started = 0;
+let newest: { order: number; answer: FinishAnswer } | null = null;
+const savedListeners = new Set<(answer: FinishAnswer) => void>();
+/** Told each save's answer at once, so what was locked opens without a reload. */
+export const onFinishSaved = (listener: (answer: FinishAnswer) => void): (() => void) => {
+  savedListeners.add(listener);
+  return () => { savedListeners.delete(listener); };
+};
+
+export const readProfileFinish = async (): Promise<FinishAnswer> => {
+  const before = newest;
+  const answer = await call('my_profile_missing_v2');
+  return newest && newest !== before && newest.answer.profileId === answer.profileId ? { ...newest.answer, notSaved: [] } : answer;
+};
+export const saveProfileFinish = async (payload: Record<string, unknown>): Promise<FinishAnswer> => {
+  const order = ++started;
+  const answer = await sendProfileFinish(payload);
+  if (!newest || newest.order < order) {
+    newest = { order, answer };
+    savedListeners.forEach((tell) => tell(answer));
+  }
+  return answer;
+};
+const sendProfileFinish = async ({ partner_details, ...payload }: Record<string, unknown>): Promise<FinishAnswer> => {
   // my_profile_finish_save_v2 refuses the partner line (unknown_key), so it goes through the profile save. First: a failure
   // leaves the question unanswered, so it is asked again with the line still typed. Safe to send twice.
   if (partner_details !== undefined) {

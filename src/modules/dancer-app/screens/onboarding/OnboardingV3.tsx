@@ -15,7 +15,7 @@ import { BUYER_ROLES, type BuyerRole, type DancerDelta, type MyDancerEdit } from
 import { myDancerEditKey, resetDancerGate, useMyDancerEdit, usePutMyDancerEdit } from '../../api/useMyDancerEdit';
 import { daConfetti } from '../../shell/confetti';
 import { LINK_GHOST, LINK_PRIMARY } from '../blocks';
-import { ASK_PARAM, MUSTS, asksWhatIsMissing } from '@/modules/setup-profile/questionOrder';
+import { ASK_PARAM, MUSTS, accountAge, asksWhatIsMissing, eventWayOut, nameRefused } from '@/modules/setup-profile/questionOrder';
 import { rememberSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { BeforeLeaving } from './BeforeLeaving';
 import { firstRequiredStage, type RequiredStage } from './model';
@@ -64,7 +64,7 @@ import { journeyOn, markPending, markVisit, openJourney } from '@/modules/teache
 /** The end of the short join. On demand, like the questions before it: /app's first load is budgeted. */
 const JoinedScreen = lazyWithRetry(() => import('@/modules/setup-profile/YoureIn').then((m) => ({ default: m.YoureIn })));
 
-/** Country, year, partner, WhatsApp: the must-answer questions after the photo. On demand, for the same budget; a file that does not download says so (onFailed). */
+/** Year, partner, WhatsApp: the must-answer questions after the photo, and the country a sign-up may skip. On demand, for the same budget; a file that does not download says so (onFailed). */
 const Musts = (props: CreamMustsProps) => {
   const [View, setView] = useState<ComponentType<CreamMustsProps> | null>(null);
   const { onFailed } = props;
@@ -94,6 +94,9 @@ const VALIDATION_CODES: ReadonlySet<string> = new Set([
   'bio_too_long', 'bio_has_link', 'invalid_handle', 'invalid_url', 'invalid_whatsapp', 'invalid_phone', 'invalid_instagram',
   'instagram_taken', 'invalid_list', 'invalid_achievement_year', 'invalid_roles', 'too_many_roles', 'unknown_role', 'whatsapp_not_allowed',
 ]);
+
+/** Saved, but the server kept the old first name. The message says so. */
+class NameKept extends Error {}
 
 /** The sign-up questions asked before the code: the existing cards, unchanged. */
 const PRE_STAGES: readonly RequiredStage[] = ['name', 'city', 'role'];
@@ -292,6 +295,8 @@ const OnboardingV3 = () => {
   const missingOnly = flags.dancerSignupPoster && !bioOnly && !requiredOnly && asksWhatIsMissing(askedBy, user?.created_at);
   /** Only the screens of the missing basics, none of today's other sign-up steps. */
   const basicsOnly = requiredOnly || missingOnly;
+  /** Somebody who is a member already may leave any question for later. Not a new sign-up, nor a new account that pressed "Start" (a buyer under the ticket). */
+  const member = resuming || requiredOnly || (missingOnly && !(askedBy === '1' && accountAge(user?.created_at) === 'new'));
   /** basicsOnly: the steps missing on arrival, kept so a saved one still counts as "before" the next. */
   const [requiredSteps, setRequiredSteps] = useState<readonly PosterStep[]>([]);
   const [step, setStep] = useState<AnyStep | null>(null);
@@ -306,8 +311,8 @@ const OnboardingV3 = () => {
   const [rolesRead, setRolesRead] = useState(false);
   const rolesStarted = useRef(false);
   const rolesSaved = useRef(true);
-  /** Counted in "1 of 7". Not known: a dancer's three. */
-  const [mustsLeft, setMustsLeft] = useState(3);
+  /** The required ones after the four, counted in "1 of 6". Null = not known. */
+  const [mustsLeft, setMustsLeft] = useState<number | null>(null);
   const [styles, setStyles] = useState<string[]>([]);
   const [band, setBand] = useState<YearBandV3 | null>(null);
   // Years ladder (flags.yearsLadder): the state is the START YEAR, never a band.
@@ -351,9 +356,16 @@ const OnboardingV3 = () => {
       setStep('photo');
       return;
     }
+    // Only the missing ones were asked: back to the last of them.
+    if (!finished && basicsOnly && requiredSteps.length > 0) {
+      setLeaving(false);
+      setMustsOver(false);
+      setStep(requiredSteps[requiredSteps.length - 1]);
+      return;
+    }
     setAsked(true);
     if (!finished) setLeaving(true);
-  }, [done]);
+  }, [done, basicsOnly, requiredSteps]);
   const onMustsOver = useCallback(() => setMustsOver(true), []);
   /** The musts are answered: on to the ones that can be skipped, or straight to the end. */
   const onMustsDone = useCallback((more: boolean) => (more && !requiredOnly ? setMustsOver(true) : askedOver(true)), [requiredOnly, askedOver]);
@@ -471,6 +483,8 @@ const OnboardingV3 = () => {
       const said: BuyerRole[] = known.length > 0 ? known : pending.length > 0 ? [...pending] : ['dancer'];
       setRoles(said);
       const saving = saveRoles(said, stored);
+      // A role saved just now can add WhatsApp to the list.
+      if (said.some((r) => r !== 'dancer')) void saving.then(readMustsLeft).then((n) => { if (n !== null) setMustsLeft(n); });
       // A teacher: the one teacher journey asks all of it. An organiser too, or on the way to a page of their own: that
       // comes first, the teacher questions wait for the next visit. No answer from the door: the questions here.
       if (userId && journeyOn() && said.includes('teacher')) {
@@ -485,6 +499,8 @@ const OnboardingV3 = () => {
       setRolesRead(true);
     })();
   }, [signUp, profile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const counts = poster && basicsOnly && requiredSteps.length > 0;
+  useEffect(() => { if (counts) void readMustsLeft().then((n) => { if (n !== null) setMustsLeft(n); }); }, [counts]);
   const waiting = signUp && !rolesRead && !!profile;
   useEffect(() => {
     // The first read may have failed: what is stored by now is kept, never replaced by the default.
@@ -533,17 +549,25 @@ const OnboardingV3 = () => {
     inFlow('clear', userId);
     dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
   };
+  /** Back on the first question of "Start": the page with the button (a buyer's ticket). */
+  const backOut = () => (askedBy === '1' ? dropPhoneBack(() => leaveFor(qc, navigate, end)) : notNow());
   /** "Welcome back" left for now: the mark stays, so the next visit says welcome back again. */
   const laterAgain = () => dropPhoneBack(() => leaveFor(qc, navigate, resumeNotNow(rawReturnTo)));
+
+  // P1030: Back on "Move the photo" goes back to picking a photo, not to the question before (a new key restarts the step).
+  const [photoTake, setPhotoTake] = useState(0);
+  const moving = step === 'photo' && face.stage === 'move';
+  const restartPhoto = () => setPhotoTake((n) => n + 1);
 
   // P776: the phone's Back button, one question back; on the first question it stays where it is.
   usePhoneBack(poster && !bioOnly && !done && !leaving && !waiting && step !== null, () => {
     const steps: readonly AnyStep[] = basicsOnly ? requiredSteps : POSTER_STEPS;
     const before = step ? steps[steps.indexOf(step) - 1] : undefined;
     if (busy || face.working || backAgain) return;
+    if (moving) { restartPhoto(); return; }
     // Back on the first question goes back to the page that sent them.
     if (!before && requiredOnly) dropPhoneBack(() => leaveFor(qc, navigate, end));
-    if (!before && missingOnly) notNow();
+    if (!before && missingOnly) backOut();
     if (!before) return;
     setError(null);
     setBadLink(false);
@@ -564,7 +588,7 @@ const OnboardingV3 = () => {
   if (!asked && !mustsOver && poster && (leaving || done) && profile) {
     return (
       <section className={`${WRAP} mx-auto max-w-[520px]`}>
-        <Musts profile={profile} before={before} target={questionsTarget} everyExtra={everyExtra} onDone={onMustsDone} onLeave={() => askedOver(false)} onFailed={askedBy !== 'signin' ? onReadFailed : onMustsOver} />
+        <Musts profile={profile} before={before} target={questionsTarget} everyExtra={everyExtra} country={!requiredOnly && (signUp ? done : accountAge(user?.created_at) === 'new')} onNotNow={member ? notNow : undefined} onDone={onMustsDone} onLeave={() => askedOver(false)} onFailed={askedBy !== 'signin' ? onReadFailed : onMustsOver} />
       </section>
     );
   }
@@ -611,7 +635,7 @@ const OnboardingV3 = () => {
         <Suspense fallback={<PosterLoading />}>
           <JoinedScreen
             onCarryOn={finishSetup}
-            carryOnLabel={onboardingEndLabel(landing)}
+            carryOnLabel={eventWayOut(landing) ?? onboardingEndLabel(landing)}
             onMore={roles.some((r) => r !== 'dancer') ? undefined : () => { setToAreas(true); finishSetup(); }}
           />
         </Suspense>
@@ -632,11 +656,11 @@ const OnboardingV3 = () => {
   const list: readonly AnyStep[] = basicsOnly ? requiredSteps : poster ? POSTER_STEPS : stepsFor(roles);
   const position = step ? Math.max(0, list.indexOf(step)) : 0;
   /** The counter counts the required questions only: these four and the must-answer ones after them. */
-  const total = POSTER_STEPS.length + mustsLeft;
+  const total = basicsOnly ? (mustsLeft === null ? null : requiredSteps.length + mustsLeft) : POSTER_STEPS.length + (mustsLeft ?? 2);
   if (poster && backAgain && step) {
     return (
       <section data-testid="onboarding-back-again" className={`${WRAP} mx-auto max-w-[520px]`}>
-        <PosterBackAgain card={creamCard(profile)} n={position + 1} total={total} onGo={() => setBackAgain(false)} onNotNow={laterAgain} />
+        <PosterBackAgain card={creamCard(profile)} n={position + 1} total={total ?? POSTER_STEPS.length} onGo={() => setBackAgain(false)} onNotNow={laterAgain} />
       </section>
     );
   }
@@ -673,6 +697,11 @@ const OnboardingV3 = () => {
       if (to === 'end') endFlow();
       else if (to) setStep(to);
     } catch (err) {
+      if (err instanceof NameKept) {
+        setError(err.message);
+        setPlainError(true);
+        return;
+      }
       const failure = toDancerError(err);
       setError(failure.message);
       setPlainError(VALIDATION_CODES.has(failure.code));
@@ -703,9 +732,9 @@ const OnboardingV3 = () => {
   /** The cream questions draw their own badge, count and Back. */
   const frame: CreamFrame = {
     card: creamCard(profile),
-    count: basicsOnly ? undefined : `${position + 1} of ${total}`,
-    onBack: face.working ? undefined : prev ? goBack : missingOnly && !resuming ? () => { if (!busy) notNow(); } : undefined,
-    onNotNow: (resuming || requiredOnly) && !face.working ? notNow : undefined,
+    count: total === null ? undefined : `${position + 1} of ${total}`,
+    onBack: face.working ? undefined : moving ? restartPhoto : prev ? goBack : missingOnly && !resuming ? () => { if (!busy) backOut(); } : undefined,
+    onNotNow: member && !face.working ? notNow : undefined,
   };
   const shell = (kids: ReactNode) =>
     poster && step === 'bio' ? (
@@ -779,8 +808,14 @@ const OnboardingV3 = () => {
     },
   };
   const preProps = { profile, busy, error, tag: null, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, null) };
+  const saveAnswer = async (delta: DancerDelta) => {
+    const saved = await saveDelta(delta);
+    const kept = nameRefused(delta.first_name, profile.first_name, saved.first_name);
+    if (kept) throw new NameKept(kept);
+    return saved;
+  };
   /** Poster flow: the same card and the same save, then the next step in order (no server-shape hop). */
-  const posterProps = (s: PosterStep) => ({ ...preProps, plain: plainError, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveDelta(d), null, nextAfter(s), undefined, s) });
+  const posterProps = (s: PosterStep) => ({ ...preProps, plain: plainError, draftUser, onSubmit: (d: DancerDelta) => void run(() => saveAnswer(d), null, nextAfter(s), undefined, s) });
 
   return (
     // Capture: who picked the photo and the picked counts (photo step). Not its ref: the step scrolls a failed save itself.
@@ -889,9 +924,11 @@ const OnboardingV3 = () => {
             ) : null}
             {step === 'photo' && poster ? (
               <PosterPhoto
+                key={photoTake}
                 {...card}
                 frame={frame}
                 top={face.signOutFailed && face.stage === 'preview' ? <p ref={bringIntoView} className="err" role="alert" data-testid="photo-sign-out-failed">{SIGN_OUT_FAILED}</p> : null}
+                startWhy={member ? 'Add a photo so partners and organisers know you. You can do it later.' : undefined}
                 photoUrl={profile.avatar_url}
                 send={(photo, background) => {
                   // Marked before it starts: the save can land with its answer lost (reload, over the time limit).

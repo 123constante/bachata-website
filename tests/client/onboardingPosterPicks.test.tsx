@@ -59,7 +59,7 @@ afterEach(() => {
 
 /** The four are answered, so the join is on the questions after them. */
 const at = (over: Partial<MyDancerEdit> = {}): MyDancerEdit => {
-  const p = makeProfile({ buyer_roles: ['dancer'], avatar_url: 'https://x.test/a.jpg', favorite_styles: [], dance_started_year: null, looking_for_partner: null, ...over });
+  const p = makeProfile({ nationality: 'GB', buyer_roles: ['dancer'], avatar_url: 'https://x.test/a.jpg', favorite_styles: [], dance_started_year: null, looking_for_partner: null, ...over });
   return { ...p, strength: { ...p.strength, missing: [] } };
 };
 /** Right after sign-up: a new account, mid-join. */
@@ -151,7 +151,7 @@ describe('years (question 5 or later)', () => {
     join();
     await screen.findAllByTestId('poster-year');
   };
-  it('rows from yearsDancing after "I don\u2019t dance yet"; saves dance_started_year only', async () => {
+  it('rows from yearsDancing; saves dance_started_year only', async () => {
     await years();
     const rows = screen.getAllByTestId('poster-year').map((b) => b.textContent);
     expect(rows.slice(0, 3)).toEqual(['Less than a year', '1 year ago', '2 years ago']);
@@ -166,12 +166,10 @@ describe('years (question 5 or later)', () => {
     expect(saves()).toEqual([{ dance_started_year: NOW - 3 }]);
   });
 
-  it('"I don\u2019t dance yet" is an answer', async () => {
+  it('"I don\u2019t dance yet" is not offered', async () => {
     await years();
-    fireEvent.click(screen.getByTestId('poster-year-none'));
-    fireEvent.click(go());
-    await finished();
-    expect(saves()).toEqual([{ not_dancing_yet: true }]);
+    expect(screen.queryByTestId('poster-year-none')).toBeNull();
+    expect(screen.queryByText(/dance yet|dancing yet/i)).toBeNull();
   });
 
   it('a year the server already has is not asked and nothing is sent', async () => {

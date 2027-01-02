@@ -421,7 +421,7 @@ type StepProps = { busy?: boolean; error?: string | null; plain?: boolean; onCon
 const YEAR_ROWS = 11;
 
 /** Step 6: one row per year from @/lib/yearsDancing (the stored start year, as YearsLadder). A stored year starts picked and in view. */
-export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void; notYet?: boolean; onNotYet?: () => void }) => {
+export const PosterYears = ({ year, onPick, busy, error, plain, onContinue }: StepProps & { year: number | null; onPick: (y: number) => void }) => {
   const all = useMemo(() => ladderRows(), []);
   const rows = all.slice(0, YEAR_ROWS);
   const earlier = all.slice(YEAR_ROWS);
@@ -434,9 +434,8 @@ export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain
   }, []);
   return (
     <>
-      <Head title="How long have you danced?" line="Required. We store the year you started." />
+      <Head title="How long have you danced?" line="Pick one." />
       <div ref={box} className="poster-signup-rows" role="radiogroup" aria-label="When you started dancing">
-        {onNotYet ? <button type="button" role="radio" aria-checked={!!notYet} className="poster-signup-o" data-testid="poster-year-none" onClick={onNotYet}>I don&rsquo;t dance yet</button> : null}
         {rows.map((r) => (
           <button key={r.year} type="button" role="radio" aria-checked={year === r.year} className="poster-signup-o" data-testid="poster-year" onClick={() => onPick(r.year)}>
             {r.label}
@@ -451,7 +450,7 @@ export const PosterYears = ({ year, onPick, notYet, onNotYet, busy, error, plain
           </option>
         ))}
       </select>
-      <Foot error={error} plain={plain} busy={busy} disabled={year === null && !notYet} why="Pick one to continue." onGo={onContinue} />
+      <Foot error={error} plain={plain} busy={busy} disabled={year === null} why="Pick one to continue." onGo={onContinue} />
     </>
   );
 };
@@ -541,7 +540,7 @@ const CREAM_SKIN = { primary: { className: 'btn red', style: {} }, second: { cla
  * Step 8 (P772): the shared uploader runs inside the step. One tap opens the picker; one "Use this photo"
  * saves and moves on. A photo already saved (claimed profile) is shown with "Use this photo" and no save.
  */
-export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, plain, onContinue, frame, top }: StepProps & { /** Sign-up: the cream look. */ frame?: CreamFrame; top?: ReactNode; photoUrl: string | null; send: (photo: Blob, background: PhotoBackground) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void }) => {
+export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, plain, onContinue, frame, top, startWhy }: StepProps & { /** A member who can say "Not now": words instead of "A photo is required". */ startWhy?: string; /** Sign-up: the cream look. */ frame?: CreamFrame; top?: ReactNode; photoUrl: string | null; send: (photo: Blob, background: PhotoBackground) => Promise<void>; onSignIn: () => void; onStage: (stage: FaceStage) => void }) => {
   const [stage, setStage] = useState<FaceStage>('idle');
   const idle = stage === 'idle';
   // The day's limit ('tomorrow') keeps a saved photo usable, so the step can still be passed (P981).
@@ -558,7 +557,7 @@ export const PosterPhoto = ({ photoUrl, send, onSignIn, onStage, busy, error, pl
     // The badge, the title and its words follow the uploader's own step, so they stay while a picked photo opens.
     const head = (step: FaceStep, photo: ReactNode) => {
       const keeping = step === 'start' && Boolean(photoUrl);
-      const [title, sub] = keeping ? ['Your photo', PHOTO_WORDS.ready[1]] : PHOTO_WORDS[step];
+      const [title, sub] = keeping ? ['Your photo', PHOTO_WORDS.ready[1]] : step === 'start' && startWhy ? [PHOTO_WORDS.start[0], startWhy] : PHOTO_WORDS[step];
       const badge = PHOTO_BADGE.includes(step);
       // A failed cut-out shows the empty badge, as drawn.
       const card = { ...frame.card, photo: step === 'start' ? photoUrl ?? undefined : undefined };

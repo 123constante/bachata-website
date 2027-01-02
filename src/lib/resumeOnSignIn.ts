@@ -9,7 +9,8 @@ import { BUYING_PARAM, eventReturnFromBridge, photoOnly, photoScreenHref } from 
 import { flags } from '@/lib/featureFlags';
 import { isDoorReturnTo } from '@/lib/doorLink';
 import type { ProfileCompletion } from '@/lib/profileCompletion';
-import { pageComesFirst, questionsHref } from '@/modules/setup-profile/questionOrder';
+import { COUNTRY, pageComesFirst, questionsHref } from '@/modules/setup-profile/questionOrder';
+import { forgetSkipped } from '@/modules/setup-profile/skippedQuestions';
 import { moreLeft } from '@/modules/setup-profile/useMoreQuestions';
 
 /** 'more': the four basics are done, a must or an optional question is left. 'photo-more': the photo, then those. */
@@ -71,6 +72,8 @@ export const takeResume = (user: SignedIn, mark = MARK): boolean => {
   const stamp = `${user.id}:${user.last_sign_in_at ?? ''}`;
   if (lastAsked[mark] === stamp) return false;
   lastAsked[mark] = stamp;
+  // No sign-in time to tell two sign-ins apart: nothing is stored, or the next one would never ask.
+  if (!user.last_sign_in_at) return true;
   try {
     if (localStorage.getItem(mark + user.id) === stamp) return false;
     localStorage.setItem(mark + user.id, stamp);
@@ -86,9 +89,16 @@ export const areaOpen = async (): Promise<boolean> => {
   return !gate.error && (gate.data as { allowed?: unknown } | null)?.allowed === true;
 };
 
-/** The four basics are done and a must, or an optional question not skipped here, is left. Throws when a read fails. */
-export const askAtSignIn = async (userId: string, completion: Promise<ProfileCompletion>): Promise<boolean> => {
-  const more = moreLeft(userId);
+/** takeResume for the questions: every sign-in asks all that is left, so what was skipped before is asked again. The country is not. */
+export const takeQuestions = (user: SignedIn): boolean => {
+  if (!takeResume(user)) return false;
+  forgetSkipped(user.id, [COUNTRY]);
+  return true;
+};
+
+/** The four basics are done and a must or an optional question is left. Throws when a read fails. */
+export const askAtSignIn = async (completion: Promise<ProfileCompletion>): Promise<boolean> => {
+  const more = moreLeft();
   return (await completion).status === 'complete' && (await more) && (await areaOpen());
 };
 

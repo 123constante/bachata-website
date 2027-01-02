@@ -41,7 +41,7 @@ import { creamRules } from '../PosterSteps';
 // Vitest empties css imports, so the file itself is read.
 const creamCss = readFileSync(path.resolve(process.cwd(), 'src/modules/dancer-app/screens/cream/cream.css'), 'utf8');
 const UID = 'u-cream';
-const FOUR: Partial<MyDancerEdit> = { first_name: 'Ana', based_city_id: CITY_LONDON.id, city_name: 'London', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'] };
+const FOUR: Partial<MyDancerEdit> = { first_name: 'Ana', based_city_id: CITY_LONDON.id, city_name: 'London', dance_role: 'Follower', avatar_url: 'https://x.test/a.jpg', buyer_roles: ['dancer'], nationality: 'GB' };
 const FULL = { languages: ['English'], dance_styles: ['Sensual'], bio: 'x', instagram: 'x', surname: 'x', phone: '1', display_name: 'x', favorite_songs: ['x'], achievements: ['x'], facebook: 'x', website_url: 'x' };
 const open = (over: Partial<MyDancerEdit> = {}, { midway = true, path = '/app/welcome' } = {}) => {
   if (midway) localStorage.setItem(`poster_in_flow_v1:${UID}`, '1');
@@ -141,8 +141,7 @@ describe('country, year, partner: one save at a time', () => {
   });
 
   it('country: search, flags, nothing found, and the pick kept while searching', async () => {
-    h.missing = ['nationality'];
-    open();
+    open({ nationality: null });
     fireEvent.click(await screen.findByRole('button', { name: /United Kingdom/ }));
     const search = screen.getByLabelText('Search countries');
     fireEvent.change(search, { target: { value: 'zzzz' } });

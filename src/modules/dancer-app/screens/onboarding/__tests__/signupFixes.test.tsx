@@ -60,7 +60,7 @@ afterEach(async () => {
   state.stylesDown = false;
 });
 
-const BASE = { first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', buyer_roles: ['dancer'], favorite_styles: ['Sensual'] } as Partial<MyDancerEdit>;
+const BASE = { nationality: 'GB', first_name: 'Ana', based_city_id: CITY_LONDON.id, dance_role: 'Follower', buyer_roles: ['dancer'], favorite_styles: ['Sensual'] } as Partial<MyDancerEdit>;
 const open = (over: Partial<MyDancerEdit>, path = '/app/welcome') => renderInShell({ path, auth: { id: 'u-fix' }, backend: { shape: 'emptyStub', profile: makeProfile({ ...BASE, ...over }) } });
 /** The four are answered and the person is still in the join. */
 const joining = (over: Partial<MyDancerEdit> = {}) => {
