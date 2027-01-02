@@ -1,121 +1,193 @@
-/* Organiser page on phones (brief organiser-page-look, spec docs/design/organiser-look/spec.md).
-   Everything is inside the phone media query, so 768px and wider is untouched.
-   Hung off .org-look, set on the page's <article> from flag organiserPhotoHeader. */
-/* Phone-only bits are hidden from 768px up. */
-.org-phone-only,
-.org-the,
-.org-c-arrow { display: none; }
+/* Organiser page look (drawing: prototype/organiser-page, exact values in its spec folder).
+   Everything sits under .org-page, the page's own wrapper. Sizes are px on purpose: html is
+   about 13.5px on phones, so rem would render small. Up to 1023px is the phone drawing;
+   1024px and wider is its computer view (two columns). */
+html:has(.org-page),
+body:has(.org-page) { background: #2a1611 !important; }
+
+.org-page {
+  min-height: 100vh;
+  background: #2a1611;
+  color: #f6f1ea;
+  font-family: Manrope, 'Inter Variable', Inter, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.org-page p { margin: 0; }
+
+/* Section titles */
+.org-page .org-title {
+  margin: 0;
+  padding: 68px 0 30px;
+  text-align: center;
+  font: 700 20px/1.3 Manrope, 'Inter Variable', Inter, system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e7be6e;
+}
+
+/* Top */
+.org-hero {
+  height: 230px;
+  padding-top: 30px;
+  background: radial-gradient(ellipse 90% 80% at 50% 22%, #fff 0, #f3f1ec 34%, #8a7d76 62%, #2a1611 92%), #2a1611;
+}
+.org-logo-box { position: relative; width: 150px; height: 150px; margin: 0 auto; }
+.org-logo {
+  width: 150px;
+  height: 150px;
+  border-radius: 36px;
+  overflow: hidden;
+  background: #5c6b55;
+  color: #f3f1ec;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 54px/1.3 Georgia, serif;
+  letter-spacing: 0.02em;
+}
+.org-logo img { width: 100%; height: 100%; max-width: none; }
+.org-heroname { text-align: center; padding: 6px 14px 14px; }
+.org-name-row { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 0 8px; }
+.org-page .org-name-row h1 {
+  min-width: 0;
+  margin: 0;
+  font: 400 42px/1.1 'DM Serif Display', Georgia, serif;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  background: linear-gradient(110deg, #f4d89a, #e7be6e 30%, #fbefc4 50%, #d2a350 70%, #f4d89a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.org-page .org-name-row h1.org-name-long { font-size: 32px; }
+.org-line { font-weight: 700; }
+.org-badge { margin-top: 8px; }
+.org-page .org-bio {
+  margin: 10px auto 0;
+  max-width: 340px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgba(246, 241, 234, 0.8);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.org-page .org-bio.org-bio-open { display: block; }
+.org-more { min-height: 44px; padding: 0 8px; color: #e7be6e; font-size: 13px; font-weight: 700; }
+
+/* Stats */
+.org-stats {
+  display: grid;
+  gap: 16px;
+  padding: 34px 24px;
+  border-bottom: 1px solid rgba(246, 241, 234, 0.08);
+  text-align: center;
+}
+.org-stats > * { min-width: 0; min-height: 44px; }
+.org-stats [data-stat-value] { display: block; font: 600 22px/1.1 Oswald, sans-serif; color: #f6f1ea; overflow-wrap: anywhere; }
+.org-stats [data-stat='next_night']:not([data-stat-failed]) [data-stat-value] { font-size: 17px; line-height: 1.25; }
+.org-stats [data-stat-label] { display: block; margin-top: 4px; font: 500 13px/1.3 Oswald, sans-serif; color: #e7be6e; }
+
+/* Contact */
+.org-c-list {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  width: calc(100% - 48px);
+  max-width: 480px;
+  background: rgba(246, 241, 234, 0.07);
+  border: 1px solid rgba(246, 241, 234, 0.1);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.org-c-row + .org-c-row { border-top: 1px solid rgba(246, 241, 234, 0.1); }
+.org-c-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 14px 8px 12px;
+  color: #f6f1ea;
+  text-decoration: none;
+}
+.org-c-link:focus-visible { outline: 2px solid #ffa600; outline-offset: -2px; }
+.org-c-link:active { background: rgba(246, 241, 234, 0.08); }
+.org-c-tile { width: 34px; height: 34px; padding: 8px; border-radius: 50%; flex: none; color: #fff; }
+.org-c-tile svg { display: block; width: 100%; height: 100%; }
+[data-contact-row='whatsapp'] .org-c-tile { background: #25d366; }
+[data-contact-row='call'] .org-c-tile { background: #0a7aff; }
+[data-contact-row='instagram'] .org-c-tile { background: radial-gradient(circle at 30% 107%, #fdf497 0, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); }
+[data-contact-row='website'] .org-c-tile { background: #e7be6e; color: #1a1208; }
+.org-c-text { flex: 1; min-width: 0; padding-left: 6px; }
+.org-c-label { display: block; font-size: 12px; font-weight: 600; line-height: 1.25; color: rgba(246, 241, 234, 0.7); }
+.org-c-val { display: block; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.org-c-arrow { display: none; width: 15px; height: 15px; margin-left: 5px; vertical-align: -2px; color: #e7be6e; }
+.org-c-link::after { content: '\203A'; flex: none; color: #e7be6e; font-size: 22px; line-height: 1; }
+
+/* A part that did not load */
+.org-fail { padding: 0 16px; text-align: center; }
+.org-fail p { margin: 14px 0; }
+.org-page .org-fail button {
+  min-height: 46px !important;
+  padding: 0 20px !important;
+  border: 1px solid rgba(231, 190, 110, 0.45) !important;
+  border-radius: 12px;
+}
+
+/* Team */
+.org-t-list { list-style: none; margin: 0; padding: 0 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 12px; }
+.org-t-item { width: 100px; }
+.org-t-face { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 1px; text-align: center; color: #f6f1ea; }
+.org-t-item a { display: block; border-radius: 12px; text-decoration: none; }
+.org-t-item a:focus-visible { outline: 2px solid #ffa600; outline-offset: 2px; }
+.org-t-photo { position: relative; width: 64px; height: 64px; }
+.org-t-img { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; overflow: hidden; border: 2px solid #e7be6e; border-radius: 50%; background: #3a2a24; font: 400 22px/1 'DM Serif Display', Georgia, serif; }
+.org-t-img img { width: 100%; height: 100%; object-fit: cover; }
+.org-t-name { font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Claim line: the line shows while the claim card has nothing open. The card stays mounted
+   (it owns every claim state and the ?claim=1 return) and takes the line's place once busy,
+   open or finished. Without :has() support both show, so nothing is ever out of reach. */
+.org-claim { margin-top: 52px; text-align: center; font-size: 13px; color: rgba(246, 241, 234, 0.6); }
+.org-claim-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; color: #e7be6e; font-weight: 700; text-decoration: underline; }
+.org-claim-slot:not(.org-claim-open):not(:has([data-panel], [data-testid='public-claim-done'], [data-testid='public-claim-auto-busy'])) .org-claim-card { display: none; }
+.org-claim-slot:is(.org-claim-open, :has([data-panel], [data-testid='public-claim-done'], [data-testid='public-claim-auto-busy'])) .org-claim { display: none; }
+.org-page .org-wrong { margin-top: 16px; padding-bottom: 68px; }
+.org-page .org-wrong p { padding: 0; }
+.org-page .org-wrong a { min-height: 44px; padding: 0 6px; font-size: 13px; opacity: 1; color: rgba(246, 241, 234, 0.78); }
+
+/* Event sections under the photo-header switch, until their own redraw. */
 @media (max-width: 767px) {
-  .org-look .org-phone-only { display: block; }
-  .org-look .org-the { display: inline; }
-
-  /* Brown page: the header/photo stays #0C0A0D, everything below is #2a1611. */
-  *:has(.org-look),
-  body:has(.org-look) *:has([data-testid='report-problem']),
-  body:has(.org-look) [data-testid='report-problem'] {
-    background-color: #2a1611 !important;
-  }
-  .org-look { background-color: #2a1611 !important; }
-  .org-look > header { background-color: #0c0a0d !important; }
-  /* The two brand-tint layers under the header. */
-  .org-look > div[aria-hidden='true'] { display: none; }
-
-  /* No divider lines between sections. */
-  .org-look [data-testid='org-stats'],
-  .org-look [data-testid='org-get-in-touch'],
-  .org-look [data-testid='org-team'],
-  .org-look [data-testid='org-team-own-empty'],
-  .org-look [data-testid^='org-feed-error-'] { border-bottom-color: transparent !important; }
-  .org-look [data-testid='org-lower-rule'] { display: none; }
-
-  /* Sections: margin 0, 28px top and bottom. */
-  .org-look [data-testid='org-get-in-touch'],
-  .org-look [data-testid='org-team'],
   .org-look #upcoming,
-  .org-look #past {
-    margin: 0 !important;
-    padding-top: 28px !important;
-    padding-bottom: 28px !important;
-  }
-  .org-look [data-testid='public-claim-card'] {
-    margin: 10px 14px !important;
-    padding-top: 28px;
-    padding-bottom: 28px;
-  }
+  .org-look #past { margin: 0 !important; }
+  .org-look [data-testid='org-lower-rule'] { display: none; }
+  .org-look [data-testid^='org-feed-error-'] { border-bottom-color: transparent !important; }
+}
 
-  /* One shared title style. */
-  .org-look .org-title {
-    font: 800 13px Manrope, system-ui, sans-serif !important;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: #e7be6e !important;
-    text-align: center;
-    margin: 4px 0 16px !important;
-    line-height: normal !important;
-  }
-
-  /* Hero text box fades from transparent to the brown. */
-  .org-look [data-testid='org-photo-hero-text'] {
-    background-image: linear-gradient(180deg, transparent 0%, #2a1611 100%);
-    padding-bottom: 18px !important;
-  }
-  .org-look [data-testid='org-photo-hero'] { background: #0c0a0d; }
-  .org-look [data-testid='org-photo-hero-name'] {
-    text-shadow: none !important;
-    background-image: linear-gradient(110deg, #f4d89a, #e7be6e 30%, #fbefc4 50%, #d2a350 70%, #f4d89a);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent !important;
-    padding-bottom: 6px;
-    margin-bottom: -6px !important;
-  }
-
-  /* Team: centred wrapping row, 100px per person. */
-  .org-look .org-t-list {
-    display: flex !important;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px !important;
-  }
-  .org-look .org-t-item { width: 100px; flex: none; }
-
-  /* Contacts: one gold-edged card, rows split by a faint line. */
-  .org-look .org-c-list {
-    gap: 0 !important;
-    border: 1px solid rgba(231, 190, 110, 0.3);
-    border-radius: 14px;
-    padding: 2px 6px 2px 10px !important;
-    margin: 0 -2px !important;
-    max-width: none !important;
-    background: rgba(246, 241, 234, 0.035);
-  }
-  .org-look .org-c-row { padding: 8px 0 !important; }
-  .org-look .org-c-row + .org-c-row { border-top: 1px solid rgba(246, 241, 234, 0.08); }
-  .org-look .org-c-text { min-width: 0; }
-  .org-look .org-c-val {
-    font-weight: 600;
-    display: flex !important;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    max-width: 100%;
-  }
-  .org-look .org-c-val-text {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-  .org-look .org-c-arrow { display: inline-flex; flex: none; }
-
-  /* Failed contacts / team line: centred. */
-  .org-look .org-err {
-    display: flex !important;
-    justify-content: center;
-    align-items: center;
-    flex-wrap: wrap;
-    text-align: center;
-  }
-  .org-look [data-testid='org-feed-error-team'] { margin-bottom: 20px !important; }
-  .org-look [data-testid='org-feed-error-team'] .org-title { margin: 28px 0 8px !important; }
+@media (min-width: 1024px) {
+  .org-cols { display: grid; grid-template-columns: 390px minmax(0, 1fr); gap: 48px; max-width: 1160px; margin: 0 auto; padding: 32px 20px 48px; }
+  .org-aside { align-self: start; }
+  /* The owner's column is longer than a screen, so only the visitor's stays put. */
+  .org-aside:not(.org-aside-own) { position: sticky; top: calc(var(--app-header-h, 60px) + 24px); }
+  .org-main { min-width: 0; }
+  .org-page .org-title { padding: 30px 0 12px; }
+  .org-page .org-main .org-title { text-align: left; padding-left: 16px; }
+  .org-page .org-main > section:first-child .org-title { padding-top: 0; }
+  .org-hero { height: 220px; padding-top: 25px; border-radius: 16px; }
+  .org-stats { gap: 12px; padding: 16px 12px; }
+  .org-c-list { width: auto; max-width: none; margin: 0 16px; display: flex; flex-direction: column; gap: 8px; background: none; border: 0; border-radius: 0; overflow: visible; }
+  .org-c-row + .org-c-row { border-top: 0; }
+  .org-c-link { gap: 8px; min-height: 56px; padding: 6px 14px 6px 6px; border-radius: 28px; background: rgba(246, 241, 234, 0.1); }
+  .org-c-link:focus-visible { outline-offset: 2px; }
+  .org-c-link::after { display: none; }
+  .org-c-tile { width: 44px; height: 44px; padding: 10px; }
+  .org-c-label { line-height: 1.3; margin-bottom: 2px; }
+  .org-c-arrow { display: inline-block; }
+  .org-claim { margin-top: 14px; text-align: left; padding-left: 16px; }
+  .org-page .org-wrong { margin-top: 0; padding: 0 0 40px 16px; }
+  .org-page .org-wrong p { text-align: left; }
 }

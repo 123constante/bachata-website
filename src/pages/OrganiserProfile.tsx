@@ -10,9 +10,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { flags } from '@/lib/featureFlags';
 import { ManagedBadge, PublicClaimCard } from '@/modules/organiser/shared/components/PublicClaimCard';
+import { signInToClaimHref } from '@/modules/organiser/shared/publicClaim';
 import { ownershipFacts } from '@/modules/organiser/shared/ownership';
 import type { EipBridge } from '@/modules/organiser/edit-in-place/bridge';
-import { extractDomain, extractIgHandle } from '@/lib/organiserLinkLabels';
+import { extractIgHandle } from '@/lib/organiserLinkLabels';
 import {
   NO_PUBLIC_CONTACT,
   fetchOrganiserOwnership,
@@ -25,11 +26,10 @@ import { isMailboxProvenToken } from '@/modules/organiser/shared/sessionProof';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { ChevronLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useToast } from '@/hooks/use-toast';
 import GlobalLayout from '@/components/layout/GlobalLayout';
 import { useEntitySlugOrId, useCanonicalReplaceState } from '@/lib/seo';
 import {
-  buildMailtoHref,
+  buildTelHref,
   buildWhatsAppHref,
 } from '@/lib/contactValidation';
 import {
@@ -52,13 +52,12 @@ import { pickNationalityCode } from '@/components/people/nationality';
 import { usePeopleBadges } from '@/modules/person-page/badges';
 import { teamFromPublicRows } from '@/modules/profile/organiserTeam';
 import { fetchOrganiserPublicTeam, organiserPublicTeamKey } from '@/modules/organiser/team/publicTeamApi';
-import { OrganiserStatsStrip } from '@/modules/profile/OrganiserStatsStrip';
+import { OrganiserStatsStrip, posterStats } from '@/modules/profile/OrganiserStatsStrip';
 import { OrganiserGetInTouch, buildContactRows } from '@/modules/profile/OrganiserGetInTouch';
 import { ORG_PATHS } from '@/modules/organiser/shell/paths';
 import { OrganiserTeamSection } from '@/modules/profile/OrganiserTeamSection';
-import OrganiserHeroM, { heroBioStyle } from '@/pages/OrganiserHeroM';
+import OrganiserHeroM, { HeroBio } from '@/pages/OrganiserHeroM';
 import '@/pages/organiserPhoneLook.css';
-import { optimizedImageUrl, srcWidthFor } from '@/lib/imageCdn';
 import { useListImpressions } from '@/lib/listImpressions';
 import NightsCard from '@/modules/profile/NightsCard';
 import { metaCourse } from '@/lib/courseRowLabel';
@@ -73,8 +72,6 @@ import {
   type EventRow,
   type OrgOccRow,
   fetchOrganiserEntity,
-  fetchOrganiserFullProfile,
-  organiserFullProfileQueryKey,
   fetchOrganiserEvents,
   fetchOrganiserFutureOccEvents,
   fetchOrganiserPastOccEvents,
@@ -122,43 +119,12 @@ type EntityProfile = {
 
 const D = {
   black:     '#0C0A0D',
+  ground:    '#2A1611',
   gold:      '#E7BE6E',
-  orange:    '#FF6A2C',
   cream:     '#F6F1EA',
-  lightGold: '#FBEFC4',
 };
 const SERIF = "'Cormorant Garamond', Georgia, serif";
 const BODY  = "'Manrope', 'Inter Variable', system-ui, sans-serif";
-
-// HERO_BG is now computed per-organiser inside the component using useAverageColor.
-// This placeholder is only used by the loading skeleton (before entity loads).
-const HERO_BG_DEFAULT =
-  'radial-gradient(circle at 24% 22%,rgba(255,140,60,0.42),transparent 38%),' +
-  'radial-gradient(circle at 80% 30%,rgba(231,190,110,0.40),transparent 44%),' +
-  'radial-gradient(circle at 62% 88%,rgba(255,106,44,0.30),transparent 52%),' +
-  'linear-gradient(155deg,#2a1622,#0c0a0d 72%)';
-
-const heroBg = (r: number, g: number, b: number) =>
-  `radial-gradient(circle at 24% 22%,rgba(${r},${g},${b},0.52),transparent 38%),` +
-  `radial-gradient(circle at 80% 30%,rgba(231,190,110,0.40),transparent 44%),` +
-  `radial-gradient(circle at 62% 88%,rgba(${r},${g},${b},0.32),transparent 52%),` +
-  `linear-gradient(155deg,#2a1622,#0c0a0d 72%)`;
-
-// Relative bar heights for the hero's sound-floor motif -- a nod to the DJ set
-// or live band every bachata night runs on, not a decorative flourish.
-const HERO_EQ_HEIGHTS = [
-  0.35, 0.62, 0.9, 0.5, 0.78, 0.42, 0.68, 0.95, 0.55, 0.3, 0.72, 0.48, 0.85,
-  0.6, 0.38, 0.92, 0.5, 0.7, 0.44, 0.8, 0.58, 0.34, 0.88, 0.62, 0.46, 0.75,
-  0.4, 0.66,
-];
-
-// Static -- hoisted so it isn't re-created as a new string on every render.
-const HERO_EQ_STYLE = `
-  @keyframes organiserHeroEq { 0%, 100% { transform: scaleY(0.55); } 50% { transform: scaleY(1); } }
-  @media (prefers-reduced-motion: reduce) {
-    .organiser-hero-eq-bar { animation: none !important; transform: scaleY(0.8) !important; }
-  }
-`;
 
 // --- Helpers ---
 
@@ -192,60 +158,6 @@ const eventTime = (wc: WallClock | null | undefined): string | null => {
 // (retireLegacyEditDialog): edit-in-place validates in fieldRules.ts.
 
 // --- Sub-components ---
-
-const AvatarCircle = ({
-  avatarUrl,
-  name,
-  sizePx,
-  fontSize,
-}: {
-  avatarUrl: string | null;
-  name: string;
-  sizePx: number;
-  fontSize: number;
-}) => (
-  <div
-    style={{
-      width: sizePx,
-      height: sizePx,
-      borderRadius: '50%',
-      padding: sizePx > 80 ? 4 : 3,
-      background: 'linear-gradient(135deg,#FBEFC4,#E7BE6E,#FF6A2C)',
-      boxShadow: '0 10px 30px rgba(255,106,44,0.35)',
-      flexShrink: 0,
-    }}
-  >
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        borderRadius: '50%',
-        background: 'radial-gradient(circle at 40% 35%,#3a2030,#140d16 75%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        border: '3px solid #0C0A0D',
-      }}
-    >
-      {avatarUrl ? (
-        <img src={optimizedImageUrl(avatarUrl, srcWidthFor(sizePx))} alt={name} width={sizePx} height={sizePx} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="eager" />
-      ) : (
-        <span style={{ fontFamily: SERIF, fontSize, color: 'rgba(251,239,196,0.85)' }}>{initials(name)}</span>
-      )}
-    </div>
-  </div>
-);
-
-/** Shown only when organiser_full_profile_v1 is true. Deliberately not the word "Verified". */
-const FullProfileMark = () => (
-  <span
-    data-testid="full-profile-mark"
-    style={{ fontSize: 11, fontWeight: 700, color: D.cream, padding: '2px 8px', borderRadius: 100, background: 'rgba(231,190,110,0.16)', border: '1px solid rgba(231,190,110,0.35)' }}
-  >
-    Full profile
-  </span>
-);
 
 /** The empty states' one way out: what is on elsewhere. */
 const BrowseNightsLink = () => (
@@ -326,104 +238,6 @@ const buildNightsCardProps = (
   };
 };
 
-// --- Colour extraction ---
-
-const DEFAULT_HERO_RGB: [number, number, number] = [255, 106, 44];
-
-// Sampling result per avatar URL, kept for the life of the tab. The R2 bucket
-// currently sends no CORS headers (see below), so every attempt fails at
-// getImageData and would otherwise re-run the same doomed decode+draw+catch
-// on every mount of this page (including a StrictMode double-invoke and every
-// back/forward nav between organisers) for no visual gain. Caching both the
-// success AND the failure means a given avatar URL is ever sampled once per
-// tab, not once per view. Only a DETERMINISTIC failure (the canvas-taint catch
-// below) is cached as a negative -- a transient img.onerror (a mobile network
-// blip on ~95% of this site's traffic) is deliberately NOT cached, so it can
-// retry on the next mount instead of permanently blacklisting an organiser
-// whose avatar merely failed to load once.
-const HERO_COLOUR_CACHE_MAX = 500;
-const heroColourCache = new Map<string, [number, number, number] | null>();
-
-function cacheHeroColour(url: string, value: [number, number, number] | null): void {
-  // Insertion-order eviction: this Map lives for the tab's lifetime with no
-  // other cleanup, so bound it rather than let it grow with every distinct
-  // organiser browsed in one long session.
-  if (heroColourCache.size >= HERO_COLOUR_CACHE_MAX && !heroColourCache.has(url)) {
-    const oldest = heroColourCache.keys().next().value;
-    if (oldest !== undefined) heroColourCache.delete(oldest);
-  }
-  heroColourCache.set(url, value);
-}
-
-function useAverageColor(url: string | null): { rgb: [number, number, number]; ready: boolean } {
-  const cached = url ? heroColourCache.get(url) : undefined;
-  const [rgb, setRgb] = React.useState<[number, number, number]>(cached ?? DEFAULT_HERO_RGB);
-  const [ready, setReady] = React.useState<boolean>(!!cached);
-
-  React.useEffect(() => {
-    if (!url) { setRgb(DEFAULT_HERO_RGB); setReady(false); return; }
-    const cachedForUrl = heroColourCache.get(url);
-    if (cachedForUrl !== undefined) {
-      // A same-instance url change (no remount) must resync rgb/ready to
-      // THIS url's cached verdict, not leave a previous url's state behind --
-      // a positive cache hit sets colour+ready, a cached failure must reset
-      // to the default rather than silently keep an unrelated organiser's
-      // sampled colour on screen.
-      if (cachedForUrl) { setRgb(cachedForUrl); setReady(true); } else { setRgb(DEFAULT_HERO_RGB); setReady(false); }
-      return;
-    }
-    setRgb(DEFAULT_HERO_RGB);
-    setReady(false);
-    // A url change on the same mounted instance (e.g. the profile owner saves
-    // a new avatar and the entity query refetches, with no route/id change to
-    // remount this component) must not let a late callback for the OLD url
-    // land after this effect has already moved on to the new one.
-    let cancelled = false;
-    // No crossOrigin: the cover CDN (Cloudflare R2) sends no CORS headers, so a
-    // crossOrigin='anonymous' request fails with net::ERR_FAILED -- a console
-    // error for every organiser page (and the colour sample fell back to default
-    // anyway). Without it the request reuses the already-cached non-CORS <img>
-    // fetch (no second request, no error); the canvas then taints and
-    // getImageData throws below, caught -> same default colour. To actually
-    // enable colour theming, add CORS headers to the R2 bucket and restore
-    // crossOrigin here. Whenever that lands, the cache above still holds and
-    // the ready-gated opacity fade below (see HERO_BG usage) keeps the reveal
-    // a crossfade instead of a pop.
-    const img = new Image();
-    img.onload = () => {
-      let sampled: [number, number, number] | null = null;
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = 16; canvas.height = 16;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(img, 0, 0, 16, 16);
-        const data = ctx.getImageData(2, 2, 12, 12).data;
-        let r = 0, g = 0, b = 0, count = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          const sat = Math.max(data[i], data[i+1], data[i+2]) - Math.min(data[i], data[i+1], data[i+2]);
-          if (sat < 20) continue; // skip near-greys
-          r += data[i]; g += data[i+1]; b += data[i+2]; count++;
-        }
-        if (count === 0) return;
-        sampled = [Math.round(r/count), Math.round(g/count), Math.round(b/count)];
-      } catch { /* CORS block -- stay on default */ }
-      finally {
-        // Only reachable via drawImage succeeding and either getImageData
-        // throwing (CORS taint) or resolving -- both deterministic outcomes
-        // for this url, safe to cache either way.
-        cacheHeroColour(url, sampled);
-        if (sampled && !cancelled) { setRgb(sampled); setReady(true); }
-      }
-    };
-    img.onerror = () => { /* transient network failure -- do not cache, retry next mount; stay on default for now */ };
-    img.src = url;
-    return () => { cancelled = true; };
-  }, [url]);
-
-  return { rgb, ready };
-}
-
 // The owner's edit-in-place layer: its own chunk, loaded ONLY when
 // ownershipFacts says canEdit, so a visitor downloads and requests nothing new.
 /**
@@ -472,23 +286,20 @@ const OrganiserProfile = () => {
   });
   const navigate = useNavigate();
   const { user, session } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   // W7: decoded once per token, not per render of this page.
   const mailboxProven = useMemo(() => isMailboxProvenToken(session?.access_token), [session?.access_token]);
 
   const isMobile = useIsMobile();
-  // Mobile photo header (flag organiserPhotoHeader, default off): replaces only the mobile hero block.
-  const photoHero = flags.organiserPhotoHeader && isMobile !== false;
   // Browser bar matches the brown page on phones while this page is mounted.
   React.useEffect(() => {
-    if (!photoHero || typeof window === 'undefined' || !window.matchMedia?.('(max-width: 767px)').matches) return;
+    if (isMobile === false || typeof window === 'undefined' || !window.matchMedia?.('(max-width: 767px)').matches) return;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (!meta) return;
     const old = meta.getAttribute('content');
-    meta.setAttribute('content', '#2a1611');
+    meta.setAttribute('content', D.ground);
     return () => { if (old !== null) meta.setAttribute('content', old); };
-  }, [photoHero]);
+  }, [isMobile]);
   // Set by the lazy owner layer (null for everyone else): pencils + drafted values.
   const [eip, setEip] = useState<EipBridge | null>(null);
   // Owner layer only: the name's box hugs its widest line so the Name pencil sits right beside the text.
@@ -497,7 +308,9 @@ const OrganiserProfile = () => {
   const [openSeriesEventId, setOpenSeriesEventId] = useState<string | null>(null);
   const [pastListOpen, setPastListOpen] = useState(false);
   const [activePastYear, setActivePastYear] = useState<string | null>(null);
-  const [bioExpanded, setBioExpanded] = useState(false);
+  // The claim line's tap while the claim card's own button is not on the page yet: show the card itself.
+  const [claimOpen, setClaimOpen] = useState(false);
+  const claimSlotRef = useRef<HTMLDivElement | null>(null);
   const { data: entity, isLoading: entityLoadingRaw, error, refetch: refetchEntity, isFetching: entityFetching, isPaused: entityPaused } = useQuery({
     queryKey: organiserEntityQueryKey(id),
     queryFn: () => fetchOrganiserEntity(id as string),
@@ -517,14 +330,6 @@ const OrganiserProfile = () => {
   // A transient read ERROR is not "not found" (E8): no noindex for it.
   useNoindexMeta(!isLoading && !entityFailed && !entity);
 
-  const { data: fullProfile = false } = useQuery({
-    queryKey: organiserFullProfileQueryKey(id),
-    queryFn: () => fetchOrganiserFullProfile(id as string),
-    enabled: !!id && !!entity,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
-
   // Ownership comes from entity_members through organiser_ownership_v1 (never the
   // legacy claimed_by pointer). Skipped for a signed-out visitor with the
   // self-serve flag off: nothing on the page would use it. An RPC error is
@@ -543,9 +348,9 @@ const OrganiserProfile = () => {
     enabled: !!id && !!entity && !!userId && flags.organiserSelfServe,
     staleTime: 60 * 1000,
   });
-  // The WhatsApp / Email rows: both null unless the organiser is live AND the
-  // matching show_*_publicly switch is on. An RPC ERROR is its own state (E9):
-  // Get in touch keeps the stored-link rows and says it could not load these two.
+  // The WhatsApp / Call rows: null unless the organiser is live AND the
+  // show_phone_publicly switch is on. An RPC ERROR is its own state (E9):
+  // Contact keeps the stored-link rows and says the details did not load.
   const { data: publicContact = NO_PUBLIC_CONTACT, isLoading: publicContactLoading, isError: publicContactErrorRaw, refetch: refetchPublicContact, isFetching: publicContactFetching } = useQuery({
     queryKey: organiserPublicContactQueryKey(id),
     queryFn: () => fetchPublicContactOrThrow(id as string),
@@ -558,10 +363,6 @@ const OrganiserProfile = () => {
   // The ONE place that turns those answers into badge / card / claim button /
   // edit access (ownership.ts); nothing below re-derives any of them.
   const facts = ownershipFacts({ flagOn: flags.organiserSelfServe, signedIn: !!user, ownership, hint: claimHint, hintLoading: claimHintLoading });
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { rgb: [cr, cg, cb], ready: heroColourReady } = useAverageColor((entity as any)?.avatar_url ?? null);
-  const HERO_BG = heroBg(cr, cg, cb);
 
   // Each feed query THROWS on an RPC error (S1) -- React Query retries it, and
   // its isError drives the page's error line instead of a false empty state.
@@ -799,8 +600,8 @@ const OrganiserProfile = () => {
   if (isLoading) {
     return (
       <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-        <div className={flags.organiserPhotoHeader ? 'org-look' : undefined} style={{ minHeight: '100vh', background: D.black }}>
-          <div style={{ height: 320, background: HERO_BG_DEFAULT }} />
+        <div className={cn('org-page', flags.organiserPhotoHeader && 'org-look')}>
+          <div style={{ height: 320 }} />
           <div style={{ padding: '32px 20px' }}>
             <Skeleton className="h-3 w-48 mb-4" style={{ background: 'rgba(246,241,234,0.1)' }} />
             <Skeleton className="h-10 w-3/4 mb-3" style={{ background: 'rgba(246,241,234,0.1)' }} />
@@ -817,7 +618,7 @@ const OrganiserProfile = () => {
   if (entityFailed && !entity) {
     return (
       <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-        <div data-testid="org-entity-error" role="status" style={{ minHeight: '100vh', background: D.black, color: D.cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: BODY }}>
+        <div data-testid="org-entity-error" role="status" style={{ minHeight: '100vh', background: D.ground, color: D.cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: BODY }}>
           <div className="text-center px-6">
             <h1 style={{ fontFamily: SERIF, fontSize: 32, color: D.cream, marginBottom: 12 }}>Couldn&rsquo;t load this organiser</h1>
             <p style={{ color: 'rgba(246,241,234,0.75)', fontSize: 14, maxWidth: 320, margin: '0 auto 20px' }}>
@@ -838,7 +639,7 @@ const OrganiserProfile = () => {
   if (!entity) {
     return (
       <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-        <div style={{ minHeight: '100vh', background: D.black, color: D.cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: BODY }}>
+        <div style={{ minHeight: '100vh', background: D.ground, color: D.cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: BODY }}>
           <div className="text-center px-6">
             <h1 style={{ fontFamily: SERIF, fontSize: 48, color: D.cream, marginBottom: 12 }}>Organiser not found</h1>
             <p style={{ color: 'rgba(246,241,234,0.55)', fontSize: 14, maxWidth: 320, margin: '0 auto 24px' }}>
@@ -881,20 +682,18 @@ const OrganiserProfile = () => {
     : null;
   const websiteUrl   = websiteRaw ? withNormalizedProtocol(websiteRaw) : null;
   const whatsappUrl = buildWhatsAppHref(contactPhone);
-  const mailtoHref = buildMailtoHref(contactEmail);
 
-  // Facebook is not a Get in touch row (E2, owner decision): the value stays
-  // stored and editable in the owner layer, it just is not offered here.
+  // Facebook and email are not Contact rows (owner decisions): the values stay
+  // stored and editable in the owner layer, they just are not offered here.
   const igHandle = instagramUrl ? extractIgHandle(instagramRaw) : null;
-  const siteDomain = websiteUrl ? extractDomain(websiteRaw) : null;
   const contactRows = buildContactRows({
-    phone: contactPhone, whatsappHref: whatsappUrl, email: contactEmail, mailtoHref,
-    instagramUrl, instagramHandle: igHandle, websiteUrl, websiteDomain: siteDomain,
+    phone: contactPhone, whatsappHref: whatsappUrl, telHref: buildTelHref(contactPhone),
+    instagramUrl, instagramHandle: igHandle, websiteUrl,
   });
   // Unknown (null), not false, while WhatsApp/Email failed to load and no stored
   // link shows (fix round 1, review L2): an owner is never told to complete
   // contact details that may well be there.
-  const hasContact: boolean | null = contactRows.length > 0 ? true : publicContactError ? null : false;
+  const hasContact: boolean | null = contactRows.length > 0 || contactEmail ? true : publicContactError ? null : false;
 
   // S1: which sections FAILED (after React Query's retry). The events feed is
   // the join source for both lists, so it failing fails both; the future and
@@ -905,6 +704,12 @@ const OrganiserProfile = () => {
   const retryPast = () => { if (allEventsError) void refetchAllEvents(); if (pastOccsError) void refetchPastOccs(); };
   const retryingUpcoming = (allEventsError && allEventsFetching) || (futureOccsError && futureOccsFetching);
   const retryingPast = (allEventsError && allEventsFetching) || (pastOccsError && pastOccsFetching);
+  // Contact, upcoming and past all failed: one line for the page, not three
+  // (drawing: did-not-load). What did load (stored links, team) still shows.
+  const pageFailed = publicContactError && upcomingFailed && pastFailed;
+  const retryPage = () => { void refetchPublicContact(); void refetchAllEvents(); if (futureOccsError) void refetchFutureOccs(); if (pastOccsError) void refetchPastOccs(); };
+  const shownStats = posterStats(stats, { count: pastEvents.length, failed: statsPastFailed })
+    .filter((s) => statsFeedsSettled && !(pageFailed && s.failed));
   // No empty state while a NIGHTS feed has failed: "no nights" / "nothing
   // upcoming" is a fact a failure cannot prove; the error lines say what
   // happened instead. A team or contact failure does not hide it (fix round 1,
@@ -926,184 +731,48 @@ const OrganiserProfile = () => {
   // ep, not entity: an owner's drafted City shows in place.
   const cityName = ep.cities?.name ?? ep.city ?? null;
 
-  // The bio is shown once, in the header: 150 characters, More for the rest.
+  // The bio is shown once, in the header: two lines, More for the rest.
   const hero = heroBio(ep.bio, cityName, organisationCategory);
-  // Empty bio: the line under the name already says city and category, so the
-  // eyebrow above it stays empty (shown once). The owner's chips carry them, so
-  // the owner view skips the fallback line too.
-  const metaLine = hero.fallback ? '' : [organisationCategory, cityName].filter(Boolean).join(' \u00b7 ');
-  const heroShown = bioExpanded && hero.truncated ? (ep.bio ?? '').trim() : (hero.fallback && eip ? null : hero.text);
-  // navigator.clipboard is undefined on plain-HTTP origins and some in-app
-  // browsers; say so rather than letting the tap do nothing.
-  const copyValue = (value: string, noun: string) => {
-    const failed = () => toast({ title: `Couldn't copy the ${noun}`, variant: 'destructive' });
-    if (!navigator.clipboard?.writeText) { failed(); return; }
-    navigator.clipboard.writeText(value).then(() => toast({ title: `${noun.charAt(0).toUpperCase()}${noun.slice(1)} copied` }), failed);
+  // The claim card keeps every state; this line only presses its button.
+  const openClaim = () => {
+    const button = claimSlotRef.current?.querySelector<HTMLButtonElement>('[data-testid="public-claim-open"]');
+    if (button) button.click();
+    else setClaimOpen(true);
   };
-  const sectionH2: React.CSSProperties = { fontFamily: SERIF, fontWeight: 600, fontSize: 27, lineHeight: '27px', margin: '12px 0 4px', textAlign: 'center', color: D.cream };
   const showMoreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 46, margin: '2px 0 0', padding: '1px 6px', background: 'none', border: '1px solid rgba(231,190,110,0.45)', borderRadius: 12, color: D.gold, fontFamily: 'system-ui, sans-serif', fontSize: 13.5, fontWeight: 700, cursor: 'pointer', textAlign: 'center' };
-  const moreBtn: React.CSSProperties = { display: 'block', width: '100%', minHeight: 44, padding: '10px', background: 'none', border: 'none', color: D.gold, fontSize: 13, fontWeight: 700, cursor: 'pointer', letterSpacing: '0.04em' };
-  const heroMore = hero.truncated ? (
-    <button type="button" onClick={() => setBioExpanded((v) => !v)} aria-expanded={bioExpanded} data-testid="hero-bio-more" style={{ ...moreBtn, display: 'inline-block', width: 'auto', minHeight: 44, padding: '10px 0 10px 8px', textAlign: 'left' }}>
-      {bioExpanded ? 'Show less' : 'More'}
-    </button>
-  ) : null;
 
   // --- Render ---
   return (
     <GlobalLayout showSubheader={false} backHref="/organisers" subheaderTone="onDark" showGradientBg={false} showProgressBar={false}>
-      <article className={flags.organiserPhotoHeader ? 'org-look' : undefined} style={{ fontFamily: BODY, background: D.black, color: D.cream, minHeight: '100vh' }}>
+      <article className={cn('org-page', flags.organiserPhotoHeader && 'org-look')}>
+        <div className="org-cols">
+        <div className={cn('org-aside', eip && 'org-aside-own')}>
+        <OrganiserHeroM
+          key={entity.id}
+          avatarUrl={ep.avatar_url ?? null}
+          name={ep.name}
+          initials={initials(ep.name)}
+          line={eip ? null : [cityName, organisationCategory].filter(Boolean).join(' \u00b7 ') || null}
+          meta={eip?.slot('meta')}
+          badge={facts.showBadge ? <ManagedBadge size="md" /> : null}
+          nameRef={nameRef}
+          nameClassName={eip?.mark('name')}
+          nameSlot={eip?.slot('name')}
+          bio={hero.text && !hero.fallback ? <HeroBio short={hero.text} full={(ep.bio ?? '').trim()} truncated={hero.truncated} className={eip?.mark('bio')} /> : null}
+          aboutSlot={eip?.slot(ep.bio ? 'about' : 'about-empty')}
+          photoSlot={eip?.slot('photo')}
+        />
+
+        <OrganiserStatsStrip stats={shownStats} onNextNight={() => scrollToId('upcoming')} />
+        {pageFailed && (
+          <div className="org-fail" role="status" data-testid="org-page-error" style={{ paddingTop: 24 }}>
+            <p>This page didn&rsquo;t fully load.</p>
+            <RetryButton onRetry={retryPage} pending={publicContactRetrying || retryingUpcoming || retryingPast} />
+          </div>
+        )}
         {eip?.slot('card')}
 
-        {/* HERO */}
-        <header className="relative overflow-hidden" style={{ background: photoHero ? D.black : heroBg(...DEFAULT_HERO_RGB) }}>
-          {!photoHero && <>
-          {/* Sampled-colour layer, faded in only once useAverageColor has a real
-              answer -- this is what keeps a future CORS fix (see the comment on
-              useAverageColor) a crossfade instead of a pop; today it never
-              becomes visible because sampling always fails without CORS. Base
-              layer above MUST stay heroBg(DEFAULT_HERO_RGB), not HERO_BG_DEFAULT
-              (that constant is the loading-skeleton's own, differently-tinted
-              gradient -- using it here regressed every organiser's hero to the
-              wrong colour, since ready never flips true today). */}
-          <div aria-hidden style={{ position: 'absolute', inset: 0, background: HERO_BG, opacity: heroColourReady ? 1 : 0, transition: 'opacity 600ms ease-out', pointerEvents: 'none' }} />
-
-          {/* Sound-floor motif: a low, still EQ visualiser along the hero's
-              base, like a paused DJ meter -- grounds the hero in a bachata
-              night's music rather than generic hero-shine sparkle. Reduced
-              motion keeps it still. */}
-          <style>{HERO_EQ_STYLE}</style>
-          <div aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, display: 'flex', alignItems: 'flex-end', gap: 3, padding: '0 4px', opacity: 0.16, pointerEvents: 'none' }}>
-            {HERO_EQ_HEIGHTS.map((h, i) => (
-              <div
-                key={i}
-                className="organiser-hero-eq-bar"
-                style={{
-                  flex: 1,
-                  minWidth: 2,
-                  borderRadius: '2px 2px 0 0',
-                  background: 'linear-gradient(180deg,#FBEFC4,#E7BE6E 55%,#FF6A2C)',
-                  height: `${h * 100}%`,
-                  transformOrigin: 'bottom',
-                  animation: `organiserHeroEq ${1.6 + (i % 4) * 0.25}s ease-in-out ${(i % 6) * 0.09}s infinite`,
-                }}
-              />
-            ))}
-          </div>
-          </>}
-
-          {/* No top-right "Edit profile" button (owner decision, 2026-10-12): the
-              owner layer's pencils edit each item in place, and a wholly blank
-              profile's empty state below carries the About pencil. */}
-
-          {photoHero && (
-            <OrganiserHeroM
-              avatarUrl={ep.avatar_url ?? null}
-              name={ep.name}
-              initials={initials(ep.name)}
-              meta={eip?.slot('meta')}
-              marks={fullProfile ? <FullProfileMark /> : null}
-              line={eip ? null : [cityName, organisationCategory].filter(Boolean).join(' \u00b7 ') || null}
-              nameRef={nameRef}
-              nameClassName={eip?.mark('name')}
-              nameSlot={eip?.slot('name')}
-              bio={heroShown && !hero.fallback ? (
-                <p className={cn(!hero.fallback && eip?.mark('bio'))} data-testid="hero-bio" style={heroBioStyle}>
-                  {heroShown}
-                  {heroMore}
-                </p>
-              ) : null}
-              aboutSlot={eip?.slot(ep.bio ? 'about' : 'about-empty')}
-              photoSlot={eip?.slot('photo')}
-            />
-          )}
-
-          {/* Mobile */}
-          {(isMobile !== false) && !photoHero && <div style={{ position: 'relative', minHeight: 320, height: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 26, paddingLeft: 24, paddingRight: 24, textAlign: 'center' }}>
-            <div style={{ position: 'relative', flexShrink: 0 }}>
-              <AvatarCircle avatarUrl={ep.avatar_url ?? null} name={ep.name} sizePx={104} fontSize={40} />
-              {eip?.slot('photo')}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, marginBottom: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {metaLine && !eip && <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase' as const, color: D.gold }}>{metaLine}</span>}
-              {eip?.slot('meta')}
-              {fullProfile && <FullProfileMark />}
-              {facts.showBadge && <ManagedBadge size="sm" />}
-            </div>
-            {/* Static gold gradient, no shimmer sweep -- that mechanical
-                highlight-scroll is the generic premium-SaaS hero tell; the
-                sound-floor motif and wave mark below carry this hero's
-                personality instead. */}
-            {/* The owner's Name pencil sits BESIDE the heading, never inside it (it would join the heading's name). */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, maxWidth: '100%', ...(eip ? { width: 'fit-content', marginBottom: 8 } : null) }}>
-              <h1 ref={nameRef} className={eip?.mark('name')} style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 'clamp(36px,12vw,54px)', lineHeight: 0.95, margin: eip ? 0 : '0 0 8px', ...(eip ? { textWrap: 'balance' as const } : null), minWidth: 0, background: 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-                {ep.name}
-              </h1>
-              {eip?.slot('name')}
-            </div>
-            <svg aria-hidden width="88" height="12" viewBox="0 0 88 12" fill="none" style={{ margin: '0 0 10px' }}>
-              <path d="M2 6c6-5 12-5 18 0s12 5 18 0 12-5 18 0 12 5 18 0" stroke={D.gold} strokeWidth="2" strokeLinecap="round" opacity="0.55" />
-            </svg>
-            {heroShown && (
-              <p className={cn(!hero.fallback && eip?.mark('bio'))} data-testid="hero-bio" style={{ margin: 0, fontSize: 13, color: 'rgba(246,241,234,0.78)', fontWeight: 500, lineHeight: 1.4, whiteSpace: 'pre-line' }}>
-                {heroShown}
-                {heroMore}
-              </p>
-            )}
-            {eip?.slot(ep.bio ? 'about' : 'about-empty')}
-          </div>}
-
-          {/* Desktop */}
-          {(isMobile === false) && <div style={{ minHeight: 438, position: 'relative', display: 'flex', alignItems: 'flex-end', padding: '24px 48px 40px' }}>
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'flex-end', gap: 28 }}>
-              <div style={{ position: 'relative', flexShrink: 0 }}>
-                <AvatarCircle avatarUrl={ep.avatar_url ?? null} name={ep.name} sizePx={148} fontSize={52} />
-                {eip?.slot('photo')}
-              </div>
-              <div style={{ flex: 1, paddingBottom: 6 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-                  {metaLine && !eip && <span style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase' as const, color: D.gold }}>{metaLine}</span>}
-                  {eip?.slot('meta')}
-                  {fullProfile && <FullProfileMark />}
-                  {facts.showBadge && <ManagedBadge size="md" />}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, ...(eip ? { width: 'fit-content', maxWidth: '100%', marginBottom: 12 } : null) }}>
-                  <h1 ref={nameRef} className={eip?.mark('name')} style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 'clamp(48px,5vw,78px)', lineHeight: 0.95, margin: eip ? 0 : '0 0 12px', ...(eip ? { textWrap: 'balance' as const } : null), minWidth: 0, letterSpacing: '-0.01em', background: 'linear-gradient(110deg,#F4D89A,#E7BE6E 30%,#FBEFC4 50%,#D2A350 70%,#F4D89A)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-                    {ep.name}
-                  </h1>
-                  {eip?.slot('name')}
-                </div>
-                <svg aria-hidden width="104" height="14" viewBox="0 0 104 14" fill="none" style={{ margin: '0 0 12px' }}>
-                  <path d="M2 7c7-6 14-6 21 0s14 6 21 0 14-6 21 0 14 6 21 0" stroke={D.gold} strokeWidth="2.3" strokeLinecap="round" opacity="0.55" />
-                </svg>
-                {heroShown && (
-                  <p className={cn(!hero.fallback && eip?.mark('bio'))} data-testid="hero-bio-desktop" style={{ margin: 0, fontSize: 18, color: 'rgba(246,241,234,0.78)', fontWeight: 500, whiteSpace: 'pre-line' }}>
-                    {heroShown}
-                    {heroMore}
-                  </p>
-                )}
-                {eip?.slot(ep.bio ? 'about' : 'about-empty')}
-              </div>
-
-            </div>
-          </div>}
-        </header>
-
-        {/* Brand colour fade &mdash; bleeds the hero tint into the body. Two
-            stacked layers (default + sampled) so this crossfades the same way
-            the hero overlay above does, instead of popping the moment a
-            colour sample lands. It takes NO height (2026-10-13): it was a 10vh /
-            80px empty band between the hero's EQ bars and the stats; the fade
-            now lies UNDER the stats strip (zIndex 1 there) instead. */}
-        <div aria-hidden style={{ pointerEvents: 'none', position: 'relative', height: 0, marginTop: '-1px', zIndex: 0 }}>
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 'min(10vh, 80px)', background: `linear-gradient(180deg,rgba(${DEFAULT_HERO_RGB[0]},${DEFAULT_HERO_RGB[1]},${DEFAULT_HERO_RGB[2]},0.18) 0%,transparent 100%)` }} />
-          <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 'min(10vh, 80px)', background: `linear-gradient(180deg,rgba(${cr},${cg},${cb},0.18) 0%,transparent 100%)`, opacity: heroColourReady ? 1 : 0, transition: 'opacity 600ms ease-out' }} />
-        </div>
-
-        {/* S1 order: hero, stats, Get in touch, Team, About, Next nights, Past nights. */}
-        <OrganiserStatsStrip stats={stats} onNextNight={() => scrollToId('upcoming')} />
-
-        <OrganiserGetInTouch rows={contactRows} contactFailed={publicContactError} retrying={publicContactRetrying} onRetry={() => void refetchPublicContact()} onCopy={copyValue} />
+        <OrganiserGetInTouch rows={contactRows} contactFailed={publicContactError && !pageFailed} retrying={publicContactRetrying} onRetry={() => void refetchPublicContact()} />
         {eip?.slot('contact')}
         {eip?.slot('links')}
 
@@ -1118,37 +787,15 @@ const OrganiserProfile = () => {
           badgesState={teamBadgesState}
         />
         {eip?.slot('team')}
+        </div>
 
-        {/* W7 (mockup 06-A): "Is this you?" while the organiser is unclaimed.
-            Renders nothing when the flag is off or the organiser is managed;
-            signed out it offers sign-in back to this page. The RPCs decide. */}
-        <PublicClaimCard
-          key={entity.id}
-          facts={facts}
-          hint={claimHint}
-          organiser={{ id: entity.id, name: entity.name }}
-          user={claimUser}
-          mailboxProven={mailboxProven}
-          returnTo={publicPath}
-          onChanged={(outcome) => {
-            // The badge reads the refetched row; /account's home and request
-            // lists are cached under the user and must not show the old state.
-            if (outcome !== 'requested') {
-              void queryClient.invalidateQueries({ queryKey: organiserEntityQueryKey(id) });
-              void queryClient.invalidateQueries({ queryKey: organiserOwnershipQueryKey(id, userId) });
-              void queryClient.invalidateQueries({ queryKey: organiserClaimHintQueryKey(id, userId) });
-            }
-            if (outcome === 'claimed') void queryClient.invalidateQueries({ queryKey: organiserHomeQueryKey(user?.id) });
-            if (outcome !== 'stale') void queryClient.invalidateQueries({ queryKey: myAccessRequestsQueryKey(user?.id) });
-          }}
-        />
-
+        <div className="org-main">
         {/* Owner-only (canEdit): a wholly blank profile is prompted to complete
             itself. organiserEmptyState never returns 'owner-blank' for a visitor. */}
         {emptyKind === 'owner-blank' && (
           <section className="px-5 md:px-12 py-8 md:py-10 text-center" data-testid="org-public-empty" data-kind={emptyKind}>
             <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.18em', textTransform: 'uppercase' as const, color: D.gold, margin: '0 0 12px' }}>Your profile</p>
-            <h2 className="org-title" style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 'clamp(22px,4vw,30px)', color: D.cream, margin: '0 0 10px' }}>Just getting started</h2>
+            <h2 style={{ fontFamily: SERIF, fontWeight: 600, fontSize: 'clamp(22px,4vw,30px)', color: D.cream, margin: '0 0 10px' }}>Just getting started</h2>
             {/* retireLegacyEditDialog: the one editor is edit-in-place. The copy names
                 only controls the owner layer puts on screen (the photo pencil in the
                 hero, the Your links pencils, the About pencil here); until the lazy
@@ -1172,10 +819,10 @@ const OrganiserProfile = () => {
           </section>
         )}
         {/* NEXT EVENTS (lower-fable ticket wall) */}
-        {upcomingFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
+        {upcomingFailed && !pageFailed && upcomingListItems.length === 0 && <FeedErrorLine feed="upcoming" what="dates" onRetry={retryUpcoming} retrying={retryingUpcoming} />}
         {upcomingListItems.length > 0 && (
           <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
-            <h2 className="org-title" style={sectionH2}>Next events</h2>
+            <h2 className="org-title">Next events</h2>
             {eip && <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 4px' }}>{eip.slot('create-event')}</div>}
             {/* Plain anchor (no handler, no role) so a walk can scroll to the cards without clicking one. */}
             <div id="next-nights-list">
@@ -1225,7 +872,7 @@ const OrganiserProfile = () => {
         {/* Nothing upcoming: a dashed empty ticket with one way out (brand new, or past events only). */}
         {(emptyKind === 'none' || emptyKind === 'past-only') && (
           <section id="upcoming" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
-            <h2 className="org-title" style={sectionH2}>Next events</h2>
+            <h2 className="org-title">Next events</h2>
             <div data-testid="org-public-empty" data-kind={emptyKind} style={{ border: '1.5px dashed rgba(231,190,110,0.45)', borderRadius: 14, padding: '14px 14px 12px', textAlign: 'center', marginTop: 8 }}>
               <p style={{ fontFamily: SERIF, fontSize: 21, lineHeight: 1.15, fontWeight: 600, margin: '0 0 10px', color: D.cream }}>{NO_DATES_ANNOUNCED}.</p>
               {emptyKind === 'none' && <small style={{ display: 'block', fontSize: 12.5, color: 'rgba(246,241,234,0.72)', margin: '-4px 0 10px' }}>Events show here once the organiser publishes one.</small>}
@@ -1236,13 +883,13 @@ const OrganiserProfile = () => {
         )}
 
         {/* PAST EVENTS */}
-        {pastFailed && pastEvents.length === 0 && <FeedErrorLine feed="past" what="past dates" onRetry={retryPast} retrying={retryingPast} />}
+        {pastFailed && !pageFailed && pastEvents.length === 0 && <FeedErrorLine feed="past" what="past dates" onRetry={retryPast} retrying={retryingPast} />}
         {pastEvents.length > 0 && (
           <div aria-hidden="true" data-testid="org-lower-rule" style={{ height: 1, margin: '16px 20px 0', background: 'linear-gradient(90deg,rgba(231,190,110,0),rgba(231,190,110,.35),rgba(231,190,110,0))' }} />
         )}
         {pastEvents.length > 0 && (
           <section id="past" className="scroll-mt-16" style={{ ...SEC_PAD, fontVariantNumeric: 'lining-nums' }}>
-            <h2 className="org-title" style={sectionH2}>{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
+            <h2 className="org-title">{emptyKind === 'past-only' ? 'Recently hosted' : 'Past events'}</h2>
             <PastHighlights
               total={pastEvents.length}
               latest={pastEvents.slice(0, 6).map((e, i) => ({
@@ -1283,14 +930,54 @@ const OrganiserProfile = () => {
           </section>
         )}
 
+        {/* "Is this your page?" while the organiser is unclaimed: the drawn line,
+            with the claim card (every claim state) behind it, see .org-claim-slot.
+            Renders nothing when the flag is off or the organiser is managed;
+            signed out it offers sign-in back to this page. The RPCs decide. */}
+        <div ref={claimSlotRef} className={cn('org-claim-slot', claimOpen && 'org-claim-open')}>
+          {facts.showIsThisYou && (
+            <p className="org-claim" data-testid="org-claim-line">
+              Is this your page?{' '}
+              {user ? (
+                <button type="button" className="org-claim-go" onClick={openClaim} data-testid="org-claim-go">Claim it</button>
+              ) : (
+                <Link className="org-claim-go" to={signInToClaimHref(publicPath)} data-testid="org-claim-go">Claim it</Link>
+              )}
+            </p>
+          )}
+          <div className="org-claim-card">
+            <PublicClaimCard
+              key={entity.id}
+              facts={facts}
+              hint={claimHint}
+              organiser={{ id: entity.id, name: entity.name }}
+              user={claimUser}
+              mailboxProven={mailboxProven}
+              returnTo={publicPath}
+              onChanged={(outcome) => {
+                // The badge reads the refetched row; /account's home and request
+                // lists are cached under the user and must not show the old state.
+                if (outcome !== 'requested') {
+                  void queryClient.invalidateQueries({ queryKey: organiserEntityQueryKey(id) });
+                  void queryClient.invalidateQueries({ queryKey: organiserOwnershipQueryKey(id, userId) });
+                  void queryClient.invalidateQueries({ queryKey: organiserClaimHintQueryKey(id, userId) });
+                }
+                if (outcome === 'claimed') void queryClient.invalidateQueries({ queryKey: organiserHomeQueryKey(user?.id) });
+                if (outcome !== 'stale') void queryClient.invalidateQueries({ queryKey: myAccessRequestsQueryKey(user?.id) });
+              }}
+            />
+          </div>
+        </div>
+        <div className="org-wrong"><ReportProblemLink /></div>
+        </div>
+        </div>
+
         {facts.canEdit && id && (
           <Suspense fallback={null}>
             <EditInPlaceLayer key={id} organiserId={id} entity={entity} onBridge={setEip} userId={userId} />
           </Suspense>
         )}
       </article>
-
-      <div style={{ color: D.cream }}><ReportProblemLink /></div>
 
       <SeriesDatesSheet
         open={!!openSeries}
